@@ -1050,7 +1050,7 @@ git commit -m "feat(web): the command palette searches through tRPC"
 - Test: `apps/web/src/server/http/sessionGate.test.ts`
 - Create: `apps/web/proxy.ts`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```ts
 // apps/web/src/server/http/sessionGate.test.ts
@@ -1087,12 +1087,12 @@ describe('sessionGate', () => {
 });
 ```
 
-- [ ] **Step 2: Run the test to make sure it fails**
+- [x] **Step 2: Run the test to make sure it fails**
 
 Run: `rtk proxy pnpm --filter web exec vitest run src/server/http/sessionGate.test.ts`
 Expected: FAIL — `Cannot find module './sessionGate'`.
 
-- [ ] **Step 3: Write the gate**
+- [x] **Step 3: Write the gate**
 
 ```ts
 // apps/web/src/server/http/sessionGate.ts
@@ -1111,14 +1111,14 @@ export function sessionGate(request: Request, publicUrl: string): Response | nul
 }
 ```
 
-- [ ] **Step 4: Run the test to make sure it passes**
+- [x] **Step 4: Run the test to make sure it passes**
 
 Run: `rtk proxy pnpm --filter web exec vitest run src/server/http/sessionGate.test.ts`
 Expected: PASS, 4 tests. If the secure-cookie test fails, read `getSessionCookie` in
 `node_modules/better-auth/dist/cookies/index.mjs`: it must look for the `__Secure-` name too. Do not weaken the
 test.
 
-- [ ] **Step 5: Write the proxy**
+- [x] **Step 5: Write the proxy**
 
 ```ts
 // apps/web/proxy.ts
@@ -1144,13 +1144,15 @@ export const config = {
 };
 ```
 
-- [ ] **Step 6: Check it in the running app**
+- [x] **Step 6: Check it in the running app**
 
 Run: `rtk proxy pnpm --filter web dev`, then in another shell:
 `curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' http://localhost:3000/home`
 Expected: `307 http://localhost:3000/login` (with the `PUBLIC_URL` of your `.env`). Stop the dev server.
 
-- [ ] **Step 7: Commit**
+> Note: ran `pnpm dev` and `curl http://localhost:3000/home`: `307 http://localhost:3000/login`. `/login` itself answered 500 because no Postgres runs on `localhost:5432` on this machine (`.env` `DATABASE_URL`); that is outside the proxy matcher and unrelated. Dev server stopped. The first `pnpm dev` start printed a Next.js security-upgrade notice and exited; a second start ran normally.
+
+- [x] **Step 7: Commit**
 
 ```bash
 git add apps/web/proxy.ts apps/web/src/server/http/sessionGate.ts apps/web/src/server/http/sessionGate.test.ts
