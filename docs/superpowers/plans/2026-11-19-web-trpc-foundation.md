@@ -243,7 +243,7 @@ git commit -m "feat(web): the tRPC context with one projection read per request"
 - Create: `apps/web/src/server/trpc/init.ts`
 - Test: `apps/web/src/server/trpc/init.test.ts`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 The test builds a small router with the real base procedures. It proves the guards, not a feature.
 
@@ -330,12 +330,12 @@ describe('base procedures', () => {
 });
 ```
 
-- [ ] **Step 2: Run the test to make sure it fails**
+- [x] **Step 2: Run the test to make sure it fails**
 
 Run: `rtk proxy pnpm --filter web exec vitest run src/server/trpc/init.test.ts`
 Expected: FAIL — `Cannot find module './init'`.
 
-- [ ] **Step 3: Write `writeFailed.ts`**
+- [x] **Step 3: Write `writeFailed.ts`**
 
 ```ts
 // apps/web/src/server/trpc/writeFailed.ts
@@ -377,7 +377,7 @@ export function unwrapWrite<R extends { ok: boolean }>(
 }
 ```
 
-- [ ] **Step 4: Write `init.ts`**
+- [x] **Step 4: Write `init.ts`**
 
 ```ts
 // apps/web/src/server/trpc/init.ts
@@ -421,12 +421,12 @@ export const adminProcedure = userProcedure.use(async ({ ctx, next }) => {
 });
 ```
 
-- [ ] **Step 5: Run the test to make sure it passes**
+- [x] **Step 5: Run the test to make sure it passes**
 
 Run: `rtk proxy pnpm --filter web exec vitest run src/server/trpc/init.test.ts`
 Expected: PASS, 6 tests.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add apps/web/src/server/trpc/init.ts apps/web/src/server/trpc/writeFailed.ts apps/web/src/server/trpc/init.test.ts
