@@ -1,4 +1,4 @@
-import { TRPCError, type TRPC_ERROR_CODE_KEY } from '@trpc/server';
+import { type TRPC_ERROR_CODE_KEY, TRPCError } from '@trpc/server';
 
 /**
  * The reason a write function refused a write (`src/server/write/*`: `invalid`, `conflict`,
@@ -23,9 +23,7 @@ const CODES: Record<string, TRPC_ERROR_CODE_KEY> = {
  * `TRPCError` when it did not. A reason without its own HTTP code is a `BAD_REQUEST`: the user can
  * fix it, the server is fine.
  */
-export function unwrapWrite<R extends { ok: boolean }>(
-  result: R,
-): Extract<R, { ok: true }> {
+export function unwrapWrite<R extends { ok: boolean }>(result: R): Extract<R, { ok: true }> {
   if (result.ok) return result as Extract<R, { ok: true }>;
   const reason = 'error' in result && typeof result.error === 'string' ? result.error : 'invalid';
   throw new TRPCError({

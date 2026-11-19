@@ -790,7 +790,7 @@ Playwright test of Task 7 cover them.
 - Create: `apps/web/src/client/trpc.tsx`
 - Create: `apps/web/src/server/trpc/server.tsx`
 
-- [ ] **Step 1: Write the shared query client factory**
+- [x] **Step 1: Write the shared query client factory**
 
 ```ts
 // apps/web/src/client/queryClient.ts
@@ -841,7 +841,7 @@ export function makeQueryClient(options: { onUnauthorized?: () => void } = {}): 
 }
 ```
 
-- [ ] **Step 2: Write the client provider**
+- [x] **Step 2: Write the client provider**
 
 ```tsx
 // apps/web/src/client/trpc.tsx
@@ -893,7 +893,7 @@ export function TRPCReactProvider({ children }: { children: ReactNode }) {
 }
 ```
 
-- [ ] **Step 3: Write the server helpers**
+- [x] **Step 3: Write the server helpers**
 
 ```tsx
 // apps/web/src/server/trpc/server.tsx
@@ -933,14 +933,16 @@ export function HydrateClient({ children }: { children: ReactNode }) {
 }
 ```
 
-- [ ] **Step 4: Typecheck**
+- [x] **Step 4: Typecheck**
 
 Run: `rtk proxy pnpm --filter web typecheck`
 Expected: no errors. If `TRPCQueryOptions` or the `ctx`/`queryClient` keys of `createTRPCOptionsProxy`
 differ in 11.29.5, follow the tRPC docs page «Server Components» (`trpc.io/docs/client/tanstack-react-query/server-components`),
 fix the code, and note the change in this plan in the same commit.
 
-- [ ] **Step 5: Commit**
+> Note: no change was needed. `createTRPCOptionsProxy` (`ctx`, `router`, `queryClient`) and `TRPCQueryOptions` typecheck as written in 11.29.5. Biome reformatted `queryClient.ts` and `writeFailed.ts` (the latter from Task 3; import order and line wrap only), so that commit touches `writeFailed.ts`.
+
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/web/src/client/queryClient.ts apps/web/src/client/trpc.tsx apps/web/src/server/trpc/server.tsx
