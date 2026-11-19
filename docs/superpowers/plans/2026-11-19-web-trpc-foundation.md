@@ -58,7 +58,7 @@ The pages move in phase 3.
 - Modify: `apps/mobile/package.json`
 - Modify: `pnpm-lock.yaml`
 
-- [ ] **Step 1: Install the tRPC packages with exact versions and TanStack Query**
+- [x] **Step 1: Install the tRPC packages with exact versions and TanStack Query**
 
 Run from the repository root:
 
@@ -70,12 +70,14 @@ pnpm --filter mobile add @tanstack/react-query@^5.108.1
 Expected: both commands end without errors. `apps/web/package.json` lists the three `@trpc/*` packages as
 `"11.29.5"` (no caret). If pnpm wrote `^11.29.5`, edit the three lines to `"11.29.5"` and run `pnpm install`.
 
-- [ ] **Step 2: Make sure the phone still builds and its tests pass**
+- [x] **Step 2: Make sure the phone still builds and its tests pass**
 
 Run: `rtk proxy pnpm --filter mobile typecheck && rtk proxy pnpm --filter mobile test`
 Expected: no TypeScript errors; the Jest summary shows no failed tests.
 
-- [ ] **Step 3: Commit**
+> Note: `pnpm --filter mobile typecheck` reports one error, `app/profile.tsx(84,40)`: `'/profile/period'` is not in the typed routes. It is the same on a clean checkout without this task's changes (verified with `git stash`), so it is not caused by the install. Jest: 37 suites, 208 tests passed.
+
+- [x] **Step 3: Commit**
 
 ```bash
 git add apps/web/package.json apps/mobile/package.json pnpm-lock.yaml
@@ -90,7 +92,7 @@ git commit -m "chore(web): add tRPC 11.29.5 and TanStack Query 5.108"
 - Create: `apps/web/src/server/trpc/context.ts`
 - Test: `apps/web/src/server/trpc/context.test.ts`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```ts
 // apps/web/src/server/trpc/context.test.ts

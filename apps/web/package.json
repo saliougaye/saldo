@@ -33,6 +33,10 @@
     "@saldo/ui": "workspace:*",
     "@simplewebauthn/browser": "^14.0.0",
     "@simplewebauthn/server": "^14.0.1",
+    "@tanstack/react-query": "^5.108.1",
+    "@trpc/client": "11.29.5",
+    "@trpc/server": "11.29.5",
+    "@trpc/tanstack-react-query": "11.29.5",
     "@vercel/blob": "^2.8.0",
     "better-auth": "^1.7.7",
     "drizzle-orm": "^0.45.2",
@@ -44,6 +48,7 @@
     "qrcode": "^1.5.4",
     "react": "19.2.3",
     "react-dom": "19.2.3",
+    "server-only": "^0.0.1",
     "zod": "^4.6.1"
   },
   "devDependencies": {

@@ -26,7 +26,7 @@
     "@saldo/core": "workspace:*",
     "@saldo/i18n": "workspace:*",
     "@saldo/ui": "workspace:*",
-    "@tanstack/react-query": "^5.102.8",
+    "@tanstack/react-query": "^5.108.1",
     "better-auth": "^1.7.7",
     "drizzle-orm": "^0.45.2",
     "expo": "~57.0.21",
