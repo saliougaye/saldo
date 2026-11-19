@@ -1,0 +1,110 @@
+/* apps/web/src/ui/FigureCard.module.css */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: var(--layout-figure-icon);
+  height: var(--layout-figure-icon);
+  border-radius: 50%;
+}
+
+.ink {
+  color: var(--color-text);
+  background: color-mix(in srgb, var(--color-text) 12%, transparent);
+}
+
+.positive {
+  color: var(--color-positive);
+  background: color-mix(in srgb, var(--color-positive) 12%, transparent);
+}
+
+.muted {
+  color: var(--color-text-muted);
+  background: color-mix(in srgb, var(--color-text-muted) 12%, transparent);
+}
+
+.label {
+  font-size: var(--font-size-footnote);
+  color: var(--color-text-muted);
+}
+
+.value {
+  font-size: var(--font-size-figure);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--tracking-tightest);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.cents {
+  font-size: var(--font-size-figure-cents);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--tracking-tight);
+  color: var(--color-text-muted);
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 2px;
+}
+
+.line {
+  margin: 0;
+  font-size: var(--font-size-figure-note);
+  line-height: 1.4;
+  color: var(--color-text-muted);
+}
+
+.line b {
+  color: var(--color-text);
+  font-weight: var(--font-weight-medium);
+}
+
+/* «Spese fisse» on the phone: label left, value right, the bar under both. */
+.compact {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 10px;
+  padding: 11px 14px;
+}
+
+.compact .value {
+  font-size: var(--font-size-figure-compact);
+}
+
+.compact .extra,
+.compact .lines {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 759px) {
+  .card {
+    padding: 14px 14px 12px;
+  }
+
+  .compact {
+    padding: 11px 14px;
+  }
+
+  .icon {
+    width: var(--layout-figure-icon-small);
+    height: var(--layout-figure-icon-small);
+  }
+}

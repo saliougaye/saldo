@@ -469,7 +469,7 @@ git commit -m "feat(web): PageTitleBar and PeriodPill for the page head of redes
 - Create: `apps/web/src/ui/FigureCard.tsx`
 - Create: `apps/web/src/ui/FigureCard.module.css`
 
-- [ ] **Step 1: Write the component**
+- [x] **Step 1: Write the component**
 
 ```tsx
 // apps/web/src/ui/FigureCard.tsx
@@ -683,12 +683,12 @@ Before you save, check two names against the code:
 Before you save, open `packages/ui/src/tokens.ts`. Make sure the palette has `card` and `positive` (it does on
 2026-11-20). `--color-card` and `--color-positive` come from those keys.
 
-- [ ] **Step 2: Typecheck and lint**
+- [x] **Step 2: Typecheck and lint**
 
 Run: `rtk proxy pnpm --filter web typecheck && rtk proxy pnpm lint && rtk proxy pnpm --filter web exec vitest run src/ui/clientImports.test.ts`
 Expected: no errors, no `lint/…` lines, the client-imports test passes.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add apps/web/src/ui/FigureCard.tsx apps/web/src/ui/FigureCard.module.css
