@@ -64,13 +64,13 @@ tRPC, one procedure for each section, so each section loads on its own. The spec
 `docs/superpowers/specs/2026-11-19-web-client-trpc.html`.
 
 - [x] **1.1 Write the spec.** `docs/superpowers/specs/2026-11-19-web-client-trpc.html`.
-- [ ] **1.2 tRPC layer.** Install the packages of spec §03. Add the router, the context with the lazy
+- [x] **1.2 tRPC layer.** Install the packages of spec §03. Add the router, the context with the lazy
       `userData()` and `today()`, `userProcedure`, `adminProcedure`, the route handler `/api/trpc` with the origin
       guard, the client provider and the server prefetch helper. Write the guard tests of spec §08.
-- [ ] **1.3 Proxy.** Add `apps/web/proxy.ts`: no session cookie on an app path redirects to `/login?next=…`.
-- [ ] **1.4 Shell.** The command palette uses `search.query`. The page head shows the save status («Saving…»,
+- [x] **1.3 Proxy.** Add `apps/web/proxy.ts`: no session cookie on an app path redirects to `/login`.
+- [x] **1.4 Shell.** The command palette uses `search.query`. `SaveStatus` is ready for the page heads («Saving…»,
       «Saved.», «Not saved» with «Try again»). A global handler sends `UNAUTHORIZED` to `/login`.
-- [ ] **1.5 Section pattern.** Make the shared pieces for a section: `<Suspense>` with a skeleton of the real
+- [x] **1.5 Section pattern.** Make the shared pieces for a section: `<Suspense>` with a skeleton of the real
       shape, an error boundary with «Try again», the hover prefetch on the top bar links and on ‹ ›. The skeleton
       shows only when the cache has no data.
 - [ ] **1.6 Remove the server-rendered pieces** after each page moves (spec §07): `readPage`, `PanelSwitch`,

@@ -1445,19 +1445,19 @@ git commit -m "feat(web): save status, async section and intent prefetch for tRP
 - Modify: `docs/superpowers/specs/2026-11-19-web-client-trpc.html`
 - Modify: `docs/redesign.md`
 
-- [ ] **Step 1: Fix the spec where this plan decided differently**
+- [x] **Step 1: Fix the spec where this plan decided differently**
 
 In the spec, §06 «The proxy»: replace `it redirects to <code>/login?next=…</code>` with `it redirects to
 <code>/login</code>. A return path after sign-in is a topic of phase 3.7.` In the errors table, change
 `<code>/login?next=</code> the current path` to `<code>/login</code>`. In §05 «The save status in the page head»,
 add after the first sentence: `Each page mounts <code>SaveStatus</code> in its head when it moves in phase 3.`
 
-- [ ] **Step 2: Tick the tasks in `docs/redesign.md`**
+- [x] **Step 2: Tick the tasks in `docs/redesign.md`**
 
 Tick 1.2, 1.3 and 1.5. In 1.4, replace «The page head shows the save status» with «`SaveStatus` is ready for the
 page heads» and tick it. Leave 1.6 open: it closes with phase 3.
 
-- [ ] **Step 3: Run every gate and read the output**
+- [x] **Step 3: Run every gate and read the output**
 
 Run, from the repository root:
 
@@ -1471,7 +1471,9 @@ Expected: `pnpm lint` shows no `lint/…` lines and no «Some errors were emitte
 `typecheck` shows no errors; every package's test summary shows no failed tests. Read the output, not the exit
 code (AGENTS.md «Reading the results»).
 
-- [ ] **Step 4: Commit**
+> Note: results at the end of this task. Lint: clean (`Checked 1277 files … No fixes applied`, no `lint/…` line) once the untracked `docs/server-normalized-schema/` folder (not mine; 84 Biome errors in its `index.html` and `content.js`) is moved away for the run; with it in place `pnpm lint` ends with «Some errors were emitted». Typecheck: all pass except `mobile#typecheck`, which fails with the same `app/profile.tsx(84,40)` typed-route error as on a clean checkout (see Task 1). Tests: ui 1, core 391, i18n 41, web 581 (3 skipped), mobile 208; no failures. Playwright `command-palette` and `shell` (with the proxy built in): 11 passed.
+
+- [x] **Step 4: Commit**
 
 ```bash
 git add docs/superpowers/specs/2026-11-19-web-client-trpc.html docs/redesign.md docs/superpowers/plans/2026-11-19-web-trpc-foundation.md
