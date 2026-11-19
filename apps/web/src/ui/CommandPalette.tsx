@@ -33,7 +33,7 @@ interface Group {
 
 interface Props {
   commands: PaletteCommands;
-  /** `searchAction`, handed down by the layout: `src/ui` does not import from `app/`. */
+  /** `search.query` through `PaletteSearch`: `src/ui` does not import from `app/`. */
   search: (query: string) => Promise<SearchResult>;
   /** The platform from the request's `User-Agent`: `⌘K` on Apple systems, `Ctrl K` elsewhere. */
   apple: boolean;

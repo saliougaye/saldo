@@ -959,7 +959,7 @@ git commit -m "feat(web): TanStack Query provider and server prefetch helpers fo
 - Modify: `apps/web/src/ui/CommandPalette.tsx` (only if Step 2 needs it)
 - Delete: `apps/web/app/(app)/actions.ts`
 
-- [ ] **Step 1: Write the client wrapper that gives the palette its `search` function**
+- [x] **Step 1: Write the client wrapper that gives the palette its `search` function**
 
 `CommandPalette` takes `search: (query: string) => Promise<SearchResult>`. A server component cannot pass a
 function that uses a hook, so a small client component builds it.
@@ -990,7 +990,7 @@ export function PaletteSearch(props: Props) {
 }
 ```
 
-- [ ] **Step 2: Use it in the `(app)` layout and wrap the shell in the provider**
+- [x] **Step 2: Use it in the `(app)` layout and wrap the shell in the provider**
 
 In `apps/web/app/(app)/layout.tsx`:
 
@@ -1012,25 +1012,29 @@ In `apps/web/app/(app)/layout.tsx`:
   );
 ```
 
-- [ ] **Step 3: Delete the Server Action**
+- [x] **Step 3: Delete the Server Action**
 
 Run: `git rm "apps/web/app/(app)/actions.ts"`
 Then run: `rtk grep -rn "searchAction" apps/web/app apps/web/src`
 Expected: no match.
 
-- [ ] **Step 4: Typecheck, lint and run the unit tests**
+- [x] **Step 4: Typecheck, lint and run the unit tests**
 
 Run: `rtk proxy pnpm --filter web typecheck && rtk proxy pnpm lint && rtk proxy pnpm --filter web test`
 Expected: no TypeScript errors; no `lint/…` lines and no «Some errors were emitted»; the Vitest summary shows no
 failed tests.
 
-- [ ] **Step 5: Run the palette's Playwright test**
+> Note: typecheck clean; Vitest 120 files passed, 577 tests passed, 3 skipped. `pnpm lint` still exits with «Some errors were emitted» because of the untracked `docs/server-normalized-schema/index.html` (not part of this work). No `lint/…` line comes from a tracked file. I also changed the stale comment in `CommandPalette.tsx` (it named `searchAction`).
+
+- [x] **Step 5: Run the palette's Playwright test**
 
 Run: `rtk proxy pnpm --filter web e2e -- e2e/command-palette.spec.ts`
 Expected: all tests pass. This test types a query and opens a result, so it proves the batch link, the cookie
 session and `search.query` end to end.
 
-- [ ] **Step 6: Commit**
+> Note: ran `rtk proxy pnpm e2e e2e/command-palette.spec.ts` (the script has no `--` need): setup + 2 palette tests, 3 passed.
+
+- [x] **Step 6: Commit**
 
 ```bash
 git add -A "apps/web/app/(app)" apps/web/src/ui/PaletteSearch.tsx
