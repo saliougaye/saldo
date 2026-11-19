@@ -443,7 +443,7 @@ git commit -m "feat(web): tRPC base procedures, admin guard and write errors"
 - Create: `apps/web/src/server/trpc/router.ts`
 - Test: `apps/web/src/server/trpc/routers/search.test.ts`
 
-- [ ] **Step 1: Split `searchFor` so the router can pass the data it already loaded**
+- [x] **Step 1: Split `searchFor` so the router can pass the data it already loaded**
 
 Replace the body of `apps/web/src/server/search/search.ts` with:
 
@@ -497,7 +497,7 @@ export async function searchFor(
 Run: `rtk proxy pnpm --filter web exec vitest run src/server/search/search.test.ts`
 Expected: PASS (the existing tests still call `searchFor`).
 
-- [ ] **Step 2: Write the failing router test**
+- [x] **Step 2: Write the failing router test**
 
 ```ts
 // apps/web/src/server/trpc/routers/search.test.ts
@@ -563,12 +563,12 @@ describe('search.query', () => {
 Before you run it, open `apps/web/src/features/search/searchView.ts`. Make sure `SearchResult` has `groups`,
 each group has `hits`, and each hit has `id`. If a name differs, use the real name in `hitsOf`.
 
-- [ ] **Step 3: Run the test to make sure it fails**
+- [x] **Step 3: Run the test to make sure it fails**
 
 Run: `rtk proxy pnpm --filter web exec vitest run src/server/trpc/routers/search.test.ts`
 Expected: FAIL — `Cannot find module '../router'`.
 
-- [ ] **Step 4: Write the router and the app router**
+- [x] **Step 4: Write the router and the app router**
 
 ```ts
 // apps/web/src/server/trpc/routers/search.ts
@@ -606,12 +606,12 @@ export const appRouter = router({
 export type AppRouter = typeof appRouter;
 ```
 
-- [ ] **Step 5: Run the tests to make sure they pass**
+- [x] **Step 5: Run the tests to make sure they pass**
 
 Run: `rtk proxy pnpm --filter web exec vitest run src/server/trpc src/server/search`
 Expected: PASS for all files.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add apps/web/src/server/search/search.ts apps/web/src/server/trpc/router.ts apps/web/src/server/trpc/routers

@@ -1,21 +1,21 @@
-import { MAX_SEARCH_QUERY, readSettings } from '@saldo/core';
+import { MAX_SEARCH_QUERY, readSettings, type UserData } from '@saldo/core';
 import { catalogs, makeTranslator } from '@saldo/i18n';
 import { type SearchResult, searchView } from '../../features/search/searchView';
 import { webLocale } from '../../i18n/locale';
 import { pageState } from '../page/context';
 import { loadUserData } from '../userData/load';
 
+export interface SearchRequest {
+  now: Date;
+  fallbackTimeZone: string;
+  acceptLanguage: string | null;
+}
+
 /**
- * Palette spec §05: the data search of one user. `userId` comes from the session, never from the
- * request — the caller (`searchAction`) reads it — and `loadUserData` reads that user's rows only.
- * The request's headers come in as values, so a test can call this without a request.
+ * Palette spec §05: the data search over one user's `UserData`. The caller loaded that data for the
+ * user of the session, so this never sees another user's rows.
  */
-export async function searchFor(
-  userId: string,
-  query: string,
-  request: { now: Date; fallbackTimeZone: string; acceptLanguage: string | null },
-): Promise<SearchResult> {
-  const data = await loadUserData(userId);
+export function searchIn(data: UserData, query: string, request: SearchRequest): SearchResult {
   const locale = webLocale(readSettings(data.settings).language, request.acceptLanguage);
   const state = pageState({
     data,
@@ -32,4 +32,13 @@ export async function searchFor(
     locale,
     t: makeTranslator(catalogs[locale]),
   });
+}
+
+/** `searchIn` for a user id. `userId` comes from the session, never from the request. */
+export async function searchFor(
+  userId: string,
+  query: string,
+  request: SearchRequest,
+): Promise<SearchResult> {
+  return searchIn(await loadUserData(userId), query, request);
 }
