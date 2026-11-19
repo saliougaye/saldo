@@ -126,7 +126,7 @@ git commit -m "feat(ui): tokens for the redesign v2 base components"
 - Create: `apps/web/src/ui/SplitLayout.tsx`
 - Create: `apps/web/src/ui/SplitLayout.module.css`
 
-- [ ] **Step 1: Write the component**
+- [x] **Step 1: Write the component**
 
 ```tsx
 // apps/web/src/ui/SplitLayout.tsx
@@ -163,7 +163,7 @@ export function SplitLayout({
 }
 ```
 
-- [ ] **Step 2: Write the styles**
+- [x] **Step 2: Write the styles**
 
 ```css
 /* apps/web/src/ui/SplitLayout.module.css */
@@ -256,12 +256,12 @@ export function SplitLayout({
 }
 ```
 
-- [ ] **Step 3: Typecheck and lint**
+- [x] **Step 3: Typecheck and lint**
 
 Run: `rtk proxy pnpm --filter web typecheck && rtk proxy pnpm lint`
 Expected: no errors and no `lint/…` lines.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add apps/web/src/ui/SplitLayout.tsx apps/web/src/ui/SplitLayout.module.css

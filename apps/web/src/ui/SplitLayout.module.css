@@ -1,0 +1,88 @@
+/* apps/web/src/ui/SplitLayout.module.css */
+.split {
+  display: grid;
+  align-items: start;
+  gap: var(--layout-split-gap);
+}
+
+.first,
+.second {
+  min-width: 0;
+}
+
+/* The sticky column stays under the top bar while the other one scrolls. */
+.agenda .first,
+.figures .first,
+.menu .first,
+.listDetail .second {
+  position: sticky;
+  top: calc(var(--layout-topbar-height) + var(--layout-sticky-top));
+}
+
+.agenda {
+  grid-template-columns: var(--layout-agenda-aside) minmax(0, 1fr);
+  gap: var(--layout-agenda-gap);
+}
+
+.figures {
+  grid-template-columns: var(--layout-figures-aside) minmax(0, 1fr);
+}
+
+.menu {
+  grid-template-columns: var(--layout-menu-aside) minmax(0, 1fr);
+}
+
+.listDetail {
+  grid-template-columns: var(--layout-list-aside) minmax(0, 1fr);
+}
+
+/* The 1024 px layout. A media query cannot read a custom property, so the width is literal. */
+@media (max-width: 1199px) {
+  .agenda {
+    grid-template-columns: var(--layout-agenda-aside-md) minmax(0, 1fr);
+    gap: var(--layout-agenda-gap-md);
+  }
+
+  .figures {
+    grid-template-columns: var(--layout-figures-aside-md) minmax(0, 1fr);
+  }
+
+  .menu {
+    grid-template-columns: var(--layout-menu-aside-md) minmax(0, 1fr);
+  }
+
+  .listDetail {
+    grid-template-columns: var(--layout-list-aside-md) minmax(0, 1fr);
+  }
+}
+
+/* The 834 px layout: only the agenda keeps two columns. */
+@media (max-width: 959px) {
+  .agenda {
+    grid-template-columns: var(--layout-agenda-aside-sm) minmax(0, 1fr);
+    gap: var(--layout-agenda-gap-sm);
+  }
+
+  .figures,
+  .menu,
+  .listDetail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .figures .first,
+  .menu .first,
+  .listDetail .second {
+    position: static;
+  }
+}
+
+/* `--layout-shell-breakpoint` (760): the phone layout is one column for every kind. */
+@media (max-width: 759px) {
+  .agenda {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .agenda .first {
+    position: static;
+  }
+}
