@@ -44,43 +44,38 @@ One feature is one branch and one pull request, with the web and the Expo app to
 rules, the strings and the design decisions, so a reviewer sees the whole feature at once.
 
 ```
-Track A (web)    1. local-first web ──┐
+Track A (web)    1. web on tRPC ──────┐
                                       ├──► 3. features: each one = core + strings + web + Expo + tests
 Track B (shared) 2. components, both ─┘
 ```
 
-- Phase 1 is for the web only: the Expo app is already local-first. It does not block the Expo half of a feature.
+- Phase 1 is for the web only. It does not block the Expo half of a feature.
 - Phase 2 builds the shared pieces on both platforms. Start it at the same time as phase 1.
 - In phase 3, the Expo half of a feature can merge before phase 1 is done. The web half of a feature needs
-  phase 1 (1.4 and 1.5) and its pieces from phase 2.
+  phase 1 (1.2 to 1.5) and its pieces from phase 2.
 - Two agents can work on one feature at the same time: one on `apps/web`, one on `apps/mobile`. Merge the
   `@saldo/core` rules and the strings of the feature first, in their own commit, so both halves build on them.
 
-## 1. Foundation: a client-side, local-first web app (web only)
+## 1. Foundation: the web app on tRPC (web only)
 
-The current web app renders on the server (`readPage`, Server Actions). The redesign wants the web app to load
-once, keep the user's data in the browser and sync it, like the phone.
+The current web app loads each page on the server (`readPage`) and writes with Server Actions. The web app stays
+online-only: only the phone works offline. Server components draw the frame. Client islands get the data through
+tRPC, one procedure for each section, so each section loads on its own. The spec is
+`docs/superpowers/specs/2026-11-19-web-client-trpc.html`.
 
-- [ ] **1.1 Write the spec.** Write `docs/superpowers/specs/YYYY-MM-DD-web-local-first.html` from the template.
-      Cover the browser store, the sync loop, auth, the first load, offline, and what stays on the server
-      (admin, MCP, mail, setup). Include diagrams.
-- [ ] **1.2 Share the sync client.** The phone has the push/pull client, the local store and the scheduler in
-      `apps/mobile/src/sync/`. `packages/*` must not import from `apps/*`. Move the platform-free part into a
-      package and keep the storage adapters in each app. Make sure the phone sync tests still pass.
-- [ ] **1.3 Browser store.** Keep the user's rows in IndexedDB (or SQLite in WebAssembly, as decided in 1.1).
-      Use the same entities, HLC and last-writer-wins rules as the phone. Write integration tests with the PGlite
-      harness for push and pull.
-- [ ] **1.4 Client data hooks.** Read `UserData` from the browser store and feed the existing pure views
-      (`src/features/*/…View.ts`) and `@saldo/core`. Screens do not call the server to read.
-- [ ] **1.5 Local writes.** Replace the Server Actions under `src/server/write/` with local writes and a push. Keep
-      the server validation in the sync endpoint.
-- [ ] **1.6 App shell.** Render the four pages and Profile on the client. Navigation does not reload the page.
-- [ ] **1.7 Loading.** Show the skeleton with the real shapes only on a cold open. Later navigations are instant.
-      The sync state («Sincronizzato», «Salvato sul dispositivo · sincronizzo…») shows in the page head.
-- [ ] **1.8 Offline.** The app opens and writes offline (the PWA in `src/pwa/` already caches the shell). Writes
-      queue and push when the network returns.
-- [ ] **1.9 Remove the server-rendered pages** after each client page replaces them: `PanelSwitch`, the
-      `readPage` page loaders and the write Server Actions that nothing uses.
+- [x] **1.1 Write the spec.** `docs/superpowers/specs/2026-11-19-web-client-trpc.html`.
+- [ ] **1.2 tRPC layer.** Install the packages of spec §03. Add the router, the context with the lazy
+      `userData()` and `today()`, `userProcedure`, `adminProcedure`, the route handler `/api/trpc` with the origin
+      guard, the client provider and the server prefetch helper. Write the guard tests of spec §08.
+- [ ] **1.3 Proxy.** Add `apps/web/proxy.ts`: no session cookie on an app path redirects to `/login?next=…`.
+- [ ] **1.4 Shell.** The command palette uses `search.query`. The page head shows the save status («Saving…»,
+      «Saved.», «Not saved» with «Try again»). A global handler sends `UNAUTHORIZED` to `/login`.
+- [ ] **1.5 Section pattern.** Make the shared pieces for a section: `<Suspense>` with a skeleton of the real
+      shape, an error boundary with «Try again», the hover prefetch on the top bar links and on ‹ ›. The skeleton
+      shows only when the cache has no data.
+- [ ] **1.6 Remove the server-rendered pieces** after each page moves (spec §07): `readPage`, `PanelSwitch`,
+      `NavPending`, `refreshAfterWrite` and the Server Actions that nothing uses. The page of each feature moves
+      in its phase 3 pull request.
 
 ## 2. Shared components (web and Expo, in parallel)
 
@@ -221,13 +216,12 @@ feature changes a screen that the marketing site shows (spec 0.8a §04), update
 
 ## 4. Docs
 
-- [ ] **4.1** Update `docs/self-hosting.md` if the client-side web app changes what the server must serve or
-      cache.
+- [ ] **4.1** Update `docs/self-hosting.md` if the tRPC web app changes what the server must serve.
 
 ## 5. Done when
 
 - [ ] Every web page matches its `Confirmed` mockup at 1280, 1024, 834 px and at 390 px, in the light and the dark
-      theme. Navigation does not reload, and the web app opens offline.
+      theme. Navigation does not reload, and each section loads on its own.
 - [ ] Every Expo screen matches the phone frame of its mockup, and its Maestro flow passes.
 - [ ] `pnpm lint`, `pnpm typecheck` and `pnpm test` pass (read the output, see «Reading the results» in
       `AGENTS.md`), and the Playwright suite passes with the `e2e` label.

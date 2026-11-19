@@ -1,0 +1,826 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saldo — The web app on tRPC</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ── Tokens: @saldo/ui palettes (light / dark), Geist ─────────────────────── */
+:root {
+  --page: #E9E9E7; --bg: #FFFFFF; --surface: #FAFAF9; --raised: #F1F1EF;
+  --border: rgba(0,0,0,.08); --border-strong: rgba(0,0,0,.18);
+  --text: #171717; --text-muted: #6E6E6E; --text-faint: #9A9A9A;
+  --ok: #2E8A50; --bad: #B5584F;
+  --ok-soft: color-mix(in oklch, var(--ok) 11%, var(--bg));
+  --bad-soft: color-mix(in oklch, var(--bad) 11%, var(--bg));
+  --sans: Geist, "Inter Tight", -apple-system, BlinkMacSystemFont, sans-serif;
+  --mono: "Geist Mono", ui-monospace, Menlo, monospace;
+  --r-card: 14px; --r-sheet: 20px; --r-pill: 999px;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --shadow: 0 0 0 1px var(--border), 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.05);
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #050505; --bg: #0A0A0A; --surface: #121212; --raised: #1A1A1A;
+    --border: rgba(255,255,255,.07); --border-strong: rgba(255,255,255,.14);
+    --text: #EDEDED; --text-muted: #8C8C8C; --text-faint: #5C5C5C;
+    --ok: #5FBF7F; --bad: #D0806A;
+    --shadow: 0 0 0 1px var(--border), 0 8px 24px rgba(0,0,0,.5);
+  }
+}
+
+/* ── Base ─────────────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 24px; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 400 17px/1.6 var(--sans); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+h1, h2, h3, h4 { margin: 0; font-weight: 600; letter-spacing: -0.02em; text-wrap: balance; }
+p, li, figcaption, td { text-wrap: pretty; }
+p { margin: 0 0 14px; }
+a { color: inherit; }
+code { font-family: var(--mono); font-size: .86em; }
+:not(pre) > code { background: var(--raised); padding: 1px 6px; border-radius: 6px; white-space: nowrap; }
+:focus-visible { outline: 2px solid var(--text-muted); outline-offset: 2px; border-radius: 4px; }
+.num { font-variant-numeric: tabular-nums; }
+.skip { position: absolute; left: 12px; top: -60px; background: var(--text); color: var(--bg); padding: 8px 12px; border-radius: 8px; z-index: 10; }
+.skip:focus { top: 12px; }
+
+/* ── Shared components ────────────────────────────────────────────────────── */
+.meta { font: 500 12px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }
+.lead { color: var(--text-muted); font-size: 1.12em; max-width: 64ch; }
+.ch-num { font: 500 13px/1 var(--mono); color: var(--text-faint); letter-spacing: .04em; }
+figure { margin: 0 0 24px; background: var(--surface); border-radius: var(--r-sheet); box-shadow: var(--shadow); padding: 28px; }
+figure svg { width: 100%; height: auto; display: block; overflow: visible; }
+figcaption { font-size: 14px; color: var(--text-muted); margin-top: 16px; }
+figcaption b { color: var(--text); font-weight: 600; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 0 0 24px; }
+.card { background: var(--surface); border-radius: var(--r-card); box-shadow: var(--shadow); padding: 18px 20px; }
+.card h4 { font-size: 16px; margin-bottom: 4px; letter-spacing: -0.01em; }
+.card p { margin: 0; color: var(--text-muted); font-size: 15px; }
+.stat { font-size: 44px; font-weight: 600; letter-spacing: -0.03em; line-height: 1; margin-bottom: 10px; font-variant-numeric: tabular-nums; }
+.callout { background: var(--raised); border-radius: var(--r-card); padding: 16px 18px; margin: 0 0 18px; font-size: 16px; }
+.callout .meta { display: block; margin-bottom: 8px; }
+.callout.caution { background: var(--bad-soft); }
+.callout.caution .meta { color: var(--bad); }
+.callout p:last-child { margin: 0; }
+ol.steps { list-style: none; counter-reset: s; padding: 0; margin: 0 0 18px; }
+ol.steps li { counter-increment: s; position: relative; padding: 9px 0 9px 44px; border-bottom: 1px solid var(--border); }
+ol.steps li:last-child { border-bottom: 0; }
+ol.steps li::before { content: counter(s); position: absolute; left: 0; top: 8px; width: 28px; height: 28px; border-radius: 50%; background: var(--text); color: var(--bg); font: 600 13px/28px var(--sans); text-align: center; font-variant-numeric: tabular-nums; }
+.code { position: relative; margin: 0 0 18px; }
+.code pre { margin: 0; background: var(--raised); color: var(--text); border-radius: var(--r-card); padding: 16px 64px 16px 18px; overflow-x: auto; font: 14px/1.55 var(--mono); }
+.copy { position: absolute; top: 8px; right: 8px; width: 40px; height: 40px; border: 0; border-radius: 10px; background: var(--bg); color: var(--text-muted); box-shadow: 0 0 0 1px var(--border); cursor: pointer; display: grid; place-items: center; transition-property: scale, color; transition-duration: 160ms; transition-timing-function: ease-out; }
+.copy:active { scale: 0.96; }
+@media (hover: hover) and (pointer: fine) { .copy:hover { color: var(--text); } }
+.copy svg { grid-area: 1 / 1; width: 18px; height: 18px; transition-property: opacity, scale, filter; transition-duration: 200ms; transition-timing-function: cubic-bezier(0.2, 0, 0, 1); }
+.copy .i-check { opacity: 0; scale: .25; filter: blur(4px); color: var(--ok); }
+.copy.done .i-copy { opacity: 0; scale: .25; filter: blur(4px); }
+.copy.done .i-check { opacity: 1; scale: 1; filter: blur(0); }
+.tablewrap { overflow-x: auto; margin: 0 0 24px; border-radius: var(--r-card); box-shadow: var(--shadow); background: var(--surface); }
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th, td { text-align: left; padding: 11px 16px; vertical-align: top; border-bottom: 1px solid var(--border); }
+th { font: 500 12px/1.2 var(--mono); letter-spacing: .05em; text-transform: uppercase; color: var(--text-muted); background: var(--raised); }
+tr:last-child td { border-bottom: 0; }
+td:first-child { font-weight: 500; white-space: nowrap; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 12px; }
+.chip { font: 13px/1 var(--mono); padding: 7px 10px; border-radius: 8px; background: var(--raised); color: var(--text); }
+.split2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0 0 24px; }
+.split2 > .card { padding: 22px; }
+.json { margin: 0; font: 13.5px/1.6 var(--mono); white-space: pre; overflow-x: auto; color: var(--text); }
+.json .k { color: var(--text-muted); } .json .s { color: var(--ok); }
+
+/* Screen illustrations (shipped English strings, Saldo tokens) */
+.stage { background: var(--page); border-radius: var(--r-sheet); padding: 36px 20px; display: grid; place-items: center; margin: 0 0 24px; }
+.screen { width: 380px; max-width: 100%; background: var(--bg); border-radius: 28px; box-shadow: var(--shadow), 0 24px 60px rgba(0,0,0,.12); padding: 24px 20px; font-size: 14px; line-height: 1.45; }
+.screen .brandline { font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px; margin-bottom: 18px; }
+.screen .brandline i { width: 22px; height: 22px; border-radius: 7px; background: var(--text); display: inline-block; }
+.screen h5 { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; margin: 0 0 14px; }
+.screen .sub { color: var(--text-muted); font-size: 13px; }
+.screen .lbl { font-weight: 600; margin: 16px 0 6px; display: flex; justify-content: space-between; }
+.screen .lbl span { color: var(--text-faint); font-weight: 400; font-variant-numeric: tabular-nums; }
+.screen .field { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: var(--raised); border-radius: 10px; padding: 9px 10px; font: 12px var(--mono); margin: 8px 0 10px; overflow: hidden; white-space: nowrap; }
+.screen .field span { overflow: hidden; text-overflow: ellipsis; }
+.screen .field b { font: 600 12px var(--sans); }
+.screen .seg { display: flex; gap: 4px; background: var(--raised); padding: 3px; border-radius: 10px; font-size: 12px; margin-bottom: 8px; }
+.screen .seg span { flex: 1; text-align: center; padding: 6px 4px; border-radius: 8px; color: var(--text-muted); }
+.screen .seg span.on { background: var(--bg); color: var(--text); box-shadow: 0 0 0 1px var(--border); }
+.screen .row { display: flex; gap: 12px; align-items: center; padding: 11px 0; border-top: 1px solid var(--border); }
+.screen .row .grow { flex: 1; min-width: 0; }
+.screen .tile { width: 36px; height: 36px; border-radius: 10px; background: var(--raised); display: grid; place-items: center; font-weight: 600; flex: none; }
+.screen .pill { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: var(--r-pill); background: var(--raised); margin: 3px 4px 0 0; }
+.screen .muted { color: var(--text-muted); font-size: 12px; }
+.screen .clientcard { display: flex; gap: 12px; align-items: center; background: var(--surface); box-shadow: 0 0 0 1px var(--border); border-radius: 14px; padding: 12px; }
+.screen .fresh { background: var(--raised); border-radius: 10px; padding: 10px 12px; font-size: 12px; margin: 10px 0 4px; }
+.screen .fresh b { display: block; font-size: 12px; }
+.screen .scope { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid var(--border); }
+.screen .scope .bx { width: 18px; height: 18px; border-radius: 5px; background: var(--text); color: var(--bg); display: grid; place-items: center; font-size: 11px; flex: none; margin-top: 2px; }
+.screen .scope small { display: block; color: var(--text-muted); font-size: 12px; }
+.screen .btn { display: block; text-align: center; border-radius: 12px; padding: 11px; font-weight: 600; margin-top: 8px; background: var(--raised); }
+.screen .btn.p { background: var(--text); color: var(--bg); }
+.stage-cap { font-size: 13px; color: var(--text-muted); margin: 14px 0 0; text-align: center; }
+
+/* SVG vocabulary */
+svg text { font-family: var(--sans); fill: var(--text); }
+svg .tm { fill: var(--text-muted); } svg .tf { fill: var(--text-faint); } svg .ti { fill: var(--bg); }
+svg .tok { fill: var(--ok); } svg .tbad { fill: var(--bad); }
+svg .b { font-weight: 600; } svg .mono { font-family: var(--mono); }
+svg .bx { fill: var(--bg); stroke: var(--border-strong); stroke-width: 1.5; }
+svg .bx-r { fill: var(--raised); }
+svg .bx-ink { fill: var(--text); }
+svg .bx-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 1.5; }
+svg .bx-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 1.5; }
+svg .bx-dash { fill: none; stroke: var(--border-strong); stroke-width: 1.5; stroke-dasharray: 6 5; }
+svg .ln { stroke: var(--text-muted); stroke-width: 2; fill: none; }
+svg .ln-ink { stroke: var(--text); stroke-width: 2.5; fill: none; }
+svg .ln-ok { stroke: var(--ok); stroke-width: 2.5; fill: none; }
+svg .ln-bad { stroke: var(--bad); stroke-width: 2; fill: none; }
+svg .dash { stroke-dasharray: 6 5; }
+svg .lane { stroke: var(--border-strong); stroke-width: 1.5; stroke-dasharray: 3 6; }
+svg .ah { fill: var(--text-muted); } svg .ah-ink { fill: var(--text); } svg .ah-ok { fill: var(--ok); } svg .ah-bad { fill: var(--bad); }
+svg .ico { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Reveal: infrequent, once per figure, explanatory */
+.js .rv { opacity: 0; translate: 0 14px; transition-property: opacity, translate; transition-duration: 600ms; transition-timing-function: var(--ease-out); }
+.js .rv.in { opacity: 1; translate: 0 0; }
+.js .rv.now { transition: none; }
+@media (prefers-reduced-motion: reduce) { .js .rv { translate: none; transition-property: opacity; transition-duration: 200ms; } }
+
+/* ── Header & footer (shared bones) ───────────────────────────────────────── */
+.hero h1 { font-size: clamp(40px, 6vw, 64px); line-height: 1.02; letter-spacing: -0.035em; }
+.hero p { color: var(--text-muted); font-size: clamp(18px, 2vw, 21px); max-width: 52ch; margin: 18px 0 0; }
+.hero .meta { margin-bottom: 22px; display: block; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 28px; font-size: 14px; color: var(--text-muted); }
+.facts b { color: var(--text); font-weight: 500; }
+footer { color: var(--text-faint); font-size: 13px; padding: 48px 24px 120px; text-align: center; }
+
+/* ── Layout: sidebar contents, one reading column ─────────────────────── */
+body { font-size: 16px; }
+.shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); max-width: 1180px; margin: 0 auto; }
+.toc { display: block; position: sticky; top: 0; align-self: start; height: 100dvh; overflow-y: auto; padding: 32px 20px 32px 24px; border-right: 1px solid var(--border); }
+.toc .meta { margin-bottom: 16px; display: block; }
+.toc ol { list-style: none; margin: 0; padding: 0; }
+.toc a { display: flex; gap: 10px; align-items: baseline; padding: 7px 10px; margin: 0 -10px; border-radius: 8px; text-decoration: none; color: var(--text-muted); font-size: 14px; transition-property: background-color, color; transition-duration: 150ms; transition-timing-function: ease; }
+.toc a span { font: 12px var(--mono); color: var(--text-faint); min-width: 18px; }
+@media (hover: hover) and (pointer: fine) { .toc a:hover { color: var(--text); } }
+.toc a[aria-current="location"] { background: var(--raised); color: var(--text); }
+main { padding: 40px 48px 0; min-width: 0; max-width: 900px; }
+.hero { padding: 24px 0 40px; border-bottom: 1px solid var(--border); margin-bottom: 8px; }
+.hero h1 { font-size: clamp(36px, 4.6vw, 52px); }
+.ch { padding: 48px 0 24px; border-bottom: 1px solid var(--border); }
+.ch-head { display: grid; grid-template-columns: 44px 1fr; align-items: baseline; margin-bottom: 18px; }
+.ch-head h2 { font-size: 28px; }
+.ch-head .lead { grid-column: 2; margin-top: 8px; font-size: 17px; }
+.prose, .visual { padding-left: 44px; }
+figure { padding: 22px; }
+@media (max-width: 900px) {
+  .shell { display: block; }
+  .toc { position: sticky; top: 0; z-index: 3; height: auto; padding: 8px 16px; border-right: 0; border-bottom: 1px solid var(--border); background: color-mix(in oklch, var(--bg) 92%, transparent); backdrop-filter: blur(10px); overflow-x: auto; }
+  .toc .meta { display: none; }
+  .toc ol { display: flex; gap: 2px; width: max-content; }
+  .toc a { margin: 0; white-space: nowrap; }
+  main { padding: 24px 16px 0; }
+  .prose, .visual { padding-left: 0; }
+  .ch-head { grid-template-columns: 34px 1fr; }
+  html { scroll-padding-top: 64px; }
+}
+
+@media (max-width: 640px) {
+  figure { padding: 16px; }
+  .split2 { grid-template-columns: 1fr; }
+}
+
+
+
+/* Screen illustration: Home while its sections stream */
+.screen.wide { width: 560px; }
+.screen .grid2 { display: grid; grid-template-columns: 180px 1fr; gap: 12px; }
+.screen .box { background: var(--surface); box-shadow: 0 0 0 1px var(--border); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+.screen .big { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.screen .sk { display: block; height: 10px; border-radius: 6px; background: var(--raised); margin: 8px 0; }
+.screen .sk.w60 { width: 60%; } .screen .sk.w40 { width: 40%; } .screen .sk.w80 { width: 80%; }
+.screen .sk.tall { height: 64px; }
+.screen .head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; }
+.screen .status { font-size: 12px; color: var(--text-muted); }
+.screen .txr { display: flex; justify-content: space-between; padding: 7px 0; border-top: 1px solid var(--border); font-size: 13px; }
+@media (max-width: 640px) { .screen .grid2 { grid-template-columns: 1fr; } td:first-child { white-space: normal; } td code { white-space: normal; overflow-wrap: anywhere; } th, td { padding: 10px 12px; } }
+.stage > div { min-width: 0; max-width: 100%; }
+.visual .prose { padding-left: 0; }
+</style>
+<script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+
+<!-- Shared SVG markers -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker>
+    <marker id="ah-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ink" d="M0,0 L10,5 L0,10 z"/></marker>
+    <marker id="ah-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ok" d="M0,0 L10,5 L0,10 z"/></marker>
+    <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0,0 L10,5 L0,10 z"/></marker>
+  </defs>
+</svg>
+
+<div class="shell">
+<nav class="toc" aria-label="Contents">
+  <span class="meta">Contents</span>
+  <ol>
+    <li><a href="#what"><span>01</span>What changes</a></li>
+    <li><a href="#arch"><span>02</span>Architecture</a></li>
+    <li><a href="#trpc"><span>03</span>The tRPC layer</a></li>
+    <li><a href="#reads"><span>04</span>Reads</a></li>
+    <li><a href="#writes"><span>05</span>Writes</a></li>
+    <li><a href="#session"><span>06</span>Session and errors</a></li>
+    <li><a href="#move"><span>07</span>Migration</a></li>
+    <li><a href="#tests"><span>08</span>Tests</a></li>
+    <li><a href="#docs"><span>09</span>Other docs</a></li>
+    <li><a href="#words"><span>10</span>Words</a></li>
+  </ol>
+</nav>
+
+<main id="content">
+
+<header class="hero">
+  <div>
+    <span class="meta">Saldo · Web app · Redesign v2 · Spec</span>
+    <h1>The web app on tRPC</h1>
+    <p>The web app stays online-only. Server components draw the frame. Client islands get the data through tRPC, one call for each section, and each section loads on its own.</p>
+  </div>
+  <div class="facts">
+    <span><b>Language</b> Simplified Technical English (ASD-STE100)</span>
+    <span><b>Task</b> <code>docs/redesign.md</code> 1.1</span>
+    <span><b>Replaces</b> POC spec §17.1.2 (page loads) and §17.1.3 (Server Actions) for the app pages</span>
+    <span><b>Date</b> 2026-11-19</span>
+  </div>
+</header>
+
+<!-- 01 -->
+<section class="ch" id="what" aria-labelledby="h-what">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">01</span>
+      <h2 id="h-what">What changes</h2>
+      <p class="lead">The redesign asked for a local-first web app. This spec keeps the web app online-only and moves its data to tRPC instead.</p>
+    </div>
+    <div class="prose">
+      <p>The first draft of <code>docs/redesign.md</code> asked for a web app that keeps the user's rows in the browser and syncs them, like the phone. The web app has no offline requirement. Only the phone app works offline. Thus a browser store, a second sync client and a sign-out wipe cost much and give little.</p>
+      <p>This spec makes these decisions:</p>
+      <ol class="steps">
+        <li>The web app is <b>online-only</b>. The service worker keeps only the <code>/offline</code> page, as today (§17.1.7).</li>
+        <li><b>Server components</b> draw the layout, the page frame, the titles and the theme. They read the language and the theme for each request, as today (<code>userI18n</code>).</li>
+        <li><b>Client islands</b> (<code>'use client'</code>) show the data. They get it through <b>tRPC</b> with TanStack Query.</li>
+        <li>Each section of a page has <b>its own procedure</b>. Each section has its own loading state, and the user sees the first data before the rest arrives.</li>
+        <li>Each write is a <b>tRPC mutation</b>. The mutation calls the server write functions that exist today. These functions keep their validation and their conflict check.</li>
+        <li>The phone, the sync, MCP, auth and the admin routes keep their REST endpoints. Nothing changes for the phone.</li>
+      </ol>
+      <div class="callout"><span class="meta">Not in this spec</span><p>A browser store (IndexedDB, Dexie, SQLite in WebAssembly). A shared sync package for the web. Offline use of the web app. Writes that wait in a queue while the network is down.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 02 -->
+<section class="ch" id="arch" aria-labelledby="h-arch">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">02</span>
+      <h2 id="h-arch">Architecture</h2>
+      <p class="lead">One new path, <code>/api/trpc</code>, sits between the client islands and the code that the server already has.</p>
+    </div>
+    <div class="prose">
+      <p>The server keeps the rules where they are. A query procedure loads <code>UserData</code> through the projection (<code>src/server/userData/</code>), calls <code>@saldo/core</code> and the view models in <code>src/features/*/…View.ts</code>, and returns the result. A mutation calls a function in <code>src/server/write/</code>. These are the functions that the Server Actions and the MCP tools call today.</p>
+      <p>The phone does not use tRPC. It keeps <code>/api/sync/push</code> and <code>/api/sync/pull</code>.</p>
+    </div>
+  </div>
+  <div class="visual">
+    <figure class="rv">
+      <svg viewBox="0 0 1040 620" role="img" aria-labelledby="f1t">
+        <title id="f1t">Architecture. In the browser, server-rendered HTML holds client islands, which use a TanStack Query cache. The islands call /api/trpc. The tRPC router reads through ctx.userData, which calls the projection, which reads sync_rows in Postgres. Mutations call the write functions, which write sync_rows. The phone calls /api/sync. MCP calls the same write functions.</title>
+        <!-- browser -->
+        <rect class="bx-dash" x="10" y="10" width="330" height="390" rx="18"/>
+        <text x="30" y="42" class="meta tm" font-size="14">BROWSER</text>
+        <rect class="bx" x="30" y="60" width="290" height="70" rx="12"/>
+        <text x="175" y="90" text-anchor="middle" class="b" font-size="17">Server components</text>
+        <text x="175" y="114" text-anchor="middle" class="tm" font-size="14">layout · frame · titles · theme</text>
+        <rect class="bx-ink" x="30" y="150" width="290" height="70" rx="12"/>
+        <text x="175" y="180" text-anchor="middle" class="ti b" font-size="17">Client islands</text>
+        <text x="175" y="204" text-anchor="middle" class="ti" font-size="14">one Suspense per section</text>
+        <rect class="bx-r" x="30" y="240" width="290" height="60" rx="12"/>
+        <text x="175" y="276" text-anchor="middle" class="b" font-size="16">TanStack Query cache</text>
+        <rect class="bx-r" x="30" y="320" width="290" height="60" rx="12"/>
+        <text x="175" y="346" text-anchor="middle" class="b mono" font-size="14">httpBatchStreamLink</text>
+        <text x="175" y="366" text-anchor="middle" class="tm" font-size="13">one request · results stream</text>
+        <line class="ln" x1="175" y1="220" x2="175" y2="238" marker-end="url(#ah)"/>
+        <line class="ln" x1="175" y1="300" x2="175" y2="318" marker-end="url(#ah)"/>
+
+        <!-- phone & mcp -->
+        <rect class="bx" x="30" y="440" width="140" height="60" rx="12"/>
+        <text x="100" y="476" text-anchor="middle" class="b" font-size="16">Phone</text>
+        <rect class="bx" x="190" y="440" width="150" height="60" rx="12"/>
+        <text x="265" y="476" text-anchor="middle" class="b" font-size="16">MCP client</text>
+
+        <!-- server -->
+        <rect class="bx-dash" x="390" y="10" width="640" height="600" rx="18"/>
+        <text x="410" y="42" class="meta tm" font-size="14">SALDO SERVER (NEXT.JS)</text>
+        <rect class="bx-ok" x="410" y="320" width="230" height="60" rx="12"/>
+        <text x="525" y="346" text-anchor="middle" class="b mono" font-size="15">/api/trpc</text>
+        <text x="525" y="366" text-anchor="middle" class="tm" font-size="13">new · cookie session</text>
+        <line class="ln-ink" x1="320" y1="350" x2="406" y2="350" marker-end="url(#ah-ink)"/>
+
+        <rect class="bx-ok" x="680" y="320" width="330" height="60" rx="12"/>
+        <text x="845" y="346" text-anchor="middle" class="b" font-size="16">tRPC router</text>
+        <text x="845" y="366" text-anchor="middle" class="tm" font-size="13">userProcedure · adminProcedure</text>
+        <line class="ln-ink" x1="640" y1="350" x2="676" y2="350" marker-end="url(#ah-ink)"/>
+
+        <rect class="bx" x="680" y="200" width="150" height="80" rx="12"/>
+        <text x="755" y="230" text-anchor="middle" class="b" font-size="15">queries</text>
+        <text x="755" y="252" text-anchor="middle" class="tm mono" font-size="12">ctx.userData()</text>
+        <text x="755" y="270" text-anchor="middle" class="tm" font-size="12">core · …View.ts</text>
+        <rect class="bx" x="860" y="200" width="150" height="80" rx="12"/>
+        <text x="935" y="230" text-anchor="middle" class="b" font-size="15">mutations</text>
+        <text x="935" y="252" text-anchor="middle" class="tm mono" font-size="12">server/write/*</text>
+        <text x="935" y="270" text-anchor="middle" class="tm" font-size="12">basis · conflict</text>
+        <line class="ln" x1="755" y1="320" x2="755" y2="284" marker-end="url(#ah)"/>
+        <line class="ln" x1="935" y1="320" x2="935" y2="284" marker-end="url(#ah)"/>
+
+        <rect class="bx" x="680" y="70" width="150" height="80" rx="12"/>
+        <text x="755" y="104" text-anchor="middle" class="b" font-size="15">projection</text>
+        <text x="755" y="126" text-anchor="middle" class="tm mono" font-size="12">readUserData</text>
+        <line class="ln" x1="755" y1="200" x2="755" y2="154" marker-end="url(#ah)"/>
+        <rect class="bx-r" x="860" y="70" width="150" height="80" rx="12"/>
+        <text x="935" y="104" text-anchor="middle" class="b" font-size="15">Postgres</text>
+        <text x="935" y="126" text-anchor="middle" class="tm mono" font-size="12">sync_rows</text>
+        <line class="ln" x1="830" y1="110" x2="856" y2="110" marker-end="url(#ah)"/>
+        <line class="ln" x1="935" y1="200" x2="935" y2="154" marker-end="url(#ah)"/>
+
+        <!-- REST untouched -->
+        <rect class="bx" x="410" y="440" width="230" height="60" rx="12"/>
+        <text x="525" y="466" text-anchor="middle" class="b mono" font-size="14">/api/sync/*</text>
+        <text x="525" y="486" text-anchor="middle" class="tm" font-size="13">unchanged · bearer</text>
+        <line class="ln" x1="170" y1="470" x2="406" y2="470" marker-end="url(#ah)"/>
+        <rect class="bx" x="410" y="530" width="230" height="60" rx="12"/>
+        <text x="525" y="556" text-anchor="middle" class="b mono" font-size="14">/mcp</text>
+        <text x="525" y="576" text-anchor="middle" class="tm" font-size="13">unchanged · OAuth</text>
+        <path class="ln" d="M265,500 L265,560 L406,560" marker-end="url(#ah)"/>
+        <path class="ln dash" d="M640,470 L1000,470 L1000,154" marker-end="url(#ah)"/>
+        <path class="ln dash" d="M640,560 L960,560 L960,284" marker-end="url(#ah)"/>
+        <text x="700" y="455" class="tm" font-size="13">push and pull rows</text>
+        <text x="700" y="545" class="tm" font-size="13">the same write functions</text>
+      </svg>
+      <figcaption><b>Figure 1.</b> Green: the new parts. The rules stay on the server. The phone and MCP do not change.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 03 -->
+<section class="ch" id="trpc" aria-labelledby="h-trpc">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">03</span>
+      <h2 id="h-trpc">The tRPC layer</h2>
+      <p class="lead">One router, one context, two base procedures and one route handler.</p>
+    </div>
+    <div class="prose">
+      <h3 style="font-size:17px;margin:0 0 6px">Packages</h3>
+      <p>Install these versions. They were the latest stable on 2026-11-19. tRPC has no stable v12. Pin the exact tRPC version, because 11.29.0 to 11.29.5 came out in two days.</p>
+    </div>
+  </div>
+  <div class="visual">
+    <div class="tablewrap rv">
+      <table>
+        <thead><tr><th scope="col">Package</th><th scope="col">Version</th><th scope="col">Use</th></tr></thead>
+        <tbody>
+          <tr><td><code>@trpc/server</code></td><td class="num">11.29.5</td><td>Router, procedures, the fetch adapter for the route handler.</td></tr>
+          <tr><td><code>@trpc/client</code></td><td class="num">11.29.5</td><td><code>httpBatchStreamLink</code>.</td></tr>
+          <tr><td><code>@trpc/tanstack-react-query</code></td><td class="num">11.29.5</td><td>The <code>queryOptions</code> integration: <code>useTRPC()</code>, <code>createTRPCOptionsProxy</code> for the server prefetch. Do not use the older <code>@trpc/react-query</code>.</td></tr>
+          <tr><td><code>@tanstack/react-query</code></td><td class="num">^5.108.1</td><td>Cache, Suspense, mutations. Move the phone from <code>^5.102.8</code> to the same range.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="prose">
+      <p>Do not add <code>superjson</code>. The data is JSON already: money is integer minor units, dates are <code>LocalDate</code> strings, timestamps are HLC strings. A procedure that returns a <code>Date</code>, a <code>Map</code> or a <code>Set</code> is a bug.</p>
+
+      <h3 style="font-size:17px;margin:18px 0 6px">Files</h3>
+    </div>
+    <div class="tablewrap rv">
+      <table>
+        <thead><tr><th scope="col">Path</th><th scope="col">Content</th></tr></thead>
+        <tbody>
+          <tr><td><code>src/server/trpc/init.ts</code></td><td><code>initTRPC</code>, the context type, <code>userProcedure</code>, <code>adminProcedure</code>, the error formatter.</td></tr>
+          <tr><td><code>src/server/trpc/context.ts</code></td><td><code>createContext(headers)</code>: the user from <code>authenticate()</code>, <code>now</code>, and the lazy <code>userData()</code>.</td></tr>
+          <tr><td><code>src/server/trpc/routers/*.ts</code></td><td>One router for each feature: <code>home</code>, <code>transactions</code>, <code>stats</code>, <code>accounts</code>, <code>profile</code>, <code>admin</code>, <code>search</code>.</td></tr>
+          <tr><td><code>src/server/trpc/router.ts</code></td><td><code>appRouter</code> and its type <code>AppRouter</code>.</td></tr>
+          <tr><td><code>app/api/trpc/[trpc]/route.ts</code></td><td><code>fetchRequestHandler</code> for <code>GET</code> and <code>POST</code>, after the origin guard of §06.</td></tr>
+          <tr><td><code>src/client/trpc.tsx</code></td><td><code>TRPCReactProvider</code>, the <code>QueryClient</code> factory, <code>useTRPC</code>.</td></tr>
+          <tr><td><code>src/server/trpc/server.ts</code></td><td><code>import 'server-only'</code>. The <code>trpc</code> options proxy for server components, <code>getQueryClient</code> in React <code>cache()</code>, and <code>HydrateClient</code>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="prose">
+      <h3 style="font-size:17px;margin:0 0 6px">The context</h3>
+      <p><code>userData()</code> loads the user's <code>UserData</code> on the first call and keeps the promise. All procedures of one batch request share one context. Thus a page with five sections reads <code>sync_rows</code> one time. In a server component, React <code>cache()</code> holds the context, so the prefetches of one render share it too.</p>
+      <p>The context also gives <code>today()</code>. It calls <code>todayFor</code> with the user's time zone (§17.1.5). A procedure never reads the server clock directly.</p>
+      <h3 style="font-size:17px;margin:18px 0 6px">The base procedures</h3>
+      <ul>
+        <li><code>userProcedure</code> refuses a request without a user with <code>UNAUTHORIZED</code>. It narrows <code>ctx.user</code> to non-null.</li>
+        <li><code>adminProcedure</code> extends <code>userProcedure</code>. It calls <code>isAdmin</code> again on each call, as the admin Server Actions do today. It refuses with <code>FORBIDDEN</code>.</li>
+        <li>No procedure takes a user id as input. Every query scopes on <code>ctx.user.id</code>.</li>
+      </ul>
+      <p>Each procedure parses its input with Zod. The schemas that the Server Actions use today (for example <code>transactionInputSchema</code>) become the procedure inputs.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 04 -->
+<section class="ch" id="reads" aria-labelledby="h-reads">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">04</span>
+      <h2 id="h-reads">Reads</h2>
+      <p class="lead">One procedure for each section that can load alone. The server calculates, and the client shows.</p>
+    </div>
+    <div class="prose">
+      <h3 style="font-size:17px;margin:0 0 6px">One procedure for each section</h3>
+      <p>A section is a part of a page with its own skeleton: a figure card, the calendar, a chart, the list. Each section calls its own procedure inside its own <code>&lt;Suspense&gt;</code>. The batch link sends the calls of one page in one HTTP request, and each result streams back when it is ready. A fast section shows before a slow one.</p>
+      <p>A procedure returns a view model, not raw rows. The view model is the output of the <code>…View.ts</code> function of today, or of a new one. The client does not calculate money, periods, budgets or the forecast.</p>
+      <p>The table gives the first list. The plan of each feature (phase 3) can split or join procedures. Keep the rule: one procedure for each section that loads alone.</p>
+    </div>
+  </div>
+  <div class="visual">
+    <div class="tablewrap rv">
+      <table>
+        <thead><tr><th scope="col">Page</th><th scope="col">Procedures</th></tr></thead>
+        <tbody>
+          <tr><td>Shell</td><td><code>search.query</code> (the command palette, in place of <code>searchAction</code>)</td></tr>
+          <tr><td>Home</td><td><code>home.remaining</code>, <code>home.calendar</code>, <code>home.budgetsAtRisk</code>, <code>home.upcoming</code>, <code>home.gettingStarted</code>, <code>transactions.byPeriod</code></td></tr>
+          <tr><td>Transactions</td><td><code>transactions.facets</code>, <code>transactions.byPeriod</code>, <code>transactions.otherPeriods</code> (the periods where the search matches), <code>transactions.detail</code></td></tr>
+          <tr><td>Statistics</td><td><code>stats.figures</code>, <code>stats.periods</code>, <code>stats.daily</code>, <code>stats.flow</code> (Sankey), <code>stats.categories</code> (donut and «Rispetto al solito»), <code>stats.tags</code></td></tr>
+          <tr><td>Accounts</td><td><code>accounts.overview</code>, <code>accounts.detail</code>, <code>accounts.trend</code> (8-month line), <code>accounts.archive</code></td></tr>
+          <tr><td>Profile</td><td><code>profile.preferences</code>, <code>profile.categories</code>, <code>profile.tags</code>, <code>profile.recurrences</code>, <code>profile.passkeys</code>, <code>profile.connectors</code>, <code>profile.data</code></td></tr>
+          <tr><td>Admin</td><td><code>admin.accounts</code>, <code>admin.invites</code>, <code>admin.instance</code>, <code>admin.settings</code>, <code>admin.mcp</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="prose">
+      <h3 style="font-size:17px;margin:0 0 6px">The period input</h3>
+      <p>A procedure of a period takes <code>{ period: LocalDate }</code>: any date in the period. The server finds the bounds with the user's settings. The MCP tools use the same convention. Without <code>period</code>, the server uses the current period.</p>
+      <h3 style="font-size:17px;margin:18px 0 6px">Pages and filters</h3>
+      <ul>
+        <li><code>transactions.byPeriod</code> returns all rows of one period. The list loads older periods with <code>useInfiniteQuery</code>. The cursor is the start date of the previous period.</li>
+        <li>The client filters inside the loaded period: the facets of Transactions, the chosen day of Home, the category filter of Statistics when the view model already has it. A filter does not send a request.</li>
+        <li>A search across periods is a request: <code>transactions.otherPeriods</code> and <code>search.query</code>.</li>
+      </ul>
+      <h3 style="font-size:17px;margin:18px 0 6px">The cache</h3>
+      <ul>
+        <li><code>staleTime</code> is 30 seconds. Data refreshes when the window gets the focus again.</li>
+        <li>A link of the top bar and the ‹ › of the period prefetch on hover and on focus.</li>
+        <li>Data that the user already saw shows at once. A refresh happens behind it, without a skeleton.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="visual">
+    <figure class="rv">
+      <svg viewBox="0 0 1040 640" role="img" aria-labelledby="f2t">
+        <title id="f2t">First load of Home. The browser asks for /home. The page server component starts five prefetches and does not wait. The HTML shell arrives at once with skeletons. Each result streams later into the same response and fills its section: Left to spend first, then the list, the calendar, the budgets and Upcoming.</title>
+        <rect class="bx-ink" x="20" y="10" width="200" height="50" rx="25"/><text x="120" y="42" text-anchor="middle" class="ti b" font-size="18">Browser</text>
+        <line class="lane" x1="120" y1="60" x2="120" y2="620"/>
+        <rect class="bx" x="420" y="10" width="200" height="50" rx="25"/><text x="520" y="42" text-anchor="middle" class="b" font-size="18">Page (server)</text>
+        <line class="lane" x1="520" y1="60" x2="520" y2="620"/>
+        <rect class="bx" x="820" y="10" width="200" height="50" rx="25"/><text x="920" y="42" text-anchor="middle" class="b" font-size="18">tRPC caller</text>
+        <line class="lane" x1="920" y1="60" x2="920" y2="620"/>
+
+        <circle class="bx-ink" cx="22" cy="110" r="15"/><text x="22" y="116" text-anchor="middle" class="b ti" font-size="16">1</text>
+        <line class="ln-ink" x1="126" y1="110" x2="514" y2="110" marker-end="url(#ah-ink)"/>
+        <text x="320" y="100" text-anchor="middle" class="mono" font-size="15">GET /home</text>
+
+        <circle class="bx" cx="22" cy="190" r="15"/><text x="22" y="196" text-anchor="middle" class="b" font-size="16">2</text>
+        <line class="ln-ink" x1="526" y1="190" x2="914" y2="190" marker-end="url(#ah-ink)"/>
+        <text x="720" y="180" text-anchor="middle" class="mono" font-size="14">void prefetch × 5</text>
+        <text x="720" y="212" text-anchor="middle" class="tm" font-size="14">no await · one ctx · one userData()</text>
+
+        <circle class="bx" cx="22" cy="270" r="15"/><text x="22" y="276" text-anchor="middle" class="b" font-size="16">3</text>
+        <line class="ln dash" x1="514" y1="270" x2="126" y2="270" marker-end="url(#ah)"/>
+        <text x="320" y="260" text-anchor="middle" font-size="16">HTML shell + skeletons</text>
+        <text x="320" y="292" text-anchor="middle" class="tm" font-size="14">pending queries go with it</text>
+
+        <rect class="bx-r" x="840" y="320" width="160" height="34" rx="17"/><text x="920" y="342" text-anchor="middle" class="tm" font-size="14">projection read</text>
+
+        <circle class="bx-ok" cx="22" cy="390" r="15"/><text x="22" y="396" text-anchor="middle" class="b tok" font-size="16">4</text>
+        <line class="ln-ok dash" x1="914" y1="390" x2="126" y2="390" marker-end="url(#ah-ok)"/>
+        <text x="520" y="380" text-anchor="middle" class="tok b" font-size="16">home.remaining</text>
+        <line class="ln-ok dash" x1="914" y1="440" x2="126" y2="440" marker-end="url(#ah-ok)"/>
+        <text x="520" y="430" text-anchor="middle" class="tok b" font-size="16">transactions.byPeriod</text>
+        <line class="ln-ok dash" x1="914" y1="490" x2="126" y2="490" marker-end="url(#ah-ok)"/>
+        <text x="520" y="480" text-anchor="middle" class="tok b" font-size="16">home.calendar</text>
+        <line class="ln-ok dash" x1="914" y1="540" x2="126" y2="540" marker-end="url(#ah-ok)"/>
+        <text x="520" y="530" text-anchor="middle" class="tok b" font-size="16">home.budgetsAtRisk</text>
+        <line class="ln-ok dash" x1="914" y1="590" x2="126" y2="590" marker-end="url(#ah-ok)"/>
+        <text x="520" y="580" text-anchor="middle" class="tok b" font-size="16">home.upcoming</text>
+        <text x="140" y="618" class="tm" font-size="13">each result fills its section when it arrives</text>
+      </svg>
+      <figcaption><b>Figure 2.</b> First load. The shell does not wait for the data. Green: results that stream into the same response, in the order they finish.</figcaption>
+    </figure>
+    <div class="stage rv">
+      <div>
+        <div class="screen wide" role="img" aria-label="Illustration of Home while it loads. The card Left to spend shows its amount. The list shows two rows. The calendar and the Upcoming section still show skeletons.">
+          <div class="head"><h5 style="margin:0">Home</h5><span class="status">Saved.</span></div>
+          <div class="grid2">
+            <div>
+              <div class="box"><div class="muted">Left to spend</div><div class="big">€ 412<span style="font-size:15px">,30</span></div></div>
+              <div class="box"><span class="sk w60"></span><span class="sk tall"></span></div>
+            </div>
+            <div>
+              <div class="box">
+                <div class="txr"><span>Esselunga</span><span class="num">−€ 38,20</span></div>
+                <div class="txr"><span>Bar Centrale</span><span class="num">−€ 3,10</span></div>
+              </div>
+              <div class="box"><div class="muted">Upcoming</div><span class="sk w80"></span><span class="sk w40"></span></div>
+            </div>
+          </div>
+        </div>
+        <p class="stage-cap">Home after step 4 of figure 2: two sections are full, two still wait</p>
+      </div>
+    </div>
+    <div class="prose">
+      <h3 style="font-size:17px;margin:0 0 6px">Later navigations</h3>
+      <p>A click on a link renders the next page's server components again, and they start their prefetches again. The prefetches do not block the shell. When the client cache already holds the data, the section shows it at once and the new data replaces it when it arrives.</p>
+      <p>Each section shows a skeleton with the real shape of its content only when the cache has no data for it.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 05 -->
+<section class="ch" id="writes" aria-labelledby="h-writes">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">05</span>
+      <h2 id="h-writes">Writes</h2>
+      <p class="lead">A mutation calls the write function of today. Three writes show at once, before the answer of the server.</p>
+    </div>
+    <div class="prose">
+      <h3 style="font-size:17px;margin:0 0 6px">The mutation</h3>
+      <p>Each Server Action under <code>app/(app)/**/actions.ts</code> becomes a mutation in the router of its feature. The mutation parses the same input schema and calls the same function in <code>src/server/write/</code>. Thus <code>writeInTransaction</code>, the <code>basis</code> check, <code>expectedUpdatedAt</code> and <code>WriteRefused</code> stay as they are (§17.1.3, §17.4.2).</p>
+      <p>A refused write becomes a <code>TRPCError</code>. The error carries the code of today in <code>data.reason</code>: <code>invalid</code>, <code>conflict</code>, <code>missing</code>, or a reason of the feature, for example <code>closedGoal</code>. The client maps the reason to an i18n key with the <code>writeErrors.ts</code> of the feature.</p>
+
+      <h3 style="font-size:17px;margin:18px 0 6px">Optimistic writes</h3>
+      <p>Only these writes change the cache before the answer, because the design asks for an instant result:</p>
+      <ol class="steps">
+        <li>Add a transaction from the composer or the add sheet.</li>
+        <li>Edit a transaction inline in its row.</li>
+        <li>Delete a transaction. The toast has «Annulla».</li>
+      </ol>
+      <p>All other writes wait for the answer. The button shows that it works, and the form closes after the answer.</p>
+      <p>An optimistic write puts the row in the cached list of its period. It does not calculate totals on the client. The totals refresh when the server answers.</p>
+    </div>
+  </div>
+  <div class="visual">
+    <figure class="rv">
+      <svg viewBox="0 0 1040 560" role="img" aria-labelledby="f3t">
+        <title id="f3t">Optimistic add. The composer calls the mutation. onMutate cancels the list query, keeps a snapshot and puts the row in the cached list. The server writes the row. On success, the client invalidates the finance queries and the totals refresh. On error, the client puts back the snapshot and shows a toast.</title>
+        <rect class="bx-ink" x="20" y="10" width="200" height="50" rx="25"/><text x="120" y="42" text-anchor="middle" class="ti b" font-size="18">Composer</text>
+        <line class="lane" x1="120" y1="60" x2="120" y2="540"/>
+        <rect class="bx" x="420" y="10" width="200" height="50" rx="25"/><text x="520" y="42" text-anchor="middle" class="b" font-size="18">Query cache</text>
+        <line class="lane" x1="520" y1="60" x2="520" y2="540"/>
+        <rect class="bx" x="820" y="10" width="200" height="50" rx="25"/><text x="920" y="42" text-anchor="middle" class="b" font-size="18">Server</text>
+        <line class="lane" x1="920" y1="60" x2="920" y2="540"/>
+
+        <circle class="bx-ink" cx="22" cy="110" r="15"/><text x="22" y="116" text-anchor="middle" class="b ti" font-size="16">1</text>
+        <line class="ln-ink" x1="126" y1="110" x2="514" y2="110" marker-end="url(#ah-ink)"/>
+        <text x="320" y="100" text-anchor="middle" class="mono" font-size="14">onMutate</text>
+        <text x="320" y="132" text-anchor="middle" class="tm" font-size="14">cancel · snapshot · add the row</text>
+
+        <circle class="bx" cx="22" cy="190" r="15"/><text x="22" y="196" text-anchor="middle" class="b" font-size="16">2</text>
+        <line class="ln-ink" x1="126" y1="190" x2="914" y2="190" marker-end="url(#ah-ink)"/>
+        <text x="520" y="180" text-anchor="middle" class="mono" font-size="14">transactions.save</text>
+        <text x="520" y="212" text-anchor="middle" class="tm" font-size="14">the status shows «Saving…»</text>
+
+        <rect class="bx-r" x="830" y="236" width="180" height="34" rx="17"/><text x="920" y="258" text-anchor="middle" class="tm mono" font-size="13">writeInTransaction</text>
+
+        <rect class="bx-ok" x="140" y="290" width="400" height="34" rx="17"/><text x="340" y="312" text-anchor="middle" class="tok b" font-size="15">OK</text>
+        <circle class="bx-ok" cx="22" cy="360" r="15"/><text x="22" y="366" text-anchor="middle" class="b tok" font-size="16">3</text>
+        <line class="ln-ok dash" x1="914" y1="360" x2="126" y2="360" marker-end="url(#ah-ok)"/>
+        <text x="520" y="350" text-anchor="middle" class="tok b" font-size="15">invalidate the finance queries · toast</text>
+        <text x="520" y="382" text-anchor="middle" class="tm" font-size="14">the totals refresh · the status shows «Saved.»</text>
+
+        <rect class="bx-bad" x="140" y="420" width="400" height="34" rx="17"/><text x="340" y="442" text-anchor="middle" class="tbad b" font-size="15">refused or no network</text>
+        <circle class="bx-bad" cx="22" cy="490" r="15"/><text x="22" y="496" text-anchor="middle" class="b tbad" font-size="16">3</text>
+        <line class="ln-bad dash" x1="914" y1="490" x2="126" y2="490" marker-end="url(#ah-bad)"/>
+        <text x="520" y="480" text-anchor="middle" class="tbad b" font-size="15">put the snapshot back · error toast</text>
+        <text x="520" y="512" text-anchor="middle" class="tm" font-size="14">the composer keeps what the user typed</text>
+      </svg>
+      <figcaption><b>Figure 3.</b> An optimistic add. Green: the server saved the row. Red: the server refused it, or the network failed.</figcaption>
+    </figure>
+    <div class="prose">
+      <h3 style="font-size:17px;margin:0 0 6px">What to refresh after a write</h3>
+      <p>All finance views come from the same <code>UserData</code>. A new expense changes the list, «Rimasto», the calendar, the budgets, the statistics and an account balance. Thus a successful finance mutation invalidates the routers <code>home</code>, <code>transactions</code>, <code>stats</code> and <code>accounts</code>. Only the queries on the screen fetch again. The others refresh when the user opens them.</p>
+      <p>A mutation of <code>profile</code> or <code>admin</code> invalidates only its own router. A change of the period settings also invalidates the finance routers.</p>
+      <h3 style="font-size:17px;margin:18px 0 6px">«Annulla»</h3>
+      <p>The toast keeps the procedures of today. «Annulla» after a delete calls <code>transactions.restore</code>, which uses <code>loadRow</code> and works for 10 minutes (§17.1.3). «Annulla» after an archive or a close calls the matching restore mutation.</p>
+      <h3 style="font-size:17px;margin:18px 0 6px">The save status in the page head</h3>
+      <p>The head of each page shows one status. It counts the mutations in flight with <code>useIsMutating</code>. Add the three strings to <code>it.ts</code> and <code>en.ts</code>.</p>
+    </div>
+    <div class="tablewrap rv">
+      <table>
+        <thead><tr><th scope="col">State</th><th scope="col">When</th><th scope="col">Text (en)</th></tr></thead>
+        <tbody>
+          <tr><td>Saving</td><td>One or more mutations are in flight.</td><td>«Saving…» (new key)</td></tr>
+          <tr><td>Saved</td><td>The last mutation succeeded. It shows for 3 seconds, then the status is empty.</td><td>«Saved.» (<code>saved</code>)</td></tr>
+          <tr><td>Not saved</td><td>The last mutation failed. It stays until the next write. The button calls the same mutation again.</td><td>«Not saved» (new key) · «Try again» (<code>retry</code>)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- 06 -->
+<section class="ch" id="session" aria-labelledby="h-session">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">06</span>
+      <h2 id="h-session">Session and errors</h2>
+      <p class="lead">The proxy sends a visitor without a session cookie to the sign-in page. The tRPC context makes the real check.</p>
+    </div>
+    <div class="prose">
+      <h3 style="font-size:17px;margin:0 0 6px">The proxy</h3>
+      <p>Add <code>apps/web/proxy.ts</code> (Next 16 calls the middleware «proxy»). Its matcher covers <code>/home</code>, <code>/transactions</code>, <code>/stats</code>, <code>/accounts</code>, <code>/profile</code> and <code>/admin</code>, with their sub-paths. It reads the session cookie with <code>getSessionCookie</code> of <code>better-auth/cookies</code>. Without the cookie, it redirects to <code>/login?next=…</code>. It does not read the database.</p>
+      <div class="callout caution"><span class="meta">Caution</span><p>The proxy only checks that a cookie exists. A forged, expired or revoked cookie passes it. The security check is <code>authenticate()</code> in the tRPC context and in <code>requireWebUser</code>. Never trust the proxy for access to data.</p></div>
+      <p>The server components of the layout keep <code>requireWebUser</code>. They need the user for the name, the role and the language.</p>
+
+      <h3 style="font-size:17px;margin:18px 0 6px">Cross-site requests</h3>
+      <p>Today the Server Actions check the origin (<code>allowedOrigins</code> from <code>PUBLIC_URL</code>). <code>/api/trpc</code> must keep this guard. The route handler refuses a <code>POST</code> when <code>Origin</code> is not the origin of <code>PUBLIC_URL</code>. It answers <code>403</code> before tRPC runs. A query is a <code>GET</code> and changes nothing. The response has no CORS headers, so another site cannot read it.</p>
+      <p>A mutation must never be a <code>GET</code>. tRPC sends mutations as <code>POST</code> by default. Do not change this.</p>
+
+      <h3 style="font-size:17px;margin:18px 0 6px">Errors</h3>
+    </div>
+  </div>
+  <div class="visual">
+    <div class="tablewrap rv">
+      <table>
+        <thead><tr><th scope="col">Error</th><th scope="col">What the client does</th></tr></thead>
+        <tbody>
+          <tr><td><code>UNAUTHORIZED</code></td><td>A global handler on the <code>QueryCache</code> and the <code>MutationCache</code> sends the user to <code>/login?next=</code> the current path.</td></tr>
+          <tr><td><code>FORBIDDEN</code></td><td>The admin page shows the 403 state of today.</td></tr>
+          <tr><td>Refused write</td><td>Error toast with the text of <code>data.reason</code>. An optimistic write puts its snapshot back.</td></tr>
+          <tr><td>No network, <code>5xx</code></td><td>A query retries 2 times, then its section shows an error with «Try again». A mutation does not retry. It shows «Not saved».</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="prose">
+      <p>A section that fails does not break the page. Each section has its own error boundary next to its <code>&lt;Suspense&gt;</code>.</p>
+      <p>The service worker does not change. A navigation without network gets <code>/offline</code>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 07 -->
+<section class="ch" id="move" aria-labelledby="h-move">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">07</span>
+      <h2 id="h-move">Migration</h2>
+      <p class="lead">Phase 1 builds the tRPC layer and the shell. Each feature of phase 3 moves its page and removes what it replaces.</p>
+    </div>
+    <div class="prose">
+      <p>The old pages and the new pages live side by side until phase 3 is done. A page moves in the pull request of its feature, with its procedures, its islands and its tests. The same pull request removes the Server Actions and the page loaders that nothing uses after the move.</p>
+    </div>
+  </div>
+  <div class="visual">
+    <div class="tablewrap rv">
+      <table>
+        <thead><tr><th scope="col">Today</th><th scope="col">After</th></tr></thead>
+        <tbody>
+          <tr><td><code>readPage</code> and <code>src/server/page/context.ts</code></td><td>A server component that prefetches procedures, and client islands.</td></tr>
+          <tr><td>Server Actions in <code>app/(app)/**/actions.ts</code></td><td>Mutations in the routers.</td></tr>
+          <tr><td><code>searchAction</code></td><td><code>search.query</code>.</td></tr>
+          <tr><td><code>refreshAfterWrite</code>, <code>router.refresh()</code> after a write</td><td>Invalidation of the queries (§05).</td></tr>
+          <tr><td><code>PanelSwitch</code>, <code>NavPending</code></td><td>Suspense for each section. Remove them when no page uses them.</td></tr>
+          <tr><td><code>loading.tsx</code> for each route</td><td>Skeletons for each section. A route keeps a <code>loading.tsx</code> only for the frame.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="prose">
+      <h3 style="font-size:17px;margin:0 0 6px">What stays</h3>
+      <ul>
+        <li>The Server Actions of <code>/setup</code>, <code>/onboarding</code> and <code>/oauth/consent</code>. These flows are outside the app pages. Phase 3.7 makes the new sign-in and first run, and decides then.</li>
+        <li>All REST routes: <code>/api/sync/*</code>, <code>/api/auth/*</code>, <code>/api/data</code>, <code>/api/export</code>, <code>/api/attachments</code>, <code>/api/invites</code>, <code>/api/me</code>, <code>/api/email-change</code>, <code>/mcp</code>.</li>
+        <li>The functions in <code>src/server/write/</code> and the projection. MCP and the mutations share them.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 08 -->
+<section class="ch" id="tests" aria-labelledby="h-tests">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">08</span>
+      <h2 id="h-tests">Tests</h2>
+      <p class="lead">Integration tests call the routers with a real database. Guard tests prove the access rules.</p>
+    </div>
+    <div class="prose">
+      <ul>
+        <li><b>Integration.</b> Call a router with <code>createCaller</code> on the PGlite harness (<code>src/server/test/harness.ts</code>). Use a real context for a real user. Write one for each procedure with a rule of its own, not for each procedure.</li>
+        <li><b>Guards.</b> For each router: no session gives <code>UNAUTHORIZED</code>; user B never gets the rows of user A; a member on <code>admin.*</code> gets <code>FORBIDDEN</code>. For the route handler: a <code>POST</code> from another origin gets <code>403</code>.</li>
+        <li><b>One load for each batch.</b> A test calls three procedures on one context and counts one projection read.</li>
+        <li><b>Not tested.</b> The islands with mocked data, the query keys, the options of TanStack Query. Playwright covers the screens in phase 3.</li>
+        <li>The tests of <code>src/server/write/</code> stay. A mutation adds only the mapping of <code>WriteRefused</code> to <code>TRPCError</code>, with one test.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 09 -->
+<section class="ch" id="docs" aria-labelledby="h-docs">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">09</span>
+      <h2 id="h-docs">Other docs</h2>
+      <p class="lead">This spec changes the plan of the redesign and two sections of the POC spec.</p>
+    </div>
+    <div class="prose">
+      <ul>
+        <li><code>docs/redesign.md</code>: rewrite phase 1 for this spec. Remove the browser store, the shared sync client and the offline task. Remove «the web app opens offline» from «Done when».</li>
+        <li>POC spec §17.1.2: the pages read through tRPC procedures, not <code>readPage</code>. The projection and the rule «the server calculates with <code>@saldo/core</code>» stay.</li>
+        <li>POC spec §17.1.3: the app pages write through mutations, not Server Actions. The write path (<code>writeInTransaction</code>) stays.</li>
+        <li>POC spec §17.1.7: the decision «online-only» stays.</li>
+        <li><code>docs/self-hosting.md</code>: no change. The server serves the same paths, plus <code>/api/trpc</code> behind the same proxy.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 10 -->
+<section class="ch" id="words" aria-labelledby="h-words">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">10</span>
+      <h2 id="h-words">Words</h2>
+      <p class="lead">The meaning of the special words in this document.</p>
+    </div>
+  </div>
+  <div class="visual">
+    <div class="tablewrap rv">
+      <table>
+        <thead><tr><th scope="col">Word</th><th scope="col">Meaning</th></tr></thead>
+        <tbody>
+          <tr><td>Island</td><td>A client component (<code>'use client'</code>) inside a page that the server renders.</td></tr>
+          <tr><td>Section</td><td>A part of a page that loads alone, with its own skeleton and its own error state.</td></tr>
+          <tr><td>Procedure</td><td>One function of the tRPC router: a query reads, a mutation writes.</td></tr>
+          <tr><td>View model</td><td>The data that a section shows, ready to render. The server makes it with <code>@saldo/core</code>.</td></tr>
+          <tr><td>Prefetch</td><td>A query that starts before the island asks for it: in a server component, or on hover.</td></tr>
+          <tr><td>Optimistic write</td><td>A write that changes the cache before the server answers, and goes back if the server refuses it.</td></tr>
+          <tr><td>Finance routers</td><td><code>home</code>, <code>transactions</code>, <code>stats</code> and <code>accounts</code>: the routers that read <code>UserData</code>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+</main>
+</div>
+
+<footer>Saldo · spec · the web app on tRPC</footer>
+
+<script>
+(function () {
+  var reveals = Array.prototype.slice.call(document.querySelectorAll('.rv'));
+  var sections = Array.prototype.slice.call(document.querySelectorAll('section.ch'));
+  var links = {};
+  document.querySelectorAll('.toc a').forEach(function (a) { links[a.getAttribute('href').slice(1)] = a; });
+
+  function showAll() { reveals.forEach(function (el) { el.classList.add('now', 'in'); }); }
+
+  var ticking = false;
+  function onScroll() {
+    if (ticking) return; ticking = true;
+    requestAnimationFrame(function () {
+      ticking = false;
+      var line = innerHeight * 0.3, current = sections[0].id;
+      sections.forEach(function (s) { if (s.getBoundingClientRect().top <= line) current = s.id; });
+      Object.keys(links).forEach(function (id) {
+        if (id === current) links[id].setAttribute('aria-current', 'location'); else links[id].removeAttribute('aria-current');
+      });
+    });
+  }
+
+  // Reveal each figure once. Those on screen at load appear without motion.
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } });
+    }, { rootMargin: '0px 0px -8% 0px' });
+    reveals.forEach(function (el) {
+      if (el.getBoundingClientRect().top < innerHeight) el.classList.add('now', 'in');
+      else io.observe(el);
+    });
+  } else { showAll(); }
+
+  addEventListener('scroll', onScroll, { passive: true });
+  addEventListener('resize', onScroll);
+
+  onScroll();
+})();
+</script>
+</body>
+</html>
