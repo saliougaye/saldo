@@ -1698,6 +1698,12 @@ export const it = {
       keysOpen: 'Apri',
       keysClose: 'Chiudi',
     },
+    status: {
+      saving: 'Salvataggio…',
+      saved: 'Salvato.',
+      notSaved: 'Non salvato',
+      sectionError: 'Questa parte non si è caricata.',
+    },
     profile: {
       groupAccount: 'Account',
       groupOrganise: 'Organizza',

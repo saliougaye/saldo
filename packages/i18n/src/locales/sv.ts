@@ -1690,6 +1690,12 @@ export const sv: Messages = {
       keysOpen: 'Öppna',
       keysClose: 'Stäng',
     },
+    status: {
+      saving: 'Sparar…',
+      saved: 'Sparat.',
+      notSaved: 'Inte sparat',
+      sectionError: 'Den här delen laddades inte.',
+    },
     profile: {
       groupAccount: 'Konto',
       groupOrganise: 'Ordna',

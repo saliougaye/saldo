@@ -1174,7 +1174,7 @@ No unit tests: these are components (AGENTS.md «Tests»). The phase 3 Playwrigh
 - Create: `apps/web/src/ui/AsyncSection.module.css`
 - Create: `apps/web/src/ui/useIntentPrefetch.ts`
 
-- [ ] **Step 1: Add the strings**
+- [x] **Step 1: Add the strings**
 
 In `packages/i18n/src/locales/en.ts`, inside `web: { … }`, after the `search: { … }` block, add:
 
@@ -1201,7 +1201,9 @@ In `packages/i18n/src/locales/it.ts`, at the same place, add:
 Run: `rtk proxy pnpm --filter @saldo/i18n test`
 Expected: PASS (the parity test sees both catalogs with the same keys).
 
-- [ ] **Step 2: Write `SaveStatus`**
+> Note: the parity test covers seven catalogs, not two: `fr`, `de`, `sv`, `es` and `pt` failed with the new keys. I added the `web.status` block to those five files too (fr, de, sv, es, pt). Then 41 tests pass.
+
+- [x] **Step 2: Write `SaveStatus`**
 
 ```tsx
 // apps/web/src/ui/SaveStatus.tsx
@@ -1295,7 +1297,9 @@ Before you save the CSS, open `apps/web/src/ui/PageHead.module.css` and `Toast.m
 they use for the caption size and the muted text (AGENTS.md: no hard-coded font sizes or colours). Replace
 `--font-size-caption`, `--text-muted` and `--text` above with those names if they differ.
 
-- [ ] **Step 3: Write `AsyncSection`**
+> Note: the real tokens are `--font-size-caption`, `--color-text-muted` and `--color-text` (from `Alert.module.css`, `NavLink.module.css`). The CSS uses them, and `gap: 8px` in `AsyncSection.module.css` (no `--space-*` token exists in `apps/web`).
+
+- [x] **Step 3: Write `AsyncSection`**
 
 ```tsx
 // apps/web/src/ui/AsyncSection.tsx
@@ -1392,7 +1396,7 @@ export function AsyncSection({
 
 Check the token names against `apps/web/src/ui/Alert.module.css` as in Step 2.
 
-- [ ] **Step 4: Write `useIntentPrefetch`**
+- [x] **Step 4: Write `useIntentPrefetch`**
 
 ```ts
 // apps/web/src/ui/useIntentPrefetch.ts
@@ -1417,14 +1421,16 @@ export function useIntentPrefetch(
 }
 ```
 
-- [ ] **Step 5: Typecheck and lint**
+- [x] **Step 5: Typecheck and lint**
 
 Run: `rtk proxy pnpm --filter web typecheck && rtk proxy pnpm lint`
 Expected: no TypeScript errors; no `lint/…` lines. If `Mutation.execute` is not public in the installed
 `@tanstack/query-core`, change `retry` in `SaveStatus` to keep the last failed variables and `mutationFn`
 through the `MutationCache`'s `onError` and call them again; note the change in this plan.
 
-- [ ] **Step 6: Commit**
+> Note: `Mutation.execute` is public in the installed version, so `retry` stays as written. Two fixes for strict TypeScript and Biome: `override` on `state` and `render` of `SectionBoundary` (TS4114), and the `SaveStatus` effect reads `lastStatus` and `lastAt` in locals so Biome's `useExhaustiveDependencies` accepts the dependency list.
+
+- [x] **Step 6: Commit**
 
 ```bash
 git add packages/i18n/src/locales apps/web/src/ui/SaveStatus.tsx apps/web/src/ui/SaveStatus.module.css apps/web/src/ui/AsyncSection.tsx apps/web/src/ui/AsyncSection.module.css apps/web/src/ui/useIntentPrefetch.ts

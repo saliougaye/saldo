@@ -1699,6 +1699,12 @@ export const es: Messages = {
       keysOpen: 'Abrir',
       keysClose: 'Cerrar',
     },
+    status: {
+      saving: 'Guardando…',
+      saved: 'Guardado.',
+      notSaved: 'No guardado',
+      sectionError: 'Esta parte no se cargó.',
+    },
     profile: {
       groupAccount: 'Cuenta',
       groupOrganise: 'Organizar',

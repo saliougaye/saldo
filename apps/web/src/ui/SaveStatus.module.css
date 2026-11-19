@@ -1,0 +1,15 @@
+.status {
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+  min-height: 1lh;
+}
+
+.retry {
+  font: inherit;
+  color: var(--color-text);
+  background: none;
+  border: 0;
+  padding: 0;
+  text-decoration: underline;
+  cursor: pointer;
+}

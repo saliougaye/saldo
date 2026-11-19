@@ -1711,6 +1711,12 @@ export const de: Messages = {
       keysOpen: 'Öffnen',
       keysClose: 'Schließen',
     },
+    status: {
+      saving: 'Wird gespeichert…',
+      saved: 'Gespeichert.',
+      notSaved: 'Nicht gespeichert',
+      sectionError: 'Dieser Teil wurde nicht geladen.',
+    },
     profile: {
       groupAccount: 'Konto',
       groupOrganise: 'Ordnen',

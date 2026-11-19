@@ -1697,6 +1697,12 @@ export const pt: Messages = {
       keysOpen: 'Abrir',
       keysClose: 'Fechar',
     },
+    status: {
+      saving: 'A guardar…',
+      saved: 'Guardado.',
+      notSaved: 'Não guardado',
+      sectionError: 'Esta parte não foi carregada.',
+    },
     profile: {
       groupAccount: 'Conta',
       groupOrganise: 'Organizar',

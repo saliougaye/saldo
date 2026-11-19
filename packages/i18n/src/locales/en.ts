@@ -1691,6 +1691,12 @@ export const en: Messages = {
       keysOpen: 'Open',
       keysClose: 'Close',
     },
+    status: {
+      saving: 'Saving…',
+      saved: 'Saved.',
+      notSaved: 'Not saved',
+      sectionError: 'This part did not load.',
+    },
     profile: {
       groupAccount: 'Account',
       groupOrganise: 'Organise',

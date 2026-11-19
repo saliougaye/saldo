@@ -1,0 +1,16 @@
+.error {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  color: var(--color-text-muted);
+}
+
+.retry {
+  font: inherit;
+  color: var(--color-text);
+  background: none;
+  border: 0;
+  padding: 0;
+  text-decoration: underline;
+  cursor: pointer;
+}

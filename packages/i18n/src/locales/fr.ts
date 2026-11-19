@@ -1714,6 +1714,12 @@ export const fr: Messages = {
       keysOpen: 'Ouvrir',
       keysClose: 'Fermer',
     },
+    status: {
+      saving: 'Enregistrement…',
+      saved: 'Enregistré.',
+      notSaved: 'Non enregistré',
+      sectionError: "Cette partie ne s'est pas chargée.",
+    },
     profile: {
       groupAccount: 'Compte',
       groupOrganise: 'Organiser',
