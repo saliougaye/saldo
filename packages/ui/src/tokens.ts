@@ -228,6 +228,15 @@ export const fontSize = {
   heroWebCents: 25.2,
   /** Web (redesign §04): the period name in the page head, between ‹ and ›. */
   periodTitle: 20,
+  /** Redesign v2 figure card: the amount, its cents, and the compact card's value. */
+  figure: 30,
+  figureCents: 15,
+  figureCompact: 18,
+  /** The lines under a figure, and the label of the period pill. */
+  figureNote: 12.5,
+  periodPill: 13.5,
+  /** «giorno 24 di 31» beside the period pill. */
+  pageMeta: 14,
   /** The marketing site's headline at full width (spec 0.8a, D48). Never in the app. */
   siteDisplay: 72,
 } as const;
@@ -342,6 +351,29 @@ export const layout = {
    * naming the token.
    */
   wideBreakpoint: 1024,
+  /** Redesign v2 (docs/redesign.md 2.1). Column widths at 1280 / 1024 / 834 px. */
+  splitGap: 16,
+  stickyTop: 12,
+  agendaAside: 360,
+  agendaAsideMd: 320,
+  agendaAsideSm: 288,
+  agendaGap: 32,
+  agendaGapMd: 24,
+  agendaGapSm: 20,
+  figuresAside: 284,
+  figuresAsideMd: 260,
+  menuAside: 300,
+  menuAsideMd: 260,
+  listAside: 400,
+  listAsideMd: 340,
+  /** Redesign v2 figure card: the icon circle on the desktop and on the phone. */
+  figureIcon: 26,
+  figureIconSmall: 22,
+  periodPillHeight: 34,
+  periodPillButton: 28,
+  confirmWidth: 420,
+  toastHeight: 44,
+  toastBottomWeb: 24,
 } as const;
 
 export const motion = {

@@ -57,7 +57,7 @@ browser on 2026-11-20. The values are in the code below, so the implementer does
 **Files:**
 - Modify: `packages/ui/src/tokens.ts`
 
-- [ ] **Step 1: Add the font sizes**
+- [x] **Step 1: Add the font sizes**
 
 In `export const fontSize = { … }`, add these keys after `periodTitle: 20,`:
 
@@ -76,7 +76,7 @@ In `export const fontSize = { … }`, add these keys after `periodTitle: 20,`:
 Each value divided by 16 is an exact binary fraction (12.5/16 = 0.78125, 13.5/16 = 0.84375), as the comment in
 `css.ts` requires.
 
-- [ ] **Step 2: Add the layout sizes**
+- [x] **Step 2: Add the layout sizes**
 
 In `export const layout = { … }`, add these keys at the end:
 
@@ -106,12 +106,12 @@ In `export const layout = { … }`, add these keys at the end:
   toastBottomWeb: 24,
 ```
 
-- [ ] **Step 3: Run the token tests and the typecheck**
+- [x] **Step 3: Run the token tests and the typecheck**
 
 Run: `rtk proxy pnpm --filter @saldo/ui test && rtk proxy pnpm --filter @saldo/ui typecheck`
 Expected: PASS and no errors. If a test lists every token (a snapshot), update it to include the new keys.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add packages/ui/src/tokens.ts
