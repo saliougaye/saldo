@@ -1,7 +1,12 @@
 import 'server-only';
 
-import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
-import { createTRPCOptionsProxy, type TRPCQueryOptions } from '@trpc/tanstack-react-query';
+import {
+  dehydrate,
+  type FetchQueryOptions,
+  HydrationBoundary,
+  type QueryKey,
+} from '@tanstack/react-query';
+import { createTRPCOptionsProxy } from '@trpc/tanstack-react-query';
 import { headers } from 'next/headers';
 import { cache, type ReactNode } from 'react';
 import { makeQueryClient } from '../../client/queryClient';
@@ -23,8 +28,9 @@ export const trpc = createTRPCOptionsProxy({
  * Starts a query and does not wait (spec §04). The page shell streams at once; the result follows
  * into the same response. Call it in the page's server component for every query its islands read.
  */
-// biome-ignore lint/suspicious/noExplicitAny: the tRPC docs' own signature; the options stay typed at the call site.
-export function prefetch<T extends ReturnType<TRPCQueryOptions<any>>>(queryOptions: T): void {
+export function prefetch<TQueryFnData, TError, TData, TQueryKey extends QueryKey>(
+  queryOptions: FetchQueryOptions<TQueryFnData, TError, TData, TQueryKey>,
+): void {
   void getQueryClient().prefetchQuery(queryOptions);
 }
 

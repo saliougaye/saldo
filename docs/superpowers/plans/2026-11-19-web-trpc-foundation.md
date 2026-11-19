@@ -1421,6 +1421,12 @@ export function useIntentPrefetch(
 }
 ```
 
+> **Review note (2026-11-19):** the list signature above does not accept tRPC options: TanStack Query's options
+> are invariant in their key and data types, so `trpc.x.queryOptions(…)` is not assignable to
+> `UseQueryOptions<unknown, …>`. `useIntentPrefetch` now takes a callback `(client: QueryClient) => void`, and
+> `prefetch` in `server.tsx` is generic over `FetchQueryOptions` instead of using `any`. A probe file that called
+> both with `search.query` options typechecked, then was removed.
+
 - [x] **Step 5: Typecheck and lint**
 
 Run: `rtk proxy pnpm --filter web typecheck && rtk proxy pnpm lint`
