@@ -159,12 +159,12 @@ describe('createContext', () => {
 });
 ```
 
-- [ ] **Step 2: Run the test to make sure it fails**
+- [x] **Step 2: Run the test to make sure it fails**
 
 Run: `rtk proxy pnpm --filter web exec vitest run src/server/trpc/context.test.ts`
 Expected: FAIL — `Cannot find module './context'`.
 
-- [ ] **Step 3: Write the context**
+- [x] **Step 3: Write the context**
 
 ```ts
 // apps/web/src/server/trpc/context.ts
@@ -222,12 +222,12 @@ export async function createContext(input: CreateContextInput): Promise<TrpcCont
 }
 ```
 
-- [ ] **Step 4: Run the test to make sure it passes**
+- [x] **Step 4: Run the test to make sure it passes**
 
 Run: `rtk proxy pnpm --filter web exec vitest run src/server/trpc/context.test.ts`
 Expected: PASS, 3 tests.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/web/src/server/trpc/context.ts apps/web/src/server/trpc/context.test.ts
