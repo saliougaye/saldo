@@ -1,0 +1,40 @@
+/* apps/web/src/ui/PageTitleBar.module.css */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--layout-period-head-height);
+}
+
+.title {
+  margin: 0 4px 0 0;
+  font-size: var(--font-size-period-title);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--tracking-tighter);
+}
+
+.period {
+  margin-left: 8px;
+}
+
+.meta {
+  margin-left: 8px;
+  font-size: var(--font-size-page-meta);
+  color: var(--color-text-muted);
+}
+
+.trailing {
+  margin-left: auto;
+}
+
+/* The phone: the meta is the first thing to go; the title and the pill share the row. */
+@media (max-width: 759px) {
+  .meta {
+    display: none;
+  }
+
+  .period {
+    margin-left: auto;
+  }
+}

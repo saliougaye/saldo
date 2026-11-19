@@ -278,7 +278,7 @@ git commit -m "feat(web): SplitLayout for the two-column pages of redesign v2"
 - Create: `apps/web/src/ui/PageTitleBar.tsx`
 - Create: `apps/web/src/ui/PageTitleBar.module.css`
 
-- [ ] **Step 1: Write `PeriodPill`**
+- [x] **Step 1: Write `PeriodPill`**
 
 ```tsx
 // apps/web/src/ui/PeriodPill.tsx
@@ -373,7 +373,7 @@ they have other names, use those names.
 }
 ```
 
-- [ ] **Step 2: Write `PageTitleBar`**
+- [x] **Step 2: Write `PageTitleBar`**
 
 ```tsx
 // apps/web/src/ui/PageTitleBar.tsx
@@ -449,12 +449,12 @@ export function PageTitleBar({
 }
 ```
 
-- [ ] **Step 3: Typecheck and lint**
+- [x] **Step 3: Typecheck and lint**
 
 Run: `rtk proxy pnpm --filter web typecheck && rtk proxy pnpm lint`
 Expected: no errors and no `lint/…` lines.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add apps/web/src/ui/PeriodPill.tsx apps/web/src/ui/PeriodPill.module.css apps/web/src/ui/PageTitleBar.tsx apps/web/src/ui/PageTitleBar.module.css

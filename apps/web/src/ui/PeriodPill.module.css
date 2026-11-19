@@ -1,0 +1,38 @@
+/* apps/web/src/ui/PeriodPill.module.css */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: var(--layout-period-pill-height);
+  padding: 0 2px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+}
+
+.label {
+  padding: 0 4px;
+  font-size: var(--font-size-period-pill);
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.step {
+  display: grid;
+  place-items: center;
+  width: var(--layout-period-pill-button);
+  height: var(--layout-period-pill-button);
+  border-radius: var(--radius-icon-box);
+  color: var(--color-text-muted);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  a.step:hover {
+    background: var(--color-raised);
+    color: var(--color-text);
+  }
+}
+
+.off {
+  opacity: 0.35;
+}
