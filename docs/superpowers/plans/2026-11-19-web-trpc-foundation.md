@@ -627,7 +627,7 @@ git commit -m "feat(web): search.query, the first tRPC procedure"
 - Create: `apps/web/app/api/trpc/[trpc]/route.ts`
 - Test: `apps/web/app/api/trpc/[trpc]/route.test.ts`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```ts
 // apps/web/app/api/trpc/[trpc]/route.test.ts
@@ -704,12 +704,12 @@ describe('/api/trpc', () => {
 });
 ```
 
-- [ ] **Step 2: Run the test to make sure it fails**
+- [x] **Step 2: Run the test to make sure it fails**
 
 Run: `rtk proxy pnpm --filter web exec vitest run "app/api/trpc"`
 Expected: FAIL — `Cannot find module './route'`.
 
-- [ ] **Step 3: Write the guard**
+- [x] **Step 3: Write the guard**
 
 ```ts
 // apps/web/src/server/http/sameOrigin.ts
@@ -726,7 +726,7 @@ export function isSameOriginWrite(request: Request, publicUrl: string): boolean 
 }
 ```
 
-- [ ] **Step 4: Write the route handler**
+- [x] **Step 4: Write the route handler**
 
 ```ts
 // apps/web/app/api/trpc/[trpc]/route.ts
@@ -766,12 +766,12 @@ function handler(request: Request): Promise<Response> {
 export { handler as GET, handler as POST };
 ```
 
-- [ ] **Step 5: Run the test to make sure it passes**
+- [x] **Step 5: Run the test to make sure it passes**
 
 Run: `rtk proxy pnpm --filter web exec vitest run "app/api/trpc"`
 Expected: PASS, 4 tests.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add apps/web/src/server/http/sameOrigin.ts "apps/web/app/api/trpc"
