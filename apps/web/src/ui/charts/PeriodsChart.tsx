@@ -57,9 +57,24 @@ export function PeriodsChart({
       <ChartLegend
         items={[
           { key: 'spent', label: strings.spent, colour: 'var(--color-text)' },
-          { key: 'income', label: strings.income, colour: 'var(--color-positive)' },
-          { key: 'usual', label: strings.usual, colour: 'var(--color-text-muted)' },
-          { key: 'forecast', label: strings.forecast, colour: 'var(--color-raised)' },
+          {
+            key: 'income',
+            label: strings.income,
+            colour: 'var(--color-positive)',
+            mark: <LegendLine colour="var(--color-positive)" width={2} />,
+          },
+          {
+            key: 'usual',
+            label: strings.usual,
+            colour: 'var(--color-text-muted)',
+            mark: <LegendLine colour="var(--color-text-muted)" width={1.5} dashed />,
+          },
+          {
+            key: 'forecast',
+            label: strings.forecast,
+            colour: 'var(--color-raised)',
+            mark: <LegendBox />,
+          },
         ]}
       />
       <div className={styles.plot} ref={plotRef}>
@@ -238,4 +253,47 @@ export function roundedTop(
 ): string {
   const r = Math.min(radius, width / 2, height);
   return `M${x},${y + height} V${y + r} Q${x},${y} ${x + r},${y} H${x + width - r} Q${x + width},${y} ${x + width},${y + r} V${y + height} Z`;
+}
+
+/** The legend shows the mark the chart draws (`dataviz`): a tick, a dashed line, a dashed box. */
+function LegendLine({
+  colour,
+  width,
+  dashed = false,
+}: {
+  colour: string;
+  width: number;
+  dashed?: boolean;
+}) {
+  return (
+    <svg width={14} height={8} aria-hidden="true">
+      <line
+        x1={1}
+        x2={13}
+        y1={4}
+        y2={4}
+        stroke={colour}
+        strokeWidth={width}
+        strokeLinecap="round"
+        strokeDasharray={dashed ? '3 2' : undefined}
+      />
+    </svg>
+  );
+}
+
+function LegendBox() {
+  return (
+    <svg width={10} height={10} aria-hidden="true">
+      <rect
+        x={0.75}
+        y={0.75}
+        width={8.5}
+        height={8.5}
+        rx={2}
+        fill="var(--color-raised)"
+        stroke="var(--color-text-muted)"
+        strokeDasharray="2 1.5"
+      />
+    </svg>
+  );
 }
