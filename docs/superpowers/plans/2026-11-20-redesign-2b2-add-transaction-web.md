@@ -2010,7 +2010,7 @@ git commit -m "feat(web): the inline transaction composer"
 **Files:**
 - Create: `apps/web/src/ui/composer/AddSheet.tsx`
 
-- [ ] **Step 1: Write the add bar and the sheet**
+- [x] **Step 1: Write the add bar and the sheet**
 
 ```tsx
 // apps/web/src/ui/composer/AddSheet.tsx
@@ -2249,7 +2249,7 @@ Before you save:
   `@media (min-width: 760px) { .addBar { display: none; } }`, and to `.bar` / `.open`
   `@media (max-width: 759px) { display: none; }` so a page can render both.
 
-- [ ] **Step 2: Typecheck, lint, test, commit**
+- [x] **Step 2: Typecheck, lint, test, commit**
 
 Run: `rtk proxy pnpm --filter web typecheck && rtk proxy pnpm lint && rtk proxy pnpm --filter web exec vitest run src/ui`
 Expected: no errors, no `lint/…` lines, tests pass.

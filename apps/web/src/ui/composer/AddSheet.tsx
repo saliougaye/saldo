@@ -1,0 +1,244 @@
+// apps/web/src/ui/composer/AddSheet.tsx
+'use client';
+
+import { Dialog } from '@base-ui/react';
+import { composerDateRange } from '@saldo/core';
+import { formatMoneyParts } from '@saldo/i18n/format';
+import { type CSSProperties, useEffect, useState } from 'react';
+import { Button } from '../Button';
+import { Icon } from '../Icon';
+import { Segmented } from '../Segmented';
+import { VisuallyHidden } from '../VisuallyHidden';
+import styles from './composer.module.css';
+import { DatePicker } from './DatePicker';
+import type { ComposerProps } from './types';
+import { useComposer } from './useComposer';
+import { WhereField } from './WhereField';
+
+/**
+ * The mobile browser's way to add (docs/redesign.md 2.3): a bar above the tab bar that becomes the floating
+ * button while the page scrolls down and comes back when it scrolls up; it opens a sheet. In the sheet, the
+ * Conto and Data chips open their choice in place. The amount uses the system keyboard.
+ */
+export function AddSheet(props: ComposerProps) {
+  const { strings } = props;
+  const state = useComposer(props);
+  const [open, setOpen] = useState(false);
+  const [mini, setMini] = useState(false);
+  const [pick, setPick] = useState<'account' | 'date' | null>(null);
+  const [busy, setBusy] = useState(false);
+  const range = composerDateRange(props.def, props.today);
+  const parts = formatMoneyParts(0, props.currency, props.locale);
+  const account = props.accounts.find((item) => item.id === state.values.accountId);
+
+  useEffect(() => {
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      // A few pixels of slack, so a finger resting on the screen does not flip it back and forth.
+      if (Math.abs(y - last) < 6) return;
+      setMini(y > last && y > 40);
+      last = y;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  const submit = async () => {
+    if (state.missing !== null || busy) return;
+    setBusy(true);
+    const saved = await props.onSubmit(state.values, state.note);
+    setBusy(false);
+    if (!saved) return;
+    state.reset();
+    setPick(null);
+    setOpen(false);
+  };
+
+  return (
+    <Dialog.Root open={open} onOpenChange={setOpen}>
+      <Dialog.Trigger
+        className={`${styles.addBar} ${mini ? styles.addBarMini : ''}`}
+        aria-label={strings.bar}
+      >
+        <span className={styles.addBarIcon}>
+          <Icon name="plus" size={20} />
+        </span>
+        <span className={styles.addBarText} aria-hidden="true">
+          {strings.bar}
+          <span className={styles.recent}>
+            {props.recent.slice(0, 2).map((payee) => (
+              <span key={payee.description} className={styles.recentChip}>
+                {payee.description}
+              </span>
+            ))}
+          </span>
+        </span>
+      </Dialog.Trigger>
+      <Dialog.Portal>
+        <Dialog.Backdrop className={styles.backdrop} />
+        <Dialog.Popup className={styles.sheet}>
+          <Dialog.Title>
+            <VisuallyHidden>{strings.bar}</VisuallyHidden>
+          </Dialog.Title>
+          <div className={styles.sheetHead}>
+            <Dialog.Close className={styles.sheetCancel}>{strings.cancel}</Dialog.Close>
+            <Segmented
+              label={strings.amount}
+              value={state.values.kind === 'income' ? 'income' : 'expense'}
+              options={[
+                { value: 'expense', label: strings.expense },
+                { value: 'income', label: strings.income },
+              ]}
+              onChange={(kind) => {
+                if (kind !== state.values.kind) state.toggleSign();
+              }}
+            />
+          </div>
+          <div className={styles.sheetAmount}>
+            <span className={styles.sheetSign}>{state.values.kind === 'income' ? '+' : '−'}</span>
+            <input
+              className={styles.sheetValue}
+              inputMode="decimal"
+              placeholder="0"
+              aria-label={strings.amount}
+              value={state.values.buffer.replace('.', parts.decimalSeparator)}
+              onChange={(event) => state.setAmountText(event.target.value)}
+            />
+            <span className={styles.currency}>{parts.symbol}</span>
+          </div>
+          <div className={`${styles.sheetSection} ${styles.sheetWhere}`}>
+            <WhereField
+              value={state.values.description}
+              onChange={(description) => state.set({ description })}
+              onPick={(payee) =>
+                state.choosePayee(
+                  payee,
+                  props.accounts.map((item) => item.id),
+                )
+              }
+              suggest={props.suggest}
+              placeholder={strings.whereShort}
+              label={strings.whereShort}
+            />
+          </div>
+          <div className={`${styles.sheetSection} ${styles.scrollRow}`}>
+            {props.recent.map((payee) => (
+              <button
+                key={payee.description}
+                type="button"
+                className={styles.chip}
+                onClick={() =>
+                  state.choosePayee(
+                    payee,
+                    props.accounts.map((item) => item.id),
+                  )
+                }
+              >
+                {payee.description}
+              </button>
+            ))}
+          </div>
+          {/* biome-ignore lint/a11y/useSemanticElements: a row of choices drawn as buttons */}
+          <div
+            className={`${styles.sheetSection} ${styles.scrollRow}`}
+            role="radiogroup"
+            aria-label={strings.category}
+          >
+            {props.categories.map((category) => (
+              // biome-ignore lint/a11y/useSemanticElements: one choice of the radio group above
+              <button
+                key={category.id}
+                type="button"
+                role="radio"
+                aria-checked={category.id === state.values.categoryId}
+                disabled={category.disabled === true}
+                className={styles.categoryTile}
+                style={{ '--chip-colour': category.colour } as CSSProperties}
+                onClick={() => state.set({ categoryId: category.id })}
+              >
+                <span className={styles.categoryCircle}>
+                  <Icon name={category.icon} size={16} />
+                </span>
+                {category.name}
+              </button>
+            ))}
+          </div>
+          <div className={`${styles.sheetSection} ${styles.sheetChips}`}>
+            <button
+              type="button"
+              className={styles.chip}
+              aria-expanded={pick === 'account'}
+              onClick={() => setPick(pick === 'account' ? null : 'account')}
+            >
+              <Icon name="card" size={14} />
+              {account?.name ?? strings.account}
+              <Icon name="chevD" size={12} className={styles.chipCaret} />
+            </button>
+            <button
+              type="button"
+              className={styles.chip}
+              aria-expanded={pick === 'date'}
+              onClick={() => setPick(pick === 'date' ? null : 'date')}
+            >
+              <Icon name="cal" size={14} />
+              {state.values.date === props.today
+                ? strings.today
+                : strings.shortDate(state.values.date)}
+              <Icon name="chevD" size={12} className={styles.chipCaret} />
+            </button>
+          </div>
+          {pick === 'account' ? (
+            <div className={styles.inlinePick}>
+              {props.accounts.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={styles.item}
+                  aria-pressed={item.id === state.values.accountId}
+                  onClick={() => {
+                    state.set({ accountId: item.id });
+                    setPick(null);
+                  }}
+                >
+                  {item.name}
+                  <span className={styles.itemMeta}>{item.balanceLabel}</span>
+                </button>
+              ))}
+            </div>
+          ) : null}
+          {pick === 'date' ? (
+            <div className={styles.inlinePick}>
+              <DatePicker
+                value={state.values.date}
+                onChange={(date) => {
+                  state.set({ date });
+                  setPick(null);
+                }}
+                today={props.today}
+                def={props.def}
+                min={range.min}
+                max={range.max}
+                strings={strings}
+              />
+            </div>
+          ) : null}
+          <div className={styles.sheetFoot}>
+            {state.missing === null ? null : (
+              <span className={styles.hint}>
+                {state.missing === 'amount'
+                  ? strings.missing.amount
+                  : state.missing === 'account'
+                    ? strings.missing.account
+                    : strings.missing.category}
+              </span>
+            )}
+            <Button disabled={state.missing !== null} busy={busy} onClick={() => void submit()}>
+              {strings.add}
+            </Button>
+          </div>
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}

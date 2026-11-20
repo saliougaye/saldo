@@ -586,6 +586,15 @@
   padding: 6px var(--layout-screen-padding-x);
 }
 
+.sheetWhere {
+  position: relative;
+}
+
+.sheetChips {
+  display: flex;
+  gap: 6px;
+}
+
 .scrollRow {
   display: flex;
   gap: 6px;
@@ -658,5 +667,19 @@
   .popup {
     animation: none;
     transition-duration: 0ms;
+  }
+}
+
+/* The bar and the open composer are for the desktop, the add bar for the phone: a page renders both. */
+@media (min-width: 760px) {
+  .addBar {
+    display: none;
+  }
+}
+
+@media (max-width: 759px) {
+  .bar,
+  .open {
+    display: none;
   }
 }
