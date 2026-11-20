@@ -130,4 +130,13 @@
     scale: 1;
     translate: -50% -50%;
   }
+
+  /* The phone sheet has no centring translate: it only fades, from where it rests. */
+  @media (max-width: 759px) {
+    .dialog[data-starting-style],
+    .dialog[data-ending-style] {
+      opacity: 0;
+      translate: none;
+    }
+  }
 }
