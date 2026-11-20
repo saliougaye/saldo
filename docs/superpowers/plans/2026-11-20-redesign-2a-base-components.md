@@ -894,7 +894,7 @@ git commit -m "feat(web): redesign v2 confirm window, a bottom sheet on the phon
 - Modify: `apps/web/src/ui/Toast.module.css`
 - Create: `apps/web/src/ui/ToastProvider.tsx`
 
-- [ ] **Step 1: Add the check icon to `Toast`**
+- [x] **Step 1: Add the check icon to `Toast`**
 
 In `apps/web/src/ui/Toast.tsx`, add `import { Icon } from './Icon';` and, inside the root `<div>`, before the
 message `<span>`, add:
@@ -915,7 +915,7 @@ export const UNDO_TOAST_MS = motion.undoToastMs;
 Before you save, open `packages/ui/src/tokens.ts` and find the object that holds `undoToastMs: 5000`. Import that
 object by its real exported name (it may not be `motion`).
 
-- [ ] **Step 2: Restyle the toast**
+- [x] **Step 2: Restyle the toast**
 
 In `apps/web/src/ui/Toast.module.css`, change only these declarations of `.toast`:
 
@@ -947,7 +947,7 @@ In `.action`, change `padding: 4px 8px;` to:
   border-radius: var(--radius-icon-box);
 ```
 
-- [ ] **Step 3: Write `ToastProvider` and `useToast`**
+- [x] **Step 3: Write `ToastProvider` and `useToast`**
 
 ```tsx
 // apps/web/src/ui/ToastProvider.tsx
@@ -1015,19 +1015,21 @@ export function useToast(): ToastValue {
 }
 ```
 
-- [ ] **Step 4: Mount the provider in the `(app)` layout**
+- [x] **Step 4: Mount the provider in the `(app)` layout**
 
 In `apps/web/app/(app)/layout.tsx`, import `ToastProvider` from `'../../src/ui/ToastProvider'` and put it right
 inside `<TRPCReactProvider>`, around `<NavPendingProvider …>`.
 
-- [ ] **Step 5: Typecheck, lint and the undo test**
+- [x] **Step 5: Typecheck, lint and the undo test**
 
 Run: `rtk proxy pnpm --filter web typecheck && rtk proxy pnpm lint`
 Then: `rtk proxy pnpm --filter web e2e -- e2e/transactions.spec.ts` (the file that deletes a transaction and
 presses «Annulla»; if its name differs, find it with `rtk grep -ln "Annulla" apps/web/e2e`).
 Expected: no errors; the test passes, or the plan records why Playwright could not run.
 
-- [ ] **Step 6: Commit**
+> Result 2026-11-20: `pnpm --filter web exec playwright test transactions.spec.ts` on a fresh production build: 11 passed, including «Annulla» brings a deleted transaction back.
+
+- [x] **Step 6: Commit**
 
 ```bash
 git add apps/web/src/ui/Toast.tsx apps/web/src/ui/Toast.module.css apps/web/src/ui/ToastProvider.tsx "apps/web/app/(app)/layout.tsx"

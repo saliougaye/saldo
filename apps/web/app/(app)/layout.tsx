@@ -9,6 +9,7 @@ import { NavPendingProvider } from '../../src/ui/NavPending';
 import { PaletteSearch } from '../../src/ui/PaletteSearch';
 import { Shortcuts } from '../../src/ui/Shortcuts';
 import { TabBar } from '../../src/ui/TabBar';
+import { ToastProvider } from '../../src/ui/ToastProvider';
 import { TopBar } from '../../src/ui/TopBar';
 import styles from './shell.module.css';
 
@@ -29,53 +30,55 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const apple = /Mac|iPhone|iPad/.test((await headers()).get('user-agent') ?? '');
   return (
     <TRPCReactProvider>
-      <NavPendingProvider label={t('common.loading')}>
-        <div className={styles.shell}>
-          <a className={styles.skip} href="#content">
-            {t('web.shell.skipToContent')}
-          </a>
-          <TopBar
-            items={items}
-            user={{ name: user.displayName, email: user.email }}
-            search={
-              <PaletteSearch
-                commands={paletteCommands(t)}
-                apple={apple}
-                strings={{
-                  button: t('common.search'),
-                  title: t('web.search.title'),
-                  placeholder: t('web.search.placeholder'),
-                  actions: t('web.search.actions'),
-                  goTo: t('web.search.goTo'),
-                  searching: t('web.search.searching'),
-                  error: t('web.search.error'),
-                  noResultsHint: t('web.search.noResultsHint'),
-                  move: t('web.search.keysMove'),
-                  open: t('web.search.keysOpen'),
-                  close: t('web.search.keysClose'),
-                }}
-              />
-            }
-            strings={{
-              label: t('web.shell.mainNav'),
-              newTransaction: t('web.shell.newTransaction'),
-              accountMenu: t('web.shell.accountMenu'),
-              profile: t('profile.title'),
-              signOut: t('sync.signOut'),
-              working: t('common.loading'),
-            }}
-          />
-          <main className={styles.content} id="content">
-            {children}
-          </main>
-          <TabBar
-            items={items}
-            label={t('web.shell.sectionNav')}
-            newTransaction={t('web.shell.newTransaction')}
-          />
-          <Shortcuts />
-        </div>
-      </NavPendingProvider>
+      <ToastProvider>
+        <NavPendingProvider label={t('common.loading')}>
+          <div className={styles.shell}>
+            <a className={styles.skip} href="#content">
+              {t('web.shell.skipToContent')}
+            </a>
+            <TopBar
+              items={items}
+              user={{ name: user.displayName, email: user.email }}
+              search={
+                <PaletteSearch
+                  commands={paletteCommands(t)}
+                  apple={apple}
+                  strings={{
+                    button: t('common.search'),
+                    title: t('web.search.title'),
+                    placeholder: t('web.search.placeholder'),
+                    actions: t('web.search.actions'),
+                    goTo: t('web.search.goTo'),
+                    searching: t('web.search.searching'),
+                    error: t('web.search.error'),
+                    noResultsHint: t('web.search.noResultsHint'),
+                    move: t('web.search.keysMove'),
+                    open: t('web.search.keysOpen'),
+                    close: t('web.search.keysClose'),
+                  }}
+                />
+              }
+              strings={{
+                label: t('web.shell.mainNav'),
+                newTransaction: t('web.shell.newTransaction'),
+                accountMenu: t('web.shell.accountMenu'),
+                profile: t('profile.title'),
+                signOut: t('sync.signOut'),
+                working: t('common.loading'),
+              }}
+            />
+            <main className={styles.content} id="content">
+              {children}
+            </main>
+            <TabBar
+              items={items}
+              label={t('web.shell.sectionNav')}
+              newTransaction={t('web.shell.newTransaction')}
+            />
+            <Shortcuts />
+          </div>
+        </NavPendingProvider>
+      </ToastProvider>
     </TRPCReactProvider>
   );
 }

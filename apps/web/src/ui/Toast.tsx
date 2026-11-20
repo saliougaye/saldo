@@ -1,7 +1,12 @@
 'use client';
 
+import { motion } from '@saldo/ui';
 import { useEffect } from 'react';
+import { Icon } from './Icon';
 import styles from './Toast.module.css';
+
+/** docs/redesign.md 2.5: a toast with «Annulla» stays 5 seconds. */
+export const UNDO_TOAST_MS = motion.undoToastMs;
 
 interface Props {
   message: string;
@@ -23,6 +28,7 @@ export function Toast({ message, action, durationMs, onDismiss }: Props) {
   }, [durationMs, onDismiss]);
   return (
     <div className={styles.toast} role="status">
+      <Icon name="check" size={16} className={styles.check} />
       <span className={styles.message}>{message}</span>
       {action === undefined ? null : (
         <button
