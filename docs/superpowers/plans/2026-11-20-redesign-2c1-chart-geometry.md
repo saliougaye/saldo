@@ -131,7 +131,7 @@ git commit -m "feat(ui): fold chart categories into six plus «Altre»"
 - Create: `packages/ui/src/charts/periodBars.test.ts`
 - Create: `packages/ui/src/charts/periodBars.ts`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts
 // packages/ui/src/charts/periodBars.test.ts
@@ -204,12 +204,12 @@ describe('periodBarsGeometry', () => {
 });
 ```
 
-- [ ] **Step 2: Run them and see them fail**
+- [x] **Step 2: Run them and see them fail**
 
 Run: `rtk proxy pnpm --filter @saldo/ui exec vitest run src/charts/periodBars.test.ts`
 Expected: FAIL — module not found.
 
-- [ ] **Step 3: Write the geometry**
+- [x] **Step 3: Write the geometry**
 
 ```ts
 // packages/ui/src/charts/periodBars.ts
@@ -315,7 +315,7 @@ export function periodBarsGeometry({
 }
 ```
 
-- [ ] **Step 4: Pass and commit**
+- [x] **Step 4: Pass and commit**
 
 Run: `rtk proxy pnpm --filter @saldo/ui exec vitest run src/charts/periodBars.test.ts`
 Expected: PASS, 5 tests.
