@@ -656,7 +656,7 @@ git commit -m "feat(web): styles of the redesign v2 form pieces"
 - Create: `apps/web/src/ui/form/FormFrame.tsx`
 - Create: `apps/web/src/ui/form/Field.tsx`
 
-- [ ] **Step 1: Write `FormFrame`**
+- [x] **Step 1: Write `FormFrame`**
 
 ```tsx
 // apps/web/src/ui/form/FormFrame.tsx
@@ -751,7 +751,7 @@ Before you save, open `apps/web/src/ui/Button.tsx`. Make sure `Button` accepts `
 `busy` and `disabled`, and that its children can be a node. Make sure the icon `x` exists in
 `packages/ui/src/icons.ts`. Adjust to the real API and names.
 
-- [ ] **Step 2: Write `Field` and `TextInput`**
+- [x] **Step 2: Write `Field` and `TextInput`**
 
 ```tsx
 // apps/web/src/ui/form/Field.tsx
@@ -789,7 +789,7 @@ export function TextInput(props: InputHTMLAttributes<HTMLInputElement>) {
 }
 ```
 
-- [ ] **Step 3: Typecheck, lint, commit**
+- [x] **Step 3: Typecheck, lint, commit**
 
 Run: `rtk proxy pnpm --filter web typecheck && rtk proxy pnpm lint`
 Expected: no errors, no `lint/…` lines.
