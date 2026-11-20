@@ -1,0 +1,171 @@
+// apps/web/src/ui/composer/Composer.tsx
+'use client';
+
+import { composerDateRange } from '@saldo/core';
+import { formatMoneyParts } from '@saldo/i18n/format';
+import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from 'react';
+import { Button } from '../Button';
+import { Icon } from '../Icon';
+import { ignoresShortcut } from '../isEditable';
+import { ComposerChips } from './ComposerChips';
+import styles from './composer.module.css';
+import type { ComposerProps } from './types';
+import { useComposer } from './useComposer';
+import { WhereField } from './WhereField';
+
+/**
+ * The desktop composer of Home and Transazioni (docs/redesign.md 2.3). Closed, it is the bar «Aggiungi una
+ * spesa…» with the recent payees. A click, `N` or a digit opens it in place. Enter adds, Escape closes.
+ */
+export function Composer(props: ComposerProps) {
+  const { strings } = props;
+  const state = useComposer(props);
+  const [open, setOpen] = useState(false);
+  const [showNote, setShowNote] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const amountRef = useRef<HTMLInputElement>(null);
+  const firstKey = useRef<string | null>(null);
+  const range = composerDateRange(props.def, props.today);
+  const parts = formatMoneyParts(0, props.currency, props.locale);
+  const income = state.values.kind === 'income';
+
+  // `N` or a digit anywhere on the page opens the composer. The digit becomes the first of the amount.
+  useEffect(() => {
+    if (open) return;
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (ignoresShortcut(event)) return;
+      const digit = /^[0-9]$/.test(event.key);
+      if (!digit && event.key !== 'n' && event.key !== 'N') return;
+      event.preventDefault();
+      firstKey.current = digit ? event.key : null;
+      setOpen(true);
+    };
+    window.addEventListener('keydown', onKey, { capture: true });
+    return () => window.removeEventListener('keydown', onKey, { capture: true });
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    amountRef.current?.focus();
+    if (firstKey.current !== null) {
+      state.setAmountText(firstKey.current);
+      firstKey.current = null;
+    }
+  }, [open, state.setAmountText]);
+
+  const close = () => {
+    setOpen(false);
+    setShowNote(false);
+  };
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (state.missing !== null || busy) return;
+    setBusy(true);
+    const saved = await props.onSubmit(state.values, state.note);
+    setBusy(false);
+    if (!saved) return;
+    state.reset();
+    setShowNote(false);
+    amountRef.current?.focus();
+  };
+
+  const onKeyDown = (event: KeyboardEvent<HTMLFormElement>) => {
+    if (event.key !== 'Escape' || event.defaultPrevented) return;
+    if (!(event.target instanceof Node) || !event.currentTarget.contains(event.target)) return;
+    close();
+  };
+
+  if (!open) {
+    return (
+      <button type="button" className={styles.bar} onClick={() => setOpen(true)}>
+        <span className={styles.barIcon}>
+          <Icon name="plus" size={18} />
+        </span>
+        {strings.bar}
+        <span className={styles.recent}>
+          {props.recent.map((payee) => (
+            <span key={payee.description} className={styles.recentChip}>
+              {payee.description}
+            </span>
+          ))}
+          <kbd className={styles.kbd}>N</kbd>
+        </span>
+      </button>
+    );
+  }
+
+  const missingText = state.missing === null ? null : missingLabel(state.missing, strings);
+
+  return (
+    <form className={styles.open} onSubmit={submit} onKeyDown={onKeyDown} noValidate>
+      <div className={styles.line}>
+        <button
+          type="button"
+          className={`${styles.sign} ${income ? styles.signIncome : ''}`}
+          onClick={state.toggleSign}
+          aria-label={income ? strings.switchToExpense : strings.switchToIncome}
+        >
+          {income ? '+' : '−'}
+        </button>
+        <input
+          ref={amountRef}
+          className={styles.amount}
+          inputMode="decimal"
+          placeholder={`0${parts.decimalSeparator}00`}
+          aria-label={strings.amount}
+          value={state.values.buffer.replace('.', parts.decimalSeparator)}
+          onChange={(event) => state.setAmountText(event.target.value)}
+        />
+        <span className={styles.currency}>{parts.symbol}</span>
+        <span className={styles.separator} aria-hidden="true" />
+        <WhereField
+          value={state.values.description}
+          onChange={(description) => state.set({ description })}
+          onPick={(payee) =>
+            state.choosePayee(
+              payee,
+              props.accounts.map((account) => account.id),
+            )
+          }
+          suggest={props.suggest}
+          placeholder={strings.where}
+          label={strings.whereShort}
+        />
+      </div>
+      {showNote ? (
+        <div className={styles.note}>
+          <input
+            className={styles.noteInput}
+            value={state.note}
+            placeholder={strings.notePlaceholder}
+            aria-label={strings.note}
+            onChange={(event) => state.setNote(event.target.value)}
+          />
+        </div>
+      ) : null}
+      <div className={styles.chips}>
+        <ComposerChips
+          state={state}
+          props={props}
+          dateRange={range}
+          showNote={showNote}
+          onToggleNote={() => setShowNote((current) => !current)}
+        />
+        {missingText === null ? null : <span className={styles.hint}>{missingText}</span>}
+        <Button type="submit" disabled={state.missing !== null} busy={busy}>
+          {strings.add} <span className={styles.kbd}>↵</span>
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function missingLabel(
+  missing: NonNullable<ReturnType<typeof useComposer>['missing']>,
+  strings: ComposerProps['strings'],
+): string {
+  if (missing === 'amount') return strings.missing.amount;
+  if (missing === 'account') return strings.missing.account;
+  return strings.missing.category;
+}

@@ -1817,7 +1817,7 @@ git commit -m "feat(web): date picker, «Dove» suggestions and the composer's c
 **Files:**
 - Create: `apps/web/src/ui/composer/Composer.tsx`
 
-- [ ] **Step 1: Write the composer**
+- [x] **Step 1: Write the composer**
 
 ```tsx
 // apps/web/src/ui/composer/Composer.tsx
@@ -1993,7 +1993,7 @@ Before you save:
   `open` turns true (the callbacks of `useComposer` are stable).
 - `Button` must accept `type="submit"`, `busy` and `disabled`.
 
-- [ ] **Step 2: Typecheck, lint, test, commit**
+- [x] **Step 2: Typecheck, lint, test, commit**
 
 Run: `rtk proxy pnpm --filter web typecheck && rtk proxy pnpm lint && rtk proxy pnpm --filter web exec vitest run src/ui`
 Expected: no errors, no `lint/…` lines, tests pass.
