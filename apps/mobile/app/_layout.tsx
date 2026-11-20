@@ -136,6 +136,7 @@ export default function RootLayout() {
                       stacking those inside a `Modal` is what broke the image picker before.
                     */}
                       <Stack.Screen name="transaction/new" options={{ presentation: 'modal' }} />
+                      <Stack.Screen name="transaction/add" options={{ presentation: 'modal' }} />
                       <Stack.Screen
                         name="transaction/edit/[id]"
                         options={{ presentation: 'modal' }}

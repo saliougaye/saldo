@@ -279,14 +279,14 @@ git commit -m "feat(mobile): the add bar that becomes the floating button on scr
 - Create: `apps/mobile/app/transaction/add.tsx`
 - Modify: `apps/mobile/app/_layout.tsx`
 
-- [ ] **Step 1: Read how the full form loads and saves**
+- [x] **Step 1: Read how the full form loads and saves**
 
 Read `apps/mobile/app/transaction/new.tsx` and the top of
 `apps/mobile/src/features/transactions/TransactionForm.tsx` (its props, how it lists accounts and categories for
 a kind, how it filters archived ones, and its footer with the `missing` line). The add sheet must offer the same
 accounts and categories as the full form, and save the same way.
 
-- [ ] **Step 2: Write the route**
+- [x] **Step 2: Write the route**
 
 ```tsx
 // apps/mobile/app/transaction/add.tsx
@@ -566,12 +566,20 @@ Before you save, replace the placeholders that the code above marks by guessing,
 - Make sure `ChipGroup` from `src/components/form` accepts the generic value types used here; if a type error
   needs it, give the `onToggle` parameter its real type.
 
-- [ ] **Step 3: Register the route as a modal**
+> Note (as built): `Category` has `direction`, not `kind`; the row uses `topCategories` (the full form's ranking,
+> limit 10, archived left out, a payee's category kept). The locale comes from `useAppLocale()`. The history is read
+> from `1970-01-01` to today, as `TransactionForm` does, for balances, payees and ranking. Accounts go through
+> `accountChoices` (live only, no pockets), with the balance from `accountBalances` and `useHiddenMoney().format` as
+> the note. The date chip uses `formatDayMonth` (`formatLongDate` in another year). Category tints use
+> `theme.tint`. `changeKind` runs on a kind switch, then `categoryId` is cleared. The typed routes needed no
+> regeneration: nothing links to `/transaction/add` yet.
+
+- [x] **Step 3: Register the route as a modal**
 
 In `apps/mobile/app/_layout.tsx`, next to `<Stack.Screen name="transaction/new" options={{ presentation: 'modal' }} />`,
 add `<Stack.Screen name="transaction/add" options={{ presentation: 'modal' }} />`.
 
-- [ ] **Step 4: Typecheck, test, commit**
+- [x] **Step 4: Typecheck, test, commit**
 
 Run: `rtk proxy pnpm --filter mobile typecheck && rtk proxy pnpm --filter mobile test`
 Expected: only the known `app/profile.tsx` error; every suite passes. The typed routes must accept
