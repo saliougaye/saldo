@@ -1307,12 +1307,12 @@ git commit -m "feat(web): appearance picker, category grid, choice tiles, accoun
 **Files:**
 - Create: `apps/mobile/src/components/form/FormSheet.tsx`
 
-- [ ] **Step 1: Load the `animate-expo` skill**
+- [x] **Step 1: Load the `animate-expo` skill**
 
 Read the skill before you write the sheet. Keep the motion the codebase already uses for sheets (`Sheet.tsx`
 uses `Modal` with `animationType="slide"`); this sheet follows the same pattern.
 
-- [ ] **Step 2: Write the sheet**
+- [x] **Step 2: Write the sheet**
 
 ```tsx
 // apps/mobile/src/components/form/FormSheet.tsx
@@ -1420,7 +1420,7 @@ export function FormSheet({
 The `- 44` keeps the mockup's 44 px gap from the top of the phone frame, which already includes a 44 px status
 bar: on a device the gap is the safe-area top plus `formSheetTop - 44`. Keep the comment short in the code.
 
-- [ ] **Step 3: Typecheck and commit**
+- [x] **Step 3: Typecheck and commit**
 
 Run: `rtk proxy pnpm --filter mobile typecheck`
 Expected: only the known `app/profile.tsx` error.
