@@ -705,7 +705,7 @@ The props of `ConfirmDialog` do not change: 14 callers use it today. Only the lo
 - Modify: `apps/web/src/ui/ConfirmDialog.tsx`
 - Modify: `apps/web/src/ui/ConfirmDialog.module.css`
 
-- [ ] **Step 1: Reorder the buttons for the sheet and add the handle**
+- [x] **Step 1: Reorder the buttons for the sheet and add the handle**
 
 In `apps/web/src/ui/ConfirmDialog.tsx`, inside `<AlertDialog.Popup className={styles.dialog}>`, add this line
 first, before `<AlertDialog.Title …>`:
@@ -724,7 +724,7 @@ button on top on the phone. Update the doc comment of the component to:
  */
 ```
 
-- [ ] **Step 2: Replace the styles**
+- [x] **Step 2: Replace the styles**
 
 Replace the whole content of `apps/web/src/ui/ConfirmDialog.module.css` with:
 
@@ -871,14 +871,14 @@ Before you save, check two things:
 - `--layout-sheet-handle-width`, `--layout-sheet-handle-height`, `--color-border-strong`, `--radius-pill`,
   `--layout-screen-padding-x` exist in `tokensCss()` (they come from `layout.sheetHandleWidth`, …).
 
-- [ ] **Step 3: Run the tests that open a confirm dialog**
+- [x] **Step 3: Run the tests that open a confirm dialog**
 
 Run: `rtk proxy pnpm --filter web typecheck && rtk proxy pnpm lint`
 Then: `rtk proxy pnpm --filter web e2e -- e2e/accounts-goals.spec.ts e2e/budgets-categories-tags.spec.ts`
-Expected: no errors; the Playwright tests pass. They archive, close and delete through `ConfirmDialog`. If
+Expected: no errors; the Playwright tests pass. (Run on 2026-11-20 with the whole suite, `pnpm --filter web e2e`, on a production build: `accounts-goals` and `budgets-categories-tags` pass. `E2E_DEV=1` fails in `01-setup`, a timeout of the first-run wizard in dev mode.) They archive, close and delete through `ConfirmDialog`. If
 Playwright cannot run here (no database), record the error in this plan and go on.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add apps/web/src/ui/ConfirmDialog.tsx apps/web/src/ui/ConfirmDialog.module.css

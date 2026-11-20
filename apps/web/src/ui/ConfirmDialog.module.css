@@ -5,15 +5,29 @@
   top: 50%;
   left: 50%;
   translate: -50% -50%;
-  width: min(var(--layout-dialog-width), calc(100vw - 32px));
+  width: min(var(--layout-confirm-width), calc(100vw - 32px));
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 24px;
+  gap: 10px;
+  padding: 20px 22px 18px;
   border-radius: var(--radius-dialog);
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  box-shadow: 0 16px 40px var(--color-shadow);
+  box-shadow:
+    0 1px 2px var(--color-shadow),
+    0 12px 32px var(--color-shadow);
+  transition-property: opacity, scale, translate;
+  transition-duration: 160ms;
+  transition-timing-function: var(--motion-easing);
+}
+
+.dialog[data-starting-style],
+.dialog[data-ending-style] {
+  opacity: 0;
+  scale: 0.97;
+}
+
+.handle {
+  display: none;
 }
 
 .backdrop {
@@ -21,11 +35,18 @@
   z-index: 40;
   inset: 0;
   background: var(--color-dialog-scrim);
+  transition: opacity 160ms var(--motion-easing);
+}
+
+.backdrop[data-starting-style],
+.backdrop[data-ending-style] {
+  opacity: 0;
 }
 
 .title {
   font-size: var(--font-size-headline);
   font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--tracking-tight);
 }
 
 .body {
@@ -39,11 +60,10 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 12px;
-  margin-top: 8px;
+  gap: 8px;
+  margin-top: 6px;
 }
 
-/* The mockup's `.dialog.small .actions`: the two answers at their own width, right-aligned. */
 .buttons > button {
   width: auto;
 }
@@ -56,4 +76,58 @@
 
 .buttons.stacked > button {
   width: 100%;
+}
+
+/* `--layout-shell-breakpoint` (760): on the phone the question is a sheet at the bottom, in thumb reach. */
+@media (max-width: 759px) {
+  .dialog {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    translate: none;
+    width: 100%;
+    padding: 8px var(--layout-screen-padding-x) calc(28px + env(safe-area-inset-bottom));
+    border-radius: var(--radius-dialog) var(--radius-dialog) 0 0;
+  }
+
+  .dialog[data-starting-style],
+  .dialog[data-ending-style] {
+    opacity: 1;
+    scale: 1;
+    translate: 0 100%;
+  }
+
+  .handle {
+    display: block;
+    align-self: center;
+    width: var(--layout-sheet-handle-width);
+    height: var(--layout-sheet-handle-height);
+    margin-bottom: 8px;
+    border-radius: var(--radius-pill);
+    background: var(--color-border-strong);
+  }
+
+  .buttons,
+  .buttons.stacked {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    margin-top: 10px;
+  }
+
+  .buttons > button,
+  .buttons.stacked > button {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog {
+    transition-property: opacity;
+  }
+
+  .dialog[data-starting-style],
+  .dialog[data-ending-style] {
+    scale: 1;
+    translate: -50% -50%;
+  }
 }

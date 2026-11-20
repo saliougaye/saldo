@@ -30,7 +30,10 @@ interface Props {
   onOpenChange: (open: boolean) => void;
 }
 
-/** The mockup's `.dialog.small`: a question, why it matters, and the two answers. */
+/**
+ * Redesign v2 confirm (docs/redesign.md 2.4): a small window in the middle on the desktop, a bottom sheet on
+ * the phone, both over a dimmed overlay. The confirm button is the primary button, never red (§0.2).
+ */
 export function ConfirmDialog({
   open,
   title,
@@ -51,6 +54,7 @@ export function ConfirmDialog({
       <AlertDialog.Portal>
         <AlertDialog.Backdrop className={styles.backdrop} />
         <AlertDialog.Popup className={styles.dialog}>
+          <span className={styles.handle} aria-hidden="true" />
           <AlertDialog.Title className={styles.title}>{title}</AlertDialog.Title>
           <AlertDialog.Description className={styles.body}>{body}</AlertDialog.Description>
           {children}
