@@ -1411,7 +1411,7 @@ git commit -m "feat(mobile): the confirm dialog becomes a bottom sheet"
 **Files:**
 - Modify: `apps/mobile/src/components/Toast.tsx`
 
-- [ ] **Step 1: Change the toast's look**
+- [x] **Step 1: Change the toast's look**
 
 In the `Animated.View` style of the toast, change:
 - `backgroundColor: theme.palette.raised` → `backgroundColor: theme.palette.text`
@@ -1431,12 +1431,12 @@ and import `Icon` from `'../theme/Icon'`. `Text` has no `bg` colour token (its t
 `` backgroundColor: `${theme.palette.bg}24` ``, with `borderRadius: theme.radii.iconBox` and
 `paddingHorizontal: 10, paddingVertical: 6`.
 
-- [ ] **Step 2: Run the mobile tests**
+- [x] **Step 2: Run the mobile tests**
 
 Run: `rtk proxy pnpm --filter mobile test`
 Expected: all suites pass.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add apps/mobile/src/components/Toast.tsx

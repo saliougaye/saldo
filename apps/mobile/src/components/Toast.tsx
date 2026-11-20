@@ -10,6 +10,7 @@ import {
 import { Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Icon } from '../theme/Icon';
 import { leaving, toastEntering } from '../theme/motion';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
@@ -70,15 +71,16 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             style={{
               flexDirection: 'row',
               alignItems: 'center',
-              gap: 12,
-              padding: 14,
+              gap: 14,
+              minHeight: theme.layout.toastHeight,
+              paddingLeft: 16,
+              paddingRight: 8,
               borderRadius: theme.radii.button,
-              backgroundColor: theme.palette.raised,
-              borderWidth: 1,
-              borderColor: theme.palette.border,
+              backgroundColor: theme.palette.text,
             }}
           >
-            <Text style={{ flex: 1 }} numberOfLines={2}>
+            <Icon name="check" size={16} color={theme.palette.bg} />
+            <Text style={{ flex: 1, color: theme.palette.bg }} numberOfLines={2}>
               {toast.message}
             </Text>
             {toast.action === undefined ? null : (
@@ -86,12 +88,18 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 accessibilityRole="button"
                 // One line of body text is ~18pt; 13 above and below clears the 44pt target.
                 hitSlop={{ top: 13, bottom: 13, left: 13, right: 13 }}
+                style={{
+                  paddingHorizontal: 10,
+                  paddingVertical: 6,
+                  borderRadius: theme.radii.iconBox,
+                  backgroundColor: `${theme.palette.bg}24`,
+                }}
                 onPress={() => {
                   toast.action?.onPress();
                   setToast(null);
                 }}
               >
-                <Text color="accent" weight="medium">
+                <Text weight="medium" style={{ color: theme.palette.bg }}>
                   {toast.action.label}
                 </Text>
               </Pressable>
