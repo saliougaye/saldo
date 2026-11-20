@@ -151,7 +151,9 @@ git commit -m "feat(mobile): the period's calendar heat grid"
 **Files:**
 - Create: `apps/mobile/src/components/charts/SankeyChart.tsx`
 
-- [ ] **Step 1: Write the chart**
+- [x] **Step 1: Write the chart**
+
+> Note: `strings` is `{ title, share }` only (the web's `from`/`to`/`amount` feed its table view, which the phone has not). The category labels are `Pressable` overlays, not SVG text, so they truncate and tap.
 
 Props: the same as the web `SankeyChart` (read `apps/web/src/ui/charts/SankeyChart.tsx`), with `currency` instead
 of `format`, and `onSelectCategory?: (key: string) => void`.
@@ -166,7 +168,7 @@ category: its ribbons go to 55 % opacity, the others to 15 %, a line under the c
 and `onSelectCategory` is called. Hidden mode: every category and middle value is 1 in the layout, every
 amount reads `MASK`.
 
-- [ ] **Step 2: Typecheck, lint, commit**
+- [x] **Step 2: Typecheck, lint, commit**
 
 ```bash
 git add apps/mobile/src/components/charts/SankeyChart.tsx
