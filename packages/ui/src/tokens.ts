@@ -237,6 +237,11 @@ export const fontSize = {
   periodPill: 13.5,
   /** «giorno 24 di 31» beside the period pill. */
   pageMeta: 14,
+  /** Redesign v2 forms: the form title, a text control, a choice title and its note. */
+  formTitle: 18,
+  control: 14,
+  choice: 13.5,
+  choiceNote: 12,
   /** The marketing site's headline at full width (spec 0.8a, D48). Never in the app. */
   siteDisplay: 72,
 } as const;
@@ -374,6 +379,19 @@ export const layout = {
   confirmWidth: 420,
   toastHeight: 44,
   toastBottomWeb: 24,
+  /** Redesign v2 forms (docs/redesign.md 2.6). */
+  controlHeight: 40,
+  chipHeight: 32,
+  typeChipHeight: 36,
+  swatch: 26,
+  iconPick: 32,
+  categoryCell: 42,
+  categoryIcon: 28,
+  radioDot: 16,
+  choiceDot: 14,
+  formGap: 18,
+  formSheetTop: 44,
+  formSheetHeader: 52,
 } as const;
 
 export const motion = {

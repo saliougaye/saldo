@@ -55,7 +55,7 @@ edit forms) and the period kind tiles of `profilo.html`, measured on 2026-11-20.
 **Files:**
 - Modify: `packages/ui/src/tokens.ts`
 
-- [ ] **Step 1: Add the font sizes**
+- [x] **Step 1: Add the font sizes**
 
 In `fontSize`, after the keys that 2A added (`pageMeta: 14,`), add:
 
@@ -67,7 +67,7 @@ In `fontSize`, after the keys that 2A added (`pageMeta: 14,`), add:
   choiceNote: 12,
 ```
 
-- [ ] **Step 2: Add the layout sizes**
+- [x] **Step 2: Add the layout sizes**
 
 In `layout`, at the end, add:
 
@@ -87,7 +87,7 @@ In `layout`, at the end, add:
   formSheetHeader: 52,
 ```
 
-- [ ] **Step 3: Test and commit**
+- [x] **Step 3: Test and commit**
 
 Run: `rtk proxy pnpm --filter @saldo/ui test && rtk proxy pnpm --filter @saldo/ui typecheck`
 Expected: PASS, no errors.
