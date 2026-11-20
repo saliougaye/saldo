@@ -2390,7 +2390,7 @@ git commit -m "chore(web): the composer on the development preview"
 
 ### Task 10: Gates and docs
 
-- [ ] **Step 1: Run every gate and read the output**
+- [x] **Step 1: Run every gate and read the output**
 
 ```bash
 rtk proxy pnpm lint
@@ -2400,12 +2400,14 @@ rtk proxy pnpm test
 
 Expected: no `lint/…` lines; typecheck clean except the known mobile `app/profile.tsx` error; no failed tests.
 
-- [ ] **Step 2: Note the progress of 2.3**
+> Note: the whole-app test `src/styles/cssTokens.test.ts` (not only `src/ui`) rejected `border-radius: 1px` on the period-start mark of a day. The 2 px mark has no radius now.
+
+- [x] **Step 2: Note the progress of 2.3**
 
 In `docs/redesign.md`, leave 2.3 unticked (the Expo half is plan 2B-3) and add after its text: «(Web done:
 `apps/web/src/ui/composer/`, core `payeeSuggestions`, `recentPayees`, `composerDateRange`. Expo: plan 2B-3.)»
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add docs/redesign.md docs/superpowers/plans/2026-11-20-redesign-2b2-add-transaction-web.md
