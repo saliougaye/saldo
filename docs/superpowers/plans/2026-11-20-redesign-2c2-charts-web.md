@@ -893,7 +893,7 @@ git commit -m "feat(web): the gap to the usual and the per-tag bars"
 - Create: `apps/web/app/dev/components/ChartsPreview.tsx`
 - Modify: `apps/web/app/dev/components/Preview.tsx`
 
-- [ ] **Step 1: Write the preview with the mockup's sample numbers**
+- [x] **Step 1: Write the preview with the mockup's sample numbers**
 
 Mount every chart with the numbers of `statistiche.html` (Confirmed):
 - Periodi: mag 1700, giu 1650, lug 1500, ago 1580, set 1530, ott 1640 (each with income 2310), nov 1567 current
@@ -912,7 +912,7 @@ Amounts here are in minor units (× 100). Use `formatMoney` from `@saldo/i18n/fo
 `packages/core/src/seed.ts` for the default categories' `colorIndex`, or use 0–6 if they are not there).
 Strings: Italian sample text (a development tool). Mount `<ChartsPreview />` in `Preview.tsx` after the composer.
 
-- [ ] **Step 2: Typecheck, lint, commit**
+- [x] **Step 2: Typecheck, lint, commit**
 
 ```bash
 git add apps/web/app/dev/components
@@ -920,6 +920,9 @@ git commit -m "chore(web): the redesign v2 charts on the development preview"
 ```
 
 ---
+
+> Note: Altre in the Sankey is 139 EUR (to make the Variabili sum 839); category colour indexes follow `seed.ts` (Spesa 0, Casa 1, Trasporti 2, Utenze 3, Ristoranti 4, Salute 5, Shopping 7, Tempo libero 8).
+
 
 ### Task 9: Visual check and gates
 
