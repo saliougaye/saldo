@@ -846,7 +846,7 @@ git commit -m "feat(web): the donut with its list of categories"
 - Create: `apps/web/src/ui/charts/DeltaBars.tsx`
 - Create: `apps/web/src/ui/charts/TagBars.tsx`
 
-- [ ] **Step 1: Write `DeltaBars` («Rispetto al solito»)**
+- [x] **Step 1: Write `DeltaBars` («Rispetto al solito»)**
 
 Props:
 
@@ -868,14 +868,14 @@ shows `strings.isNew`. Under the list, `strings.total(format(sum))` («In tutto 
 its numbers in text, so it needs no tooltip. Give the row an `aria-label` that reads the label, then
 `soFar`, `usualSoFar` and `gap` with their values. Click → `onSelect` (filters the charts on that category).
 
-- [ ] **Step 2: Write `TagBars` («Per tag»)**
+- [x] **Step 2: Write `TagBars` («Per tag»)**
 
 Props: `{ rows: readonly { key: string; label: string; count: string; value: number }[]; format; foot: string }`
 (count is «3 voci», foot «26 voci senza tag · 1318 €», both formatted by the page). Each row: `#tag` left, count
 muted, amount bold right, and under it a full-width `.track` with a `.fill` of `value / max × 100 %`. Not
 clickable.
 
-- [ ] **Step 3: Typecheck, lint, commit**
+- [x] **Step 3: Typecheck, lint, commit**
 
 ```bash
 git add apps/web/src/ui/charts/DeltaBars.tsx apps/web/src/ui/charts/TagBars.tsx apps/web/src/ui/charts/chartsV2.module.css
@@ -883,6 +883,9 @@ git commit -m "feat(web): the gap to the usual and the per-tag bars"
 ```
 
 ---
+
+> Note: the "same as usual" threshold is the constant `SAME_BELOW = 300` minor units in `DeltaBars` (3 EUR as the plan says); the row also hides the bar for a new category.
+
 
 ### Task 8: Preview
 

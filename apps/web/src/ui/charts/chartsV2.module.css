@@ -173,6 +173,7 @@ button.row {
 }
 
 .fill {
+  display: block;
   height: 100%;
   border-radius: var(--radius-chart-mark);
   background: var(--color-text-muted);
@@ -305,4 +306,65 @@ button.row {
 .rowNote {
   font-size: var(--font-size-caption);
   color: var(--color-text-muted);
+}
+
+/* ── Delta bars ────────────────────────────────────────────────────────── */
+.deltaRow {
+  grid-template-columns: 8px minmax(0, 1fr) 120px 64px;
+}
+
+.deltaRow .rowValue {
+  text-align: right;
+}
+
+.deltaTrack {
+  position: relative;
+  height: 8px;
+}
+
+.deltaCentre {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  left: 50%;
+  width: 1px;
+  background: var(--color-border);
+}
+
+.deltaBar {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  border-radius: var(--radius-chart-mark);
+}
+
+.deltaBarAbove {
+  left: 50%;
+  background: var(--color-accent);
+}
+
+.deltaBarBelow {
+  right: 50%;
+  background: var(--color-positive);
+}
+
+.deltaTotal {
+  margin-top: 8px;
+  font-size: var(--font-size-figure-note);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-muted);
+}
+
+/* ── Tag bars ──────────────────────────────────────────────────────────── */
+.tagRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: baseline;
+  gap: 4px 10px;
+  padding: 6px 0;
+  font-size: var(--font-size-choice);
+}
+
+.tagRow .track {
+  grid-column: 1 / -1;
 }
