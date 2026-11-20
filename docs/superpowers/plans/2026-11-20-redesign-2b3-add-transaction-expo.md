@@ -595,7 +595,7 @@ git commit -m "feat(mobile): the add sheet, with Conto and Data chips that open 
 
 ### Task 4: Gates and docs
 
-- [ ] **Step 1: Run every gate and read the output**
+- [x] **Step 1: Run every gate and read the output**
 
 ```bash
 rtk proxy pnpm lint
@@ -606,13 +606,13 @@ rtk proxy pnpm test
 Expected: no `lint/…` lines; typecheck clean except the known mobile `app/profile.tsx` error; no failed tests
 (read the mobile Jest count too).
 
-- [ ] **Step 2: Tick 2.3**
+- [x] **Step 2: Tick 2.3**
 
 In `docs/redesign.md`, tick 2.3 and change its «(Web done: …)» note to: «(Web: `apps/web/src/ui/composer/`.
 Expo: `AddBar` + `useAddBarScroll`, the `transaction/add` sheet. Core: `payeeSuggestions`, `recentPayees`,
 `composerDateRange`.)»
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add docs/redesign.md docs/superpowers/plans/2026-11-20-redesign-2b3-add-transaction-expo.md
