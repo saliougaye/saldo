@@ -59,7 +59,7 @@ popovers, phone add bar and sheet), measured on 2026-11-20.
 - Create: `packages/core/src/payees.ts`
 - Modify: `packages/core/src/index.ts`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts
 // packages/core/src/payees.test.ts
@@ -150,12 +150,12 @@ describe('recentPayees', () => {
 Before you save, open `packages/core/src/entities.ts` and check the `Transaction` field names (`kind`, `date`,
 `description`, `accountId`, `categoryId`). Use the real names if they differ.
 
-- [ ] **Step 2: Run them and see them fail**
+- [x] **Step 2: Run them and see them fail**
 
 Run: `rtk proxy pnpm --filter @saldo/core exec vitest run src/payees.test.ts`
 Expected: FAIL — `Cannot find module './payees'`.
 
-- [ ] **Step 3: Write the rules**
+- [x] **Step 3: Write the rules**
 
 ```ts
 // packages/core/src/payees.ts
@@ -255,14 +255,14 @@ export function recentPayees(
 Before you save, check `diffDays(from, to)` in `dates.ts`: the code assumes it returns `to − from` in days
 (positive when `from` is earlier). If it is the other way, swap the arguments. The `recentPayees` tests tell you.
 
-- [ ] **Step 4: Export them and run the tests**
+- [x] **Step 4: Export them and run the tests**
 
 In `packages/core/src/index.ts`, add `export * from './payees';` in the same style as the other lines.
 
 Run: `rtk proxy pnpm --filter @saldo/core exec vitest run src/payees.test.ts`
 Expected: PASS, 7 tests.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add packages/core/src/payees.ts packages/core/src/payees.test.ts packages/core/src/index.ts
