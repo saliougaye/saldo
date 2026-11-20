@@ -1,7 +1,7 @@
 // apps/web/src/ui/form/FormFrame.tsx
 'use client';
 
-import { type FormEvent, type ReactNode, useEffect } from 'react';
+import type { FormEvent, KeyboardEvent, ReactNode } from 'react';
 import { Button } from '../Button';
 import { Icon } from '../Icon';
 import styles from './form.module.css';
@@ -43,14 +43,17 @@ export function FormFrame({
   strings: FormFrameStrings;
   children: ReactNode;
 }) {
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      // A popup inside the form (a select, a dialog) handles its own Escape first.
-      if (event.key === 'Escape' && !event.defaultPrevented) onCancel();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onCancel]);
+  /**
+   * Esc cancels only when the focus is in the form itself. A listener on the window also caught the Esc
+   * that closes the command palette or a confirm over the form, and threw away what the user typed. A
+   * popup the form renders through a portal (a select, a dialog) bubbles here in React but is not inside
+   * the form's DOM, so it keeps its Esc for itself.
+   */
+  const onKeyDown = (event: KeyboardEvent<HTMLFormElement>) => {
+    if (event.key !== 'Escape' || event.defaultPrevented) return;
+    if (!(event.target instanceof Node) || !event.currentTarget.contains(event.target)) return;
+    onCancel();
+  };
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -58,7 +61,7 @@ export function FormFrame({
   };
 
   return (
-    <form className={styles.frame} onSubmit={submit} noValidate>
+    <form className={styles.frame} onSubmit={submit} onKeyDown={onKeyDown} noValidate>
       <div className={styles.frameHead}>
         {onBack === undefined ? null : (
           <button
