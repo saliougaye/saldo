@@ -19,14 +19,22 @@ export function CategoryGrid({
   categories,
   selected,
   onSelect,
+  columns = 4,
 }: {
   label: string;
   categories: readonly CategoryOption[];
   selected: string | null;
   onSelect: (id: string) => void;
+  /** Columns above the phone width: a popover is narrower than a form. */
+  columns?: 3 | 4;
 }) {
   return (
-    <div className={styles.categories} role="radiogroup" aria-label={label}>
+    <div
+      className={styles.categories}
+      style={{ '--grid-columns': columns } as CSSProperties}
+      role="radiogroup"
+      aria-label={label}
+    >
       {categories.map((category) => (
         // biome-ignore lint/a11y/useSemanticElements: a styled button in a radiogroup, not a native radio input.
         <button

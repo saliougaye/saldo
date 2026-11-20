@@ -17,6 +17,8 @@ export function Shortcuts() {
   const startNav = useNavTransition();
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      // A page's own `N` (the composer of Home and Transazioni) handled it first.
+      if (event.defaultPrevented) return;
       if (event.key !== 'n' && event.key !== 'N') return;
       if (ignoresShortcut(event)) return;
       event.preventDefault();

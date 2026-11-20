@@ -438,7 +438,7 @@ git commit -m "feat(i18n): strings of the web transaction composer"
 - Modify: `apps/web/src/ui/isEditable.ts` (only if Step 3 says so)
 - Modify: `apps/web/src/ui/Shortcuts.tsx`
 
-- [ ] **Step 1: Write the shared types**
+- [x] **Step 1: Write the shared types**
 
 ```ts
 // apps/web/src/ui/composer/types.ts
@@ -516,7 +516,7 @@ export interface ComposerProps {
 Before you save, check that `PayeeSuggestion`, `PeriodDef`, `MinorDigits`, `TransactionFormValues`, `LocalDate`
 and `CurrencyCode` are exported by `@saldo/core`, and `AppLocale` by `@saldo/i18n/format`.
 
-- [ ] **Step 2: Write `useComposer`**
+- [x] **Step 2: Write `useComposer`**
 
 ```ts
 // apps/web/src/ui/composer/useComposer.ts
@@ -614,7 +614,7 @@ export function useComposer({
 export type ComposerState = ReturnType<typeof useComposer>;
 ```
 
-- [ ] **Step 3: Let the shell's `N` skip a handled event**
+- [x] **Step 3: Let the shell's `N` skip a handled event**
 
 Open `apps/web/src/ui/Shortcuts.tsx`. In its `keydown` handler, add as the first line:
 
@@ -625,13 +625,13 @@ Open `apps/web/src/ui/Shortcuts.tsx`. In its `keydown` handler, add as the first
 
 The composer listens in the capture phase and calls `preventDefault()`, so it runs before the shell.
 
-- [ ] **Step 4: Let `CategoryGrid` take three columns**
+- [x] **Step 4: Let `CategoryGrid` take three columns**
 
 In `apps/web/src/ui/form/CategoryGrid.tsx`, add the prop `columns?: 3 | 4` (default `4`). Put
 `style={{ '--grid-columns': columns } as CSSProperties}` on the grid, and in `form.module.css` change `.categories`
 to `grid-template-columns: repeat(var(--grid-columns, 4), minmax(0, 1fr));`. Keep the phone rule (three columns).
 
-- [ ] **Step 5: Typecheck, lint, test, commit**
+- [x] **Step 5: Typecheck, lint, test, commit**
 
 Run: `rtk proxy pnpm --filter web typecheck && rtk proxy pnpm lint && rtk proxy pnpm --filter web exec vitest run src/ui`
 Expected: no errors, no `lint/…` lines, tests pass.
