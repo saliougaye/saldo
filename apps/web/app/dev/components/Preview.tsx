@@ -9,6 +9,7 @@ import { PageTitleBar } from '../../../src/ui/PageTitleBar';
 import { PeriodPill } from '../../../src/ui/PeriodPill';
 import { SplitLayout } from '../../../src/ui/SplitLayout';
 import { ToastProvider, useToast } from '../../../src/ui/ToastProvider';
+import { FormPreview } from './FormPreview';
 
 /* Sample text only: this page is a development tool, not a screen, so its strings are not in i18n. */
 function Content() {
@@ -70,6 +71,7 @@ function Content() {
             >
               Toast
             </Button>
+            <FormPreview />
             <div style={{ height: 1400 }} />
           </div>
         }

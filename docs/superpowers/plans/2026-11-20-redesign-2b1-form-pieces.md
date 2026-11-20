@@ -2147,7 +2147,7 @@ git commit -m "feat(mobile): appearance picker, category grid, choice tiles, acc
 - Create: `apps/web/app/dev/components/FormPreview.tsx`
 - Modify: `apps/web/app/dev/components/Preview.tsx`
 
-- [ ] **Step 1: Write the form preview**
+- [x] **Step 1: Write the form preview**
 
 ```tsx
 // apps/web/app/dev/components/FormPreview.tsx
@@ -2280,12 +2280,12 @@ Before you save, make sure these icon names exist in `packages/ui/src/icons.ts`:
 `cart`, `utensils`, `car`, `house`, `bag`. Replace any missing one with an existing icon. Make sure
 `--color-segments-0` … `-4` exist in `tokensCss()` (the palette has `segments`).
 
-- [ ] **Step 2: Show it on the preview page**
+- [x] **Step 2: Show it on the preview page**
 
 In `apps/web/app/dev/components/Preview.tsx`, import `FormPreview` and render it at the end of the second column
 of the `SplitLayout`, after the «Toast» button and before the tall spacer: `<FormPreview />`.
 
-- [ ] **Step 3: Typecheck, lint, commit**
+- [x] **Step 3: Typecheck, lint, commit**
 
 Run: `rtk proxy pnpm --filter web typecheck && rtk proxy pnpm lint`
 Expected: no errors, no `lint/…` lines.
