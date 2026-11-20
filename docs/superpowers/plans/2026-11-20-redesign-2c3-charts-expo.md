@@ -183,7 +183,7 @@ git commit -m "feat(mobile): the Sankey of where the money goes"
 - Create: `apps/mobile/src/components/charts/DonutChart.tsx`
 - Create: `apps/mobile/src/components/charts/index.ts`
 
-- [ ] **Step 1: Write the chart**
+- [x] **Step 1: Write the chart**
 
 Props: the same as the web `DonutChart` (read `apps/web/src/ui/charts/DonutChart.tsx`), with `currency` instead of
 `format`. The phone version (mockup): a 180 px donut centred (`donutArcs` with outer 88, inner 56, gap 2), the
@@ -193,7 +193,7 @@ in small muted text, the share in % and the amount on the right. A tap on a slic
 on a row calls `onSelect`; the other slices go to 35 % opacity when one is selected. Hidden mode: equal slices,
 `MASK` for the total and every amount (the shares stay hidden too: show `MASK`).
 
-- [ ] **Step 2: The index**
+- [x] **Step 2: The index**
 
 ```ts
 // apps/mobile/src/components/charts/index.ts
@@ -205,7 +205,7 @@ export { SankeyChart } from './SankeyChart';
 
 Export the props types too if the files export them.
 
-- [ ] **Step 3: Typecheck, lint, commit**
+- [x] **Step 3: Typecheck, lint, commit**
 
 ```bash
 git add apps/mobile/src/components/charts
