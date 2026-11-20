@@ -488,7 +488,7 @@ git commit -m "feat(ui): geometry of the daily stacked bars with the outlier cut
 - Create: `packages/ui/src/charts/heatGrid.test.ts`
 - Create: `packages/ui/src/charts/heatGrid.ts`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts
 // packages/ui/src/charts/heatGrid.test.ts
@@ -522,12 +522,12 @@ describe('heatLevels', () => {
 });
 ```
 
-- [ ] **Step 2: Run them and see them fail**
+- [x] **Step 2: Run them and see them fail**
 
 Run: `rtk proxy pnpm --filter @saldo/ui exec vitest run src/charts/heatGrid.test.ts`
 Expected: FAIL — module not found.
 
-- [ ] **Step 3: Write the functions**
+- [x] **Step 3: Write the functions**
 
 ```ts
 // packages/ui/src/charts/heatGrid.ts
@@ -572,7 +572,7 @@ export function heatLevels(values: readonly number[], levels = 4): number[] {
 Before you save, check that `@saldo/core` exports `addDays`, `columnOf`, `compareLocalDate`, `FirstWeekday` and
 `LocalDate` (they are in `dates.ts` and `calendar.ts`).
 
-- [ ] **Step 4: Pass and commit**
+- [x] **Step 4: Pass and commit**
 
 Run: `rtk proxy pnpm --filter @saldo/ui exec vitest run src/charts/heatGrid.test.ts`
 Expected: PASS, 4 tests.
