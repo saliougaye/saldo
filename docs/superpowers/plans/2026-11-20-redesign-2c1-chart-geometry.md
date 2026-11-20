@@ -333,7 +333,7 @@ git commit -m "feat(ui): geometry of the periods bars with income tick and forec
 - Create: `packages/ui/src/charts/dailyStack.test.ts`
 - Create: `packages/ui/src/charts/dailyStack.ts`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts
 // packages/ui/src/charts/dailyStack.test.ts
@@ -385,12 +385,12 @@ describe('dailyStackGeometry', () => {
 });
 ```
 
-- [ ] **Step 2: Run them and see them fail**
+- [x] **Step 2: Run them and see them fail**
 
 Run: `rtk proxy pnpm --filter @saldo/ui exec vitest run src/charts/dailyStack.test.ts`
 Expected: FAIL — module not found.
 
-- [ ] **Step 3: Write the geometry**
+- [x] **Step 3: Write the geometry**
 
 ```ts
 // packages/ui/src/charts/dailyStack.ts
@@ -470,7 +470,7 @@ export function dailyStackGeometry({
 Check: in the test «fills the plot», the segment heights plus the gaps add up to `height`. With one segment there
 is no gap, so the sum is `height`.
 
-- [ ] **Step 4: Pass and commit**
+- [x] **Step 4: Pass and commit**
 
 Run: `rtk proxy pnpm --filter @saldo/ui exec vitest run src/charts/dailyStack.test.ts`
 Expected: PASS, 4 tests.
