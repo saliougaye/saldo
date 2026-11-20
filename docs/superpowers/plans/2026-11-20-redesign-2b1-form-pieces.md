@@ -1738,7 +1738,7 @@ git commit -m "feat(mobile): field, chips, type chip, day stepper and switch row
 - Create: `apps/mobile/src/components/form/LiveSummary.tsx`
 - Create: `apps/mobile/src/components/form/index.ts`
 
-- [ ] **Step 1: Write the five components**
+- [x] **Step 1: Write the five components**
 
 ```tsx
 // apps/mobile/src/components/form/AppearancePicker.tsx
@@ -2129,7 +2129,7 @@ export { TypeChip } from './TypeChip';
 The hex suffixes are alpha: `17` ≈ 9 %, `1F` ≈ 12 %, `21` ≈ 13 %, as the mockup's `color-mix` percentages. They
 work because every colour passed in is a 6-digit hex (the category and account colours, and the palette).
 
-- [ ] **Step 2: Typecheck, test and commit**
+- [x] **Step 2: Typecheck, test and commit**
 
 Run: `rtk proxy pnpm --filter mobile typecheck && rtk proxy pnpm --filter mobile test`
 Expected: only the known `app/profile.tsx` error; all suites pass.
