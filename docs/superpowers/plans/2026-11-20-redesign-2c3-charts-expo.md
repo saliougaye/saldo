@@ -39,7 +39,9 @@ than the mark. From `animate-expo`: a selection change is instant (no animation 
 **Files:**
 - Create: `apps/mobile/src/components/charts/PeriodsChart.tsx`
 
-- [ ] **Step 1: Write the chart**
+- [x] **Step 1: Write the chart**
+
+> Note: `roundedTop` moved into `@saldo/ui` (`periodBars.ts`); the web imports it from there. Shared helper `chartText.ts` holds `chartMoney` (whole units plus symbol, mask when hidden) and the SVG font names. `PhonePeriod` extends `PeriodBarInput`.
 
 Props:
 
@@ -91,7 +93,7 @@ Use `periodBarsGeometry` and `niceTick` from `@saldo/ui`, `formatMajor` from `@s
 helper (the same formula as the web `roundedTop`, or import it from `@saldo/ui` if you move it there — moving it
 is allowed: put it in `packages/ui/src/charts/periodBars.ts`, export it, and make the web import it too).
 
-- [ ] **Step 2: Typecheck, lint, commit**
+- [x] **Step 2: Typecheck, lint, commit**
 
 Run: `rtk proxy pnpm --filter mobile typecheck && rtk proxy pnpm exec biome check apps/mobile/src/components/charts`
 Expected: only the known `app/profile.tsx` error; Biome clean.

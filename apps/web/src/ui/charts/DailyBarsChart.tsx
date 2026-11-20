@@ -1,11 +1,10 @@
 'use client';
 
-import { dailyStackGeometry, niceTick } from '@saldo/ui';
+import { dailyStackGeometry, niceTick, roundedTop } from '@saldo/ui';
 import { ChartLegend } from './ChartLegend';
 import { ChartTable } from './ChartTable';
 import { ChartTooltip, HitRect, useChartHover, useChartWidth } from './ChartTooltip';
 import styles from './chartsV2.module.css';
-import { roundedTop } from './PeriodsChart';
 
 const MAX_W = 680;
 const H = 190;

@@ -1,7 +1,7 @@
 // apps/web/src/ui/charts/PeriodsChart.tsx
 'use client';
 
-import { type PeriodBarInput, periodBarsGeometry } from '@saldo/ui';
+import { type PeriodBarInput, periodBarsGeometry, roundedTop } from '@saldo/ui';
 import { ChartLegend } from './ChartLegend';
 import { ChartTable } from './ChartTable';
 import { ChartTooltip, HitRect, useChartHover, useChartWidth } from './ChartTooltip';
@@ -241,18 +241,6 @@ export function PeriodsChart({
       />
     </div>
   );
-}
-
-/** A bar with rounded top corners and a square base on the baseline (`dataviz`: rounded data-ends). */
-export function roundedTop(
-  x: number,
-  y: number,
-  width: number,
-  height: number,
-  radius: number,
-): string {
-  const r = Math.min(radius, width / 2, height);
-  return `M${x},${y + height} V${y + r} Q${x},${y} ${x + r},${y} H${x + width - r} Q${x + width},${y} ${x + width},${y + r} V${y + height} Z`;
 }
 
 /** The legend shows the mark the chart draws (`dataviz`): a tick, a dashed line, a dashed box. */
