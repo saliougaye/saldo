@@ -926,7 +926,7 @@ git commit -m "chore(web): the redesign v2 charts on the development preview"
 
 ### Task 9: Visual check and gates
 
-- [ ] **Step 1: Screenshots and checks**
+- [x] **Step 1: Screenshots and checks**
 
 Start the e2e PGlite server and `next dev` (see 2A Task 11 and 2B-2 Task 9). At 1280 light and dark, and 390 light
 and dark, screenshot each chart. Compare with `docs/design/redesign-v2/statistiche.html` (open it with Playwright
@@ -943,7 +943,9 @@ the same way; the mockup is on disk). Check:
 Fix what is wrong. Put scripts and images in the scratchpad, never in the repository. Stop the servers and make
 sure nothing listens on their ports.
 
-- [ ] **Step 2: Gates**
+> Note (Step 1): screenshots in the scratchpad `charts/` folder (`1280-light-N.png`, `390-dark-N.png`, hover `h-*.png`, tap `t-*.png`). Fixed after looking: ribbons and donut slices were invisible (the `.hit` class has `fill: transparent`, which beat the fill attribute; marks now use `.mark`); axis labels clipped (left margin 44 → 64); the tooltip was placed against the whole chart box, not the SVG (new `.plot` wrapper), and overflowed the card (it now flips below, or pins to the top, and slides in from the sides); the SVG shrank its text at 390 (new `useChartWidth`: the viewBox follows the container); the Sankey labels overlap under 560 px (it scrolls sideways there); the calendar's darkest cells had unreadable text (`data-hot` uses the background colour); tap highlight on touch; duplicate React key on the weekday header; the delta amount wrapped.
+
+- [x] **Step 2: Gates**
 
 ```bash
 rtk proxy pnpm lint
@@ -953,7 +955,7 @@ rtk proxy pnpm test
 
 Expected: clean except the known mobile `app/profile.tsx` error.
 
-- [ ] **Step 3: Docs and commit**
+- [x] **Step 3: Docs and commit**
 
 In `docs/redesign.md`, under 2.7, extend the note: «Web renderers done: `apps/web/src/ui/charts/` (`PeriodsChart`,
 `DailyBarsChart`, `HeatCalendar`, `SankeyChart`, `DonutChart`, `DeltaBars`, `TagBars`). Expo: plan 2C-3.»

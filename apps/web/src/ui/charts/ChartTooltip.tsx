@@ -1,7 +1,14 @@
 // apps/web/src/ui/charts/ChartTooltip.tsx
 'use client';
 
-import { type CSSProperties, type ReactNode, useCallback, useState } from 'react';
+import {
+  type CSSProperties,
+  type ReactNode,
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import styles from './chartsV2.module.css';
 
 export interface TooltipRow {
@@ -40,6 +47,26 @@ export function useChartHover() {
   return { active, bind, clear: () => setActive(null) };
 }
 
+/**
+ * The drawn width of a chart, in SVG units: the viewBox follows the container, so the text keeps its size on a
+ * narrow screen (a fixed `viewBox` shrinks every label with it). `max` is the width before the first measure and
+ * the widest the chart draws; `min` keeps the marks apart.
+ */
+export function useChartWidth(max: number, min = 300) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(max);
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (element === null) return;
+    const measure = () => setWidth(Math.max(min, Math.min(max, Math.round(element.clientWidth))));
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [max, min]);
+  return [ref, width] as const;
+}
+
 /** The tooltip over a chart whose SVG has `viewBox="0 0 {width} {height}"` and fills its container's width. */
 export function ChartTooltip({
   target,
@@ -54,12 +81,41 @@ export function ChartTooltip({
   title: string;
   rows: readonly TooltipRow[];
 }): ReactNode {
+  const ref = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState<{ place: 'above' | 'below' | 'top'; shift: number }>({
+    place: 'above',
+    shift: 0,
+  });
+  // Keep the tooltip inside the chart: above the mark, else below it, else at the top edge; pushed in from the sides.
+  useLayoutEffect(() => {
+    const element = ref.current;
+    const parent = element?.offsetParent;
+    if (element === null || !(parent instanceof HTMLElement) || target === null) return;
+    const x = (target.x / width) * parent.clientWidth;
+    const y = (target.y / height) * parent.clientHeight;
+    const left = x - element.offsetWidth / 2;
+    const overflow =
+      left < 0 ? -left : Math.max(0, left + element.offsetWidth - parent.clientWidth) * -1;
+    const room = parent.clientHeight;
+    const place =
+      y - element.offsetHeight - 10 >= 0
+        ? 'above'
+        : y + 10 + element.offsetHeight <= room
+          ? 'below'
+          : 'top';
+    setFit({ place, shift: overflow });
+  }, [target, width, height]);
   if (target === null) return null;
   return (
     <div
+      ref={ref}
       className={styles.tooltip}
       role="status"
-      style={{ left: `${(target.x / width) * 100}%`, top: `${(target.y / height) * 100}%` }}
+      style={{
+        left: `${(target.x / width) * 100}%`,
+        top: fit.place === 'top' ? 0 : `${(target.y / height) * 100}%`,
+        translate: `calc(-50% + ${fit.shift}px) ${fit.place === 'above' ? 'calc(-100% - 10px)' : fit.place === 'below' ? '10px' : '0px'}`,
+      }}
     >
       <div className={styles.tooltipTitle}>{title}</div>
       {rows.map((row) => (

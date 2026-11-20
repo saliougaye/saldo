@@ -2,14 +2,15 @@
 
 import { sankeyLayout } from '@saldo/ui';
 import { ChartTable } from './ChartTable';
-import { ChartTooltip, hitProps, useChartHover } from './ChartTooltip';
+import { ChartTooltip, hitProps, useChartHover, useChartWidth } from './ChartTooltip';
 import styles from './chartsV2.module.css';
 
-const W = 680;
+const MAX_W = 680;
+/** Under this the labels overlap the ribbons: a narrow screen scrolls the diagram sideways. */
+const MIN_W = 560;
 const H = 300;
 const LEFT = 90;
-const RIGHT = 110;
-const INNER_W = W - LEFT - RIGHT;
+const RIGHT = 124;
 const NODE_W = 6;
 const NODE_GAP = 8;
 
@@ -44,6 +45,8 @@ const MIDDLE_COLOUR: Record<MiddleKey, string> = {
  * joined by filled ribbons as thick as their amounts. Hover a ribbon for its amount.
  */
 export function SankeyChart({ income, middle, categories, format, strings }: SankeyChartProps) {
+  const [plotRef, W] = useChartWidth(MAX_W, MIN_W);
+  const INNER_W = W - LEFT - RIGHT;
   const layout = sankeyLayout({
     nodes: [
       { id: 'income', column: 0, value: income.value },
@@ -76,105 +79,119 @@ export function SankeyChart({ income, middle, categories, format, strings }: San
 
   return (
     <div className={styles.chart}>
-      <svg className={styles.svg} viewBox={`0 0 ${W} ${H}`}>
-        <title>{strings.title}</title>
-        <g transform={`translate(${LEFT} 0)`}>
-          {layout.links.map((link) => {
-            const key = linkKey(link.source, link.target);
-            const toCategory = link.source !== 'income';
-            const fill = toCategory
-              ? (colourOf.get(link.target) ?? 'var(--color-segment-other)')
-              : link.target === 'left'
-                ? 'var(--color-positive)'
-                : 'var(--color-raised)';
-            const baseOpacity = toCategory || link.target === 'left' ? 0.3 : 1;
-            const from = labelOf.get(link.source) ?? link.source;
-            const to = labelOf.get(link.target) ?? link.target;
-            return (
-              <path
-                key={key}
-                className={styles.hit}
-                d={link.path}
-                fill={fill}
-                fillOpacity={active?.key === key ? 0.55 : baseOpacity}
-                {...hitProps(
-                  bind({
-                    key,
-                    x: LEFT + INNER_W / 2,
-                    y: (link.sourceY0 + link.sourceY1 + link.targetY0 + link.targetY1) / 4,
-                  }),
-                  `${from} → ${to} ${format(link.value)}`,
-                )}
-              />
-            );
-          })}
-          {layout.nodes.map((node) => (
-            <rect
-              key={node.id}
-              x={node.x}
-              y={node.y}
-              width={node.width}
-              height={node.height}
-              rx={2}
-              fill={colourOf.get(node.id) ?? 'var(--color-segment-other)'}
-            />
-          ))}
-          {layout.nodes.map((node) => {
-            const name = labelOf.get(node.id) ?? node.id;
-            const centre = node.y + node.height / 2 + 4;
-            if (node.column === 0) {
-              return (
-                <g key={node.id}>
+      <div className={styles.scroll} ref={plotRef}>
+        <div className={styles.plot} style={{ width: W }}>
+          <svg className={styles.svg} viewBox={`0 0 ${W} ${H}`}>
+            <title>{strings.title}</title>
+            <g transform={`translate(${LEFT} 0)`}>
+              {layout.links.map((link) => {
+                const key = linkKey(link.source, link.target);
+                const toCategory = link.source !== 'income';
+                const fill = toCategory
+                  ? (colourOf.get(link.target) ?? 'var(--color-segment-other)')
+                  : link.target === 'left'
+                    ? 'var(--color-positive)'
+                    : 'var(--color-raised)';
+                const baseOpacity = toCategory || link.target === 'left' ? 0.3 : 1;
+                const from = labelOf.get(link.source) ?? link.source;
+                const to = labelOf.get(link.target) ?? link.target;
+                return (
+                  <path
+                    key={key}
+                    className={styles.mark}
+                    d={link.path}
+                    fill={fill}
+                    fillOpacity={active?.key === key ? 0.55 : baseOpacity}
+                    {...hitProps(
+                      bind({
+                        key,
+                        x: LEFT + INNER_W / 2,
+                        y: (link.sourceY0 + link.sourceY1 + link.targetY0 + link.targetY1) / 4,
+                      }),
+                      `${from} → ${to} ${format(link.value)}`,
+                    )}
+                  />
+                );
+              })}
+              {layout.nodes.map((node) => (
+                <rect
+                  key={node.id}
+                  x={node.x}
+                  y={node.y}
+                  width={node.width}
+                  height={node.height}
+                  rx={2}
+                  fill={colourOf.get(node.id) ?? 'var(--color-segment-other)'}
+                />
+              ))}
+              {layout.nodes.map((node) => {
+                const name = labelOf.get(node.id) ?? node.id;
+                const centre = node.y + node.height / 2 + 4;
+                if (node.column === 0) {
+                  return (
+                    <g key={node.id}>
+                      <text
+                        className={styles.labelMuted}
+                        x={-8}
+                        y={node.y + node.height / 2 - 4}
+                        textAnchor="end"
+                      >
+                        {name}
+                      </text>
+                      <text
+                        className={`${styles.label} ${styles.labelStrong}`}
+                        x={-8}
+                        y={node.y + node.height / 2 + 12}
+                        textAnchor="end"
+                      >
+                        {format(node.value)}
+                      </text>
+                    </g>
+                  );
+                }
+                if (node.column === 1) {
+                  return (
+                    <text
+                      key={node.id}
+                      className={styles.label}
+                      x={node.x + node.width + 8}
+                      y={centre}
+                    >
+                      <tspan className={styles.labelStrong}>{name}</tspan> {format(node.value)}
+                    </text>
+                  );
+                }
+                return (
                   <text
-                    className={styles.labelMuted}
-                    x={-8}
-                    y={node.y + node.height / 2 - 4}
-                    textAnchor="end"
+                    key={node.id}
+                    className={styles.label}
+                    x={node.x + node.width + 8}
+                    y={centre}
                   >
-                    {name}
+                    {name} <tspan className={styles.labelStrong}>{format(node.value)}</tspan>
                   </text>
-                  <text
-                    className={`${styles.label} ${styles.labelStrong}`}
-                    x={-8}
-                    y={node.y + node.height / 2 + 12}
-                    textAnchor="end"
-                  >
-                    {format(node.value)}
-                  </text>
-                </g>
-              );
+                );
+              })}
+            </g>
+          </svg>
+          <ChartTooltip
+            target={active}
+            width={W}
+            height={H}
+            title={
+              activeLink === undefined
+                ? ''
+                : `${labelOf.get(activeLink.source) ?? activeLink.source} → ${labelOf.get(activeLink.target) ?? activeLink.target}`
             }
-            if (node.column === 1) {
-              return (
-                <text key={node.id} className={styles.label} x={node.x + node.width + 8} y={centre}>
-                  <tspan className={styles.labelStrong}>{name}</tspan> {format(node.value)}
-                </text>
-              );
+            rows={
+              activeLink === undefined
+                ? []
+                : [{ label: strings.amount, value: format(activeLink.value) }]
             }
-            return (
-              <text key={node.id} className={styles.label} x={node.x + node.width + 8} y={centre}>
-                {name} <tspan className={styles.labelStrong}>{format(node.value)}</tspan>
-              </text>
-            );
-          })}
-        </g>
-      </svg>
+          />
+        </div>
+      </div>
       <p className={styles.hint}>{strings.share}</p>
-      <ChartTooltip
-        target={active}
-        width={W}
-        height={H}
-        title={
-          activeLink === undefined
-            ? ''
-            : `${labelOf.get(activeLink.source) ?? activeLink.source} → ${labelOf.get(activeLink.target) ?? activeLink.target}`
-        }
-        rows={
-          activeLink === undefined
-            ? []
-            : [{ label: strings.amount, value: format(activeLink.value) }]
-        }
-      />
       <ChartTable
         caption={strings.title}
         columns={[strings.from, strings.to, strings.amount]}

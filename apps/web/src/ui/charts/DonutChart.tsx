@@ -53,7 +53,7 @@ export function DonutChart({
             return (
               <path
                 key={arc.key}
-                className={styles.hit}
+                className={styles.mark}
                 d={arc.path}
                 fillRule="evenodd"
                 fill={item.colour}

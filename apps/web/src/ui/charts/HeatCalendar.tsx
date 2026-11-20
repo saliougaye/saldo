@@ -67,8 +67,9 @@ export function HeatCalendar({
       </div>
       <span className={styles.tableView}>{strings.title}</span>
       <div className={styles.calendarGrid}>
-        {strings.weekdays.map((weekday) => (
-          <span key={weekday} className={styles.calendarWeekday} aria-hidden="true">
+        {strings.weekdays.map((weekday, index) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: the seven weekday labels repeat («M», «M») and never reorder
+          <span key={index} className={styles.calendarWeekday} aria-hidden="true">
             {weekday}
           </span>
         ))}
@@ -89,6 +90,7 @@ export function HeatCalendar({
                 data-future={future}
                 data-today={date === today}
                 data-selected={date === selectedDay}
+                data-hot={!future && (levels.get(date) ?? 0) >= 3}
                 style={
                   {
                     '--heat': future

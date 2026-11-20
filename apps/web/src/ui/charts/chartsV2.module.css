@@ -1,6 +1,15 @@
 /* apps/web/src/ui/charts/chartsV2.module.css — redesign v2 charts (docs/redesign.md 2.7), `statistiche.html`. */
 .chart {
   position: relative;
+  min-width: 0;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.plot {
+  position: relative;
 }
 
 .svg {
@@ -33,14 +42,22 @@
 }
 
 .hit {
+  -webkit-tap-highlight-color: transparent;
   fill: transparent;
   cursor: pointer;
   outline: none;
 }
 
-.hit:focus-visible {
+.hit:focus-visible,
+.mark:focus-visible {
   stroke: var(--color-text);
   stroke-width: 1.5;
+}
+
+.mark {
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+  outline: none;
 }
 
 .band {
@@ -265,7 +282,7 @@ button.row {
 
 .calendarMonth {
   font-size: var(--font-size-caption);
-  color: var(--color-text-muted);
+  opacity: 0.7;
 }
 
 .calendarUnderline {
@@ -287,7 +304,7 @@ button.row {
 
 .donutTotal {
   fill: var(--color-text);
-  font-size: var(--font-size-headline);
+  font-size: var(--font-size-body);
   font-weight: var(--font-weight-semibold);
   font-variant-numeric: tabular-nums;
 }
@@ -310,11 +327,12 @@ button.row {
 
 /* ── Delta bars ────────────────────────────────────────────────────────── */
 .deltaRow {
-  grid-template-columns: 8px minmax(0, 1fr) 120px 64px;
+  grid-template-columns: 8px minmax(0, 1fr) 120px 84px;
 }
 
 .deltaRow .rowValue {
   text-align: right;
+  white-space: nowrap;
 }
 
 .deltaTrack {

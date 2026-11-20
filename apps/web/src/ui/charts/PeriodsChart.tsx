@@ -4,14 +4,14 @@
 import { type PeriodBarInput, periodBarsGeometry } from '@saldo/ui';
 import { ChartLegend } from './ChartLegend';
 import { ChartTable } from './ChartTable';
-import { ChartTooltip, HitRect, useChartHover } from './ChartTooltip';
+import { ChartTooltip, HitRect, useChartHover, useChartWidth } from './ChartTooltip';
 import styles from './chartsV2.module.css';
 
-const W = 680;
+const MAX_W = 680;
 const H = 150;
 const PLOT_TOP = 20;
 const PLOT_H = 110;
-const LEFT = 44;
+const LEFT = 64;
 
 export interface PeriodsChartPeriod extends PeriodBarInput {
   label: string;
@@ -45,6 +45,7 @@ export function PeriodsChart({
   format: (minor: number) => string;
   strings: PeriodsChartStrings;
 }) {
+  const [plotRef, W] = useChartWidth(MAX_W);
   const geometry = periodBarsGeometry({ periods, usual, width: W - LEFT, height: PLOT_H });
   const { active, bind } = useChartHover();
   const y = (value: number) => PLOT_TOP + value;
@@ -61,149 +62,158 @@ export function PeriodsChart({
           { key: 'forecast', label: strings.forecast, colour: 'var(--color-raised)' },
         ]}
       />
-      <svg className={styles.svg} viewBox={`0 0 ${W} ${H}`}>
-        <title>{strings.title}</title>
-        <g transform={`translate(${LEFT} 0)`}>
-          {current === undefined ? null : (
-            <rect
-              className={styles.band}
-              x={current.center - current.width * 0.75}
-              y={0}
-              width={current.width * 1.5}
-              height={H}
-              rx={8}
-            />
-          )}
-          <line
-            className={styles.grid}
-            x1={0}
-            x2={W - LEFT}
-            y1={y(geometry.tick.y)}
-            y2={y(geometry.tick.y)}
-          />
-          <line className={styles.grid} x1={0} x2={W - LEFT} y1={y(PLOT_H)} y2={y(PLOT_H)} />
-          {geometry.usualY === null ? null : (
+      <div className={styles.plot} ref={plotRef}>
+        <svg className={styles.svg} viewBox={`0 0 ${W} ${H}`}>
+          <title>{strings.title}</title>
+          <g transform={`translate(${LEFT} 0)`}>
+            {current === undefined ? null : (
+              <rect
+                className={styles.band}
+                x={current.center - current.width * 0.75}
+                y={0}
+                width={current.width * 1.5}
+                height={H}
+                rx={8}
+              />
+            )}
             <line
-              className={styles.usual}
+              className={styles.grid}
               x1={0}
               x2={W - LEFT}
-              y1={y(geometry.usualY)}
-              y2={y(geometry.usualY)}
+              y1={y(geometry.tick.y)}
+              y2={y(geometry.tick.y)}
             />
-          )}
-          {geometry.columns.map((column, index) => {
-            const period = periods[index];
-            if (period === undefined) return null;
-            return (
-              <g key={column.key}>
-                {column.forecast === null ? null : (
-                  <>
-                    <rect
-                      x={column.x}
-                      y={y(column.forecast.y)}
-                      width={column.width}
-                      height={column.forecast.height}
-                      rx={4}
-                      fill="var(--color-raised)"
-                      stroke="var(--color-text-muted)"
-                      strokeDasharray="3 3"
+            <line className={styles.grid} x1={0} x2={W - LEFT} y1={y(PLOT_H)} y2={y(PLOT_H)} />
+            {geometry.usualY === null ? null : (
+              <line
+                className={styles.usual}
+                x1={0}
+                x2={W - LEFT}
+                y1={y(geometry.usualY)}
+                y2={y(geometry.usualY)}
+              />
+            )}
+            {geometry.columns.map((column, index) => {
+              const period = periods[index];
+              if (period === undefined) return null;
+              return (
+                <g key={column.key}>
+                  {column.forecast === null ? null : (
+                    <>
+                      <rect
+                        x={column.x}
+                        y={y(column.forecast.y)}
+                        width={column.width}
+                        height={column.forecast.height}
+                        rx={4}
+                        fill="var(--color-raised)"
+                        stroke="var(--color-text-muted)"
+                        strokeDasharray="3 3"
+                      />
+                      <line
+                        x1={column.center}
+                        x2={column.center}
+                        y1={y(column.forecast.highY)}
+                        y2={y(column.forecast.lowY)}
+                        stroke="var(--color-text-muted)"
+                        strokeWidth={1.5}
+                      />
+                    </>
+                  )}
+                  {column.forecast === null ||
+                  period.forecast === null ||
+                  !period.current ? null : (
+                    <text
+                      className={`${styles.label} ${styles.labelStrong}`}
+                      x={column.center}
+                      y={y(column.forecast.highY) - 6}
+                      textAnchor="middle"
+                    >
+                      {strings.forecastLabel(format(period.forecast.value))}
+                    </text>
+                  )}
+                  {column.bar === null || column.bar.height <= 0 ? null : (
+                    <path
+                      d={roundedTop(column.x, y(column.bar.y), column.width, column.bar.height, 4)}
+                      fill="var(--color-text)"
                     />
+                  )}
+                  {column.tickY === null ? null : (
                     <line
-                      x1={column.center}
-                      x2={column.center}
-                      y1={y(column.forecast.highY)}
-                      y2={y(column.forecast.lowY)}
-                      stroke="var(--color-text-muted)"
-                      strokeWidth={1.5}
+                      x1={column.x - 4}
+                      x2={column.x + column.width + 4}
+                      y1={y(column.tickY)}
+                      y2={y(column.tickY)}
+                      stroke="var(--color-positive)"
+                      strokeWidth={2}
+                      strokeLinecap="round"
+                      strokeDasharray={period.current || column.bar === null ? '4 3' : undefined}
                     />
-                  </>
-                )}
-                {column.forecast === null || period.forecast === null || !period.current ? null : (
+                  )}
                   <text
-                    className={`${styles.label} ${styles.labelStrong}`}
+                    className={`${styles.axisText} ${period.current ? styles.axisStrong : ''}`}
                     x={column.center}
-                    y={y(column.forecast.highY) - 6}
+                    y={H - 4}
                     textAnchor="middle"
                   >
-                    {strings.forecastLabel(format(period.forecast.value))}
+                    {period.label}
                   </text>
-                )}
-                {column.bar === null || column.bar.height <= 0 ? null : (
-                  <path
-                    d={roundedTop(column.x, y(column.bar.y), column.width, column.bar.height, 4)}
-                    fill="var(--color-text)"
+                  <HitRect
+                    x={column.center - (W - LEFT) / periods.length / 2}
+                    y={0}
+                    width={(W - LEFT) / periods.length}
+                    height={H}
+                    label={period.label}
+                    handlers={bind({
+                      key: column.key,
+                      x: LEFT + column.center,
+                      y: y(column.bar?.y ?? column.forecast?.y ?? PLOT_H),
+                    })}
                   />
-                )}
-                {column.tickY === null ? null : (
-                  <line
-                    x1={column.x - 4}
-                    x2={column.x + column.width + 4}
-                    y1={y(column.tickY)}
-                    y2={y(column.tickY)}
-                    stroke="var(--color-positive)"
-                    strokeWidth={2}
-                    strokeLinecap="round"
-                    strokeDasharray={period.current || column.bar === null ? '4 3' : undefined}
-                  />
-                )}
-                <text
-                  className={`${styles.axisText} ${period.current ? styles.axisStrong : ''}`}
-                  x={column.center}
-                  y={H - 4}
-                  textAnchor="middle"
-                >
-                  {period.label}
-                </text>
-                <HitRect
-                  x={column.center - (W - LEFT) / periods.length / 2}
-                  y={0}
-                  width={(W - LEFT) / periods.length}
-                  height={H}
-                  label={period.label}
-                  handlers={bind({
-                    key: column.key,
-                    x: LEFT + column.center,
-                    y: y(column.bar?.y ?? column.forecast?.y ?? PLOT_H),
-                  })}
-                />
-              </g>
-            );
-          })}
-        </g>
-        <text className={styles.axisText} x={LEFT - 6} y={y(geometry.tick.y) + 4} textAnchor="end">
-          {format(geometry.tick.value)}
-        </text>
-        <text className={styles.axisText} x={LEFT - 6} y={y(PLOT_H) + 4} textAnchor="end">
-          {format(0)}
-        </text>
-      </svg>
-      <ChartTooltip
-        target={active}
-        width={W}
-        height={H}
-        title={activePeriod?.label ?? ''}
-        rows={
-          activePeriod === undefined
-            ? []
-            : [
-                ...(activePeriod.value === null
-                  ? []
-                  : [{ label: strings.spent, value: format(activePeriod.value) }]),
-                ...(activePeriod.tick === null
-                  ? []
-                  : [{ label: strings.income, value: format(activePeriod.tick) }]),
-                ...(activePeriod.forecast === null
-                  ? []
-                  : [
-                      { label: strings.forecast, value: format(activePeriod.forecast.value) },
-                      {
-                        label: strings.range,
-                        value: `${format(activePeriod.forecast.low)} – ${format(activePeriod.forecast.high)}`,
-                      },
-                    ]),
-              ]
-        }
-      />
+                </g>
+              );
+            })}
+          </g>
+          <text
+            className={styles.axisText}
+            x={LEFT - 6}
+            y={y(geometry.tick.y) + 4}
+            textAnchor="end"
+          >
+            {format(geometry.tick.value)}
+          </text>
+          <text className={styles.axisText} x={LEFT - 6} y={y(PLOT_H) + 4} textAnchor="end">
+            {format(0)}
+          </text>
+        </svg>
+        <ChartTooltip
+          target={active}
+          width={W}
+          height={H}
+          title={activePeriod?.label ?? ''}
+          rows={
+            activePeriod === undefined
+              ? []
+              : [
+                  ...(activePeriod.value === null
+                    ? []
+                    : [{ label: strings.spent, value: format(activePeriod.value) }]),
+                  ...(activePeriod.tick === null
+                    ? []
+                    : [{ label: strings.income, value: format(activePeriod.tick) }]),
+                  ...(activePeriod.forecast === null
+                    ? []
+                    : [
+                        { label: strings.forecast, value: format(activePeriod.forecast.value) },
+                        {
+                          label: strings.range,
+                          value: `${format(activePeriod.forecast.low)} – ${format(activePeriod.forecast.high)}`,
+                        },
+                      ]),
+                ]
+          }
+        />
+      </div>
       <ChartTable
         caption={strings.title}
         columns={['', strings.spent, strings.income, strings.forecast]}

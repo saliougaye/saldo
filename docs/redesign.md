@@ -110,7 +110,8 @@ gestures and press feedback on the phone.
   - sparkline and 8-month line.
 
   (Geometry done: `packages/ui/src/charts/` — `periodBars`, `dailyStack`, `heatGrid`, `sankey`, `donut`, `fold`;
-  sparkline and line exist. Renderers: plans 2C-2 web, 2C-3 Expo.)
+  sparkline and line exist.) Web renderers done: `apps/web/src/ui/charts/` (`PeriodsChart`, `DailyBarsChart`,
+  `HeatCalendar`, `SankeyChart`, `DonutChart`, `DeltaBars`, `TagBars`). Expo: plan 2C-3.
 
 ## 3. Features
 

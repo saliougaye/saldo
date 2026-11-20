@@ -116,7 +116,7 @@ function buildDays(): DailyBarsDay[] {
             ? '27 ott'
             : date === '2026-11-01'
               ? '1 nov'
-              : index % 4 === 0
+              : index % 4 === 0 && day !== 31 && Math.abs(index - 23) > 1
                 ? String(day)
                 : '',
       title: `${day} ${MONTHS[month - 1] ?? ''}`,
@@ -205,6 +205,7 @@ function Section({
     background: 'var(--color-card)',
     borderRadius: 'var(--radius-card)',
     padding: 16,
+    minWidth: 0,
     maxWidth: narrow ? 390 : undefined,
   };
   return (
