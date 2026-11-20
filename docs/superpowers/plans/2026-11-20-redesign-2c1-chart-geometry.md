@@ -590,7 +590,7 @@ git commit -m "feat(ui): the period's calendar heat grid"
 - Create: `packages/ui/src/charts/donut.test.ts`
 - Create: `packages/ui/src/charts/donut.ts`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts
 // packages/ui/src/charts/donut.test.ts
@@ -635,12 +635,12 @@ describe('donutArcs', () => {
 });
 ```
 
-- [ ] **Step 2: Run them and see them fail**
+- [x] **Step 2: Run them and see them fail**
 
 Run: `rtk proxy pnpm --filter @saldo/ui exec vitest run src/charts/donut.test.ts`
 Expected: FAIL — module not found.
 
-- [ ] **Step 3: Write the geometry**
+- [x] **Step 3: Write the geometry**
 
 ```ts
 // packages/ui/src/charts/donut.ts
@@ -719,7 +719,7 @@ export function donutArcs(
 Check the first test against the gap: with `gap: 0`, `half` is 0 and the arcs touch. The second test expects the
 space between two arcs to be `gap / mid`: `half` at the end of one plus `half` at the start of the next.
 
-- [ ] **Step 4: Pass and commit**
+- [x] **Step 4: Pass and commit**
 
 Run: `rtk proxy pnpm --filter @saldo/ui exec vitest run src/charts/donut.test.ts`
 Expected: PASS, 5 tests.
