@@ -1,0 +1,197 @@
+import { type CurrencyCode, compareLocalDate, type LocalDate, parseLocalDate } from '@saldo/core';
+import { firstWeekdayFor } from '@saldo/i18n';
+import { heatLevels, periodWeeks } from '@saldo/ui';
+import { useMemo } from 'react';
+import { Pressable, View } from 'react-native';
+import { useHiddenAmounts } from '../../features/hidden/hiddenAmounts';
+import { useAppLocale } from '../../i18n/useAppLocale';
+import { Text } from '../../theme/Text';
+import { useTheme } from '../../theme/ThemeProvider';
+import { chartMoney } from './chartText';
+
+const CELL_HEIGHT = 40;
+const CELL_GAP = 5;
+const UNDERLINE = 3;
+/** Hidden mode: every day with expenses takes this middle step, so no day looks bigger than another. */
+const HIDDEN_LEVEL = 2;
+/** From this step up the fill is dark enough (light theme) or light enough (dark theme) to flip the text. */
+const HOT_LEVEL = 3;
+const STEPS = [0, 1, 2, 3, 4] as const;
+
+export interface HeatCalendarProps {
+  start: LocalDate;
+  end: LocalDate;
+  today: LocalDate;
+  /** Minor units spent per day. */
+  totals: Readonly<Record<LocalDate, number>>;
+  /** The day's largest category colour (`#RRGGBB`): its underline. */
+  topCategory: Readonly<Record<LocalDate, string>>;
+  currency: CurrencyCode;
+  selectedDay: LocalDate | null;
+  onSelectDay: (date: LocalDate) => void;
+  strings: {
+    less: string;
+    more: string;
+    /** Seven labels, in the order of the app's first weekday. */
+    weekdays: readonly string[];
+    hint: string;
+    /** «ott», «nov»: shown on the first day of a month and on the first cell. */
+    monthShort: (date: LocalDate) => string;
+    dayLabel: (date: LocalDate) => string;
+  };
+}
+
+/**
+ * «Giorno per giorno» (docs/redesign.md 2.7, 3.3): the period as a calendar. A day is heated by its spending
+ * rank, underlined by its largest category, and a tap selects it (the page lists its expenses). In hidden mode
+ * every day with expenses takes the middle step and its amount reads the mask.
+ */
+export function HeatCalendar({
+  start,
+  end,
+  today,
+  totals,
+  topCategory,
+  currency,
+  selectedDay,
+  onSelectDay,
+  strings,
+}: HeatCalendarProps) {
+  const theme = useTheme();
+  const locale = useAppLocale();
+  const { hidden } = useHiddenAmounts();
+  const { palette } = theme;
+  const firstWeekday = firstWeekdayFor(locale);
+  const weeks = useMemo(() => periodWeeks(start, end, firstWeekday), [start, end, firstWeekday]);
+
+  const dates = weeks.flat().filter((date): date is LocalDate => date !== null);
+  const heat = heatLevels(
+    dates.map((date) => (compareLocalDate(date, today) > 0 ? 0 : (totals[date] ?? 0))),
+  );
+  const levelOf = new Map(
+    dates.map((date, index) => [
+      date,
+      hidden ? ((totals[date] ?? 0) > 0 ? HIDDEN_LEVEL : 0) : (heat[index] ?? 0),
+    ]),
+  );
+
+  return (
+    <View style={{ gap: 10 }}>
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
+      >
+        <Text size="caption" color="textFaint">
+          {strings.less}
+        </Text>
+        {STEPS.map((step) => (
+          <View
+            key={step}
+            style={{
+              width: 14,
+              height: 14,
+              borderRadius: theme.radii.chartMark,
+              backgroundColor: palette.heatmap[step],
+            }}
+          />
+        ))}
+        <Text size="caption" color="textFaint">
+          {strings.more}
+        </Text>
+      </View>
+
+      <View style={{ gap: CELL_GAP }}>
+        <View style={{ flexDirection: 'row', gap: CELL_GAP }}>
+          {strings.weekdays.map((weekday, index) => (
+            <View
+              // biome-ignore lint/suspicious/noArrayIndexKey: the seven weekday labels repeat («M», «M») and never reorder
+              key={index}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              style={{ flex: 1, alignItems: 'center' }}
+            >
+              <Text size="caption" color="textFaint">
+                {weekday}
+              </Text>
+            </View>
+          ))}
+        </View>
+        {weeks.map((week) => (
+          <View
+            key={week.find((date) => date !== null) ?? 'empty'}
+            style={{ flexDirection: 'row', gap: CELL_GAP }}
+          >
+            {week.map((date, column) => {
+              if (date === null) {
+                // biome-ignore lint/suspicious/noArrayIndexKey: an empty slot has no identity, only a column
+                return <View key={`empty-${column}`} style={{ flex: 1, height: CELL_HEIGHT }} />;
+              }
+              const future = compareLocalDate(date, today) > 0;
+              const total = totals[date] ?? 0;
+              const level = levelOf.get(date) ?? 0;
+              const hot = !future && level >= HOT_LEVEL;
+              const selected = date === selectedDay;
+              const { day } = parseLocalDate(date);
+              const showMonth = day === 1 || date === start;
+              const colour = topCategory[date];
+              return (
+                <Pressable
+                  key={date}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${strings.dayLabel(date)} ${chartMoney(total, currency, locale, hidden)}`}
+                  accessibilityState={{ selected }}
+                  onPress={() => onSelectDay(date)}
+                  style={({ pressed }) => ({
+                    flex: 1,
+                    height: CELL_HEIGHT,
+                    borderRadius: theme.radii.input,
+                    overflow: 'hidden',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: future
+                      ? 'transparent'
+                      : palette.heatmap[level as 0 | 1 | 2 | 3 | 4],
+                    borderWidth: selected ? 2 : future || date === today ? 1 : 0,
+                    borderColor: selected || date === today ? palette.text : palette.border,
+                    opacity: pressed ? 0.6 : 1,
+                  })}
+                >
+                  <Text
+                    size="footnote"
+                    tabular
+                    weight={date === today ? 'medium' : 'regular'}
+                    color={hot ? 'onAccent' : future ? 'textFaint' : 'text'}
+                  >
+                    {day}
+                  </Text>
+                  {showMonth ? (
+                    <Text size="caption" color={hot ? 'onAccent' : 'textFaint'}>
+                      {strings.monthShort(date)}
+                    </Text>
+                  ) : null}
+                  {total > 0 && !future ? (
+                    <View
+                      style={{
+                        position: 'absolute',
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        height: UNDERLINE,
+                        backgroundColor: colour ?? 'transparent',
+                      }}
+                    />
+                  ) : null}
+                </Pressable>
+              );
+            })}
+          </View>
+        ))}
+      </View>
+
+      <Text size="caption" color="textFaint">
+        {strings.hint}
+      </Text>
+    </View>
+  );
+}

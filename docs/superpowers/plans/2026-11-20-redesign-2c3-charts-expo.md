@@ -110,7 +110,7 @@ git commit -m "feat(mobile): the periods chart with horizontal scroll and ‹ �
 **Files:**
 - Create: `apps/mobile/src/components/charts/HeatCalendar.tsx`
 
-- [ ] **Step 1: Write the calendar**
+- [x] **Step 1: Write the calendar**
 
 Props:
 
@@ -137,7 +137,7 @@ readable (as the web fix did with `data-hot`). Above: «meno □□□□□ pi�
 `accessibilityState={{ selected }}`. Hidden mode: every non-zero day takes the middle level, the label's amount
 reads `MASK`.
 
-- [ ] **Step 2: Typecheck, lint, commit**
+- [x] **Step 2: Typecheck, lint, commit**
 
 ```bash
 git add apps/mobile/src/components/charts/HeatCalendar.tsx
