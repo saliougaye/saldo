@@ -764,7 +764,7 @@ git commit -m "feat(web): the period's calendar heat grid for the mobile browser
 **Files:**
 - Create: `apps/web/src/ui/charts/SankeyChart.tsx`
 
-- [ ] **Step 1: Write the chart**
+- [x] **Step 1: Write the chart**
 
 Props:
 
@@ -788,7 +788,7 @@ the category colour at 30 % opacity (use `fillOpacity`, not a new colour). Label
 right of each category node. A hovered ribbon goes to 55 % opacity and shows a tooltip («Fisse → Casa»,
 amount); each ribbon path is also a hit target with `bind`. Table: one row per link (from, to, amount).
 
-- [ ] **Step 2: Typecheck, lint, commit**
+- [x] **Step 2: Typecheck, lint, commit**
 
 ```bash
 git add apps/web/src/ui/charts/SankeyChart.tsx
@@ -796,6 +796,9 @@ git commit -m "feat(web): the Sankey of where the money goes"
 ```
 
 ---
+
+> Note: added `from`, `to`, `amount` to `strings` (table headers and the tooltip row); `share` shows as a caption under the chart. Refactored `HitRect` in `ChartTooltip.tsx` into `hitProps(handlers, label, onActivate)` so a ribbon `path` is a hit target too.
+
 
 ### Task 6: `DonutChart`
 

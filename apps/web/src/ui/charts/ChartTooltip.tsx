@@ -81,9 +81,30 @@ export function ChartTooltip({
 export type HoverHandlers = ReturnType<ReturnType<typeof useChartHover>['bind']>;
 
 /**
- * A hit target of a chart: a transparent rect, focusable, labelled, with the hover handlers. A rect cannot be a
- * `<button>`, so it takes the role; `onActivate` runs on a click or on Enter/Space, after the tooltip shows.
+ * The props that make an SVG mark a hit target: focusable (from `bind`), labelled, shown as a button, and
+ * activated by a click or by Enter/Space. `onActivate` runs after the tooltip shows. Spread them on a `rect`
+ * or a `path`: an SVG shape cannot be a `<button>`.
  */
+export function hitProps(handlers: HoverHandlers, label: string, onActivate?: () => void) {
+  return {
+    ...handlers,
+    role: 'button',
+    'aria-label': label,
+    onClick: () => {
+      handlers.onClick();
+      onActivate?.();
+    },
+    onKeyDown: (event: { key: string; preventDefault: () => void }) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        handlers.onClick();
+        onActivate?.();
+      }
+    },
+  };
+}
+
+/** A transparent hit target over a column of a chart. */
 export function HitRect({
   handlers,
   label,
@@ -98,25 +119,5 @@ export function HitRect({
   width: number;
   height: number;
 }) {
-  return (
-    // biome-ignore lint/a11y/useSemanticElements: an SVG rect cannot be a <button>
-    <rect
-      className={styles.hit}
-      role="button"
-      aria-label={label}
-      {...rect}
-      {...handlers}
-      onClick={() => {
-        handlers.onClick();
-        onActivate?.();
-      }}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault();
-          handlers.onClick();
-          onActivate?.();
-        }
-      }}
-    />
-  );
+  return <rect className={styles.hit} {...rect} {...hitProps(handlers, label, onActivate)} />;
 }
