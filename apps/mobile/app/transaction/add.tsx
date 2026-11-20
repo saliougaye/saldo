@@ -19,7 +19,7 @@ import {
 import { formatDayMonth, formatLongDate } from '@saldo/i18n';
 import type { IconName } from '@saldo/ui';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, View } from 'react-native';
 import { AmountInput } from '../../src/components/AmountInput';
@@ -90,7 +90,7 @@ export default function AddTransaction() {
   const liveAccounts = accounts.filter((account) => account.archivedAt === null);
   const recent = useMemo(() => recentPayees(history, today, 6), [history, today]);
   const [values, setValues] = useState<TransactionFormValues>(() => {
-    const start = emptyForm(today, accounts[0]?.id ?? null);
+    const start = emptyForm(today, liveAccounts[0]?.id ?? null);
     const payee = recent.find((item) => item.description === params.where);
     return payee === undefined
       ? start
@@ -100,6 +100,27 @@ export default function AddTransaction() {
           accounts.map((a) => a.id),
         );
   });
+  /**
+   * The live queries answer after the first render, so the initial state above usually sees no accounts and no
+   * payees. Fill what it could not, once the rows arrive, without overwriting what the user already chose: the
+   * first live account, and the payee of `?where=` (a recent chip of the add bar).
+   */
+  const firstLive = liveAccounts[0]?.id ?? null;
+  useEffect(() => {
+    if (firstLive === null) return;
+    setValues((current) =>
+      current.accountId === null ? { ...current, accountId: firstLive } : current,
+    );
+  }, [firstLive]);
+  const payeeApplied = useRef(false);
+  useEffect(() => {
+    if (payeeApplied.current || params.where === undefined) return;
+    const payee = recent.find((item) => item.description === params.where);
+    if (payee === undefined) return;
+    payeeApplied.current = true;
+    const ids = liveAccounts.map((account) => account.id);
+    setValues((current) => (current.description === '' ? withPayee(current, payee, ids) : current));
+  }, [recent, params.where, liveAccounts]);
   const [pick, setPick] = useState<'account' | 'date' | null>(null);
   const [saving, setSaving] = useState(false);
   const set = (patch: Partial<TransactionFormValues>) =>
