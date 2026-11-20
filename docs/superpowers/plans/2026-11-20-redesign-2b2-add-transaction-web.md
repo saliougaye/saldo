@@ -2267,7 +2267,7 @@ git commit -m "feat(web): the add bar and the add sheet of the mobile browser"
 - Create: `apps/web/app/dev/components/ComposerPreview.tsx`
 - Modify: `apps/web/app/dev/components/Preview.tsx`
 
-- [ ] **Step 1: Write the preview**
+- [x] **Step 1: Write the preview**
 
 ```tsx
 // apps/web/app/dev/components/ComposerPreview.tsx
@@ -2363,7 +2363,7 @@ export function ComposerPreview() {
 
 Mount it in `Preview.tsx` above `<FormPreview />`.
 
-- [ ] **Step 2: Screenshots**
+- [x] **Step 2: Screenshots**
 
 Start the e2e PGlite server and `next dev` as in 2A Task 11. At 1280 (light and dark): screenshot the bar; press
 `N`; type `12,50`; type `Merc` in «Dove» and screenshot the suggestions; pick one; open each chip (Categoria,
@@ -2372,12 +2372,14 @@ Conto, Data, Tag) and screenshot each popover; open Nota; press Enter and check 
 the bar becomes the 56 px floating button; scroll up and check it comes back; tap it, fill the sheet, open the
 Conto and Data choices in place, press «Aggiungi».
 
+> Note (2026-11-20): checked at 1280 and 390, light and dark, with the e2e database and `next dev`. Fixes made: the «Aggiungi» button sat full width in the chips row (it is now in a 128 px `.submit` wrapper); the recent chips and the `N` key hint align on the centre; the amount field is 110 px wide; the sheet children do not shrink (`.sheet > * { flex: none }`), or the category row collapsed when the date picker opened. The shell's `N` is not mounted on the preview page, so «no navigation» rests on `event.defaultPrevented` in `Shortcuts.tsx`.
+
 Check also: Escape inside the open composer closes it; Escape while the «Dove» list is open closes only the list;
 `N` on the page opens the composer and does not navigate to «Nuova transazione»; a disabled day (after 26 nov or
 before 1 may) cannot be chosen. Fix what is wrong. Put scripts and images in the scratchpad, never in the
 repository. Stop the servers.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add apps/web/app/dev/components apps/web/src/ui/composer

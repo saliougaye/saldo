@@ -139,7 +139,6 @@ export function AddSheet(props: ComposerProps) {
               </button>
             ))}
           </div>
-          {/* biome-ignore lint/a11y/useSemanticElements: a row of choices drawn as buttons */}
           <div
             className={`${styles.sheetSection} ${styles.scrollRow}`}
             role="radiogroup"

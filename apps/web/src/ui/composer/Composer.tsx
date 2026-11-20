@@ -153,9 +153,11 @@ export function Composer(props: ComposerProps) {
           onToggleNote={() => setShowNote((current) => !current)}
         />
         {missingText === null ? null : <span className={styles.hint}>{missingText}</span>}
-        <Button type="submit" disabled={state.missing !== null} busy={busy}>
-          {strings.add} <span className={styles.kbd}>↵</span>
-        </Button>
+        <span className={styles.submit}>
+          <Button type="submit" disabled={state.missing !== null} busy={busy}>
+            {strings.add} <span className={styles.kbd}>↵</span>
+          </Button>
+        </span>
       </div>
     </form>
   );

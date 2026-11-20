@@ -31,6 +31,7 @@
 
 .recent {
   display: flex;
+  align-items: center;
   gap: 6px;
   margin-left: auto;
 }
@@ -97,7 +98,7 @@
 }
 
 .amount {
-  width: 130px;
+  width: 110px;
   padding: 0 4px;
   border: 0;
   outline: 0;
@@ -236,6 +237,15 @@
   line-height: 1.35;
   color: var(--color-text-muted);
   text-align: right;
+}
+
+.submit {
+  width: 128px;
+  margin-left: auto;
+}
+
+.hint + .submit {
+  margin-left: 0;
 }
 
 .note {
@@ -518,6 +528,10 @@
   border-radius: var(--radius-dialog) var(--radius-dialog) 0 0;
   background: var(--color-card);
   transition: translate 300ms var(--motion-easing);
+}
+
+.sheet > * {
+  flex: none;
 }
 
 .sheet[data-starting-style],
