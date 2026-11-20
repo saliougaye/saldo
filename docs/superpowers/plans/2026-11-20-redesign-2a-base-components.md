@@ -1296,7 +1296,7 @@ The props of `ConfirmDialog` do not change: the screens that use it get the shee
 **Files:**
 - Modify: `apps/mobile/src/components/ConfirmDialog.tsx`
 
-- [ ] **Step 1: Replace the centred modal with the sheet layout**
+- [x] **Step 1: Replace the centred modal with the sheet layout**
 
 Replace the body of `ConfirmDialog` (from `const theme = useTheme();` to the end of the function) with:
 
@@ -1384,18 +1384,20 @@ import { useTheme } from '../theme/ThemeProvider';
 import { PrimaryButton, SecondaryButton } from './Button';
 ```
 
+Note: the plan's body lacked the closing `}` of the function (added), and `StyleSheet.absoluteFillObject` does not exist in this React Native version (used `StyleSheet.absoluteFill`).
+
 Change the doc comment to: `/** Redesign v2 confirm sheet (docs/redesign.md 2.4): the question at the bottom, over a dimmed overlay. */`
 
 Note: `animationType="slide"` also slides the overlay. This matches the existing `Sheet`. A separate fade for the
 overlay with Reanimated is a polish item; use the `animate-expo` skill for it in phase 3 if a reviewer asks.
 
-- [ ] **Step 2: Run the mobile tests**
+- [x] **Step 2: Run the mobile tests**
 
 Run: `rtk proxy pnpm --filter mobile test`
 Expected: all suites pass. If a test renders `ConfirmDialog` and looks for the old layout, update only the
 selector it uses, not what it checks.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add apps/mobile/src/components/ConfirmDialog.tsx
