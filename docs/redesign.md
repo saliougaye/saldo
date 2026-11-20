@@ -83,16 +83,18 @@ Build each piece on the web (`apps/web/src/ui/`) and on the phone (`apps/mobile/
 tokens from `@saldo/ui`. Each line below can be two parallel tasks. Use the `animate-expo` skill for sheets,
 gestures and press feedback on the phone.
 
-- [ ] **2.1 Layouts.** Web: top bar, «list + detail», sticky left column with a scrolling right column, Profile
+- [x] **2.1 Layouts.** Web: top bar, «list + detail», sticky left column with a scrolling right column, Profile
       menu layout, narrow rules for 1024 and 834 px. Expo: the screen frame with the period head.
-- [ ] **2.2 Figure card.** Icon in a circle, label, hero amount with small decimals, one or two lines under it.
+      (Web: `SplitLayout`, `PageTitleBar`, `PeriodPill`. Expo: `TabHeader`, `PeriodPill`. The existing top bar already
+      matches the mockup.)
+- [x] **2.2 Figure card.** Icon in a circle, label, hero amount with small decimals, one or two lines under it.
 - [ ] **2.3 Add a transaction.** Web: inline composer with one-click popovers — Categoria, Conto (with balance),
       Data (Oggi, Ieri, month calendar up to 6 months back), Tag (multi-select with «Nuovo tag»), Nota. A date in
       an earlier period saves into that period and the toast names it. Expo and mobile web: the add bar that
       turns into a floating button on scroll, and the sheet where the Conto and Data chips open a picker.
-- [ ] **2.4 Confirm window (web) and confirm sheet (Expo).** Overlay, title, body, optional choices or a typed
+- [x] **2.4 Confirm window (web) and confirm sheet (Expo).** Overlay, title, body, optional choices or a typed
       confirmation, primary button.
-- [ ] **2.5 Toast with «Annulla».** 5 seconds. Used after save, archive, close, delete, restore, import.
+- [x] **2.5 Toast with «Annulla».** 5 seconds. Used after save, archive, close, delete, restore, import.
 - [ ] **2.6 Form pieces.** Amount field, chips, category grid, colour and icon pickers, day stepper, period kind
       tiles, account radio list, switch row, live summary box («Totale spendibile: … → …»). Web: the form in place
       of the detail. Expo: the form sheet with Annulla / Crea on top.

@@ -1,5 +1,5 @@
 // apps/web/src/ui/PeriodPill.tsx
-import Link from 'next/link';
+import { AppLink } from './AppLink';
 import { Icon } from './Icon';
 import styles from './PeriodPill.module.css';
 
@@ -47,8 +47,8 @@ function Step({
     );
   }
   return (
-    <Link className={styles.step} href={href} aria-label={label} scroll={false}>
+    <AppLink className={styles.step} href={href} aria-label={label} scroll={false}>
       <Icon name={icon} size={16} />
-    </Link>
+    </AppLink>
   );
 }

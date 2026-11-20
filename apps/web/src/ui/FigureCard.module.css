@@ -20,7 +20,7 @@
   place-items: center;
   width: var(--layout-figure-icon);
   height: var(--layout-figure-icon);
-  border-radius: 50%;
+  border-radius: var(--radius-pill);
 }
 
 .ink {

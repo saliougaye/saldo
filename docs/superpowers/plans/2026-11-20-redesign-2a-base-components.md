@@ -1605,7 +1605,7 @@ git commit -m "chore(web): development preview of the redesign v2 base component
 **Files:**
 - Modify: `docs/redesign.md`
 
-- [ ] **Step 1: Run every gate and read the output**
+- [x] **Step 1: Run every gate and read the output**
 
 ```bash
 rtk proxy pnpm lint
@@ -1616,12 +1616,12 @@ rtk proxy pnpm test
 Expected: no `lint/…` lines and no «Some errors were emitted»; typecheck clean except the known mobile
 `app/profile.tsx` error; no failed tests.
 
-- [ ] **Step 2: Tick the tasks**
+- [x] **Step 2: Tick the tasks**
 
 In `docs/redesign.md`, tick 2.2, 2.4 and 2.5. Tick 2.1 too, and add after its text: «(Web: `SplitLayout`,
 `PageTitleBar`, `PeriodPill`. Expo: `TabHeader`, `PeriodPill`. The existing top bar already matches the mockup.)»
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add docs/redesign.md docs/superpowers/plans/2026-11-20-redesign-2a-base-components.md
