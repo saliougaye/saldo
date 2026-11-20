@@ -36,7 +36,7 @@ they get unit tests (AGENTS.md «Tests», point 1). Write each test first and wa
 - Create: `packages/ui/src/charts/fold.test.ts`
 - Create: `packages/ui/src/charts/fold.ts`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```ts
 // packages/ui/src/charts/fold.test.ts
@@ -73,12 +73,12 @@ describe('foldOthers', () => {
 });
 ```
 
-- [ ] **Step 2: Run it and see it fail**
+- [x] **Step 2: Run it and see it fail**
 
 Run: `rtk proxy pnpm --filter @saldo/ui exec vitest run src/charts/fold.test.ts`
 Expected: FAIL — `Cannot find module './fold'`.
 
-- [ ] **Step 3: Write the function**
+- [x] **Step 3: Write the function**
 
 ```ts
 // packages/ui/src/charts/fold.ts
@@ -113,7 +113,7 @@ export function foldOthers<T extends { key: string; value: number }>(
 }
 ```
 
-- [ ] **Step 4: Run it and see it pass, then commit**
+- [x] **Step 4: Run it and see it pass, then commit**
 
 Run: `rtk proxy pnpm --filter @saldo/ui exec vitest run src/charts/fold.test.ts`
 Expected: PASS, 4 tests.
