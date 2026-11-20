@@ -276,3 +276,33 @@ button.row {
   border-radius: var(--radius-chart-mark);
   background: var(--top-category);
 }
+
+/* ── Donut ─────────────────────────────────────────────────────────────── */
+.donut {
+  position: relative;
+  width: 160px;
+  margin: 0 auto 12px;
+}
+
+.donutTotal {
+  fill: var(--color-text);
+  font-size: var(--font-size-headline);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.donutCentre {
+  fill: var(--color-text-muted);
+  font-size: var(--font-size-caption);
+}
+
+.rowLabel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.rowNote {
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+}

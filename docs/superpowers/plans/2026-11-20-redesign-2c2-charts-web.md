@@ -805,7 +805,7 @@ git commit -m "feat(web): the Sankey of where the money goes"
 **Files:**
 - Create: `apps/web/src/ui/charts/DonutChart.tsx`
 
-- [ ] **Step 1: Write the chart**
+- [x] **Step 1: Write the chart**
 
 Props:
 
@@ -828,7 +828,7 @@ calls `onSelect`. Under the donut, the list (`.rows`): a `button.row` per item w
 `aria-pressed` when selected, click → `onSelect`. The list is the legend and the table at once: no separate
 `ChartTable` here, but give the SVG `aria-hidden`.
 
-- [ ] **Step 2: Typecheck, lint, commit**
+- [x] **Step 2: Typecheck, lint, commit**
 
 ```bash
 git add apps/web/src/ui/charts/DonutChart.tsx
@@ -836,6 +836,9 @@ git commit -m "feat(web): the donut with its list of categories"
 ```
 
 ---
+
+> Note: the SVG has a `<title>` (not `aria-hidden`) because its slices are focusable; styles for the donut centre, wrapper and row label/note were added to `chartsV2.module.css`.
+
 
 ### Task 7: `DeltaBars` and `TagBars`
 
