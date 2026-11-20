@@ -1,0 +1,658 @@
+/* apps/web/src/ui/composer/composer.module.css — docs/redesign.md 2.3, `home-registro.html`. */
+
+/* ── The bar: «Aggiungi una spesa…» on top of the list box ────────────── */
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 56px;
+  padding: 0 10px 0 6px;
+  border-bottom: 1px solid var(--color-border);
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  font-size: var(--font-size-body);
+  color: var(--color-text-faint);
+  text-align: left;
+  transition: background-color 150ms var(--motion-easing);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bar:hover {
+    background: var(--color-raised);
+  }
+}
+
+.barIcon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  color: var(--color-text);
+}
+
+.recent {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.recentChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-raised);
+  font-size: var(--font-size-figure-note);
+  color: var(--color-text);
+}
+
+.kbd {
+  margin-left: 4px;
+  font-size: var(--font-size-caption);
+  color: var(--color-text-faint);
+}
+
+/* ── The open composer ─────────────────────────────────────────────────── */
+.open {
+  padding: 6px;
+  border-bottom: 1px solid var(--color-border);
+  animation: open 200ms var(--motion-easing);
+}
+
+@keyframes open {
+  from {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+
+.line {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px 6px 10px;
+}
+
+.sign {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-icon-box);
+  background: var(--color-raised);
+  font-size: var(--font-size-headline);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-muted);
+  transition: scale 160ms var(--motion-easing);
+}
+
+.sign:active {
+  scale: 0.92;
+}
+
+.signIncome {
+  color: var(--color-positive);
+}
+
+.amount {
+  width: 130px;
+  padding: 0 4px;
+  border: 0;
+  outline: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--font-size-amount-key);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--tracking-tightest);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+}
+
+.amount::placeholder,
+.where::placeholder {
+  color: var(--color-bar-grey);
+}
+
+.currency {
+  margin-right: 8px;
+  font-size: var(--font-size-body);
+  color: var(--color-text-faint);
+}
+
+.separator {
+  width: 1px;
+  height: 26px;
+  margin: 0 8px;
+  background: var(--color-border);
+}
+
+.where {
+  flex: 1;
+  min-width: 0;
+  padding: 0 4px;
+  border: 0;
+  outline: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--font-size-headline);
+  color: var(--color-text);
+}
+
+/* ── «Dove» suggestions ────────────────────────────────────────────────── */
+.suggestions {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 4px);
+  left: 200px;
+  width: 380px;
+  padding: 6px;
+  border-radius: var(--radius-button);
+  background: var(--color-card);
+  box-shadow:
+    0 1px 2px var(--color-shadow),
+    0 12px 32px var(--color-shadow);
+}
+
+.suggestion {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 42px;
+  padding: 0 10px;
+  border-radius: var(--radius-icon-box);
+  font-size: var(--font-size-control);
+  text-align: left;
+}
+
+.suggestion[aria-selected="true"] {
+  background: var(--color-raised);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .suggestion:hover {
+    background: var(--color-raised);
+  }
+}
+
+.suggestionMeta {
+  margin-left: auto;
+  font-size: var(--font-size-figure-note);
+  color: var(--color-text-muted);
+}
+
+/* ── Chips row ─────────────────────────────────────────────────────────── */
+.chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  padding: 10px 6px 4px 8px;
+  border-top: 1px solid var(--color-border);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-figure-note);
+  white-space: nowrap;
+  transition-property: border-color, scale;
+  transition-duration: 150ms;
+  transition-timing-function: var(--motion-easing);
+}
+
+.chip:active {
+  scale: 0.96;
+}
+
+.chipSet {
+  border-color: var(--color-border-strong);
+}
+
+.chip[data-popup-open] {
+  border-color: var(--color-text);
+}
+
+.chipCaret {
+  margin-left: -2px;
+  color: var(--color-text-muted);
+}
+
+.hint {
+  margin-left: auto;
+  max-width: 120px;
+  font-size: var(--font-size-figure-note);
+  line-height: 1.35;
+  color: var(--color-text-muted);
+  text-align: right;
+}
+
+.note {
+  padding: 0 10px 6px 54px;
+}
+
+.noteInput {
+  width: 100%;
+  height: 30px;
+  border: 0;
+  outline: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--font-size-control);
+  color: var(--color-text);
+}
+
+/* ── Popovers ──────────────────────────────────────────────────────────── */
+.popup {
+  padding: 10px;
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+  box-shadow:
+    0 1px 2px var(--color-shadow),
+    0 12px 32px var(--color-shadow);
+  transform-origin: var(--transform-origin);
+  transition-property: opacity, scale;
+  transition-duration: 160ms;
+  transition-timing-function: var(--motion-easing);
+}
+
+.popup[data-starting-style],
+.popup[data-ending-style] {
+  opacity: 0;
+  scale: 0.97;
+}
+
+.popupCategories {
+  width: 440px;
+}
+
+.popupList {
+  width: 260px;
+  padding: 6px;
+}
+
+.popupDate {
+  width: 292px;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 38px;
+  padding: 0 10px;
+  border-radius: var(--radius-icon-box);
+  font-size: var(--font-size-choice);
+  text-align: left;
+}
+
+.item[aria-pressed="true"],
+.item[aria-checked="true"] {
+  background: var(--color-raised);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .item:hover {
+    background: var(--color-raised);
+  }
+}
+
+.itemMeta {
+  margin-left: auto;
+  font-size: var(--font-size-figure-note);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.check {
+  display: grid;
+  place-items: center;
+  width: 16px;
+}
+
+.newTag {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  margin-top: 4px;
+  padding: 0 10px;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-faint);
+}
+
+.newTagInput {
+  flex: 1;
+  border: 0;
+  outline: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--font-size-choice);
+  color: var(--color-text);
+}
+
+/* ── Date picker ───────────────────────────────────────────────────────── */
+.quick {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 6px;
+  padding: 0 2px 8px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.monthHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+  font-size: var(--font-size-choice);
+  font-weight: var(--font-weight-medium);
+}
+
+.weekdays,
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.weekdays span {
+  height: 22px;
+  line-height: 22px;
+  font-size: var(--font-size-caption);
+  color: var(--color-text-faint);
+  text-align: center;
+}
+
+.day {
+  position: relative;
+  height: 34px;
+  border-radius: var(--radius-icon-box);
+  font-size: var(--font-size-footnote);
+  font-variant-numeric: tabular-nums;
+  transition-property: background-color, scale;
+  transition-duration: 120ms;
+  transition-timing-function: var(--motion-easing);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .day:hover:not(:disabled) {
+    background: var(--color-raised);
+  }
+}
+
+.day:active:not(:disabled) {
+  scale: 0.94;
+}
+
+.dayToday {
+  box-shadow: inset 0 0 0 1.5px var(--color-text);
+  font-weight: var(--font-weight-semibold);
+}
+
+.dayFuture {
+  color: var(--color-text-muted);
+}
+
+/* The first day of a period: a thin mark on its left edge. */
+.dayPeriodStart::before {
+  content: "";
+  position: absolute;
+  top: 7px;
+  bottom: 7px;
+  left: -1px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--color-border-strong);
+}
+
+.day[aria-pressed="true"] {
+  background: var(--color-text);
+  color: var(--color-bg);
+}
+
+.day:disabled {
+  opacity: 0.35;
+  color: var(--color-text-faint);
+  cursor: default;
+}
+
+.periodLine {
+  margin-top: 8px;
+  padding: 8px 4px 2px;
+  border-top: 1px solid var(--color-border);
+  font-size: var(--font-size-choice-note);
+  line-height: 1.4;
+  color: var(--color-text-muted);
+}
+
+/* ── Mobile browser: the add bar and the sheet ─────────────────────────── */
+.addBar {
+  position: fixed;
+  z-index: 10;
+  right: 12px;
+  bottom: calc(var(--layout-tab-bar-height) + env(safe-area-inset-bottom) + 12px);
+  display: flex;
+  align-items: center;
+  width: calc(100% - 24px);
+  height: 52px;
+  overflow: hidden;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-fab);
+  background: var(--color-card);
+  color: var(--color-text-faint);
+  box-shadow: 0 10px 30px -10px var(--color-shadow);
+  text-align: left;
+  transition-property: width, height, background-color, border-color, scale;
+  transition-duration: 240ms;
+  transition-timing-function: var(--motion-easing);
+}
+
+.addBar:active {
+  scale: 0.97;
+}
+
+.addBarIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 54px;
+  height: 100%;
+  color: var(--color-text);
+  transition: color 220ms var(--motion-easing);
+}
+
+.addBarText {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding-right: 8px;
+  font-size: var(--font-size-body);
+  white-space: nowrap;
+  transition-property: opacity, translate;
+  transition-duration: 140ms, 240ms;
+  transition-timing-function: var(--motion-easing);
+}
+
+/* Scrolled down: the bar becomes the floating button. */
+.addBarMini {
+  width: var(--layout-fab-size);
+  height: var(--layout-fab-size);
+  border-color: var(--color-text);
+  background: var(--color-text);
+}
+
+.addBarMini .addBarIcon {
+  color: var(--color-bg);
+}
+
+.addBarMini .addBarText {
+  opacity: 0;
+  translate: 10px 0;
+}
+
+.sheet {
+  position: fixed;
+  z-index: 41;
+  inset: auto 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 92dvh;
+  overflow: auto;
+  padding: 8px 0 calc(16px + env(safe-area-inset-bottom));
+  border-radius: var(--radius-dialog) var(--radius-dialog) 0 0;
+  background: var(--color-card);
+  transition: translate 300ms var(--motion-easing);
+}
+
+.sheet[data-starting-style],
+.sheet[data-ending-style] {
+  translate: 0 100%;
+}
+
+.backdrop {
+  position: fixed;
+  z-index: 40;
+  inset: 0;
+  background: var(--color-dialog-scrim);
+  transition: opacity 200ms var(--motion-easing);
+}
+
+.backdrop[data-starting-style],
+.backdrop[data-ending-style] {
+  opacity: 0;
+}
+
+.sheetHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--layout-screen-padding-x);
+}
+
+.sheetCancel {
+  height: 32px;
+  font-size: var(--font-size-body);
+  color: var(--color-text-muted);
+}
+
+.sheetAmount {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px;
+  padding: 14px var(--layout-screen-padding-x) 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.sheetSign {
+  font-size: var(--font-size-amount-md);
+  color: var(--color-text-faint);
+}
+
+.sheetValue {
+  width: 7ch;
+  border: 0;
+  outline: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--font-size-hero);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--tracking-tightest);
+  text-align: center;
+  color: var(--color-text);
+}
+
+.sheetValue::placeholder {
+  color: var(--color-bar-grey);
+}
+
+.sheetSection {
+  padding: 6px var(--layout-screen-padding-x);
+}
+
+.scrollRow {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.categoryTile {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 64px;
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+}
+
+.categoryTile[aria-checked="true"] {
+  color: var(--color-text);
+  font-weight: var(--font-weight-medium);
+}
+
+.categoryCircle {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-pill);
+  color: var(--chip-colour);
+  background: color-mix(in srgb, var(--chip-colour) 13%, transparent);
+}
+
+.categoryTile[aria-checked="true"] .categoryCircle {
+  box-shadow: 0 0 0 2px var(--chip-colour);
+}
+
+.inlinePick {
+  margin: 0 var(--layout-screen-padding-x) 10px;
+  padding: 6px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+}
+
+.inlinePick .item {
+  height: 46px;
+}
+
+.inlinePick .day {
+  height: 40px;
+}
+
+.sheetFoot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px var(--layout-screen-padding-x) 0;
+}
+
+.sheetFoot > button:last-child {
+  flex: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .open,
+  .sheet,
+  .addBar,
+  .addBarText,
+  .popup {
+    animation: none;
+    transition-duration: 0ms;
+  }
+}

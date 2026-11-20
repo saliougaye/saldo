@@ -648,7 +648,7 @@ git commit -m "feat(web): useComposer, the state of the transaction composer"
 **Files:**
 - Create: `apps/web/src/ui/composer/composer.module.css`
 
-- [ ] **Step 1: Write the styles**
+- [x] **Step 1: Write the styles**
 
 ```css
 /* apps/web/src/ui/composer/composer.module.css — docs/redesign.md 2.3, `home-registro.html`. */
@@ -1319,7 +1319,7 @@ Base UI sets `--transform-origin` on the positioner and `data-starting-style` / 
 `data-popup-open`; check those names in `node_modules/@base-ui/react`. Run the `src/ui` tests: the CSS guard
 must pass (no `50%` radius, no raw colours, no raw font sizes).
 
-- [ ] **Step 2: Lint, test, commit**
+- [x] **Step 2: Lint, test, commit**
 
 Run: `rtk proxy pnpm lint && rtk proxy pnpm --filter web exec vitest run src/ui`
 Expected: no `lint/…` lines; tests pass.
