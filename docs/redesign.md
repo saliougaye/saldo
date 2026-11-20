@@ -101,7 +101,7 @@ gestures and press feedback on the phone.
       tiles, account radio list, switch row, live summary box («Totale spendibile: … → …»). Web: the form in place
       of the detail. Expo: the form sheet with Annulla / Crea on top. (Web: `apps/web/src/ui/form/`. Expo:
       `apps/mobile/src/components/form/`. The amount field reuses `AmountField` and `AmountInput`.)
-- [ ] **2.7 Charts.** Follow the `dataviz` rules (legend, hover tooltip on the desktop, tap on the phone, 2 px
+- [x] **2.7 Charts.** Follow the `dataviz` rules (legend, hover tooltip on the desktop, tap on the phone, 2 px
       gaps, ≤ 6 colours plus «Altre»). Web in SVG, Expo with `react-native-svg`:
   - periods bars with the green income tick, the forecast and its range; horizontal scroll with ‹ › on the phone;
   - daily bars stacked by category with the outlier cut (desktop), daily calendar heat grid (phone);
@@ -111,7 +111,9 @@ gestures and press feedback on the phone.
 
   (Geometry done: `packages/ui/src/charts/` — `periodBars`, `dailyStack`, `heatGrid`, `sankey`, `donut`, `fold`;
   sparkline and line exist.) Web renderers done: `apps/web/src/ui/charts/` (`PeriodsChart`, `DailyBarsChart`,
-  `HeatCalendar`, `SankeyChart`, `DonutChart`, `DeltaBars`, `TagBars`). Expo: plan 2C-3.
+  `HeatCalendar`, `SankeyChart`, `DonutChart`, `DeltaBars`, `TagBars`). Expo: `apps/mobile/src/components/charts/` (`PeriodsChart`,
+  `HeatCalendar`, `SankeyChart`, `DonutChart`); «Rispetto al solito» and «Per tag» keep today's phone components
+  until 3.3.
 
 ## 3. Features
 

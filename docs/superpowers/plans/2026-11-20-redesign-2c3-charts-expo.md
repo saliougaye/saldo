@@ -216,7 +216,7 @@ git commit -m "feat(mobile): the donut with its list of categories"
 
 ### Task 5: Gates and docs
 
-- [ ] **Step 1: Run every gate and read the output**
+- [x] **Step 1: Run every gate and read the output**
 
 ```bash
 rtk proxy pnpm lint
@@ -227,7 +227,7 @@ rtk proxy pnpm test
 Expected: no `lint/…` lines; typecheck clean except the known mobile `app/profile.tsx` error; no failed tests (read
 the mobile Jest count).
 
-- [ ] **Step 2: Tick 2.7 and commit**
+- [x] **Step 2: Tick 2.7 and commit**
 
 In `docs/redesign.md`, tick 2.7 and extend its note: «Expo: `apps/mobile/src/components/charts/` (`PeriodsChart`,
 `HeatCalendar`, `SankeyChart`, `DonutChart`); «Rispetto al solito» and «Per tag» keep today's phone components
