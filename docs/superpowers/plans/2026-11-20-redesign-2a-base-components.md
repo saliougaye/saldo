@@ -1043,7 +1043,7 @@ git commit -m "feat(web): toast with a check icon and useToast for client island
 - Create: `apps/mobile/src/components/TabHeader.tsx`
 - Modify: `apps/mobile/src/components/index.ts`
 
-- [ ] **Step 1: Write `PeriodPill`**
+- [x] **Step 1: Write `PeriodPill`**
 
 ```tsx
 // apps/mobile/src/components/PeriodPill.tsx
@@ -1108,7 +1108,7 @@ export function PeriodPill({ label, onPrevious, onNext, previousLabel, nextLabel
 Before you save, check against the code: the `Icon` props (`name`, `size`, `color`), the `Text` props (`size`,
 `weight`, `tabular`, `style`, `color`), and the chevron icon names. Use the real names if they differ.
 
-- [ ] **Step 2: Write `TabHeader`**
+- [x] **Step 2: Write `TabHeader`**
 
 ```tsx
 // apps/mobile/src/components/TabHeader.tsx
@@ -1143,16 +1143,16 @@ export function TabHeader({ title, trailing }: { title: string; trailing?: React
 }
 ```
 
-- [ ] **Step 3: Export both from the index**
+- [x] **Step 3: Export both from the index**
 
 In `apps/mobile/src/components/index.ts`, add the two exports in the same style as the lines already there.
 
-- [ ] **Step 4: Typecheck**
+- [x] **Step 4: Typecheck**
 
 Run: `rtk proxy pnpm --filter mobile typecheck`
 Expected: the only error is the known one in `app/profile.tsx` (`'/profile/period'`). No error in the new files.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/mobile/src/components/PeriodPill.tsx apps/mobile/src/components/TabHeader.tsx apps/mobile/src/components/index.ts
