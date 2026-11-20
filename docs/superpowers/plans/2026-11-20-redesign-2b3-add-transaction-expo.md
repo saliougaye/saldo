@@ -91,12 +91,12 @@ git commit -m "feat(i18n): strings of the phone's add bar and add sheet"
 - Create: `apps/mobile/src/components/AddBar.tsx`
 - Modify: `apps/mobile/src/components/index.ts`
 
-- [ ] **Step 1: Load the `animate-expo` skill**
+- [x] **Step 1: Load the `animate-expo` skill**
 
 Read it before writing. The bar's change is a state change driven by the scroll direction: it runs on the UI
 thread, eases with the codebase's easing, takes 240 ms, and respects reduced motion (`useMotion().duration`).
 
-- [ ] **Step 2: Write the bar**
+- [x] **Step 2: Write the bar**
 
 ```tsx
 // apps/mobile/src/components/AddBar.tsx
@@ -256,7 +256,10 @@ Before you save, check against the code: `useMotion()` and its `duration(ms)` in
 `theme.radii.fab`; `theme.layout.fabSize` and `fabLift`. If the screen's tab bar is not in flow (the bar would sit
 under it), use the same bottom offset the current FAB uses — find it with `rtk grep -rn "fabLift" apps/mobile/src`.
 
-- [ ] **Step 3: Export, typecheck, commit**
+> Note (as built): the timing uses `EASE` from `theme/motion` and `.get()`/`.set()`. The radius goes from
+> `radii.dialog` (16) to `radii.fab` (18), as the mockup says, instead of `radii.fab` alone.
+
+- [x] **Step 3: Export, typecheck, commit**
 
 Add the exports of `AddBar` and `useAddBarScroll` to `apps/mobile/src/components/index.ts`.
 

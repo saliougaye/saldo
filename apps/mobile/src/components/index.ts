@@ -1,3 +1,4 @@
+export * from './AddBar';
 export * from './AmountInput';
 export * from './AmountText';
 export * from './Button';
