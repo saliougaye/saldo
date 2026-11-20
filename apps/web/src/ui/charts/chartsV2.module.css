@@ -198,3 +198,81 @@ button.row {
   font-size: var(--font-size-figure-note);
   color: var(--color-text-faint);
 }
+
+/* ── Calendar (the mobile browser's «Giorno per giorno») ───────────────── */
+.calendar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.calendarScale {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  font-size: var(--font-size-figure-note);
+  color: var(--color-text-muted);
+}
+
+.calendarStep {
+  width: 14px;
+  height: 14px;
+  border-radius: var(--radius-chart-mark);
+  background: var(--heat);
+}
+
+.calendarGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.calendarWeekday {
+  text-align: center;
+  font-size: var(--font-size-caption);
+  color: var(--color-text-faint);
+}
+
+.calendarDay {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  border-radius: var(--radius-input);
+  background: var(--heat);
+  color: var(--color-text);
+  font-size: var(--font-size-figure-note);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.calendarDay[data-future="true"] {
+  border: 1px dashed var(--color-border);
+  color: var(--color-text-faint);
+}
+
+.calendarDay[data-today="true"] {
+  box-shadow: inset 0 0 0 1.5px var(--color-text);
+}
+
+.calendarDay[data-selected="true"] {
+  box-shadow: inset 0 0 0 2px var(--color-text);
+}
+
+.calendarMonth {
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+}
+
+.calendarUnderline {
+  position: absolute;
+  right: 8px;
+  bottom: 4px;
+  left: 8px;
+  height: 3px;
+  border-radius: var(--radius-chart-mark);
+  background: var(--top-category);
+}

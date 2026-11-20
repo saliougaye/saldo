@@ -718,7 +718,7 @@ git commit -m "feat(web): daily bars stacked by category with the outlier cut"
 **Files:**
 - Create: `apps/web/src/ui/charts/HeatCalendar.tsx`
 
-- [ ] **Step 1: Write the calendar**
+- [x] **Step 1: Write the calendar**
 
 Props:
 
@@ -747,7 +747,7 @@ scale (the five heat steps). The button's `aria-label` is `dayLabel(date)` + the
 Add the styles to `chartsV2.module.css` (cell height 40 px, radius `--radius-input`, gap 5 px) and check them
 with the CSS guard tests.
 
-- [ ] **Step 2: Typecheck, lint, commit**
+- [x] **Step 2: Typecheck, lint, commit**
 
 ```bash
 git add apps/web/src/ui/charts/HeatCalendar.tsx apps/web/src/ui/charts/chartsV2.module.css
@@ -755,6 +755,9 @@ git commit -m "feat(web): the period's calendar heat grid for the mobile browser
 ```
 
 ---
+
+> Note: added `strings.monthShort(date)` (the month name under the day number) to the props; the grid has no `role="group"` (Biome) and the title is a visually hidden span.
+
 
 ### Task 5: `SankeyChart`
 
