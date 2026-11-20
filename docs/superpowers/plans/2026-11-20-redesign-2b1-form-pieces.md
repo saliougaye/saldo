@@ -809,7 +809,7 @@ git commit -m "feat(web): FormFrame and Field for redesign v2 forms"
 - Create: `apps/web/src/ui/form/DayStepper.tsx`
 - Create: `apps/web/src/ui/form/SwitchRow.tsx`
 
-- [ ] **Step 1: Write the four components**
+- [x] **Step 1: Write the four components**
 
 ```tsx
 // apps/web/src/ui/form/ChipGroup.tsx
@@ -992,7 +992,10 @@ export function SwitchRow({
 }
 ```
 
-- [ ] **Step 2: Typecheck, lint, commit**
+- [x] **Step 2: Typecheck, lint, commit**
+
+> Note: Biome flagged `role="group"` on the `DayStepper` wrapper (`useSemanticElements`). Added a `biome-ignore` with a
+> reason, as for `ChipGroup`.
 
 Run: `rtk proxy pnpm --filter web typecheck && rtk proxy pnpm lint`
 Expected: no errors. If Biome flags a rule the code above breaks, fix the code (not the rule) unless the rule
