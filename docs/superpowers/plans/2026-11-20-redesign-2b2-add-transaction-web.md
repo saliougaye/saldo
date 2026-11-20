@@ -352,7 +352,7 @@ git commit -m "feat(core): the date range of the transaction composer"
 **Files:**
 - Modify: `packages/i18n/src/locales/{en,it,fr,de,es,pt,sv}.ts`
 
-- [ ] **Step 1: Add `web.composer` in every locale**
+- [x] **Step 1: Add `web.composer` in every locale**
 
 In `en.ts`, inside `web: { … }`, after the `status: { … }` block of phase 1, add:
 
@@ -412,14 +412,15 @@ around them in each file (look at their `web.status` block and their `txForm` bl
 
 The composer also reuses keys that exist: `txForm.missing_amount`, `txForm.missing_account`,
 `txForm.missing_category`, `txForm.today`, `txForm.yesterday`, `calendar.previousMonth`, `calendar.nextMonth`.
+Note: the real paths are `txForm.missing_*`, `txForm.today`, `txForm.yesterday`, `calendar.previousMonth`, `calendar.nextMonth` (checked).
 Before you go on, open `en.ts` and confirm those paths. Write the real paths in Task 6 if they differ.
 
-- [ ] **Step 2: Run the i18n tests**
+- [x] **Step 2: Run the i18n tests**
 
 Run: `rtk proxy pnpm --filter @saldo/i18n test`
 Expected: PASS (the parity test sees the same keys in the seven catalogs).
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add packages/i18n/src/locales
