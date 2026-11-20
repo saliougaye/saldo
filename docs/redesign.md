@@ -109,6 +109,9 @@ gestures and press feedback on the phone.
   - donut with list, diverging bars («Rispetto al solito»), tag bars;
   - sparkline and 8-month line.
 
+  (Geometry done: `packages/ui/src/charts/` — `periodBars`, `dailyStack`, `heatGrid`, `sankey`, `donut`, `fold`;
+  sparkline and line exist. Renderers: plans 2C-2 web, 2C-3 Expo.)
+
 ## 3. Features
 
 Each feature is one block. Do its tasks in this order inside the block: **core** (unit tests first), **strings**

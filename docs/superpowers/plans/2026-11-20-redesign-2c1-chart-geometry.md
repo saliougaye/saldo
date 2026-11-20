@@ -950,7 +950,7 @@ git commit -m "feat(ui): three-column Sankey layout with filled ribbons"
 - Modify: `packages/ui/src/charts/index.ts`
 - Modify: `docs/redesign.md`
 
-- [ ] **Step 1: Export the new files**
+- [x] **Step 1: Export the new files**
 
 Add to `packages/ui/src/charts/index.ts`:
 
@@ -966,7 +966,7 @@ export * from './sankey';
 Make sure `packages/ui/src/index.ts` already re-exports `./charts` (it does for the existing charts). If a name
 clashes with an existing export (for example `MAX_CATEGORIES`), rename the new one and note it here.
 
-- [ ] **Step 2: Check the category palette with the `dataviz` validator**
+- [x] **Step 2: Check the category palette with the `dataviz` validator**
 
 The redesign keeps the colours (docs/redesign.md §0.2), so this step checks and records; it changes nothing.
 Read `categoryColors` in `packages/ui/src/tokens.ts` (light and dark values) and the chart surfaces (`card` of each
@@ -976,7 +976,21 @@ categories use them, `--mode light` with the light `card` and `--mode dark` with
 (pass, or which pairs fail which check) as a short note in this plan under this step. Phase 3.3 uses it: a pair
 that fails the CVD check needs a direct label or the texture there.
 
-- [ ] **Step 3: Run every gate and read the output**
+> **Result (run 2026-11-20).** `categoryColors` has one list for both themes. The first six are `#C57B4E`,
+> `#B4894A`, `#8F9152`, `#63926F`, `#4F8D8B`, `#5A82A6` (the default categories use `colorIndex` 0 to 5). Surfaces:
+> light `card` `#FFFFFF`, dark `card` `#121212`. Light and dark give the same result:
+> - Lightness band: PASS.
+> - Contrast against the surface: PASS (all six at 3:1 or more).
+> - Chroma floor: FAIL for `#B4894A` (0.096), `#8F9152` (0.085), `#63926F` (0.074), `#4F8D8B` (0.064) and
+>   `#5A82A6` (0.071). The floor is 0.10.
+> - CVD separation: FAIL. Worst adjacent pair `#B4894A` and `#C57B4E`: ΔE 0.6 (deutan), tritan 1.9.
+> - Normal-vision floor: FAIL. The same pair: ΔE 4.6, the floor is 15.
+>
+> No colour changed (docs/redesign.md §0.2). Phase 3.3: the muted palette does not separate by colour alone.
+> Use a direct label, the legend and the 2 px gaps on every chart. Orange and gold (indexes 0 and 1) need a
+> label or the texture.
+
+- [x] **Step 3: Run every gate and read the output**
 
 ```bash
 rtk proxy pnpm lint
@@ -986,7 +1000,7 @@ rtk proxy pnpm test
 
 Expected: no `lint/…` lines; typecheck clean except the known mobile `app/profile.tsx` error; no failed tests.
 
-- [ ] **Step 4: Note the progress of 2.7 and commit**
+- [x] **Step 4: Note the progress of 2.7 and commit**
 
 In `docs/redesign.md`, leave 2.7 unticked and add under it: «(Geometry done: `packages/ui/src/charts/` —
 `periodBars`, `dailyStack`, `heatGrid`, `sankey`, `donut`, `fold`; sparkline and line exist. Renderers: plans 2C-2
