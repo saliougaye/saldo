@@ -525,6 +525,16 @@ export const pt: Messages = {
     noResultsIn: 'Sem resultados em {{period}}',
     otherPeriods: '«{{query}}» aparece noutros períodos:',
   },
+  quickAdd: {
+    bar: 'Adicionar uma despesa…',
+    title: 'Adicionar',
+    where: 'Onde',
+    expense: 'Despesa',
+    income: 'Receita',
+    transfer: 'Transf.',
+    add: 'Adicionar',
+    kind: 'Tipo',
+  },
   txForm: {
     newTitle: 'Novo movimento',
     editTitle: 'Editar movimento',

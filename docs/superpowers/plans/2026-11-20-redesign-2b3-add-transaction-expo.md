@@ -36,7 +36,7 @@ pinned keypad and its tall «Aggiungi» key, the form pieces of 2B-1, and the co
 **Files:**
 - Modify: `packages/i18n/src/locales/{en,it,fr,de,es,pt,sv}.ts`
 
-- [ ] **Step 1: Add the `quickAdd` block**
+- [x] **Step 1: Add the `quickAdd` block**
 
 Add a top-level block `quickAdd` (beside `txForm`) in `en.ts`:
 
@@ -73,7 +73,7 @@ reuses `txForm.amount`, `txForm.missing_*`, `txForm.today`, `txForm.yesterday`, 
 `txForm.date`, `common.cancel` and `transactions.created`: open `en.ts` and confirm each path before Task 3; use
 the real ones.
 
-- [ ] **Step 2: Test and commit**
+- [x] **Step 2: Test and commit**
 
 Run: `rtk proxy pnpm --filter @saldo/i18n test`
 Expected: PASS.

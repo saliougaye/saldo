@@ -522,6 +522,16 @@ export const sv: Messages = {
     noResultsIn: 'Inga resultat i {{period}}',
     otherPeriods: '”{{query}}” finns i andra perioder:',
   },
+  quickAdd: {
+    bar: 'Lägg till en utgift…',
+    title: 'Lägg till',
+    where: 'Var',
+    expense: 'Utgift',
+    income: 'Inkomst',
+    transfer: 'Överf.',
+    add: 'Lägg till',
+    kind: 'Typ',
+  },
   txForm: {
     newTitle: 'Ny transaktion',
     editTitle: 'Redigera transaktion',

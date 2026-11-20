@@ -525,6 +525,16 @@ export const it = {
     noResultsIn: 'Nessun risultato in {{period}}',
     otherPeriods: '«{{query}}» compare in altri periodi:',
   },
+  quickAdd: {
+    bar: 'Aggiungi una spesa…',
+    title: 'Aggiungi',
+    where: 'Dove',
+    expense: 'Uscita',
+    income: 'Entrata',
+    transfer: 'Trasf.',
+    add: 'Aggiungi',
+    kind: 'Tipo',
+  },
   txForm: {
     newTitle: 'Nuova transazione',
     editTitle: 'Modifica transazione',

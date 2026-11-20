@@ -525,6 +525,16 @@ export const es: Messages = {
     noResultsIn: 'Sin resultados en {{period}}',
     otherPeriods: '«{{query}}» aparece en otros periodos:',
   },
+  quickAdd: {
+    bar: 'Añadir un gasto…',
+    title: 'Añadir',
+    where: 'Dónde',
+    expense: 'Gasto',
+    income: 'Ingreso',
+    transfer: 'Transf.',
+    add: 'Añadir',
+    kind: 'Tipo',
+  },
   txForm: {
     newTitle: 'Nuevo movimiento',
     editTitle: 'Editar movimiento',

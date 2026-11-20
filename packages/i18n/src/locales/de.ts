@@ -531,6 +531,16 @@ export const de: Messages = {
     noResultsIn: 'Keine Ergebnisse in {{period}}',
     otherPeriods: '„{{query}}“ kommt in anderen Zeiträumen vor:',
   },
+  quickAdd: {
+    bar: 'Ausgabe hinzufügen…',
+    title: 'Hinzufügen',
+    where: 'Wo',
+    expense: 'Ausgabe',
+    income: 'Einnahme',
+    transfer: 'Umb.',
+    add: 'Hinzufügen',
+    kind: 'Art',
+  },
   txForm: {
     newTitle: 'Neue Buchung',
     editTitle: 'Buchung bearbeiten',
