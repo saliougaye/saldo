@@ -1017,7 +1017,7 @@ git commit -m "feat(web): chips, type chip, day stepper and switch row for redes
 - Create: `apps/web/src/ui/form/AccountRadioList.tsx`
 - Create: `apps/web/src/ui/form/LiveSummary.tsx`
 
-- [ ] **Step 1: Write the five components**
+- [x] **Step 1: Write the five components**
 
 ```tsx
 // apps/web/src/ui/form/AppearancePicker.tsx
@@ -1287,7 +1287,10 @@ export function LiveSummary({ children }: { children: ReactNode }) {
 }
 ```
 
-- [ ] **Step 2: Typecheck, lint, commit**
+- [x] **Step 2: Typecheck, lint, commit**
+
+> Note: Biome flagged `role="radio"` on buttons (`useSemanticElements`). Added a `biome-ignore` with a reason before each
+> `<button>`.
 
 Run: `rtk proxy pnpm --filter web typecheck && rtk proxy pnpm lint`
 Expected: no errors, no `lint/…` lines.
