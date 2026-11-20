@@ -1338,7 +1338,7 @@ git commit -m "feat(web): styles of the transaction composer"
 - Create: `apps/web/src/ui/composer/WhereField.tsx`
 - Create: `apps/web/src/ui/composer/ComposerChips.tsx`
 
-- [ ] **Step 1: Write `DatePicker`**
+- [x] **Step 1: Write `DatePicker`**
 
 ```tsx
 // apps/web/src/ui/composer/DatePicker.tsx
@@ -1475,10 +1475,11 @@ Before you save:
 - Replace `periodSafeYesterday` with the core helper: `dateChoices(today)` (in `views/transactionForm.ts`) gives
   today and yesterday, or use `addDays(today, -1)` from `dates.ts`. AGENTS.md forbids `new Date(localDate)`-style
   date maths in apps. Delete the local function.
+- Note (done): `monthGrid` returns rows (`CalendarDay[][]`), so the grid uses `grid.flat()`. The quick chips use `dateChoices(today)`; `ComposerChips` types `popupClass` as `string | undefined` (CSS module keys are optional) and has the «Crea «X»» line.
 - Check `monthGrid`'s return type in `calendar.ts` (`CalendarDay`): the code assumes `{ date, inMonth }`. Use the
   real fields. Check the `FirstWeekday` value (`'monday'`).
 
-- [ ] **Step 2: Write `WhereField`**
+- [x] **Step 2: Write `WhereField`**
 
 ```tsx
 // apps/web/src/ui/composer/WhereField.tsx
@@ -1589,7 +1590,7 @@ export function WhereField({
 }
 ```
 
-- [ ] **Step 3: Write `ComposerChips`**
+- [x] **Step 3: Write `ComposerChips`**
 
 ```tsx
 // apps/web/src/ui/composer/ComposerChips.tsx
@@ -1799,7 +1800,7 @@ by name match only; the icon names `chevD`, `card`, `cal`, `plus`, `pencil`, `ch
 input when `canCreateTag(props.tags, tagQuery)` is true, with `strings.createTag(tagQuery.trim())`, that calls
 `createTag`.
 
-- [ ] **Step 4: Typecheck, lint, test, commit**
+- [x] **Step 4: Typecheck, lint, test, commit**
 
 Run: `rtk proxy pnpm --filter web typecheck && rtk proxy pnpm lint && rtk proxy pnpm --filter web exec vitest run src/ui`
 Expected: no errors, no `lint/…` lines, tests pass.
