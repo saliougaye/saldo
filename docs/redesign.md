@@ -95,9 +95,10 @@ gestures and press feedback on the phone.
 - [x] **2.4 Confirm window (web) and confirm sheet (Expo).** Overlay, title, body, optional choices or a typed
       confirmation, primary button.
 - [x] **2.5 Toast with «Annulla».** 5 seconds. Used after save, archive, close, delete, restore, import.
-- [ ] **2.6 Form pieces.** Amount field, chips, category grid, colour and icon pickers, day stepper, period kind
+- [x] **2.6 Form pieces.** Amount field, chips, category grid, colour and icon pickers, day stepper, period kind
       tiles, account radio list, switch row, live summary box («Totale spendibile: … → …»). Web: the form in place
-      of the detail. Expo: the form sheet with Annulla / Crea on top.
+      of the detail. Expo: the form sheet with Annulla / Crea on top. (Web: `apps/web/src/ui/form/`. Expo:
+      `apps/mobile/src/components/form/`. The amount field reuses `AmountField` and `AmountInput`.)
 - [ ] **2.7 Charts.** Follow the `dataviz` rules (legend, hover tooltip on the desktop, tap on the phone, 2 px
       gaps, ≤ 6 colours plus «Altre»). Web in SVG, Expo with `react-native-svg`:
   - periods bars with the green income tick, the forecast and its range; horizontal scroll with ‹ › on the phone;

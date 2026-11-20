@@ -2336,7 +2336,7 @@ git commit -m "fix(web): redesign v2 form pieces after the visual check"
 **Files:**
 - Modify: `docs/redesign.md`
 
-- [ ] **Step 1: Run every gate and read the output**
+- [x] **Step 1: Run every gate and read the output**
 
 ```bash
 rtk proxy pnpm lint
@@ -2346,12 +2346,12 @@ rtk proxy pnpm test
 
 Expected: no `lint/…` lines; typecheck clean except the known mobile `app/profile.tsx` error; no failed tests.
 
-- [ ] **Step 2: Tick 2.6**
+- [x] **Step 2: Tick 2.6**
 
 In `docs/redesign.md`, tick 2.6 and add after its text: «(Web: `apps/web/src/ui/form/`. Expo:
 `apps/mobile/src/components/form/`. The amount field reuses `AmountField` and `AmountInput`.)»
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add docs/redesign.md docs/superpowers/plans/2026-11-20-redesign-2b1-form-pieces.md
