@@ -737,7 +737,7 @@ git commit -m "feat(ui): donut arcs with 2 px gaps"
 - Create: `packages/ui/src/charts/sankey.test.ts`
 - Create: `packages/ui/src/charts/sankey.ts`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts
 // packages/ui/src/charts/sankey.test.ts
@@ -807,12 +807,12 @@ describe('sankeyLayout', () => {
 });
 ```
 
-- [ ] **Step 2: Run them and see them fail**
+- [x] **Step 2: Run them and see them fail**
 
 Run: `rtk proxy pnpm --filter @saldo/ui exec vitest run src/charts/sankey.test.ts`
 Expected: FAIL — module not found.
 
-- [ ] **Step 3: Write the layout**
+- [x] **Step 3: Write the layout**
 
 ```ts
 // packages/ui/src/charts/sankey.ts
@@ -932,7 +932,7 @@ export function sankeyLayout({
 The incoming offsets of a target follow the order of `ordered`, which sorts by the source's position first: the
 ribbons reach a target in the order of their sources, as the doc comment says.
 
-- [ ] **Step 4: Pass and commit**
+- [x] **Step 4: Pass and commit**
 
 Run: `rtk proxy pnpm --filter @saldo/ui exec vitest run src/charts/sankey.test.ts`
 Expected: PASS, 5 tests.
