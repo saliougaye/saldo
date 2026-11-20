@@ -25,6 +25,7 @@ export function Composer(props: ComposerProps) {
   const [busy, setBusy] = useState(false);
   const amountRef = useRef<HTMLInputElement>(null);
   const firstKey = useRef<string | null>(null);
+  const barRef = useRef<HTMLButtonElement>(null);
   const range = composerDateRange(props.def, props.today);
   const parts = formatMoneyParts(0, props.currency, props.locale);
   const income = state.values.kind === 'income';
@@ -34,6 +35,8 @@ export function Composer(props: ComposerProps) {
     if (open) return;
     const onKey = (event: globalThis.KeyboardEvent) => {
       if (ignoresShortcut(event)) return;
+      // Below 760 px the bar is hidden and the add sheet takes over: a hidden composer must not open.
+      if (barRef.current === null || barRef.current.offsetParent === null) return;
       const digit = /^[0-9]$/.test(event.key);
       if (!digit && event.key !== 'n' && event.key !== 'N') return;
       event.preventDefault();
@@ -78,7 +81,7 @@ export function Composer(props: ComposerProps) {
 
   if (!open) {
     return (
-      <button type="button" className={styles.bar} onClick={() => setOpen(true)}>
+      <button ref={barRef} type="button" className={styles.bar} onClick={() => setOpen(true)}>
         <span className={styles.barIcon}>
           <Icon name="plus" size={18} />
         </span>

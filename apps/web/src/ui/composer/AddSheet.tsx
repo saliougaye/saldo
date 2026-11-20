@@ -109,6 +109,7 @@ export function AddSheet(props: ComposerProps) {
           </div>
           <div className={`${styles.sheetSection} ${styles.sheetWhere}`}>
             <WhereField
+              className={styles.sheetWhereInput}
               value={state.values.description}
               onChange={(description) => state.set({ description })}
               onPick={(payee) =>

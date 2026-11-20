@@ -603,6 +603,31 @@
   position: relative;
 }
 
+/* The phone's «Dove» is a boxed field (mockup `.field` in the sheet), not the composer's bare line. */
+.sheetWhereInput {
+  width: 100%;
+  height: var(--layout-control-height);
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+  background: var(--color-canvas);
+  font: inherit;
+  font-size: var(--font-size-control);
+  color: var(--color-text);
+  outline: none;
+}
+
+.sheetWhereInput:focus {
+  border-color: var(--color-border-strong);
+}
+
+/* The desktop list sits under «Dove», right of the amount; in the sheet it spans the field. */
+.sheetWhere .suggestions {
+  left: var(--layout-screen-padding-x);
+  right: var(--layout-screen-padding-x);
+  width: auto;
+}
+
 .sheetChips {
   display: flex;
   gap: 6px;
