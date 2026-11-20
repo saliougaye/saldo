@@ -106,7 +106,7 @@ One CSS module holds every piece: they share sizes and states, and a page import
 **Files:**
 - Create: `apps/web/src/ui/form/form.module.css`
 
-- [ ] **Step 1: Write the styles**
+- [x] **Step 1: Write the styles**
 
 ```css
 /* apps/web/src/ui/form/form.module.css — redesign v2 form pieces (docs/redesign.md 2.6), `nuovo.html`. */
@@ -638,7 +638,7 @@ properties exist in `tokensCss()`: `--color-canvas`, `--color-bar-grey`, `--radi
 `--layout-toggle-width`, `--layout-toggle-height`, `--radius-chip-small`. Use the real names if they differ.
 Raw `px` sizes for padding and gaps are allowed in this codebase (the existing CSS modules use them).
 
-- [ ] **Step 2: Lint and commit**
+- [x] **Step 2: Lint and commit**
 
 Run: `rtk proxy pnpm lint && rtk proxy pnpm --filter web exec vitest run src/ui`
 Expected: no `lint/…` lines; the `src/ui` tests pass.
