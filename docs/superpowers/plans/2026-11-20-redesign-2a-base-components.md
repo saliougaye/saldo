@@ -1167,7 +1167,7 @@ git commit -m "feat(mobile): TabHeader and PeriodPill for redesign v2"
 - Create: `apps/mobile/src/components/FigureCard.tsx`
 - Modify: `apps/mobile/src/components/index.ts`
 
-- [ ] **Step 1: Write the component**
+- [x] **Step 1: Write the component**
 
 ```tsx
 // apps/mobile/src/components/FigureCard.tsx
@@ -1273,12 +1273,14 @@ Before you save, check that every palette colour is a 6-digit hex string (`#RRGG
 not (for example `rgba(…)`), the `1F` suffix is wrong: then add a `soft` colour per tone to the palette instead and
 note it here.
 
-- [ ] **Step 2: Export it and typecheck**
+- [x] **Step 2: Export it and typecheck**
 
 Add the export to `apps/mobile/src/components/index.ts`. Run: `rtk proxy pnpm --filter mobile typecheck`.
 Expected: only the known `app/profile.tsx` error.
 
-- [ ] **Step 3: Commit**
+> Note: the export line of `FigureCard` entered the Task 7 commit by mistake, so that one commit does not typecheck alone. Task 8 adds the file.
+
+- [x] **Step 3: Commit**
 
 ```bash
 git add apps/mobile/src/components/FigureCard.tsx apps/mobile/src/components/index.ts
