@@ -1453,7 +1453,7 @@ git commit -m "feat(mobile): ink toast with a check icon"
 - Create: `apps/web/app/dev/components/page.tsx`
 - Create: `apps/web/app/dev/components/Preview.tsx`
 
-- [ ] **Step 1: Write the preview**
+- [x] **Step 1: Write the preview**
 
 ```tsx
 // apps/web/app/dev/components/page.tsx
@@ -1570,7 +1570,7 @@ export function Preview() {
 The icons are the existing `arrowDL` (out), `arrowUR` (in) and `lock`: the redesign keeps the icons
 (`docs/redesign.md` §0.2). `Button` and its `variant` prop must match `apps/web/src/ui/Button.tsx`.
 
-- [ ] **Step 2: Take the screenshots**
+- [x] **Step 2: Take the screenshots**
 
 Start the dev server (`rtk proxy pnpm --filter web dev`). Write a small Playwright script in the scratchpad (not
 in the repository) that opens `http://localhost:3000/dev/components` at the widths 1280, 1024, 834 and 390, in
@@ -1589,7 +1589,9 @@ Fix what is wrong. Stop the dev server.
 The proxy (`proxy.ts`) does not cover `/dev`, so no session is needed. The root layout reads the session but
 works without one.
 
-- [ ] **Step 3: Commit**
+> Note: the root layout queries the database (`authenticate`), so the page answers 500 with no database. Start the e2e database (`pnpm --filter web exec tsx e2e/dbServer.ts`) and run `next dev` with the variables of `e2e/env.ts` (`serverEnv`). Screenshots (2026-11-20) at 1280, 1024, 834 and 390 px, light and dark: two columns with a sticky left column at 1280 and 1024, one column at 834; the confirm is a centred window at 1280 and a bottom sheet with a handle at 390; the toast has the check icon and «Annulla». No console errors, nothing unreadable in dark.
+
+- [x] **Step 3: Commit**
 
 ```bash
 git add apps/web/app/dev
