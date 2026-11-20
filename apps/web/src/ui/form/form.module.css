@@ -68,8 +68,16 @@
   border-top: 1px solid var(--color-border);
 }
 
+/* `Button` fills its row by default: in the foot the two buttons keep their own width. */
+.frameFoot > button {
+  flex: none;
+  width: auto;
+  padding: 0 20px;
+}
+
 .hint {
   flex: 1;
+  white-space: nowrap;
   font-size: var(--font-size-figure-note);
   color: var(--color-text-muted);
 }

@@ -2299,7 +2299,7 @@ git commit -m "chore(web): the form pieces on the development preview"
 
 ### Task 10: Visual check
 
-- [ ] **Step 1: Take the screenshots**
+- [x] **Step 1: Take the screenshots**
 
 The preview needs the e2e database (2A noted this): start the PGlite server of `apps/web/e2e/dbServer.ts` and run
 `next dev` with the variables of `apps/web/e2e/env.ts`, as in 2A Task 11. Open `/dev/components` at 1280 and 390,
@@ -2319,7 +2319,10 @@ account. Take one screenshot after the clicks. Check:
 
 Fix what is wrong. Stop the servers.
 
-- [ ] **Step 2: Commit the fixes (if any)**
+> Note: the check found `Button` (width 100%) squeezing the «Esc per chiudere» hint onto two lines in the foot. The foot now
+> gives its two buttons their own width (`.frameFoot > button`) and the hint does not wrap. Everything else matched the list above.
+
+- [x] **Step 2: Commit the fixes (if any)**
 
 ```bash
 git add apps/web/src/ui/form apps/web/app/dev
