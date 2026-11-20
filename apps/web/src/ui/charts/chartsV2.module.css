@@ -188,3 +188,7 @@ button.row {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+.labelStrong {
+  font-weight: var(--font-weight-semibold);
+}

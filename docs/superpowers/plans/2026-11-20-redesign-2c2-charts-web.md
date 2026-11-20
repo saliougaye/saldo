@@ -437,7 +437,7 @@ git commit -m "feat(web): tooltip, legend and table view of the redesign v2 char
 **Files:**
 - Create: `apps/web/src/ui/charts/PeriodsChart.tsx`
 
-- [ ] **Step 1: Write the chart**
+- [x] **Step 1: Write the chart**
 
 ```tsx
 // apps/web/src/ui/charts/PeriodsChart.tsx
@@ -638,7 +638,7 @@ Notes for this step:
   `strings.forecastLabel(format(forecast.value))`, class `labelStrong`-like (text tokens).
 - The segmented control «Uscite / Restano» belongs to the page (it changes the data): it is not in the chart.
 
-- [ ] **Step 2: Typecheck, lint, commit**
+- [x] **Step 2: Typecheck, lint, commit**
 
 Run: `rtk proxy pnpm --filter web typecheck && rtk proxy pnpm lint && rtk proxy pnpm --filter web exec vitest run src/ui src/styles`
 
@@ -648,6 +648,9 @@ git commit -m "feat(web): the periods chart with income tick, usual line and for
 ```
 
 ---
+
+> Note: added the `forecastLabel` text above the current period's whisker and a `.labelStrong` class in `chartsV2.module.css`. Every geometry y goes through `y()` once.
+
 
 ### Task 3: `DailyBarsChart`
 
