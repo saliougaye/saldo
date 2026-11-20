@@ -1,6 +1,7 @@
-import { addDays, type LocalDate } from '../dates';
+import { addDays, addMonths, type LocalDate, makeLocalDate, parseLocalDate } from '../dates';
 import type { RecurrenceRule, Transaction, TransactionKind } from '../entities';
 import { amountBufferToMinor, type MinorDigits, minorToAmountBuffer } from '../money';
+import { type PeriodDef, periodContaining } from '../period';
 
 export interface TransactionFormValues {
   kind: TransactionKind;
@@ -159,4 +160,24 @@ export function canCreateTag(tags: readonly { name: string }[], query: string): 
   const normalized = query.trim().toLowerCase();
   if (normalized.length === 0) return false;
   return !tags.some((tag) => tag.name.trim().toLowerCase() === normalized);
+}
+
+/** How far back the composer's calendar goes (docs/redesign.md 2.3: «up to 6 months back»). */
+export const COMPOSER_MONTHS_BACK = 6;
+
+/**
+ * The dates the composer offers: from the first day of the month six months ago to the last day of the
+ * current period. A date in an earlier period saves into that period; a date after the period is a scheduled
+ * transaction, which belongs to the full form.
+ */
+export function composerDateRange(
+  def: PeriodDef,
+  today: LocalDate,
+): { min: LocalDate; max: LocalDate } {
+  const { year, month } = parseLocalDate(today);
+  const back = addMonths({ year, month }, -COMPOSER_MONTHS_BACK);
+  return {
+    min: makeLocalDate(back.year, back.month, 1),
+    max: periodContaining(def, today).end,
+  };
 }

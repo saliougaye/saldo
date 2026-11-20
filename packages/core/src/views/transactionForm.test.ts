@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { canSave, emptyForm, missingForSave, type TransactionFormValues } from './transactionForm';
+import {
+  canSave,
+  composerDateRange,
+  emptyForm,
+  missingForSave,
+  type TransactionFormValues,
+} from './transactionForm';
 
 const TODAY = '2026-04-18';
 
@@ -33,5 +39,21 @@ describe('missingForSave', () => {
     // Still last: a form that is not a valid transfer yet names the field, not the funds.
     expect(missingForSave({ ...transfer, toAccountId: null }, 2, true)).toBe('destination');
     expect(missingForSave({ ...transfer, buffer: '' }, 2, true)).toBe('amount');
+  });
+});
+
+describe('composerDateRange', () => {
+  it('goes back to the first day of the month six months ago', () => {
+    const range = composerDateRange({ kind: 'cycle', startDay: 27 }, '2026-11-19');
+    expect(range.min).toBe('2026-05-01');
+  });
+
+  it('goes forward to the last day of the current period', () => {
+    expect(composerDateRange({ kind: 'cycle', startDay: 27 }, '2026-11-19').max).toBe('2026-11-26');
+    expect(composerDateRange({ kind: 'month', startDay: 1 }, '2026-11-19').max).toBe('2026-11-30');
+  });
+
+  it('crosses a year going back', () => {
+    expect(composerDateRange({ kind: 'month', startDay: 1 }, '2026-02-10').min).toBe('2025-08-01');
   });
 });

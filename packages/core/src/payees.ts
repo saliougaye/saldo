@@ -69,7 +69,9 @@ export function payeeSuggestions(
   return payees(transactions)
     .filter((payee) => keyOf(payee.description).includes(needle))
     .sort((a, b) => {
-      const starts = Number(keyOf(b.description).startsWith(needle)) - Number(keyOf(a.description).startsWith(needle));
+      const starts =
+        Number(keyOf(b.description).startsWith(needle)) -
+        Number(keyOf(a.description).startsWith(needle));
       return starts || byUse(a, b);
     })
     .slice(0, limit);

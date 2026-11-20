@@ -277,7 +277,7 @@ git commit -m "feat(core): payee suggestions that remember the category and the 
 - Modify: `packages/core/src/views/transactionForm.ts`
 - Test: `packages/core/src/views/transactionForm.test.ts` (create it if it does not exist)
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Add to the test file:
 
@@ -305,12 +305,12 @@ describe('composerDateRange', () => {
 Before you save, check the `PeriodDef` shape in `packages/core/src/period.ts` (the plan assumes
 `{ kind, startDay }`) and the `DateRange` fields (`start`, `end`). Use the real names in the tests and the code.
 
-- [ ] **Step 2: Run them and see them fail**
+- [x] **Step 2: Run them and see them fail**
 
 Run: `rtk proxy pnpm --filter @saldo/core exec vitest run src/views/transactionForm.test.ts`
 Expected: FAIL — `composerDateRange` is not exported.
 
-- [ ] **Step 3: Write the rule**
+- [x] **Step 3: Write the rule**
 
 Add to `packages/core/src/views/transactionForm.ts` (import what is missing from `../dates` and `../period`):
 
@@ -333,12 +333,12 @@ export function composerDateRange(def: PeriodDef, today: LocalDate): { min: Loca
 }
 ```
 
-- [ ] **Step 4: Run the tests**
+- [x] **Step 4: Run the tests**
 
 Run: `rtk proxy pnpm --filter @saldo/core exec vitest run src/views/transactionForm.test.ts`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add packages/core/src/views/transactionForm.ts packages/core/src/views/transactionForm.test.ts

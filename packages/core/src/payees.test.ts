@@ -26,8 +26,18 @@ describe('payeeSuggestions', () => {
 
   it('remembers the category and the account of the most recent use', () => {
     const list = [
-      tx({ description: 'Bar Centrale', date: '2026-10-01', categoryId: 'cat-food', accountId: 'acc-main' }),
-      tx({ description: 'bar centrale', date: '2026-11-15', categoryId: 'cat-bar', accountId: 'acc-cash' }),
+      tx({
+        description: 'Bar Centrale',
+        date: '2026-10-01',
+        categoryId: 'cat-food',
+        accountId: 'acc-main',
+      }),
+      tx({
+        description: 'bar centrale',
+        date: '2026-11-15',
+        categoryId: 'cat-bar',
+        accountId: 'acc-cash',
+      }),
     ];
     const [first] = payeeSuggestions(list, 'bar');
     expect(first).toMatchObject({
@@ -46,7 +56,10 @@ describe('payeeSuggestions', () => {
       tx({ description: 'Il Mercato' }),
       tx({ description: 'Mercato rionale' }),
     ];
-    expect(payeeSuggestions(list, 'merc').map((s) => s.description)).toEqual(['Mercato rionale', 'Il Mercato']);
+    expect(payeeSuggestions(list, 'merc').map((s) => s.description)).toEqual([
+      'Mercato rionale',
+      'Il Mercato',
+    ]);
   });
 
   it('skips transfers and transactions without a description', () => {
@@ -73,7 +86,11 @@ describe('recentPayees', () => {
       tx({ description: 'Old shop', date: '2026-07-02' }),
       tx({ description: 'Old shop', date: '2026-07-03' }),
     ];
-    expect(recentPayees(list, '2026-11-19', 3).map((s) => s.description)).toEqual(['Mercato', 'Bar', 'Eni']);
+    expect(recentPayees(list, '2026-11-19', 3).map((s) => s.description)).toEqual([
+      'Mercato',
+      'Bar',
+      'Eni',
+    ]);
   });
 
   it('ignores a transaction dated after today', () => {
