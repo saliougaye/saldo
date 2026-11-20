@@ -4,7 +4,7 @@
 import { type PeriodBarInput, periodBarsGeometry } from '@saldo/ui';
 import { ChartLegend } from './ChartLegend';
 import { ChartTable } from './ChartTable';
-import { ChartTooltip, useChartHover } from './ChartTooltip';
+import { ChartTooltip, HitRect, useChartHover } from './ChartTooltip';
 import styles from './chartsV2.module.css';
 
 const W = 680;
@@ -61,7 +61,8 @@ export function PeriodsChart({
           { key: 'forecast', label: strings.forecast, colour: 'var(--color-raised)' },
         ]}
       />
-      <svg className={styles.svg} viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+      <svg className={styles.svg} viewBox={`0 0 ${W} ${H}`}>
+        <title>{strings.title}</title>
         <g transform={`translate(${LEFT} 0)`}>
           {current === undefined ? null : (
             <rect
@@ -153,14 +154,13 @@ export function PeriodsChart({
                 >
                   {period.label}
                 </text>
-                <rect
-                  className={styles.hit}
+                <HitRect
                   x={column.center - (W - LEFT) / periods.length / 2}
                   y={0}
                   width={(W - LEFT) / periods.length}
                   height={H}
-                  aria-label={period.label}
-                  {...bind({
+                  label={period.label}
+                  handlers={bind({
                     key: column.key,
                     x: LEFT + column.center,
                     y: y(column.bar?.y ?? column.forecast?.y ?? PLOT_H),

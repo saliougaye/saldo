@@ -651,13 +651,15 @@ git commit -m "feat(web): the periods chart with income tick, usual line and for
 
 > Note: added the `forecastLabel` text above the current period's whisker and a `.labelStrong` class in `chartsV2.module.css`. Every geometry y goes through `y()` once.
 
+> Note: the plan's SVG `aria-hidden` and `rect` hit targets failed Biome a11y rules (a focusable element inside `aria-hidden`; a static element with handlers). Now the SVG has a `<title>` (the chart title) and each hit target is a `HitRect` (in `ChartTooltip.tsx`: `role="button"`, `aria-label`, Enter/Space) with one `biome-ignore`. `PeriodsChart` was changed accordingly in the Task 3 commit.
+
 
 ### Task 3: `DailyBarsChart`
 
 **Files:**
 - Create: `apps/web/src/ui/charts/DailyBarsChart.tsx`
 
-- [ ] **Step 1: Write the chart**
+- [x] **Step 1: Write the chart**
 
 Write a client component with these props:
 
@@ -697,7 +699,7 @@ Tooltip: title = the day's label (or the key formatted by the page if empty — 
 
 Import `dailyStackGeometry` and `niceTick` from `@saldo/ui` and `roundedTop` from `./PeriodsChart`.
 
-- [ ] **Step 2: Typecheck, lint, commit**
+- [x] **Step 2: Typecheck, lint, commit**
 
 Run: `rtk proxy pnpm --filter web typecheck && rtk proxy pnpm lint && rtk proxy pnpm --filter web exec vitest run src/ui src/styles`
 
@@ -707,6 +709,9 @@ git commit -m "feat(web): daily bars stacked by category with the outlier cut"
 ```
 
 ---
+
+> Note: added `title` (tooltip title) and `today` fields to `DailyBarsDay`; the `hint` string shows under the chart when `onSelectDay` is set; future days have no hit target.
+
 
 ### Task 4: `HeatCalendar` (mobile browser)
 

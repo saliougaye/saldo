@@ -77,3 +77,46 @@ export function ChartTooltip({
     </div>
   );
 }
+
+export type HoverHandlers = ReturnType<ReturnType<typeof useChartHover>['bind']>;
+
+/**
+ * A hit target of a chart: a transparent rect, focusable, labelled, with the hover handlers. A rect cannot be a
+ * `<button>`, so it takes the role; `onActivate` runs on a click or on Enter/Space, after the tooltip shows.
+ */
+export function HitRect({
+  handlers,
+  label,
+  onActivate,
+  ...rect
+}: {
+  handlers: HoverHandlers;
+  label: string;
+  onActivate?: () => void;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}) {
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: an SVG rect cannot be a <button>
+    <rect
+      className={styles.hit}
+      role="button"
+      aria-label={label}
+      {...rect}
+      {...handlers}
+      onClick={() => {
+        handlers.onClick();
+        onActivate?.();
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          handlers.onClick();
+          onActivate?.();
+        }
+      }}
+    />
+  );
+}

@@ -192,3 +192,9 @@ button.row {
 .labelStrong {
   font-weight: var(--font-weight-semibold);
 }
+
+.hint {
+  margin-top: 6px;
+  font-size: var(--font-size-figure-note);
+  color: var(--color-text-faint);
+}
