@@ -1441,7 +1441,7 @@ git commit -m "feat(mobile): FormSheet for redesign v2 forms"
 - Create: `apps/mobile/src/components/form/DayStepper.tsx`
 - Create: `apps/mobile/src/components/form/SwitchRow.tsx`
 
-- [ ] **Step 1: Write the five components**
+- [x] **Step 1: Write the five components**
 
 ```tsx
 // apps/mobile/src/components/form/FormField.tsx
@@ -1716,7 +1716,7 @@ Check `accessibilityRole="adjustable"` with
 `accessibilityValue` is accepted by the installed React Native types; if not, drop the role and keep the labels
 on the two buttons.
 
-- [ ] **Step 2: Typecheck and commit**
+- [x] **Step 2: Typecheck and commit**
 
 Run: `rtk proxy pnpm --filter mobile typecheck`
 Expected: only the known `app/profile.tsx` error.
