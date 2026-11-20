@@ -67,7 +67,7 @@ table view.
 - Create: `apps/web/src/ui/charts/ChartLegend.tsx`
 - Create: `apps/web/src/ui/charts/ChartTable.tsx`
 
-- [ ] **Step 1: Write the styles**
+- [x] **Step 1: Write the styles**
 
 ```css
 /* apps/web/src/ui/charts/chartsV2.module.css — redesign v2 charts (docs/redesign.md 2.7), `statistiche.html`. */
@@ -257,7 +257,7 @@ it). Replace each raw radius with the nearest radius token or a token you add to
 `--color-raised`, `--color-accent`, `--color-positive`, `--color-text-faint`, `--font-size-caption`,
 `--font-size-figure-note`, `--font-size-choice`. Run `rtk proxy pnpm --filter web exec vitest run src/ui src/styles`.
 
-- [ ] **Step 2: Write `ChartTooltip` and `useChartHover`**
+- [x] **Step 2: Write `ChartTooltip` and `useChartHover`**
 
 ```tsx
 // apps/web/src/ui/charts/ChartTooltip.tsx
@@ -338,7 +338,7 @@ export function ChartTooltip({
 }
 ```
 
-- [ ] **Step 3: Write `ChartLegend` and `ChartTable`**
+- [x] **Step 3: Write `ChartLegend` and `ChartTable`**
 
 ```tsx
 // apps/web/src/ui/charts/ChartLegend.tsx
@@ -417,7 +417,7 @@ export function ChartTable({
 Before you save, check how `apps/web/src/ui/VisuallyHidden.tsx` is used (its props, whether it renders a `span`
 that cannot hold a `table`). If it cannot hold a table, use its CSS module class on a `div` instead.
 
-- [ ] **Step 4: Typecheck, lint, test, commit**
+- [x] **Step 4: Typecheck, lint, test, commit**
 
 Run: `rtk proxy pnpm --filter web typecheck && rtk proxy pnpm lint && rtk proxy pnpm --filter web exec vitest run src/ui src/styles`
 Expected: clean.
@@ -428,6 +428,9 @@ git commit -m "feat(web): tooltip, legend and table view of the redesign v2 char
 ```
 
 ---
+
+> Note: added the token `radii.chartMark` (2 px, `--radius-chart-mark`); `ChartTable` uses a `div` with `.tableView` in `chartsV2.module.css` because `VisuallyHidden` renders a `span`, which cannot hold a table. Variable names checked: `--color-segment-other`, `--color-heatmap-N`, `--font-size-figure-note`, `--font-size-choice`, `--font-size-caption`, `--color-raised`, `--color-accent`, `--color-positive`, `--color-text-faint` all exist.
+
 
 ### Task 2: `PeriodsChart`
 

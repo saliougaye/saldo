@@ -1,0 +1,190 @@
+/* apps/web/src/ui/charts/chartsV2.module.css — redesign v2 charts (docs/redesign.md 2.7), `statistiche.html`. */
+.chart {
+  position: relative;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.axisText {
+  fill: var(--color-text-faint);
+  font-size: var(--font-size-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+.axisStrong {
+  fill: var(--color-text);
+  font-weight: var(--font-weight-semibold);
+}
+
+.grid {
+  stroke: var(--color-border);
+  stroke-width: 1;
+}
+
+.usual {
+  stroke: var(--color-text-muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+}
+
+.hit {
+  fill: transparent;
+  cursor: pointer;
+  outline: none;
+}
+
+.hit:focus-visible {
+  stroke: var(--color-text);
+  stroke-width: 1.5;
+}
+
+.band {
+  fill: var(--color-raised);
+}
+
+.label {
+  fill: var(--color-text);
+  font-size: var(--font-size-caption);
+}
+
+.labelMuted {
+  fill: var(--color-text-muted);
+  font-size: var(--font-size-caption);
+}
+
+/* ── Tooltip ───────────────────────────────────────────────────────────── */
+.tooltip {
+  position: absolute;
+  z-index: 5;
+  min-width: 140px;
+  padding: 8px 10px;
+  border-radius: var(--radius-icon-box);
+  background: var(--color-text);
+  color: var(--color-bg);
+  font-size: var(--font-size-figure-note);
+  pointer-events: none;
+  translate: -50% calc(-100% - 10px);
+  white-space: nowrap;
+}
+
+.tooltipTitle {
+  margin-bottom: 4px;
+  font-weight: var(--font-weight-semibold);
+}
+
+.tooltipRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tooltipRow b {
+  margin-left: auto;
+  padding-left: 12px;
+  font-weight: var(--font-weight-medium);
+}
+
+.swatch {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-chart-mark);
+  background: var(--series-colour);
+}
+
+/* ── Legend ────────────────────────────────────────────────────────────── */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: var(--font-size-figure-note);
+  color: var(--color-text-muted);
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ── Rows (donut list, deltas, tags) ───────────────────────────────────── */
+.rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 27px;
+  border-radius: var(--radius-icon-box);
+  font-size: var(--font-size-choice);
+  text-align: left;
+}
+
+button.row {
+  padding: 0 4px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  button.row:hover {
+    background: var(--color-raised);
+  }
+}
+
+.row[aria-pressed="true"] {
+  background: var(--color-raised);
+}
+
+.rowMuted {
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.rowValue {
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.above {
+  color: var(--color-accent);
+}
+
+.below {
+  color: var(--color-positive);
+}
+
+.track {
+  height: 4px;
+  border-radius: var(--radius-chart-mark);
+  background: var(--color-raised);
+}
+
+.fill {
+  height: 100%;
+  border-radius: var(--radius-chart-mark);
+  background: var(--color-text-muted);
+}
+
+/* The table view: read by a screen reader, never drawn (a `span` cannot hold a table, so not `VisuallyHidden`). */
+.tableView {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

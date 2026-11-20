@@ -194,6 +194,8 @@ export const accentOptions = ['#C7C7C7', '#E8823C', '#7C9CC4', '#5FBF7F'] as con
 
 export const radii = {
   iconBox: 8,
+  /** The 2 px corner of a chart swatch, track or fill. */
+  chartMark: 2,
   chipSmall: 9,
   input: 10,
   toggle: 11,
