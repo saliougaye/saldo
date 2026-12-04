@@ -82,6 +82,15 @@ use `git add -A` or `git commit -a`.
 - **`TransactionForm` takes `t`, `onCancel` and `onSaved`** in place of the messages, `closeHref` and
   `afterSave`. It is the `?new` form only: the edit form lives in the row.
 - **The key hints show from 760 px.** They hide on the phone only.
+- **The save of `useTransactionForm` uses the promise of `mutateAsync`.** An optimistic save closes the
+  row editor at once, and TanStack Query skips the callbacks of `mutate` after the component unmounts. The
+  toast «Modifiche salvate», the refused draft and the refresh then did not happen.
+- **The expense that closes a goal still ends on `/accounts`**, as the old `afterSave` did.
+- **A day section is named «Oggi · 4 dic».** Two Mondays of a month have the same title.
+- **Test 8 (no results) stays in `empty-states.spec.ts`.** That test already covers it; it now expects the
+  row form in place of the dialog.
+- **`SELECTION_PARAM` and `NEW_PARAM` move to `listParams.ts`**, and `panelState.ts` goes. `SearchField`,
+  `formMessages` and `filterChoices().categories` go too: nothing reads them.
 
 **Gates:** Run each gate without the `rtk` filter (`rtk proxy …`). Use Node 22. Run a web test file with
 `pnpm --filter web test <path>` (no `--`).
@@ -765,7 +774,7 @@ export function useRowWrites(input: {
   reason. On a refused restore, show the reason.
 - A row whose id starts with `PENDING_PREFIX` is not saved yet: it does not open and it has no delete.
 
-- [ ] **Step 2: Check the three paths in the browser**
+- [x] **Step 2: Check the three paths in the browser**
 
 1. Edit the amount and save: the row and the day net change at once, and the facets follow.
 2. Delete, then «Annulla»: the row comes back in its place.
@@ -850,15 +859,15 @@ that is lost. The tests:
 In `empty-states.spec.ts`, update the test of the empty Transactions: the title, the button that opens the
 composer, and the CSV link.
 
-- [ ] **Step 1: Write the tests**
-- [ ] **Step 2: Run them**
+- [x] **Step 1: Write the tests**
+- [x] **Step 2: Run them**
 
 Run: `rtk proxy pnpm --filter web e2e transactions.spec.ts empty-states.spec.ts` and then the whole suite:
 `rtk proxy pnpm --filter web e2e`
 Expected: PASS. The Statistics test «Ripartizione and Tag add up…» in `home-stats.spec.ts` can fail on some
 dates on `main` too; if it does, name it in your report and do not change it.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git commit -m "test(web): the redesign v2 Transactions end to end" -- apps/web

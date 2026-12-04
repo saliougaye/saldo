@@ -444,9 +444,12 @@ function SearchBox() {
   const id = useId();
   return (
     <search className={styles.search}>
-      <label className={styles.searchBox} htmlFor={id}>
-        <Icon name="search" size={15} />
-        <VisuallyHidden>{t('common.search')}</VisuallyHidden>
+      <div className={styles.searchBox}>
+        {/* The label is the icon: the key and the clear button stay out of the name of the field. */}
+        <label htmlFor={id} className={styles.searchLabel}>
+          <Icon name="search" size={15} />
+          <VisuallyHidden>{t('common.search')}</VisuallyHidden>
+        </label>
         <input
           id={id}
           type="search"
@@ -483,7 +486,7 @@ function SearchBox() {
             <Icon name="x" size={14} />
           </button>
         )}
-      </label>
+      </div>
     </search>
   );
 }

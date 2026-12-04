@@ -475,7 +475,7 @@ test.describe('Statistiche', () => {
     await rowOf(tagsSection, 'Famiglia').click();
     await expect(page).toHaveURL(/\/transactions\?/);
     await expect(page).toHaveURL(new RegExp(`tag=${family?.tag.id}`));
-    await expect(page.locator('section:not(details section) a')).toHaveCount(
+    await expect(page.locator('[data-tx-list] [data-select-id]')).toHaveCount(
       ledger.transactions.filter(
         (tx) => inRange(tx.date, closed) && tx.tagIds.includes(family?.tag.id ?? ''),
       ).length,

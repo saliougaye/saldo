@@ -88,7 +88,10 @@ test('Home: «Nascondi» hides «Per iniziare» once two steps are done', async 
   await member.context.close();
 });
 
-test('Transactions: with none, the quick add saves the first expense', async ({ browser, t }) => {
+test('Transactions: with none, the empty state opens the composer for the first expense', async ({
+  browser,
+  t,
+}) => {
   const member = await createMember(browser, t, {
     name: 'Prima spesa',
     email: 'empty-quick-add@e2e.test',
@@ -96,23 +99,30 @@ test('Transactions: with none, the quick add saves the first expense', async ({ 
   const { page } = member;
 
   await page.goto('/transactions');
-  // No summary of zeros and no search above the first expense: the quick add stands alone.
-  await expect(page.getByRole('region', { name: t('transactions.summaryLabel') })).toHaveCount(0);
+  await page.waitForLoadState('networkidle');
+  // No facets, no summary of zeros and no search above the first expense.
+  await expect(page.getByRole('heading', { name: t('transactions.empty') })).toBeVisible();
   await expect(page.getByRole('searchbox')).toHaveCount(0);
-  const quick = page.locator('form').filter({
-    has: page.getByRole('heading', { name: t('transactions.quickAddTitle') }),
-  });
-  await expect(quick.getByRole('link', { name: t('transactions.importCsv') })).toHaveAttribute(
+  await expect(page.getByTestId('facet-kind-all')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: t('transactions.importCsv') })).toHaveAttribute(
     'href',
     '/profile/data',
   );
 
-  await quick.getByLabel(t('txForm.amount')).fill('12,50');
-  await quick.getByRole('button', { name: t('txForm.create') }).click();
+  await page.getByRole('button', { name: t('transactions.quickAddTitle') }).click();
+  const amount = page.getByRole('textbox', { name: t('web.composer.amount') });
+  await expect(amount).toBeFocused();
+  await amount.fill('12,50');
+  await page.locator('form [aria-haspopup]').first().click();
+  await page
+    .getByRole('radiogroup', { name: t('web.composer.category') })
+    .getByRole('radio', { name: t('seed.restaurants'), exact: true })
+    .click();
+  await amount.press('Enter');
 
-  // The refresh swaps the form for the list, and the new row carries the amount.
-  await expect(quick).toHaveCount(0);
-  await expect(page.getByRole('main')).toContainText(money(1250));
+  // The new row takes the place of the empty state.
+  await expect(page.getByRole('heading', { name: t('transactions.empty') })).toHaveCount(0);
+  await expect(page.locator('[data-tx-list] [data-select-id]').first()).toContainText(money(-1250));
 
   await member.context.close();
 });
@@ -168,7 +178,7 @@ test('Transactions: a search with no result in the period lists the periods that
   await expect(match).toHaveAttribute('href', /p=/);
   await match.click();
   await expect(page).toHaveURL(/t=/);
-  await expect(page.getByRole('dialog', { name: t('txForm.editTitle') })).toBeVisible();
+  await expect(page.locator('[data-tx-list]').getByRole('form')).toBeVisible();
   await page.goto(`/transactions?q=${encodeURIComponent(elsewhere ?? '')}`);
 
   // The link opens a period that holds the rows, and the search stays on.

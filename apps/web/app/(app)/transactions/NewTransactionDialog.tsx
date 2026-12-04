@@ -1,6 +1,7 @@
 'use client';
 
 import { useSuspenseQuery } from '@tanstack/react-query';
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { useTRPC } from '../../../src/client/trpc';
 import type { FormPrefill } from '../../../src/features/transactions/formView';
@@ -65,8 +66,11 @@ export function NewTransactionDialog({
 function NewForm({ prefill, onClose }: { prefill: FormPrefill; onClose: () => void }) {
   const { t, locale, currency } = useTransactions();
   const trpc = useTRPC();
+  const router = useRouter();
   const { data } = useSuspenseQuery(trpc.transactions.form.queryOptions({ id: null, prefill }));
   if (data === null) return null;
+  // The expense that closes a goal ends on Conti, where the goal has just left the list.
+  const closesGoal = data.closeGoalId !== null;
   return (
     <TransactionForm
       view={data}
@@ -74,7 +78,7 @@ function NewForm({ prefill, onClose }: { prefill: FormPrefill; onClose: () => vo
       locale={locale}
       currency={currency}
       onCancel={onClose}
-      onSaved={onClose}
+      onSaved={closesGoal ? () => router.push('/accounts') : onClose}
     />
   );
 }

@@ -35,12 +35,24 @@ export function dayHeading(date: string, today: string, t: Translate, locale: Ap
   return `${name} · ${formatDayMonth(date, locale)}`;
 }
 
-/** The innermost row (a link on Transazioni, a plain row on Statistiche) that holds `title`. */
+/** The innermost row of Statistiche (a link or a plain row) that holds `title`. */
 export function rowOf(scope: Locator, title: string): Locator {
   return scope
     .locator('a, div')
     .filter({ has: scope.page().getByText(title, { exact: true }) })
     .last();
+}
+
+/** A row of the list of Transazioni (a button that opens its edit form), by the title it shows. */
+export function txRow(page: Page, title: string): Locator {
+  return page
+    .locator('[data-tx-list] [data-select-id]')
+    .filter({ has: page.locator('span', { hasText: new RegExp(`^${literal(title).source}`) }) });
+}
+
+/** The day of the list of Transazioni named «Oggi · 6 ott»: a region with the rows of that day. */
+export function daySection(page: Page, name: string): Locator {
+  return page.locator('[data-tx-list]').getByRole('region', { name, exact: true });
 }
 
 /** The section whose heading is `name`. */
@@ -71,18 +83,12 @@ export async function createExpense(page: Page, t: Translate, input: NewExpense)
   await form.getByRole('button', { name: t('txForm.allCategories') }).click();
   await page.getByRole('option', { name: input.category, exact: true }).click();
   await form.getByRole('button', { name: t('txForm.create') }).click();
-  // Save closes the dialog and lands on the list (W3): the new row's link carries its id. The row's
-  // title is the description, whole — a name that only contains it is another row.
+  // Save closes the dialog, and the list shows the new row: its button carries its id. The row's title is
+  // the description, whole.
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  const href = await page
-    .getByRole('main')
-    .getByRole('link')
-    .filter({
-      has: page.locator('b', { hasText: new RegExp(`^${literal(input.description).source}$`) }),
-    })
-    .first()
-    .getAttribute('href');
-  const id = href === null ? null : new URL(href, page.url()).searchParams.get('t');
+  const row = txRow(page, input.description).first();
+  await expect(row).toBeVisible();
+  const id = await row.getAttribute('data-select-id');
   if (id === null) throw new Error('the saved transaction has no row');
   return id;
 }

@@ -167,11 +167,13 @@ function RowItem({ row, upcoming }: { row: DayView['rows'][number]; upcoming: bo
 function DayGroup({ day }: { day: DayView }) {
   const { dayTitle, locale, money } = useTransactions();
   const title = dayTitle(day.date);
+  const date = formatDayMonth(day.date, locale);
+  // Two Mondays of a month have the same title: the name of the section carries the date too.
   return (
-    <section className={styles.group} aria-label={title}>
+    <section className={styles.group} aria-label={`${title} · ${date}`}>
       <div className={styles.groupHead}>
         <b>{title}</b>
-        <span>{formatDayMonth(day.date, locale)}</span>
+        <span>{date}</span>
         <span className={styles.net}>{day.net === 0 ? '' : money(day.net, 'always')}</span>
       </div>
       <ul className={styles.rows}>

@@ -3,6 +3,7 @@ import { plural } from '@saldo/i18n';
 import { expect, test } from './fixtures';
 import { addTransaction, listRow, money, pickOption } from './support/ledger';
 import { createMember } from './support/members';
+import { txRow } from './support/txPage';
 
 const SHOPPING = 'Shopping';
 
@@ -76,7 +77,7 @@ test('a budget reads on track, over pace and over its limit as the spending grow
   await expect(page).toHaveURL(/\/profile\/budgets$/);
   await expect(page.getByText(t('budgets.empty'), { exact: true })).toBeVisible();
   await page.goto('/transactions');
-  await expect(page.getByText('Scarpe', { exact: true })).toBeVisible();
+  await expect(txRow(page, 'Scarpe')).toBeVisible();
 
   await member.context.close();
 });
@@ -122,9 +123,7 @@ test('archiving a category moves its transactions to another one, and the archiv
 
   // The transaction followed the move.
   await page.goto('/transactions');
-  await expect(
-    page.getByRole('link').filter({ has: page.getByText('Palestra', { exact: true }) }),
-  ).toContainText('Salute');
+  await expect(txRow(page, 'Palestra')).toContainText('Salute');
 
   // A category nothing uses is archived with no question about a move.
   await page.goto('/profile/categories');
@@ -335,7 +334,7 @@ test('deleting a tag removes it from its transactions and leaves them in place',
   });
   // W5: the tag is in the subtitle of the row, «Category · Account · #tag».
   await page.goto('/transactions');
-  await expect(page.getByRole('link', { name: 'Pranzo' })).toContainText('#Rimborso');
+  await expect(txRow(page, 'Pranzo')).toContainText('#Rimborso');
 
   await page.goto('/profile/tags');
   await expect(listRow(page, 'Rimborso')).toContainText(plural(t, 'it', 'tags.uses', 1));
@@ -352,7 +351,7 @@ test('deleting a tag removes it from its transactions and leaves them in place',
   await expect(page.getByText(t('tags.empty'), { exact: true })).toBeVisible();
 
   await page.goto('/transactions');
-  await expect(page.getByRole('link', { name: 'Pranzo' })).toBeVisible();
+  await expect(txRow(page, 'Pranzo')).toBeVisible();
   await expect(page.getByText('#Rimborso')).toHaveCount(0);
 
   await member.context.close();
@@ -534,7 +533,7 @@ test('regression: a save in a panel opened in place updates the list and prefetc
   // A page that shows the tag: left now, and entered again with Forward after the save.
   await panel.locator('a[href^="/transactions?tag="]').click();
   await expect(page).toHaveURL(/\/transactions\?tag=/);
-  await expect(page.getByRole('main').getByText('Vacanze', { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('main').getByText('#Vacanze', { exact: true }).first()).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(/\/profile\/tags\?tag=/);
   const name = panel.getByLabel(t('tags.name'), { exact: true });
@@ -556,7 +555,7 @@ test('regression: a save in a panel opened in place updates the list and prefetc
   // The save also dropped the back/forward cache: Forward shows the new name.
   await page.goForward();
   await expect(page).toHaveURL(/\/transactions\?tag=/);
-  await expect(page.getByRole('main').getByText('Ferie', { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('main').getByText('#Ferie', { exact: true }).first()).toBeVisible();
 
   await member.context.close();
 });

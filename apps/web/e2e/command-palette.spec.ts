@@ -51,7 +51,9 @@ test.describe('command palette', () => {
     await expect(tx).toBeVisible();
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/transactions\?t=/);
-    await expect(page.getByRole('dialog', { name: t('txForm.editTitle') })).toBeVisible();
+    await expect(
+      page.getByRole('form', { name: t('transactions.editRow', { name: 'Gelateria Pistacchio' }) }),
+    ).toBeVisible();
 
     // No match: a sentence, and the row that opens Transactions with the query.
     await gotoHome(page);

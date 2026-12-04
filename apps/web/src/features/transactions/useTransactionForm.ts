@@ -164,7 +164,7 @@ export function useTransactionForm(input: {
    * it settles, and a refetch now would bring a list without its change.
    */
   const refresh = () => {
-    if (queryClient.isMutating() <= 1) void invalidate();
+    if (queryClient.isMutating() === 0) void invalidate();
   };
 
   const submit = () => {
@@ -191,19 +191,23 @@ export function useTransactionForm(input: {
     };
     const undo = optimistic?.apply(variables);
     const kept: FormDraft = { values, note, error: null };
-    save.mutate(variables, {
-      onSuccess: (result) => onSaved(result.id),
-      onError: (refusal) => {
-        const message = failed(reasonOf(refusal));
-        if (undo !== undefined && optimistic !== undefined) {
-          undo();
-          optimistic.refused({ ...kept, error: message });
-          return;
-        }
-        setError(message);
-      },
-      onSettled: refresh,
-    });
+    // The promise, not the callbacks of `mutate`: an optimistic save closes the row editor at once, and
+    // TanStack Query skips the callbacks of `mutate` once the component that called it is gone.
+    save
+      .mutateAsync(variables)
+      .then(
+        (result) => onSaved(result.id),
+        (refusal: unknown) => {
+          const message = failed(reasonOf(refusal));
+          if (undo !== undefined && optimistic !== undefined) {
+            undo();
+            optimistic.refused({ ...kept, error: message });
+            return;
+          }
+          setError(message);
+        },
+      )
+      .finally(refresh);
   };
 
   const createTag = useCallback(
