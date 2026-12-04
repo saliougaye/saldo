@@ -75,7 +75,8 @@ export default function HomeTab() {
       onScroll={onScroll}
       overlay={
         <>
-          {data.loaded && data.state === 'full' ? (
+          {/* «Rimasto» only while the period runs: a closed one shows «Avanzato» in its big figure. */}
+          {data.loaded && data.state === 'full' && period.isCurrent ? (
             <HomeMiniRemaining
               scrollY={scrollY}
               threshold={threshold}

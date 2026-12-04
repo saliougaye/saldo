@@ -1,4 +1,10 @@
-import type { BudgetSuggestion, BudgetView, Category, CurrencyCode } from '@saldo/core';
+import {
+  type BudgetSuggestion,
+  type BudgetView,
+  type Category,
+  type CurrencyCode,
+  NEUTRAL_COLOR_INDEX,
+} from '@saldo/core';
 import type { IconName } from '@saldo/ui';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -122,7 +128,7 @@ export function BudgetChips({
     >
       {views.map((view) => {
         const category = categoryById.get(view.budget.categoryIds[0] ?? '');
-        const colour = theme.categoryColor(category?.colorIndex ?? 9);
+        const colour = theme.categoryColor(category?.colorIndex ?? NEUTRAL_COLOR_INDEX);
         const value = view.overLimit
           ? t('home.budgetOver', { amount: money(view.spent - view.limit, currency, locale) })
           : money(view.limit - view.spent, currency, locale);
