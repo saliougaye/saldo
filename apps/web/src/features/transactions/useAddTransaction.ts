@@ -49,9 +49,20 @@ function withRow(days: readonly DayView[], row: ListRowView): DayView[] {
   return [...days, day].sort((a, b) => b.date.localeCompare(a.date));
 }
 
+/** Takes one row out of a list of days, and the day too when the row was its only one. */
+function withoutRow(days: readonly DayView[], id: string): DayView[] {
+  return days
+    .map((day) => ({ ...day, rows: day.rows.filter((row) => row.id !== id) }))
+    .filter((day) => day.rows.length > 0);
+}
+
 /**
  * The composer's add (tRPC spec §05, figure 3): the row shows at once in the cached list of its period,
- * the server saves it, and the finance routers refresh. A refusal puts the list back and says why.
+ * the server saves it, and the finance routers refresh. A refusal takes its row out again and says why.
+ *
+ * Two quick adds must not undo each other. A refusal takes out only its own row, not a snapshot taken
+ * before the other add. The finance routers refresh when the last add settles: a refetch while
+ * another add is still on its way would bring a list without that add's row.
  */
 export function useAddTransaction(input: {
   /** The start date of the period on screen: the list to change at once. */
@@ -73,9 +84,27 @@ export function useAddTransaction(input: {
   const toast = useToast();
   const invalidate = useFinanceInvalidation();
   const pending = useRef(0);
+  const saveKey = trpc.transactions.save.mutationKey();
+
+  /** The reason of a refused write, for `strings.failed`; `null` for a network error. */
+  const reasonOf = (error: unknown): string | null => {
+    const reason = error instanceof TRPCClientError ? error.data?.reason : null;
+    return typeof reason === 'string' ? reason : null;
+  };
+
+  /**
+   * Refreshes the finance routers unless an add is still on its way: that add refreshes them when it
+   * settles. `isMutating` counts the add that calls this from its own `onSettled`, hence `extra`.
+   */
+  const refresh = (extra: number) => {
+    if (queryClient.isMutating({ mutationKey: saveKey }) <= extra) void invalidate();
+  };
 
   const remove = useMutation(
-    trpc.transactions.delete.mutationOptions({ onSettled: () => invalidate() }),
+    trpc.transactions.delete.mutationOptions({
+      onError: (error) => toast.show({ message: strings.failed(reasonOf(error)) }),
+      onSettled: () => refresh(0),
+    }),
   );
 
   const save = useMutation(
@@ -85,10 +114,11 @@ export function useAddTransaction(input: {
           period: periodContaining(def, variables.date).start,
         });
         await queryClient.cancelQueries({ queryKey: key });
+        pending.current += 1;
+        const rowId = `${PENDING_PREFIX}${pending.current}`;
         const previous = queryClient.getQueryData<ByPeriod>(key);
         if (previous !== undefined) {
-          pending.current += 1;
-          const row = provisionalRow(variables, `${PENDING_PREFIX}${pending.current}`);
+          const row = provisionalRow(variables, rowId);
           queryClient.setQueryData<ByPeriod>(key, {
             ...previous,
             days: row.date > today ? previous.days : withRow(previous.days, row),
@@ -96,14 +126,21 @@ export function useAddTransaction(input: {
               row.date > today ? withRow(previous.upcomingDays, row) : previous.upcomingDays,
           });
         }
-        return { key, previous };
+        return { key, rowId };
       },
-      onError: (error, _variables, snapshot) => {
-        if (snapshot?.previous !== undefined) {
-          queryClient.setQueryData<ByPeriod>(snapshot.key, snapshot.previous);
+      onError: (error, _variables, context) => {
+        if (context !== undefined) {
+          queryClient.setQueryData<ByPeriod>(context.key, (current) =>
+            current === undefined
+              ? current
+              : {
+                  ...current,
+                  days: withoutRow(current.days, context.rowId),
+                  upcomingDays: withoutRow(current.upcomingDays, context.rowId),
+                },
+          );
         }
-        const reason = error instanceof TRPCClientError ? (error.data?.reason ?? null) : null;
-        toast.show({ message: strings.failed(typeof reason === 'string' ? reason : null) });
+        toast.show({ message: strings.failed(reasonOf(error)) });
       },
       onSuccess: (result, variables) => {
         const elsewhere = periodContaining(def, variables.date).start !== period;
@@ -115,7 +152,7 @@ export function useAddTransaction(input: {
           },
         });
       },
-      onSettled: () => invalidate(),
+      onSettled: () => refresh(1),
     }),
   );
 

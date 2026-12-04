@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
+import type { Locator, Page, Route } from '@playwright/test';
 import type { CurrencyCode } from '@saldo/core';
 import {
   type AppLocale,
@@ -170,6 +170,71 @@ test.describe('Home', () => {
     await expect(page.getByTestId('home-remaining')).toContainText(
       money(homeFigureOf(income, spent)),
     );
+    await member.context.close();
+  });
+
+  test('two quick adds keep each other, and a refused one takes out only its own row', async ({
+    browser,
+    t,
+  }) => {
+    const member = await createMember(browser, t, {
+      name: 'Due righe',
+      email: 'home-two-adds@e2e.test',
+      seed: true,
+    });
+    const { page } = member;
+    // Each add waits here until the test lets it reach the server.
+    const held: Route[] = [];
+    await page.route(/\/api\/trpc\/transactions\.save/, (route) => {
+      held.push(route);
+    });
+    const refetches: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().includes('/api/trpc/') && !request.url().includes('transactions.save')) {
+        refetches.push(request.url());
+      }
+    });
+
+    await page.goto('/home');
+    await expect(page.getByTestId('home-remaining')).toBeVisible();
+    await page.locator('body').press('n');
+    const amount = page.getByRole('textbox', { name: t('web.composer.amount') });
+    const add = async (where: string) => {
+      await amount.fill('1,11');
+      await page.getByRole('combobox', { name: t('web.composer.whereShort') }).fill(where);
+      await composerChip(page, 0).click();
+      await page
+        .getByRole('radiogroup', { name: t('web.composer.category') })
+        .getByRole('radio', { name: t('seed.restaurants'), exact: true })
+        .click();
+      await amount.press('Enter');
+    };
+    const today = page.getByRole('region', { name: t('txForm.today'), exact: true });
+    await add('Riga A');
+    await expect.poll(() => held.length).toBe(1);
+    await add('Riga B');
+    await expect.poll(() => held.length).toBe(2);
+    await expect(today.getByText('Riga A')).toBeVisible();
+    await expect(today.getByText('Riga B')).toBeVisible();
+
+    // Regression: A's refresh brought a list without B while B was still on its way.
+    const before = refetches.length;
+    await held[0]?.continue();
+    await expect(page.getByText(t('transactions.created'), { exact: true })).toBeVisible();
+    // A refresh here would start at once; give it the time to show up.
+    await page.waitForTimeout(1000);
+    expect(refetches.slice(before)).toEqual([]);
+    await expect(today.getByText('Riga B')).toBeVisible();
+
+    // Regression: B's refusal put back the list from before A, and A's row went with it.
+    await held[1]?.abort();
+    await expect(
+      page.getByText(t('web.form.error_unexpected'), { exact: true }).first(),
+    ).toBeVisible();
+    await expect(today.getByText('Riga B')).toHaveCount(0);
+    await expect(today.getByText('Riga A')).toBeVisible();
+    await expect.poll(() => refetches.length).toBeGreaterThan(before);
+    await expect(today.locator('a', { hasText: 'Riga A' })).toBeVisible();
     await member.context.close();
   });
 
