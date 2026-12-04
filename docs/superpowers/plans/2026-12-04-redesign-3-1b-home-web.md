@@ -275,7 +275,7 @@ git commit -m "feat(web): a transaction write takes the note"
 - Create: `apps/web/src/features/home/homeSections.test.ts`
 - Modify: `apps/web/src/features/transactions/listView.ts` (and its test)
 
-- [ ] **Step 1: Write the types**
+- [x] **Step 1: Write the types**
 
 ```ts
 // apps/web/src/features/home/homeSections.ts
@@ -364,7 +364,7 @@ export interface HomeStart {
 }
 ```
 
-- [ ] **Step 2: Write the failing tests**
+- [x] **Step 2: Write the failing tests**
 
 Write `homeSections.test.ts` with a small `UserData` (use `emptyUserData()` of `@saldo/core` and the entity
 shapes that `apps/web/src/features/home/homeView.test.ts` builds; that file goes away in Task 9, so copy its
@@ -380,7 +380,7 @@ builders). One test for each rule that this file owns:
 4. `homeUpcoming`: counts every row after today up to the period end; `expense` leaves out income and excluded
    rows; a closed period has `count` 0.
 
-- [ ] **Step 3: Write the functions**
+- [x] **Step 3: Write the functions**
 
 Add to `homeSections.ts` five functions. Each takes a `FinanceScope` (`src/server/trpc/scope.ts`; import the
 type only) and returns one type of Step 1:
@@ -406,7 +406,7 @@ type only) and returns one type of Step 1:
 - `homeStart(scope)`: `gettingStarted({ accounts, hasTransactions, hasBudgets, hidden: false })`; the balance of
   `firstAccount` from `accountBalances(data.accounts, data.transactions, today)`.
 
-- [ ] **Step 4: Add the day's net to the list view**
+- [x] **Step 4: Add the day's net to the list view**
 
 The Home list shows the net of a day beside its date (mockup `dg-h .t`). In
 `src/features/transactions/listView.ts`, add to `DayView`:
@@ -419,7 +419,7 @@ The Home list shows the net of a day beside its date (mockup `dg-h .t`). In
 Fill it where `expenseTotal` is filled, with the same «counted» rule (`countsInTotals`). Add one assertion to
 an existing test of `listView.test.ts`.
 
-- [ ] **Step 5: Run, then commit**
+- [x] **Step 5: Run, then commit**
 
 Run: `rtk proxy pnpm --filter web test src/features/home/homeSections.test.ts` and
 `rtk proxy pnpm --filter web test src/features/transactions/listView.test.ts`

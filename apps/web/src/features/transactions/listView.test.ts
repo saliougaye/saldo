@@ -92,6 +92,9 @@ describe('listView', () => {
       },
     };
     expect(listView({ ...input, filters: EMPTY_FILTERS }).summary.spent).toBe(75300);
+    expect(listView({ ...input, filters: EMPTY_FILTERS }).days.map((day) => day.net)).toEqual([
+      -300, -75000,
+    ]);
     expect(
       listView({ ...input, filters: { ...EMPTY_FILTERS, query: 'caffè' } }).summary.spent,
     ).toBe(300);

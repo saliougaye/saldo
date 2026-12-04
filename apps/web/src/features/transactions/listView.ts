@@ -39,6 +39,8 @@ export interface DayView {
   date: LocalDate;
   /** Expenses only, excluded rows left out — the phone's day header (§5.12). */
   expenseTotal: number;
+  /** Income minus expenses of the day's counted rows: the signed figure of the Home day header. */
+  net: number;
   rows: ListRowView[];
 }
 
@@ -129,6 +131,14 @@ export function listView({ data, filters, today, period, kindLabel }: ListViewIn
     groupByDay(txs).map((group) => ({
       date: group.date,
       expenseTotal: group.expenseTotal,
+      // The rule of `expenseTotal`: excluded rows and transfers move nothing.
+      net: group.items.reduce(
+        (sum, tx) =>
+          tx.excludeFromTotals || tx.kind === 'transfer'
+            ? sum
+            : sum + (tx.kind === 'income' ? tx.amount : -tx.amount),
+        0,
+      ),
       rows: group.items.map((tx) => {
         const row = transactionRow(tx, deps);
         return {
