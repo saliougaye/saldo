@@ -91,6 +91,10 @@ use `git add -A` or `git commit -a`.
   row form in place of the dialog.
 - **`SELECTION_PARAM` and `NEW_PARAM` move to `listParams.ts`**, and `panelState.ts` goes. `SearchField`,
   `formMessages` and `filterChoices().categories` go too: nothing reads them.
+- **The «Elimina» block of `TransactionForm.module.css` goes.** The row editor deletes from its own foot.
+- **The web no longer reads these keys:** `transactions.moreFilters`, `onlyExpenses`, `onlyIncome`,
+  `onlyTransfers`, `quickAddBody`, `summaryLabel`, `tagsCount`, `transfersHidden`, `account`, `category`. A
+  later plan deletes them, after it checks the mobile app.
 
 **Gates:** Run each gate without the `rtk` filter (`rtk proxy …`). Use Node 22. Run a web test file with
 `pnpm --filter web test <path>` (no `--`).
@@ -877,7 +881,7 @@ git commit -m "test(web): the redesign v2 Transactions end to end" -- apps/web
 
 ### Task 9: Remove the server-rendered Transactions
 
-- [ ] **Step 1: Delete what nothing imports**
+- [x] **Step 1: Delete what nothing imports**
 
 Candidates: `app/(app)/transactions/actions.ts`, `QuickAdd.tsx`, `UndoToast.tsx`, `DeleteTransaction.tsx`,
 `TransactionsPanels.tsx`, `saved.ts`, `deleting.ts`; `src/features/transactions/panelState.ts` and its test;
@@ -889,7 +893,7 @@ Delete a file only when the search finds no import. `PanelSwitch`, `NavPending`,
 Delete an i18n key only in a later plan: `packages/*` is not yours in this plan. List the keys that the web
 no longer reads in your report.
 
-- [ ] **Step 2: Gates**
+- [x] **Step 2: Gates**
 
 ```bash
 rtk proxy pnpm lint
@@ -902,7 +906,7 @@ Expected: no `lint/…` line and no `× Some errors were emitted`; no TypeScript
 mobile app changes in the same checkout (plan 3.2c): a failure in `apps/mobile` is not yours, name it and
 continue.
 
-- [ ] **Step 3: Commit and report**
+- [x] **Step 3: Commit and report**
 
 ```bash
 git commit -m "chore(web): remove the server-rendered Transactions" -- apps/web docs/superpowers/plans/2026-12-04-redesign-3-2b-transactions-web.md

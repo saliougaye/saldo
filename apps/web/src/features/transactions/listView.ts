@@ -1,5 +1,4 @@
 import {
-  childCategories,
   dayNet,
   type FilterLookup,
   filterTransactions,
@@ -18,7 +17,6 @@ import {
   type TransactionKind,
   type TransactionRow,
   type TransactionRowDeps,
-  topLevelCategories,
   totalsOf,
   transactionRow,
   type UserData,
@@ -204,8 +202,6 @@ export interface FilterChoices {
   accounts: { id: string; name: string; archived: boolean }[];
   /** Every tag, the most used first — the phone's `TagFilterSheet` (§6.23). */
   tags: { id: string; name: string }[];
-  /** Live categories, expenses then income, each parent followed by its children (§5.11). */
-  categories: { id: string; name: string; child: boolean }[];
 }
 
 /**
@@ -231,16 +227,5 @@ export function filterChoices(data: UserData): FilterChoices {
     .sort((a, b) => (usage.get(b.id) ?? 0) - (usage.get(a.id) ?? 0))
     .map((tag) => ({ id: tag.id, name: tag.name }));
 
-  const categories = (['expense', 'income'] as const).flatMap((direction) =>
-    topLevelCategories(data.categories, direction).flatMap((parent) => [
-      { id: parent.id, name: parent.name, child: false },
-      ...childCategories(data.categories, parent.id).map((child) => ({
-        id: child.id,
-        name: child.name,
-        child: true,
-      })),
-    ]),
-  );
-
-  return { accounts, tags, categories };
+  return { accounts, tags };
 }

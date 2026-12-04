@@ -2,8 +2,7 @@
 
 import { EMPTY_FILTERS, type TransactionFilters } from '@saldo/core';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { searchFromFilters } from './listParams';
-import { SELECTION_PARAM } from './panelState';
+import { SELECTION_PARAM, searchFromFilters } from './listParams';
 
 /** A search writes the URL after this pause without a key: a reload keeps it, a key costs nothing. */
 const QUERY_WRITE_MS = 250;

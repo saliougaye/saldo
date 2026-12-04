@@ -5,7 +5,6 @@ import { budgetFormView } from './budgets/formView';
 import { categoryFormView } from './categories/formView';
 import { tagsView } from './tags/tagsView';
 import { ACCOUNT, account, CATEGORY, CATEGORY_2, dataWith, TAG, tx } from './test/fixtures';
-import { detailView } from './transactions/detailView';
 import { formView } from './transactions/formView';
 
 const TODAY = '2026-09-20';
@@ -45,12 +44,11 @@ const data = dataWith([tx({ id: 't1', amount: 500, date: '2026-09-10', updatedAt
 });
 
 describe('the web hands each edit the version it loaded (§17.4.2 «As built (0.4b)»)', () => {
-  it('transactions: the form and the detail panel', () => {
+  it('transactions: the form', () => {
     const edit = formView({ data, today: TODAY, currency: 'EUR', mode: 'edit', id: 't1' });
     expect(edit?.updatedAt).toBe(STAMP);
     const fresh = formView({ data, today: TODAY, currency: 'EUR', mode: 'new', id: null });
     expect(fresh?.updatedAt).toBeNull();
-    expect(detailView({ data, id: 't1' })?.updatedAt).toBe(STAMP);
   });
 
   it('accounts and goals', () => {
