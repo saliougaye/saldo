@@ -742,3 +742,172 @@
   color: var(--color-accent);
   font-weight: var(--font-weight-medium);
 }
+/* Home of redesign v2 (docs/redesign.md 3.1): summary, budget chips, the calendar's week, days */
+.hsum {
+  padding: 6px 0 4px;
+}
+.hcap {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 10px;
+  font-size: var(--font-size-figure-note);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.bchs {
+  display: flex;
+  gap: 8px;
+  margin: 0 -16px;
+  padding: 0 16px;
+  overflow: hidden;
+}
+.bch {
+  flex: none;
+  width: 150px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: var(--radius-button);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+.bch .tp {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--font-size-figure-note);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.bch .tp {
+  --ico: 13px;
+}
+.bch .tp .ico {
+  color: var(--c);
+}
+.bch .v {
+  font-size: var(--font-size-control);
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.bch .v.o {
+  color: var(--color-accent);
+}
+.hcal {
+  padding: 14px 10px 12px;
+}
+.hch {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 0 4px 10px;
+}
+.hch .t {
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--tracking-tight);
+}
+.hch .tg {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: var(--font-size-footnote);
+  color: var(--color-text-muted);
+}
+.hch .tg {
+  --ico: 14px;
+}
+.hcg {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+}
+.hcg .wd {
+  padding-left: 6px;
+  font-size: var(--font-size-caption);
+  color: var(--color-text-faint);
+}
+.hcell {
+  position: relative;
+  height: 44px;
+  padding: 5px 6px;
+  border-radius: var(--radius-chip-small);
+  background: var(--h, transparent);
+  display: flex;
+  flex-direction: column;
+  font-size: var(--font-size-caption);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+.hcell .n {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.hcell .ics {
+  display: inline-flex;
+  gap: 1px;
+}
+.hcell .ics {
+  --ico: 9px;
+}
+.hcell .a {
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.hcell .st {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 4px;
+  height: 2px;
+  display: flex;
+  gap: 1px;
+  border-radius: var(--radius-chart-mark);
+  overflow: hidden;
+}
+.hcell .st i {
+  display: block;
+  height: 100%;
+}
+.hcell.fut {
+  box-shadow: inset 0 0 0 1px var(--color-border);
+  color: var(--color-text-faint);
+}
+.hcell.fut .a {
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-muted);
+}
+.hcell.today {
+  box-shadow: inset 0 0 0 1.5px var(--color-text);
+  color: var(--color-text);
+  font-weight: var(--font-weight-semibold);
+}
+/* After `.today`: a hot day keeps its light text, also when it is today. */
+.hcell.hot,
+.hcell.hot .a {
+  color: var(--color-on-accent);
+}
+.dg {
+  padding: 0 8px;
+}
+.dgh {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 0 4px;
+}
+.dgh b {
+  font-weight: var(--font-weight-semibold);
+}
+.dgh .tt {
+  margin-left: auto;
+  font-size: var(--font-size-footnote);
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+}

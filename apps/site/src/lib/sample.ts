@@ -1,4 +1,12 @@
-import { budgetProgress, cycleLength, diffDays, elapsedDays } from '@saldo/core';
+import {
+  budgetProgress,
+  cycleLength,
+  diffDays,
+  elapsedDays,
+  type FirstWeekday,
+  type LocalDate,
+} from '@saldo/core';
+import { heatLevels, periodWeeks } from '@saldo/ui';
 import type { CategoryKey } from '../content/en';
 import type { SiteContent } from '../content/index';
 
@@ -113,4 +121,63 @@ export function recapFigures(sample: Sample) {
     shown,
     rest: { count: rest.length, amount: sum(rest.map(([, amount]) => amount)) },
   };
+}
+
+/**
+ * The monthly recurring expenses that already ran this period: their next date is after the period end. Home's
+ * «… a day» leaves them out, as `discretionaryPerDay` does in the app.
+ */
+function committedThisPeriod(sample: Sample): number {
+  return sum(
+    sample.recurring
+      .filter(
+        (entry) =>
+          entry.cadence === 'monthly' && entry.amount < 0 && entry.next > sample.period.end,
+      )
+      .map((entry) => -entry.amount),
+  );
+}
+
+/** Home's calendar head: the spend of each elapsed day, without the fixed expenses. */
+export function perDayWithoutFixed(sample: Sample): number {
+  const { elapsed } = periodDay(sample);
+  return Math.round((expensesTotal(sample) - committedThisPeriod(sample)) / elapsed);
+}
+
+interface WeekCell {
+  date: LocalDate;
+  day: number;
+  future: boolean;
+  /** Counted expenses of the day; scheduled ones on a future day. */
+  amount: number;
+  /** Largest first: the stack under a past day, the icons of a future one. */
+  categories: { category: CategoryKey; amount: number }[];
+  /** 0 to 4, `heatLevels` over the week. 0 on a future day. */
+  heat: number;
+}
+
+/** The week of Home's closed calendar: the week that holds today, in the locale's first weekday. */
+export function homeWeek(sample: Sample, firstWeekday: FirstWeekday): (WeekCell | null)[] {
+  const { start, end, today } = sample.period;
+  const week = periodWeeks(start, end, firstWeekday).find((days) => days.includes(today)) ?? [];
+  const byDay = (date: LocalDate) => {
+    const future = date > today;
+    const entries = future
+      ? sample.upcoming.first.filter((entry) => entry.date === date)
+      : (sample.days.find((day) => day.date === date)?.entries ?? []);
+    const totals = new Map<CategoryKey, number>();
+    for (const entry of entries) {
+      if (entry.amount >= 0 || entry.excluded === true) continue;
+      totals.set(entry.category, (totals.get(entry.category) ?? 0) - entry.amount);
+    }
+    const categories = [...totals]
+      .map(([category, amount]) => ({ category, amount }))
+      .sort((a, b) => b.amount - a.amount);
+    return { future, amount: sum(categories.map((part) => part.amount)), categories };
+  };
+  const cells = week.map((date) =>
+    date === null ? null : { date, day: Number(date.slice(8)), ...byDay(date) },
+  );
+  const heat = heatLevels(cells.map((cell) => (cell === null || cell.future ? 0 : cell.amount)));
+  return cells.map((cell, index) => (cell === null ? null : { ...cell, heat: heat[index] ?? 0 }));
 }

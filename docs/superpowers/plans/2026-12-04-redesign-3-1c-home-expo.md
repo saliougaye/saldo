@@ -397,22 +397,31 @@ git commit -m "test(mobile): Maestro flows for the redesign v2 Home"
   screen needs new sample figures
 - Modify: `docs/redesign.md`
 
-- [ ] **Step 1: Change the site's Home screen**
+- [x] **Step 1: Change the site's Home screen**
 
 `AGENTS.md`: a screen that the site shows changes in the same feature. Make `Home.astro` match the new phone
 Home: the summary with the caption, three budget chips, the week row of the calendar, two day groups. Use
 `appText` for the app strings (the keys of plan 3.1a) and the sample data of `sample.ts`. Read spec 0.8a §04
 (`docs/superpowers/specs/2026-10-18-marketing-site.html`) for the rules of the phone screens.
 
-Run: `fnm exec --using=22 rtk proxy pnpm --filter site build`
-Expected: the build passes (`astro check` stops a misspelt key).
+Run: `fnm exec --using=22.23.3 rtk proxy pnpm --filter site build`, then
+`fnm exec --using=22.23.3 rtk proxy pnpm --filter site typecheck`.
+Expected: both pass. The build does not run `astro check`; the `typecheck` script does, and it stops a misspelt
+key.
 
-- [ ] **Step 2: Docs**
+> **Done:** the sample has no «usual» figure for the period, so the caption shows only «Expenses …». The site
+> computes the week (`homeWeek`) and «… a day» (`perDayWithoutFixed`) in `src/lib/sample.ts`. The chips are the
+> first three budgets of the sample, in its order.
+
+- [x] **Step 2: Docs** (this plan only)
 
 In `docs/redesign.md` §3.1, tick «Expo» and add one line with the places: `apps/mobile/src/features/home/`.
 Tick the checkboxes of this plan.
 
-- [ ] **Step 3: Commit and report**
+> **Left to the coordinator:** the web plan (3.1b) ran in the same checkout at the same time, so this plan did
+> not edit `docs/redesign.md`. The checkboxes of this plan are ticked.
+
+- [x] **Step 3: Commit and report**
 
 ```bash
 git add apps/site docs
