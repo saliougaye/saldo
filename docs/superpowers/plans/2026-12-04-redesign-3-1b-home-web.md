@@ -163,7 +163,7 @@ git commit -m "feat(web): readFrame, and one load of the user's data for each re
 **Files:**
 - Create: `apps/web/src/server/trpc/scope.ts`
 
-- [ ] **Step 1: Write the scope**
+- [x] **Step 1: Write the scope**
 
 ```ts
 // apps/web/src/server/trpc/scope.ts
@@ -205,7 +205,7 @@ export async function financeScope(ctx: TrpcContext, period: string | undefined)
 export type FinanceScope = Awaited<ReturnType<typeof financeScope>>;
 ```
 
-- [ ] **Step 2: Typecheck and commit**
+- [x] **Step 2: Typecheck and commit**
 
 Run: `rtk proxy pnpm --filter web typecheck`
 
