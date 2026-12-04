@@ -44,8 +44,11 @@ function percent(ratio: number): string {
  * The budgets of the left card (mockup `.a2-bud`): only the ones at risk, then «Tutti i budget». Below 760 px,
  * every budget as a chip in a row that scrolls (mockup `.bchips`). Without a budget, where the user usually
  * spends most, to start one (mockup `budEmpty`).
+ *
+ * The rows sit under the calendar and the chips above it, so Home renders each `layout` in its own place and
+ * the CSS shows one of the two: the DOM order is the order on screen, and Tab follows it at every width.
  */
-export function HomeBudgets() {
+export function HomeBudgets({ layout }: { layout: 'rows' | 'chips' }) {
   const { t, input } = useHome();
   const trpc = useTRPC();
   const { data } = useSuspenseQuery(trpc.home.budgets.queryOptions(input));
@@ -58,30 +61,33 @@ export function HomeBudgets() {
     return item === undefined ? [] : [item];
   });
 
-  return (
-    <>
-      <div className={`${styles.budRows} ${styles.desktopOnly}`}>
-        {atRisk.length === 0 ? (
-          <div className={styles.budRow}>
-            <span className={`${styles.dot} ${styles.dotSmall}`} style={tint(null)}>
-              <Icon name="check" size={14} />
-            </span>
-            <span>{t('home.budgetsFine')}</span>
-          </div>
-        ) : (
-          atRisk.map((item) => <RiskRow key={item.id} item={item} />)
-        )}
-        <AppLink className={styles.allBudgets} href={BUDGETS_HREF}>
-          {t('targets.allBudgets')}
-          <Icon name="chevR" size={14} />
-        </AppLink>
-      </div>
+  if (layout === 'chips') {
+    return (
       <div className={styles.chips}>
         {data.items.map((item) => (
           <BudgetChip key={item.id} item={item} />
         ))}
       </div>
-    </>
+    );
+  }
+
+  return (
+    <div className={styles.budRows}>
+      {atRisk.length === 0 ? (
+        <div className={styles.budRow}>
+          <span className={`${styles.dot} ${styles.dotSmall}`} style={tint(null)}>
+            <Icon name="check" size={14} />
+          </span>
+          <span>{t('home.budgetsFine')}</span>
+        </div>
+      ) : (
+        atRisk.map((item) => <RiskRow key={item.id} item={item} />)
+      )}
+      <AppLink className={styles.allBudgets} href={BUDGETS_HREF}>
+        {t('targets.allBudgets')}
+        <Icon name="chevR" size={14} />
+      </AppLink>
+    </div>
   );
 }
 

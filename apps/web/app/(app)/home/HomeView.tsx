@@ -217,6 +217,11 @@ export function HomeView(props: HomeViewProps) {
                   <HomeRemaining />
                 </AsyncSection>
               </section>
+              <section className={`${styles.sec} ${styles.slotChips}`}>
+                <AsyncSection skeleton={<BudgetsSkeleton />} strings={sectionStrings}>
+                  <HomeBudgets layout="chips" />
+                </AsyncSection>
+              </section>
               <section className={`${styles.sec} ${styles.slotCalendar}`}>
                 <AsyncSection skeleton={<CalendarSkeleton />} strings={sectionStrings}>
                   <HomeCalendar />
@@ -224,7 +229,7 @@ export function HomeView(props: HomeViewProps) {
               </section>
               <section className={`${styles.sec} ${styles.secBudgets} ${styles.slotBudgets}`}>
                 <AsyncSection skeleton={<BudgetsSkeleton />} strings={sectionStrings}>
-                  <HomeBudgets />
+                  <HomeBudgets layout="rows" />
                 </AsyncSection>
               </section>
             </aside>

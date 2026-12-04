@@ -1,7 +1,7 @@
 // apps/web/app/(app)/home/HomeCalendar.tsx
 'use client';
 
-import { addDays, isLocalDate, NEUTRAL_COLOR_INDEX } from '@saldo/core';
+import { addDays, isLocalDate, type LocalDate, NEUTRAL_COLOR_INDEX } from '@saldo/core';
 import {
   firstWeekdayFor,
   formatDayMonth,
@@ -48,6 +48,8 @@ export function HomeCalendar() {
   const trpc = useTRPC();
   const { data } = useSuspenseQuery(trpc.home.calendar.queryOptions(input));
   const [monthOpen, setMonthOpen] = useState(false);
+  /** The cell that has the focus, or had it last: the one cell that Tab reaches (a roving tabindex). */
+  const [focused, setFocused] = useState<LocalDate | null>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const hintId = useId();
 
@@ -57,6 +59,7 @@ export function HomeCalendar() {
   const todayInPeriod = period.isCurrent && today >= period.start && today <= period.end;
   const focus = selectedDay ?? (todayInPeriod ? today : period.start);
   const focusWeek = weeks.findIndex((week) => week.includes(focus));
+  const rover = focused ?? focus;
 
   const label = (day: HomeCalendarDay): string => {
     const date = `${formatWeekday(day.date, locale)} ${formatDayMonth(day.date, locale)}`;
@@ -75,8 +78,12 @@ export function HomeCalendar() {
     if (from === undefined || !isLocalDate(from)) return;
     const next = addDays(from, step);
     if (next < period.start || next > period.end) return;
+    const cell = gridRef.current?.querySelector<HTMLButtonElement>(`[data-date="${next}"]`);
+    // Below 760 px the closed calendar shows one week: the keys stay inside it, and an arrow with no
+    // day to go to keeps its default (the page scrolls).
+    if (cell === null || cell === undefined || cell.getClientRects().length === 0) return;
     event.preventDefault();
-    gridRef.current?.querySelector<HTMLButtonElement>(`[data-date="${next}"]`)?.focus();
+    cell.focus();
   };
 
   return (
@@ -88,7 +95,11 @@ export function HomeCalendar() {
           type="button"
           className={styles.calToggle}
           aria-expanded={monthOpen}
-          onClick={() => setMonthOpen((open) => !open)}
+          onClick={() => {
+            // The week that stays is the one of the chosen day: a focus in another week would hide Tab's cell.
+            if (monthOpen) setFocused(null);
+            setMonthOpen(!monthOpen);
+          }}
         >
           {monthOpen ? t('home.calendarWeek') : t('home.calendarMonth')}
           <Icon name="chevD" size={14} className={styles.chevron} />
@@ -132,7 +143,8 @@ export function HomeCalendar() {
                 aria-label={text}
                 aria-pressed={date === selectedDay}
                 aria-describedby={hintId}
-                tabIndex={date === focus ? 0 : -1}
+                tabIndex={date === rover ? 0 : -1}
+                onFocus={() => setFocused(date)}
                 onClick={() => selectDay(date === selectedDay ? null : date)}
                 onKeyDown={onKeyDown}
               >

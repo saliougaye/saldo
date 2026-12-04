@@ -69,6 +69,11 @@
   padding: 0;
 }
 
+/* The budget chips sit above the calendar, and only below 760 px (`HomeBudgets`). */
+.slotChips {
+  display: none;
+}
+
 /* ── Shared pieces ───────────────────────────────────────────────────────── */
 .label {
   font-size: var(--font-size-footnote);
@@ -962,8 +967,14 @@ button.cell:active {
     padding: 6px 0 4px;
   }
 
-  .slotBudgets {
+  .sec.slotChips {
+    display: block;
     order: 2;
+  }
+
+  /* The rows under the calendar are the desktop's. */
+  .slotBudgets {
+    display: none;
   }
 
   .sec.slotCalendar {
