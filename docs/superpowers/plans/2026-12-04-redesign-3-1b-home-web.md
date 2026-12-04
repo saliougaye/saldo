@@ -962,7 +962,7 @@ the composer.
 **Files:**
 - Modify: `apps/web/e2e/home-stats.spec.ts`, `apps/web/e2e/empty-states.spec.ts`
 
-- [ ] **Step 1: Rewrite the Home tests**
+- [x] **Step 1: Rewrite the Home tests**
 
 Read the helpers in `apps/web/e2e/support/` first. In `home-stats.spec.ts`, replace the tests of the
 `Home` block. Keep the tests of Statistics as they are.
@@ -984,13 +984,13 @@ Read the helpers in `apps/web/e2e/support/` first. In `home-stats.spec.ts`, repl
 In `empty-states.spec.ts`, update the Home tests: «Per iniziare» with its four steps for a new account, and
 «Nascondi» after two done steps.
 
-- [ ] **Step 2: Run the two files**
+- [x] **Step 2: Run the two files**
 
 Run from `apps/web`: `rtk proxy pnpm exec playwright test home-stats.spec.ts empty-states.spec.ts`
 (on a second checkout add `E2E_PORT=3171 E2E_DB_PORT=54371`).
 Expected: PASS.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add apps/web/e2e

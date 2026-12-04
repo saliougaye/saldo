@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { type CurrencyCode, getCurrency, minorToAmountBuffer } from '@saldo/core';
 import { expect, test } from './fixtures';
-import { listRow, money } from './support/ledger';
+import { addTransaction, listRow, money } from './support/ledger';
 import { monthOf, previousMonth, readLedger, shiftDate } from './support/ledgerRows';
 import { createMember } from './support/members';
 import { literal, sectionOf } from './support/txPage';
@@ -23,7 +23,7 @@ async function archiveMainAccount(page: Page, t: (key: string) => string): Promi
   await expect(page).toHaveURL(/\/accounts$/);
 }
 
-test('Home: a new member sees «Getting started», and an account moves it forward', async ({
+test('Home: a new member sees «Per iniziare» with four steps, and an account moves it forward', async ({
   browser,
   t,
 }) => {
@@ -38,6 +38,12 @@ test('Home: a new member sees «Getting started», and an account moves it forwa
   const start = page.getByRole('region', { name: t('home.startTitle') });
   await expect(start.getByRole('heading', { name: t('home.startTitle') })).toBeVisible();
   await expect(start).toContainText(t('home.startProgress', { done: 0, count: 4 }));
+  await expect(start.getByRole('listitem')).toHaveCount(4);
+  for (const key of ['stepAccount', 'stepTransaction', 'stepBudget', 'stepGoal']) {
+    await expect(start).toContainText(t(`home.${key}`));
+  }
+  // Two steps are not done yet: no «Nascondi».
+  await expect(start.getByRole('button', { name: t('home.startHide') })).toHaveCount(0);
   const addAccount = start.getByRole('link', { name: t('accounts.newAccount') });
   await expect(addAccount).toHaveAttribute('href', '/accounts?new');
 
@@ -49,11 +55,35 @@ test('Home: a new member sees «Getting started», and an account moves it forwa
 
   await page.goto('/home');
   await expect(start).toContainText(t('home.startProgress', { done: 1, count: 4 }));
-  // The done step names the account; «In your accounts» is one total until the first transaction.
-  await expect(start).toContainText('Contanti in tasca');
-  const accounts = page.getByRole('region', { name: t('home.inAccounts') });
-  await expect(accounts).toContainText(money(0));
-  await expect(accounts).toContainText(t('home.inAccountsNote'));
+  // The done step names the account.
+  await expect(start).toContainText(t('home.stepAccountDone', { name: 'Contanti in tasca' }));
+
+  await member.context.close();
+});
+
+test('Home: «Nascondi» hides «Per iniziare» once two steps are done', async ({ browser, t }) => {
+  const member = await createMember(browser, t, {
+    name: 'Nascondi',
+    email: 'empty-home-hide@e2e.test',
+  });
+  const { page } = member;
+  // The onboarding made the account; the first expense is the second step.
+  await addTransaction(page, t, {
+    amount: '8',
+    description: 'Caffè',
+    category: t('seed.restaurants'),
+  });
+
+  await page.goto('/home');
+  const start = page.getByRole('region', { name: t('home.startTitle') });
+  await expect(start).toContainText(t('home.startProgress', { done: 2, count: 4 }));
+  await start.getByRole('button', { name: t('home.startHide') }).click();
+  await expect(start).toHaveCount(0);
+
+  // The choice stays in this browser.
+  await page.reload();
+  await expect(page.getByRole('link', { name: t('home.allTransactions') })).toBeVisible();
+  await expect(start).toHaveCount(0);
 
   await member.context.close();
 });

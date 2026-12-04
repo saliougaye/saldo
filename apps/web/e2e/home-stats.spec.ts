@@ -1,53 +1,61 @@
-import type { Locator } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import type { CurrencyCode } from '@saldo/core';
-import { formatDayMonth, formatMoneyParts, formatPeriodRange, plural } from '@saldo/i18n';
-import { expect, test } from './fixtures';
 import {
-  categoryFamily,
+  type AppLocale,
+  formatDayMonth,
+  formatMajor,
+  formatPeriodRange,
+  formatWeekday,
+  plural,
+  type Translate,
+} from '@saldo/i18n';
+import { expect, test } from './fixtures';
+import { addTransaction, money as moneyOf, startsWith } from './support/ledger';
+import {
   counted,
   inRange,
-  type Ledger,
-  type LedgerTransaction,
   monthOf,
   previousMonth,
   readLedger,
+  shiftDate,
   sum,
   summary,
 } from './support/ledgerRows';
 import { createMember } from './support/members';
-import {
-  appLocale,
-  homeFigure,
-  labelStart,
-  moneyFormatter,
-  rowOf,
-  sectionOf,
-  statFigure,
-} from './support/txPage';
-
-/** What a goal has put aside: transfers into the pocket, less transfers out of it. */
-function saved(ledger: Ledger, pocketId: string): number {
-  return ledger.transactions
-    .filter((tx) => tx.kind === 'transfer' && tx.date <= ledger.today)
-    .reduce(
-      (total, tx) =>
-        total +
-        (tx.toAccountId === pocketId ? tx.amount : 0) -
-        (tx.accountId === pocketId ? tx.amount : 0),
-      0,
-    );
-}
+import { appLocale, moneyFormatter, rowOf, sectionOf, statFigure } from './support/txPage';
 
 function percentOf(part: number, whole: number): number {
   return Math.round((part / whole) * 100);
 }
 
+/** «Oggi», «Ieri», or the weekday with a capital letter: the title of a day of the Home list. */
+function dayTitle(date: string, today: string, t: Translate, lang: AppLocale): string {
+  if (date === today) return t('txForm.today');
+  if (date === shiftDate(today, -1)) return t('txForm.yesterday');
+  const weekday = formatWeekday(date, lang);
+  return weekday.charAt(0).toLocaleUpperCase(lang) + weekday.slice(1);
+}
+
+/**
+ * The big figure of Home: what is left, or what is spent while the period has no income
+ * (`home.spentInPeriod`).
+ */
+function homeFigureOf(income: number, spent: number): number {
+  return income === 0 ? spent : income - spent;
+}
+
+/** A catalog sentence as the page shows it: the `<b>` tags are elements, not text. */
+function plain(text: string): string {
+  return text.replace(/<\/?b>/g, '');
+}
+
+/** The composer's chips that open a popover, in their order: category, account, date, tag. */
+function composerChip(page: Page, index: 0 | 1 | 2 | 3): Locator {
+  return page.locator('form [aria-haspopup]').nth(index);
+}
+
 test.describe('Home', () => {
-  test('the band, «In arrivo» and «Ultime transazioni» add up from the rows', async ({
-    browser,
-    t,
-    locale,
-  }) => {
+  test('shows what is left, the calendar and the list', async ({ browser, t, locale }) => {
     const member = await createMember(browser, t, {
       name: 'Casa',
       email: 'home-summary@e2e.test',
@@ -58,191 +66,195 @@ test.describe('Home', () => {
     const lang = appLocale(locale);
     const money = moneyFormatter(ledger, lang);
     const month = monthOf(ledger.today);
-    test.skip(
-      ledger.today === month.end,
-      'nothing is dated ahead inside the period on its last day',
+    const { income, spent } = summary(ledger, month);
+    const rows = counted(ledger, month);
+
+    await page.goto('/home');
+    await expect(page.getByTestId('home-remaining')).toContainText(
+      money(homeFigureOf(income, spent)),
     );
+
+    // The newest day with an expense: its cell carries the spend, in whole units.
+    const day = [...new Set(rows.filter((tx) => tx.kind === 'expense').map((tx) => tx.date))]
+      .sort()
+      .at(-1);
+    expect(day).toBeDefined();
+    const daySpent = sum(rows.filter((tx) => tx.kind === 'expense' && tx.date === day));
+    const date = `${formatWeekday(day ?? '', lang)} ${formatDayMonth(day ?? '', lang)}`;
+    const cell = page.getByRole('button', {
+      name: t('home.daySpent', { date, amount: money(daySpent) }),
+      exact: true,
+    });
+    await expect(cell).toBeVisible();
+    await expect(cell).toContainText(
+      formatMajor(daySpent, ledger.currency as CurrencyCode, lang, 'never'),
+    );
+
+    // The newest day of the list, with its net: income less expenses, transfers left out.
+    const newest =
+      rows
+        .map((tx) => tx.date)
+        .sort()
+        .at(-1) ?? ledger.today;
+    const net =
+      sum(rows.filter((tx) => tx.date === newest && tx.kind === 'income')) -
+      sum(rows.filter((tx) => tx.date === newest && tx.kind === 'expense'));
+    const group = page.getByRole('region', {
+      name: dayTitle(newest, ledger.today, t, lang),
+      exact: true,
+    });
+    await expect(group).toContainText(formatDayMonth(newest, lang));
+    await expect(group).toContainText(money(net, 'always'));
+    await expect(page.getByRole('link', { name: t('home.allTransactions') })).toHaveAttribute(
+      'href',
+      '/transactions',
+    );
+    await member.context.close();
+  });
+
+  test('adds an expense with the popovers, and «Annulla» takes it back', async ({
+    browser,
+    t,
+    locale,
+  }) => {
+    const member = await createMember(browser, t, {
+      name: 'Composer',
+      email: 'home-composer@e2e.test',
+      seed: true,
+    });
+    const { page } = member;
+    const ledger = await readLedger(member);
+    const lang = appLocale(locale);
+    const money = moneyFormatter(ledger, lang);
+    const month = monthOf(ledger.today);
+    test.skip(ledger.today === month.start, 'yesterday belongs to the period before');
     const { income, spent } = summary(ledger, month);
 
     await page.goto('/home');
+    await expect(page.getByTestId('home-remaining')).toContainText(
+      money(homeFigureOf(income, spent)),
+    );
+    await page.locator('body').press('n');
+    const amount = page.getByRole('textbox', { name: t('web.composer.amount') });
+    await expect(amount).toBeFocused();
+    await amount.fill('12,34');
+    await page.getByRole('combobox', { name: t('web.composer.whereShort') }).fill('Bar del test');
+
+    await composerChip(page, 0).click();
+    await page
+      .getByRole('radiogroup', { name: t('web.composer.category') })
+      .getByRole('radio', { name: t('seed.restaurants'), exact: true })
+      .click();
+    await composerChip(page, 1).click();
+    await page
+      .getByRole('radiogroup', { name: t('web.composer.account') })
+      .getByRole('radio', { name: startsWith(t('seed.firstAccount')) })
+      .click();
+    await composerChip(page, 2).click();
+    await page.getByRole('button', { name: t('txForm.yesterday'), exact: true }).click();
+    await expect(composerChip(page, 2)).toContainText(
+      formatDayMonth(shiftDate(ledger.today, -1), lang),
+    );
+    await amount.press('Enter');
+
+    const yesterday = page.getByRole('region', { name: t('txForm.yesterday'), exact: true });
+    await expect(yesterday.getByText('Bar del test')).toBeVisible();
+    await expect(page.getByText(t('transactions.created'), { exact: true })).toBeVisible();
+    await expect(page.getByText(t('web.status.saved'), { exact: true })).toBeVisible();
+    await expect(page.getByTestId('home-remaining')).toContainText(
+      money(homeFigureOf(income, spent + 1234)),
+    );
+
+    await page.getByRole('button', { name: t('common.undo') }).click();
+    await expect(yesterday.getByText('Bar del test')).toHaveCount(0);
+    await expect(page.getByTestId('home-remaining')).toContainText(
+      money(homeFigureOf(income, spent)),
+    );
+    await member.context.close();
+  });
+
+  test('a chosen day filters the list and presets the date', async ({ browser, t, locale }) => {
+    const member = await createMember(browser, t, {
+      name: 'Giorno',
+      email: 'home-day@e2e.test',
+      seed: true,
+    });
+    const { page } = member;
+    const ledger = await readLedger(member);
+    const lang = appLocale(locale);
+    const month = monthOf(ledger.today);
+    // A past day of this period with rows of its own.
+    const day = ledger.transactions
+      .map((tx) => tx.date)
+      .filter((date) => date < ledger.today && inRange(date, month))
+      .sort()
+      .at(-1);
+    test.skip(day === undefined, 'the period has no past day with rows yet');
+    const chosen = day ?? '';
+    const onDay = ledger.transactions.filter((tx) => tx.date === chosen);
+    const name = `${dayTitle(chosen, ledger.today, t, lang).toLocaleLowerCase(lang)} ${formatDayMonth(chosen, lang)}`;
+
+    await page.goto('/home');
+    const rowLinks = page.locator('a[href^="/transactions?t="]');
+    await expect(rowLinks.first()).toBeVisible();
+    await page.locator(`button[data-date="${chosen}"]`).click();
+    await expect(page.locator(`button[data-date="${chosen}"]`)).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
     await expect(
-      page.getByRole('heading', {
-        level: 1,
-        name: formatPeriodRange(month, lang, ledger.today),
-        exact: true,
-      }),
+      page.getByText(plain(t('home.onlyDay', { day: name })), { exact: true }),
     ).toBeVisible();
-    await expect(homeFigure(page, t('home.income'))).toContainText(money(income));
-    await expect(homeFigure(page, t('home.expenses'))).toContainText(money(spent));
-    await expect(homeFigure(page, t('home.remaining'))).toContainText(money(income - spent));
+    await expect(rowLinks).toHaveCount(onDay.length);
 
-    // «In arrivo»: every row dated ahead, up to the five the card shows.
-    const ahead = ledger.transactions
-      .filter((tx) => tx.date > ledger.today && tx.date <= month.end)
-      .sort((a, b) => a.date.localeCompare(b.date));
-    expect(ahead.length).toBeGreaterThanOrEqual(2);
-    // Transazioni holds both lists: the group label tells «In arrivo» from «Ultime». The summary
-    // beside the title says how many there are; its amount is left out (it adds the rows up).
-    const transactions = sectionOf(page, t('tabs.transactions'));
-    const marker = '\u0000';
-    const [summaryStart = ''] = plural(t, lang, 'home.upcomingSummary', ahead.length, {
-      amount: marker,
-    }).split(marker);
-    await expect(transactions).toContainText(summaryStart);
-    const upcoming = transactions
-      .locator('div')
-      .filter({
-        has: page.getByText(t('home.upcomingUntil', { date: formatDayMonth(month.end, lang) }), {
-          exact: true,
-        }),
-      })
-      .last();
-    await expect(upcoming.getByRole('link')).toHaveCount(Math.min(5, ahead.length));
-    for (const tx of ahead.slice(0, 5)) {
-      await expect(upcoming.getByRole('link', { name: tx.description })).toContainText(
-        money(-tx.amount),
-      );
-    }
+    await page.locator('body').press('n');
+    await expect(page.getByRole('textbox', { name: t('web.composer.amount') })).toBeFocused();
+    await expect(composerChip(page, 2)).toContainText(formatDayMonth(chosen, lang));
+    await page.keyboard.press('Escape');
 
-    // «Ultime transazioni»: the five newest rows that have already happened.
-    const settled = ledger.transactions.filter(
-      (tx) => tx.date <= ledger.today && inRange(tx.date, month),
-    );
-    const recent = transactions
-      .locator('div')
-      .filter({ has: page.getByText(t('home.latest'), { exact: true }) })
-      .last();
-    await expect(recent.locator('a[href^="/transactions?t="]')).toHaveCount(
-      Math.min(5, settled.length),
-    );
-    expect(settled.length).toBeGreaterThan(0);
-    const newest = [...settled].sort((a, b) =>
-      b.date.localeCompare(a.date),
-    )[0] as LedgerTransaction;
-    await expect(recent.locator('a[href^="/transactions?t="]').first()).toContainText(
-      formatDayMonth(newest.date, lang),
-    );
-
-    await transactions.getByRole('link', { name: t('home.allTransactions') }).click();
-    await expect(page).toHaveURL(/\/transactions$/);
+    await page.getByRole('button', { name: t('home.allDays') }).click();
+    await expect(
+      page.getByText(plain(t('home.onlyDay', { day: name })), { exact: true }),
+    ).toHaveCount(0);
+    await expect.poll(() => rowLinks.count()).toBeGreaterThan(onDay.length);
     await member.context.close();
   });
 
-  test('the budgets and the goals carry the seeded figures', async ({ browser, t, locale }) => {
+  test('names the budgets at risk', async ({ browser, t }) => {
     const member = await createMember(browser, t, {
-      name: 'Obiettivi',
-      email: 'home-targets@e2e.test',
-      seed: true,
+      name: 'Budget a rischio',
+      email: 'home-budgets@e2e.test',
     });
     const { page } = member;
-    const ledger = await readLedger(member);
-    const lang = appLocale(locale);
-    const money = moneyFormatter(ledger, lang);
-    const month = monthOf(ledger.today);
-    // «195,60 di 480,00 €»: the spent figure has no symbol, the limit carries it.
-    const bare = (minor: number) => {
-      const parts = formatMoneyParts(minor, ledger.currency as CurrencyCode, lang);
-      return `${parts.sign}${parts.integer}${parts.fraction === '' ? '' : `${parts.decimalSeparator}${parts.fraction}`}`;
-    };
+    const shopping = t('seed.shopping');
+    const health = t('seed.health');
+    for (const [category, limit] of [
+      [shopping, '100'],
+      [health, '500'],
+    ] as const) {
+      await page.goto('/profile/budgets?new');
+      const form = page.getByRole('dialog', { name: t('budgets.newBudget') });
+      await form.getByRole('button', { name: category, exact: true }).click();
+      await form.getByRole('textbox', { name: t('budgets.amount') }).fill(limit);
+      await form.getByRole('button', { name: t('budgets.create') }).click();
+      await expect(page).toHaveURL(/\/profile\/budgets$/);
+    }
+    await addTransaction(page, t, { amount: '120', description: 'Scarpe', category: shopping });
 
     await page.goto('/home');
-
-    // Budgets: what each one has spent is the sum of its categories' expenses this month.
-    expect(ledger.budgets).toHaveLength(3);
-    for (const budget of ledger.budgets) {
-      const covered = new Set(budget.categoryIds.flatMap((id) => categoryFamily(ledger, id)));
-      const spentSoFar = sum(
-        counted(ledger, month).filter(
-          (tx) => tx.kind === 'expense' && tx.categoryId !== null && covered.has(tx.categoryId),
-        ),
-      );
-      // H6: every budget is a ring tile, named by its label; under what is left, a line of the
-      // same tile says what is spent of the limit (§06).
-      const tile = page.getByRole('link', {
-        name: labelStart(t, 'targets.itemLabel', {
-          name: budget.name,
-          amount: money(spentSoFar),
-          limit: money(budget.amount),
-        }),
-      });
-      await expect(tile).toHaveCount(1);
-      await expect(
-        tile.getByText(
-          t('targets.spentOf', { spent: bare(spentSoFar), limit: money(budget.amount) }),
-          { exact: true },
-        ),
-      ).toBeVisible();
-    }
-
-    // Goals: a pocket's balance is the transfers into it.
-    const goals = ledger.accounts.filter((account) => account.type === 'pocket');
-    expect(goals).toHaveLength(2);
-    for (const goal of goals) {
-      const target = goal.goalTarget ?? 0;
-      const put = saved(ledger, goal.id);
-      expect(put).toBeGreaterThan(0);
-      await expect(
-        page.getByText(
-          labelStart(t, 'goals.itemLabel', {
-            name: goal.name,
-            amount: money(put),
-            target: money(target),
-          }),
-        ),
-      ).toHaveCount(1);
-      // Under the name, the row says what is saved of the target (§07).
-      await expect(
-        page.getByText(t('goals.savedOf', { saved: money(put), target: money(target) }), {
-          exact: true,
-        }),
-      ).toHaveCount(1);
-    }
-    await member.context.close();
-  });
-
-  test('«Non a budget» adds up the spend that no budget covers, and opens a new budget', async ({
-    browser,
-    t,
-    locale,
-  }) => {
-    const member = await createMember(browser, t, {
-      name: 'Fuori budget',
-      email: 'home-unbudgeted@e2e.test',
-      seed: true,
+    const over = page.getByRole('link', { name: new RegExp(`^${shopping}`) }).filter({
+      hasText: t('home.budgetOver', { amount: moneyOf(2000) }),
     });
-    const { page } = member;
-    const ledger = await readLedger(member);
-    const lang = appLocale(locale);
-    const money = moneyFormatter(ledger, lang);
-    const month = monthOf(ledger.today);
-    const covered = new Set(
-      ledger.budgets.flatMap((budget) =>
-        budget.categoryIds.flatMap((id) => categoryFamily(ledger, id)),
-      ),
+    await expect(over).toBeVisible();
+    await expect(page.getByRole('link', { name: new RegExp(`^${health}`) })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: t('targets.allBudgets') })).toHaveAttribute(
+      'href',
+      '/profile/budgets',
     );
-    const outside = sum(
-      counted(ledger, month).filter(
-        (tx) => tx.kind === 'expense' && tx.categoryId !== null && !covered.has(tx.categoryId),
-      ),
-    );
-    // The seed must spend outside its budgets, or the test would pass on a zero.
-    expect(outside).toBeGreaterThan(0);
-
-    await page.goto('/home');
-    const card = page
-      .locator('a[href="/profile/budgets?new"]')
-      .filter({ hasText: t('home.unbudgeted') });
-    await expect(card).toHaveCount(1);
-    await expect(card).toContainText(money(outside));
-    await expect(card).toContainText(t('targets.createBudget'));
     await member.context.close();
   });
 
-  test('‹ steps back to a closed period, › is disabled on the current one', async ({
-    browser,
-    t,
-    locale,
-  }) => {
+  test('goes to a closed period without a reload', async ({ browser, t, locale }) => {
     const member = await createMember(browser, t, {
       name: 'Periodi',
       email: 'home-period@e2e.test',
@@ -252,63 +264,29 @@ test.describe('Home', () => {
     const ledger = await readLedger(member);
     const lang = appLocale(locale);
     const money = moneyFormatter(ledger, lang);
-    const current = monthOf(ledger.today);
-    const closed = previousMonth(current);
-    const earlier = previousMonth(closed);
-    // The page head names the period by its days (redesign §04): «1 – 30 settembre».
-    const title = (range: { start: string; end: string }) =>
-      formatPeriodRange(range, lang, ledger.today);
-    const next = page.getByRole('link', { name: t('web.shell.nextPeriod') });
-    const previous = page.getByRole('link', { name: t('web.shell.previousPeriod') });
+    const closed = previousMonth(monthOf(ledger.today));
+    const last = summary(ledger, closed);
 
     await page.goto('/home');
-    await expect(page.getByText(title(current), { exact: true })).toBeVisible();
-    await expect(next).toHaveCount(0);
-
-    await previous.click();
-    const lastMonth = summary(ledger, closed);
-    await expect(page.getByText(title(closed), { exact: true })).toBeVisible();
-    await expect(page).toHaveURL(new RegExp(`[?&]p=${closed.start}`));
-    await expect(page.getByText(t('home.closedCycle')).first()).toBeVisible();
-    await expect(homeFigure(page, t('home.income'))).toContainText(money(lastMonth.income));
-    await expect(homeFigure(page, t('home.expenses'))).toContainText(money(lastMonth.spent));
-    await expect(homeFigure(page, t('home.leftover'))).toContainText(
-      money(lastMonth.income - lastMonth.spent),
-    );
-    await expect(next).toBeVisible();
-
-    await previous.click();
-    const before = summary(ledger, earlier);
-    await expect(page.getByText(title(earlier), { exact: true })).toBeVisible();
-    await expect(homeFigure(page, t('home.expenses'))).toContainText(money(before.spent));
-
-    // Each click is a navigation: wait for its page before the next click, or both land on one link.
-    await next.click();
-    await expect(page.getByText(title(closed), { exact: true })).toBeVisible();
-    await next.click();
-    await expect(page.getByText(title(current), { exact: true })).toBeVisible();
-    await expect(next).toHaveCount(0);
-    await expect(page).not.toHaveURL(/[?&]p=/);
-    await member.context.close();
-  });
-
-  test('the trend moves day by day with the arrow keys (H5)', async ({ browser, t }) => {
-    const member = await createMember(browser, t, {
-      name: 'Andamento',
-      email: 'home-trend@e2e.test',
-      seed: true,
+    await expect(page.getByRole('link', { name: t('web.shell.nextPeriod') })).toHaveCount(0);
+    await page.evaluate(() => {
+      (window as unknown as { homeMarker: number }).homeMarker = 1;
     });
-    const { page } = member;
-    await page.goto('/home');
-    const trend = page.getByRole('slider', { name: t('stats.cycleTrend') });
-    await trend.focus();
-    await page.keyboard.press('Home');
-    await expect(trend).toHaveAttribute('aria-valuenow', '1');
-    await page.keyboard.press('ArrowRight');
-    await expect(trend).toHaveAttribute('aria-valuenow', '2');
-    await page.keyboard.press('End');
-    const last = await trend.getAttribute('aria-valuemax');
-    await expect(trend).toHaveAttribute('aria-valuenow', last ?? '');
+    await page.getByRole('link', { name: t('web.shell.previousPeriod') }).click();
+    await expect(page).toHaveURL(new RegExp(`[?&]p=${closed.start}`));
+    await expect(page.getByText(t('home.closedCycle'), { exact: true })).toBeVisible();
+    await expect(
+      page.getByText(t(last.income === 0 ? 'home.spentInPeriod' : 'home.leftover'), {
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(page.getByTestId('home-remaining')).toContainText(money(last.income - last.spent));
+    await expect(page.getByRole('textbox', { name: t('web.composer.amount') })).toHaveCount(0);
+    await expect(page.locator('body').getByText(t('web.composer.bar'))).toHaveCount(0);
+    // A client navigation: the page that set the marker is still the one on screen.
+    expect(
+      await page.evaluate(() => (window as unknown as { homeMarker?: number }).homeMarker),
+    ).toBe(1);
     await member.context.close();
   });
 });
