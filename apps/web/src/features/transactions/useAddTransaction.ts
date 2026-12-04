@@ -178,24 +178,21 @@ export function useAddTransaction(input: {
       recurrenceId: null,
       description: fields.description,
     };
-    const row = transactionRow(
-      tx,
-      {
-        category: (categoryId) => {
-          const category = categories.get(categoryId);
-          return category === undefined
-            ? undefined
-            : {
-                name: category.name,
-                icon: category.icon,
-                colorIndex: category.colorIndex ?? NEUTRAL_COLOR_INDEX,
-              };
-        },
-        accountName,
-        kindLabel: (kind) => kind,
-        viewpointAccountId: null,
+    const row = transactionRow(tx, {
+      category: (categoryId) => {
+        const category = categories.get(categoryId);
+        return category === undefined
+          ? undefined
+          : {
+              name: category.name,
+              icon: category.icon,
+              colorIndex: category.colorIndex ?? NEUTRAL_COLOR_INDEX,
+            };
       },
-    );
+      accountName,
+      kindLabel: (kind) => kind,
+      viewpointAccountId: null,
+    });
     const account = accountName(fields.accountId);
     return {
       ...row,

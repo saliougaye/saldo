@@ -6,64 +6,38 @@ import {
   canCreateTag,
   changeKind,
   dateChoices,
-  fillsFromBalances,
   type MissingField,
   minorToAmountBuffer,
-  missingForSave,
-  previewFromBalances,
-  type TransactionFormValues,
   type TransactionKind,
   tagSuggestions,
-  transferOverdrawsSource,
-  transferOverpaysCard,
 } from '@saldo/core';
-import { type AppLocale, formatMoney } from '@saldo/i18n/format';
-import { makeTranslator, plural } from '@saldo/i18n/translate';
+import { type AppLocale, formatMoney, formatMoneyParts } from '@saldo/i18n/format';
+import { plural, type Translate } from '@saldo/i18n/translate';
 import type { IconName } from '@saldo/ui';
-import { useRouter } from 'next/navigation';
-import {
-  type FormEvent,
-  type KeyboardEvent,
-  type ReactNode,
-  useContext,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  useTransition,
-} from 'react';
+import { type FormEvent, type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { accountsFor, type FormView } from '../../../src/features/transactions/formView';
-import type { FormMessages } from '../../../src/i18n/formMessages';
+import { useTransactionForm } from '../../../src/features/transactions/useTransactionForm';
+import { writeFailed } from '../../../src/features/transactions/writeErrors';
 import { Alert } from '../../../src/ui/Alert';
 import { AmountField } from '../../../src/ui/AmountField';
-import { actionApplied } from '../../../src/ui/actionApplied';
 import { Button } from '../../../src/ui/Button';
 import { Icon } from '../../../src/ui/Icon';
 import { IconBox } from '../../../src/ui/IconBox';
-import { PanelLink } from '../../../src/ui/PanelNav';
 import { Segmented } from '../../../src/ui/Segmented';
 import { Select, type SelectOption } from '../../../src/ui/Select';
 import { Switch } from '../../../src/ui/Switch';
 import { TextField } from '../../../src/ui/TextField';
-import { createTagAction, saveTransactionAction } from './actions';
-import { DeletingContext } from './deleting';
-import { SavedContext } from './saved';
 import styles from './TransactionForm.module.css';
 
 interface Props {
-  view: FormView;
+  view: FormView & { note: string };
+  t: Translate;
   locale: AppLocale;
   currency: CurrencyCode;
-  decimalSeparator: string;
-  symbol: string;
-  symbolPosition: 'prefix' | 'suffix';
-  messages: FormMessages;
-  closeHref: string;
-  /** Where a save lands. `__ID__`, if there, becomes the saved row's id. */
-  afterSave: string;
-  /** The edit form's «Elimina» (W3): on the left of the foot, where the new form shows its key hint. */
-  deleteControl?: ReactNode;
+  /** «Annulla». */
+  onCancel: () => void;
+  /** After the server accepts the write, with the saved id. */
+  onSaved: (id: string) => void;
 }
 
 const KINDS: readonly TransactionKind[] = ['expense', 'income', 'transfer'];
@@ -78,35 +52,19 @@ const FIELD_OF: Record<MissingField, string> = {
   insufficientFunds: 'amount',
 };
 
-/** What stands above the foot: a gap the form found, or an answer the server gave. */
-type Problem = { missing: MissingField } | { error: string } | null;
-
 /**
- * «Nuova transazione» and «Modifica transazione» on the web (§17.1.7): the mockup's form in the
- * trailing panel. Every rule is `@saldo/core`'s — the same calls the phone's form makes; this
- * component only wires the fields to them and the save button to `saveTransactionAction`.
+ * «Nuova transazione» on the web (§17.1.7): the full form of `?new`, in the dialog. Every rule is
+ * `@saldo/core`'s, through `useTransactionForm`, which the row editor of Transactions shares; this component
+ * only wires the fields to it.
  */
-export function TransactionForm({
-  view,
-  locale,
-  currency,
-  decimalSeparator,
-  symbol,
-  symbolPosition,
-  messages,
-  closeHref,
-  afterSave,
-  deleteControl,
-}: Props) {
-  const t = useMemo(() => makeTranslator(messages), [messages]);
-  const router = useRouter();
-  const onSaved = useContext(SavedContext);
+export function TransactionForm({ view, t, locale, currency, onCancel, onSaved }: Props) {
   const form = useRef<HTMLFormElement>(null);
-  const [values, setValues] = useState<TransactionFormValues>(view.initial);
-  const [problem, setProblem] = useState<Problem>(null);
-  const [pending, startTransition] = useTransition();
-  const [deleting, setDeleting] = useState(false);
-  const [tags, setTags] = useState(view.tags);
+  const state = useTransactionForm({
+    view,
+    onSaved,
+    failed: (reason) => writeFailed(t, reason),
+  });
+  const { values, set } = state;
   const [tagQuery, setTagQuery] = useState('');
   // The suggestions appear when the tag field first takes the focus and stay: collapsing them on
   // blur moved everything below by a row between a press and its click (the «Escludi» switch lost
@@ -118,43 +76,19 @@ export function TransactionForm({
   const [detailsOpen, setDetailsOpen] = useState(
     view.initial.tagIds.length > 0 || view.initial.excludeFromTotals || view.recurring,
   );
-  const { minorDigits, today } = view;
+  const { minorDigits } = view;
+  const { today } = view;
+  const parts = formatMoneyParts(0, currency, locale, 'never');
+  const { decimalSeparator, symbol, symbolPosition } = parts;
   // A hidden new form and an edit form can be in the DOM together: their ids must differ.
   const dateId = useId();
   const tagsId = useId();
 
   const money = (minor: number) => formatMoney(minor, currency, locale);
-  const set = (patch: Partial<TransactionFormValues>) => {
-    setValues((current) => ({ ...current, ...patch }));
-    setProblem(null);
-  };
-
-  // The transfer's balances: `now` over the whole ledger, `without` with the edited row left out.
-  const now = useMemo(
-    () => new Map(view.accounts.map((account) => [account.id, account.balanceNow])),
-    [view.accounts],
-  );
-  const without = useMemo(
-    () => new Map(view.accounts.map((account) => [account.id, account.balance])),
-    [view.accounts],
-  );
+  const { preview, overdrawn, overpays, fills } = state.transfer;
   const transfer = values.kind === 'transfer';
   const amount = amountBufferToMinor(values.buffer, minorDigits);
-  const draft = {
-    id: view.id ?? 'draft',
-    amount,
-    date: values.date,
-    fromAccountId: values.accountId,
-    toAccountId: values.toAccountId,
-  };
-  const preview = transfer
-    ? previewFromBalances(now, without, draft, today)
-    : { from: null, to: null };
-  const source = view.accounts.find((account) => account.id === values.accountId);
-  const destination = view.accounts.find((account) => account.id === values.toAccountId);
-  const overdrawn = transferOverdrawsSource(source, preview.from);
-  const overpays = transferOverpaysCard(destination, preview.to);
-  const fills = transfer ? fillsFromBalances(view.accounts, without, draft) : [];
+  const tags = state.tags;
 
   const direction = values.kind === 'income' ? 'income' : 'expense';
   const categories = view.categories.filter((category) => category.direction === direction);
@@ -182,86 +116,40 @@ export function TransactionForm({
   // An expense or an income never sits on a pocket (§5.14), bar the one the edited row uses.
   const flowAccountOptions = accountsFor(view, values.kind).map(accountOption);
 
-  const message = (current: NonNullable<Problem>) =>
-    'missing' in current
-      ? t(`txForm.missing_${current.missing}`, { available: money(preview.from?.now ?? 0) })
-      : t(`web.form.error_${current.error}`);
-  const invalid = (field: string) =>
-    problem !== null && 'missing' in problem && FIELD_OF[problem.missing] === field;
+  const problem =
+    state.missing !== null
+      ? t(`txForm.missing_${state.missing}`, { available: money(preview.from?.now ?? 0) })
+      : state.error;
+  const invalid = (field: string) => state.missing !== null && FIELD_OF[state.missing] === field;
 
-  const focusField = (field: string) => {
-    const target = form.current?.querySelector<HTMLElement>(
-      `[data-field="${field}"] input, [data-field="${field}"] button`,
-    );
-    target?.focus();
-  };
-
-  // The new form opens on the amount, as the phone's keypad does. An effect, not `autoFocus`: the
-  // page keeps this form hidden in `<Activity>` and shows it many times, and an effect runs again
-  // each time it shows. The panel is on screen already, so the browser needs no scroll.
+  // A save with a gap sends the focus to the field that misses.
+  const { missing } = state;
   useEffect(() => {
-    if (view.mode !== 'new') return;
+    if (missing === null) return;
+    form.current
+      ?.querySelector<HTMLElement>(
+        `[data-field="${FIELD_OF[missing]}"] input, [data-field="${FIELD_OF[missing]}"] button`,
+      )
+      ?.focus();
+  }, [missing]);
+
+  // The new form opens on the amount, as the phone's keypad does. The panel is on screen already, so
+  // the browser needs no scroll.
+  useEffect(() => {
     form.current
       ?.querySelector<HTMLElement>('[data-field="amount"] input')
       ?.focus({ preventScroll: true });
-  }, [view.mode]);
-
-  const save = () => {
-    if (pending || deleting) return;
-    const gap = missingForSave(values, minorDigits, overdrawn);
-    if (gap !== null) {
-      setProblem({ missing: gap });
-      focusField(FIELD_OF[gap]);
-      return;
-    }
-    startTransition(async () => {
-      let result: Awaited<ReturnType<typeof saveTransactionAction>>;
-      try {
-        result = await saveTransactionAction({
-          id: view.id,
-          expectedUpdatedAt: view.updatedAt ?? undefined,
-          kind: values.kind,
-          buffer: values.buffer,
-          date: values.date,
-          accountId: values.accountId,
-          toAccountId: transfer ? values.toAccountId : null,
-          categoryId: transfer ? null : values.categoryId,
-          description: values.description,
-          tagIds: values.tagIds,
-          excludeFromTotals: values.excludeFromTotals,
-          closeGoalId: view.closeGoalId,
-        });
-      } catch {
-        // A thrown action (the network, the server) keeps the draft and says so.
-        setProblem({ error: 'unexpected' });
-        return;
-      }
-      if (result.ok) {
-        await actionApplied();
-        // `replace`: Back from the saved row goes where the form was opened from, not into the form.
-        router.replace(afterSave.replace('__ID__', encodeURIComponent(result.id)));
-        // The mockup confirms a change, not a new row: the new one shows up in the list.
-        if (view.mode === 'edit') onSaved();
-        return;
-      }
-      if ('missing' in result) {
-        setProblem({ missing: result.missing });
-        focusField(FIELD_OF[result.missing]);
-      } else {
-        setProblem({ error: result.error });
-      }
-    });
-  };
+  }, []);
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
-    save();
+    state.save();
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLFormElement>) => {
     if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
       event.preventDefault();
-      save();
+      state.save();
       return;
     }
     // In a field Esc leaves the field; the next Esc closes the panel (`Panel` skips editable targets).
@@ -279,27 +167,8 @@ export function TransactionForm({
   };
 
   const createTag = (name: string) => {
-    startTransition(async () => {
-      let result: Awaited<ReturnType<typeof createTagAction>>;
-      try {
-        result = await createTagAction(name);
-      } catch {
-        setProblem({ error: 'unexpected' });
-        return;
-      }
-      if (!result.ok) {
-        setProblem({ error: result.error });
-        return;
-      }
-      setTags((current) =>
-        current.some((tag) => tag.id === result.tag.id) ? current : [...current, result.tag],
-      );
-      setValues((current) =>
-        current.tagIds.includes(result.tag.id)
-          ? current
-          : { ...current, tagIds: [...current.tagIds, result.tag.id] },
-      );
-      setTagQuery('');
+    void state.createTag(name).then((id) => {
+      if (id !== null) setTagQuery('');
     });
   };
 
@@ -354,8 +223,7 @@ export function TransactionForm({
         value={values.kind}
         options={KINDS.map((kind) => ({ value: kind, label: t(`kinds.${kind}`) }))}
         onChange={(kind) => {
-          setValues((current) => changeKind(current, kind));
-          setProblem(null);
+          state.update((current) => changeKind(current, kind));
           setAllCategories(false);
         }}
       />
@@ -659,19 +527,15 @@ export function TransactionForm({
         </div>
       </details>
 
-      {problem === null ? null : <Alert body={message(problem)} />}
+      {problem === null ? null : <Alert body={problem} />}
 
       <div className={styles.foot}>
-        {deleteControl === undefined ? (
-          <span className={styles.hint}>{t('web.form.keyboardHint')}</span>
-        ) : (
-          <DeletingContext value={setDeleting}>{deleteControl}</DeletingContext>
-        )}
-        <PanelLink className={styles.cancel} href={closeHref}>
+        <span className={styles.hint}>{t('web.form.keyboardHint')}</span>
+        <button type="button" className={styles.cancel} onClick={onCancel}>
           {t('common.cancel')}
-        </PanelLink>
+        </button>
         <div>
-          <Button type="submit" busy={pending} busyLabel={t('common.loading')} disabled={deleting}>
+          <Button type="submit" busy={state.saving} busyLabel={t('common.loading')}>
             {t(view.mode === 'new' ? 'txForm.create' : 'txForm.save')}
           </Button>
         </div>

@@ -59,6 +59,30 @@ use `git add -A` or `git commit -a`.
   and the motion, follow the mockup and the `@saldo/ui` tokens. Without the mockup, follow the contracts and
   the shared pieces of phase 2 (`apps/web/src/ui/`).
 
+## Changes made while implementing
+
+- **Tasks 4 to 7 are one commit.** `TransactionsView` imports the row editor, the `?new` dialog and
+  `useRowWrites`, so no smaller commit compiles.
+- **`FacetOptions.accounts` carries the `icon`.** The account facet shows the icon of each account.
+- **One `AsyncSection` holds the facets and the list.** Both read `byPeriod` and `facets`.
+- **The categories fold at more than 6** (the mockup's limit plus one). Five rows and «Mostra tutte (1)» save
+  no space.
+- **«In arrivo» lists the soonest row first.** The fold shows what comes next.
+- **The row button has no `aria-label`.** Its text is its name. `transactions.editRow` names the edit form.
+- **The «Filtri» icon is inline SVG.** `@saldo/ui` has no filter icon; the SVG uses `iconDefaults`.
+- **The date of the row editor is a ‹ day › stepper of its own.** `DayStepper` steps a day of the month, not
+  a date.
+- **The empty state links the import to `/profile/data`**, where the old quick add linked.
+- **The delete toast shows after the server accepts the delete.** «Annulla» needs the delete to exist.
+- **The ‹ › of the period pill keep the filters.** The client builds them from the neighbour ranges that the
+  page passes.
+- **`useRowWrites` takes the range of the period** (`range: DateRange`) in place of `period` and `def`, plus
+  `minorDigits`, `close` and `flash`. It answers `applyEdit`, `saved` and `remove(row, updatedAt)`.
+- **`useTransactionForm` also answers `update`, `tags` and `transfer`**, and takes `draft` and `optimistic`.
+- **`TransactionForm` takes `t`, `onCancel` and `onSaved`** in place of the messages, `closeHref` and
+  `afterSave`. It is the `?new` form only: the edit form lives in the row.
+- **The key hints show from 760 px.** They hide on the phone only.
+
 **Gates:** Run each gate without the `rtk` filter (`rtk proxy …`). Use Node 22. Run a web test file with
 `pnpm --filter web test <path>` (no `--`).
 
@@ -478,7 +502,7 @@ git commit -m "feat(web): the list model and the filters of Transactions" -- app
 - Create: `TransactionsView.tsx`, `transactionsContext.ts`, `Facets.tsx`, `TxList.tsx`, `NoResults.tsx`,
   `EmptyList.tsx`, `TransactionsAdd.tsx`
 
-- [ ] **Step 1: Rewrite `page.tsx`**
+- [x] **Step 1: Rewrite `page.tsx`**
 
 Follow `home/page.tsx`. The page:
 
@@ -496,7 +520,7 @@ Keep `export const runtime = 'nodejs'` and `export const dynamic = 'force-dynami
 `loading.tsx` if the skeletons of the island cover the first load; if not, make it draw the frame of the new
 layout.
 
-- [ ] **Step 2: Write `TransactionsView` and its context**
+- [x] **Step 2: Write `TransactionsView` and its context**
 
 `TransactionsView` is the only `'use client'` entry. It owns:
 
@@ -525,7 +549,7 @@ The layout at each width:
 Use one `Facets` component for the three places. Use CSS for the column / popover switch where you can; the
 phone sheet can use the `PHONE_QUERY` of `HomeView`.
 
-- [ ] **Step 3: Write `Facets.tsx`**
+- [x] **Step 3: Write `Facets.tsx`**
 
 Groups, top to bottom (mockup `facetsHTML`, line 1084):
 
@@ -547,7 +571,7 @@ Every control is a real `button`, `input type="radio"` or `input type="checkbox"
 A count is `tabular-nums`. Give each control a `data-testid`: `facet-kind-<kind>`, `facet-category-<id>`,
 `facet-account-<id>`, `facet-tag-<id>`, `facet-excluded`, `facet-show-all`.
 
-- [ ] **Step 4: Write `TxList.tsx` and `TxRow.tsx`**
+- [x] **Step 4: Write `TxList.tsx` and `TxRow.tsx`**
 
 `TxList`, top to bottom (mockup `listBody` 1048, `view` 1025):
 
@@ -566,7 +590,7 @@ the search text marked (`<mark>`; match with `normalizeText` of core so accents 
 `AmountText`. A click calls `open(row.id)`. The open row draws `RowEditor` in place of the button (Task 5).
 Give the row `data-testid="tx-row-<id>"` and keep the `data-select-id` attribute.
 
-- [ ] **Step 5: Write `NoResults.tsx` and `EmptyList.tsx`**
+- [x] **Step 5: Write `NoResults.tsx` and `EmptyList.tsx`**
 
 - **No results** (`model.empty` is false, and `days` and `upcomingDays` are empty): `transactions.noResultsIn`
   with the period label, `transactions.noResultsBody`, and «Azzera filtri». When `filters.query` is not empty,
@@ -578,7 +602,7 @@ Give the row `data-testid="tx-row-<id>"` and keep the `data-select-id` attribute
   `transactions.importCsvPrompt` with the link `transactions.importCsv` to the import page that the page of
   today links. In the empty state, do not show the facets, the summary line or the search.
 
-- [ ] **Step 6: Write `TransactionsAdd.tsx`**
+- [x] **Step 6: Write `TransactionsAdd.tsx`**
 
 The composer of this page is the composer of Home: the same `Composer`, `AddSheet` and `useAddTransaction`.
 Do not copy `HomeAdd.tsx`. Move its body to a shared component, for example
@@ -586,7 +610,7 @@ Do not copy `HomeAdd.tsx`. Move its body to a shared component, for example
 `TransactionsAdd` two thin wrappers. The date preset of this page is `today` when the period is the current
 one, else the last day of the period.
 
-- [ ] **Step 7: Check in the browser, then commit**
+- [x] **Step 7: Check in the browser, then commit**
 
 Start the app as `docs/self-hosting.md` or the memory of the machine says (a Postgres, `pnpm --filter web
 dev`). With seeded data, check at 1440, 1024, 834 and 390 px, in the light and the dark theme: the facets
@@ -605,7 +629,7 @@ git commit -m "feat(web): the redesign v2 Transactions list with facets" -- apps
   `NewTransactionDialog.tsx`
 - Modify: `apps/web/app/(app)/transactions/TransactionForm.tsx`
 
-- [ ] **Step 1: Move the state of the form to `useTransactionForm`**
+- [x] **Step 1: Move the state of the form to `useTransactionForm`**
 
 `TransactionForm.tsx` holds the values, the checks (`missingForSave`), the amount buffer, the tag creation
 and the save in one component. Move that logic, unchanged, to a hook:
@@ -638,7 +662,7 @@ The save calls `trpc.transactions.save` and sends `note` and `expectedUpdatedAt:
 `createTag` calls `trpc.transactions.createTag`. After a save, call `useFinanceInvalidation()`.
 `TransactionForm.tsx` keeps its look and uses the hook. It no longer imports `./actions`.
 
-- [ ] **Step 2: Write `RowEditor.tsx`**
+- [x] **Step 2: Write `RowEditor.tsx`**
 
 The edit form of a row (mockup `editForm`, line 1129). It reads
 `useSuspenseQuery(trpc.transactions.form.queryOptions({ id }))` inside an `AsyncSection` whose skeleton has
@@ -674,7 +698,7 @@ project draws one). Use one `RowEditor` body for both.
 Focus: when the editor opens, the amount takes the focus. When it closes, the row button takes the focus
 back.
 
-- [ ] **Step 3: Write `NewTransactionDialog.tsx`**
+- [x] **Step 3: Write `NewTransactionDialog.tsx`**
 
 `?new` in the URL opens the full form in the dialog, as today. The island reads
 `trpc.transactions.form.queryOptions({ id: null, prefill })` and renders `TransactionForm` in the `Panel` of
@@ -684,7 +708,7 @@ a save the dialog closes and the list shows the new row (the invalidation of Ste
 `NEW_TRANSACTION_HREF`, `goalLinks.ts` and `e2e/support/ledger.ts` use `/transactions?new`. They must
 continue to work without a change.
 
-- [ ] **Step 4: Typecheck and commit**
+- [x] **Step 4: Typecheck and commit**
 
 ```bash
 git commit -m "feat(web): edit a transaction inside its row" -- apps/web
@@ -702,7 +726,7 @@ Read tRPC spec §05 and `useAddTransaction.ts` first. The same rules apply: canc
 you need to go back, change the cache, and call `useFinanceInvalidation()` when the last write settles. A
 refusal takes back only its own change.
 
-- [ ] **Step 1: Write `useRowWrites`**
+- [x] **Step 1: Write `useRowWrites`**
 
 ```ts
 // apps/web/src/features/transactions/useRowWrites.ts — the contract
@@ -748,7 +772,7 @@ export function useRowWrites(input: {
 3. Open a row, change it in a second tab, save in the first: the conflict sentence shows and the typed
    values stay.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git commit -m "feat(web): optimistic edit and delete with undo in Transactions" -- apps/web
@@ -780,8 +804,8 @@ git commit -m "feat(web): optimistic edit and delete with undo in Transactions" 
   `keysSearch`, with `kbd` elements. Do not show them below 760 px.
 - Each row that can take the focus has a visible focus ring.
 
-- [ ] **Step 1: Implement the table above**
-- [ ] **Step 2: Commit**
+- [x] **Step 1: Implement the table above**
+- [x] **Step 2: Commit**
 
 ```bash
 git commit -m "feat(web): the keyboard of Transactions" -- apps/web
