@@ -108,6 +108,7 @@ export function AddBar({
       ]}
     >
       <Pressable
+        testID="home-add-bar"
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={label}
@@ -136,9 +137,10 @@ export function AddBar({
             {label}
           </Text>
           <View style={{ flexDirection: 'row', gap: 6, marginLeft: 'auto' }}>
-            {recent.slice(0, 2).map((description) => (
+            {recent.slice(0, 2).map((description, index) => (
               <Pressable
                 key={description}
+                testID={`home-add-bar-recent-${index}`}
                 onPress={() => onPressRecent(description)}
                 accessibilityRole="button"
                 hitSlop={4}

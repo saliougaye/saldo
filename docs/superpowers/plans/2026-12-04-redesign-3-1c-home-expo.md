@@ -355,7 +355,7 @@ git commit -m "feat(mobile): the redesign v2 Home"
 **Files:**
 - Modify: `apps/mobile/maestro/onboarding-and-first-expense.yaml`, `period-navigation.yaml`
 
-- [ ] **Step 1: Update the two flows**
+- [x] **Step 1: Update the two flows**
 
 Read both flows and `maestro/run.sh`. Change the steps that the new Home breaks:
 
@@ -367,12 +367,21 @@ Read both flows and `maestro/run.sh`. Change the steps that the new Home breaks:
 
 Use test ids for the taps, not row titles (text taps do not resolve on `ListRow` titles on iOS).
 
-- [ ] **Step 2: Run them, if a simulator is free**
+> **Done differently:** with one expense and no income, `homeSummaryState` is `noIncome`, so after the first
+> expense the flow expects «Spent in the period», not «Left to spend» (it reads «Left to spend» before). New
+> test ids: `home-add-bar`, `home-add-bar-recent-<n>` on the add bar; `quickadd-amount`, `quickadd-where` and
+> `quickadd-category-<n>` on the add sheet. `hidden-amounts.yaml` read «Income …» on Home, which the new Home
+> does not show: it now reads «Expenses …» under the pace bar.
+
+- [x] **Step 2: Run them, if a simulator is free**
 
 `apps/mobile/maestro/run.sh <udid> <flow.yaml>` needs a Release build. If no build or no simulator is ready,
 do not build one for this task: say in the report that the flows were updated and not run.
 
-- [ ] **Step 3: Commit**
+> **Result (2026-12-04):** no simulator was booted, and the Release build in DerivedData predates this plan.
+> The flows are updated and not run.
+
+- [x] **Step 3: Commit**
 
 ```bash
 git add apps/mobile/maestro

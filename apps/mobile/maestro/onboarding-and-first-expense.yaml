@@ -111,22 +111,37 @@ name: Onboarding, then a first expense on Home
 - tapOn:
     id: "intro-continue"
 
-# The tabs. The FAB is part of the tab bar, so it is here on every tab (§6.14).
+# Home of redesign v2 (docs/redesign.md 3.1). A new user has no transaction yet, so «Per iniziare» shows,
+# and the summary reads «Left to spend» with a faint zero.
 - extendedWaitUntil:
     visible:
-      id: "tab-fab"
+      id: "home-start"
     timeout: 20000
-- tapOn:
-    id: "tab-fab"
+- assertVisible: "Left to spend"
+- assertVisible:
+    id: "home-step-account"
 
-# The form opens as a sheet with the amount field autofocused (§6.16), so Saldo's keypad is already
-# up and the digits below are its keys.
-#
-# «Fatto» is not decoration: the category grid is content, not footer, and on a small screen its
-# first row sits about where the keypad starts. If this flow ever fails on the tile below, this is
-# the line to suspect.
+# The add bar over the list opens the add sheet. Its amount field is autofocused and Saldo's keypad
+# is pinned open, so the keys below are its keys, and its tall key is «Add».
 - tapOn:
-    id: "txform-amount"
+    id: "home-add-bar"
+- extendedWaitUntil:
+    visible:
+      id: "quickadd-amount"
+    timeout: 10000
+
+# «Where» first: the device keyboard opens over the sheet, and Return closes it again. The pinned
+# keypad stays. The description is text this flow types, so a text selector can find the row later.
+- tapOn:
+    id: "quickadd-where"
+- inputText: "Maestro coffee"
+- pressKey: Enter
+# Whichever category the row ranks first; an expense cannot be saved without one.
+- tapOn:
+    id: "quickadd-category-0"
+# The amount, on Saldo's keypad. The account is the first live one: the account of the onboarding.
+- tapOn:
+    id: "quickadd-amount"
 - tapOn:
     id: "keypad-key-1"
 - tapOn:
@@ -135,35 +150,16 @@ name: Onboarding, then a first expense on Home
     id: "keypad-key-separator"
 - tapOn:
     id: "keypad-key-5"
-# «Fatto» puts the keypad away, which is what frees the category grid below it.
 - tapOn:
     id: "keypad-action"
-# Whichever category the grid ranks first; an expense cannot be saved without one.
-- tapOn:
-    id: "txform-category-0"
-# The form does not pick an account for you: the chip carries the name this flow typed in onboarding.
-# Tap it first, while it is still on screen.
-- tapOn: "Maestro account"
-# The description card starts under the pinned footer, and Maestro still finds it there, so
-# `scrollUntilVisible` stops at once and the tap lands on the footer's «Add» button instead. Swipe
-# the form up by hand to bring the card above the footer.
-- swipe:
-    start: 50%, 70%
-    end: 50%, 35%
-- tapOn:
-    id: "txform-description"
-- inputText: "Maestro coffee"
-# Return closes the keyboard, which covers the footer's «Add». `hideKeyboard` fails on iOS.
-- pressKey: Enter
-- tapOn:
-    id: "txform-submit"
 
-# Back on Home, in "Recent transactions". The description is what the row is titled with when it has
-# one, and it is text this flow typed rather than a translated label — which is the only reason a
-# text selector is safe here.
-# The row is one accessible element, labelled "<title>, <category>, <amount>". A plain text selector
-# matches the whole label, so use a regex that starts with the title. The sheet closes and the row
-# slides in, so wait for it instead of asserting at once.
+# Back on Home. The row is in the group «Today». A row is one accessible element, labelled
+# "<title>, <category>, <amount>", so use a regex that starts with the title. The sheet closes and the
+# row slides in, so wait for it.
 - extendedWaitUntil:
     visible: "Maestro coffee.*"
     timeout: 10000
+- assertVisible: "Today"
+# An expense and no income: the summary shows what was spent (`homeSummaryState` is `noIncome`), not
+# «Left to spend».
+- assertVisible: "Spent in the period"

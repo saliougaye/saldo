@@ -42,6 +42,8 @@ name: Period navigation - stops at the current period, custom range, sheets afte
 # 1. The current period. There is nothing after it: the › arrow is off and a tap on it does nothing.
 - assertVisible: "Left to spend"
 - assertVisible:
+    id: "home-add-bar"
+- assertVisible:
     id: "period-next"
     enabled: false
 - assertVisible:
@@ -65,6 +67,31 @@ name: Period navigation - stops at the current period, custom range, sheets afte
     id: "period-previous"
 - assertVisible: "Saved this period"
 - takeScreenshot: period-two-back
+
+# The closed period has no add bar, and Home lists it by day. A tap on a day of the calendar filters the
+# list to that day: the bar «Only …» shows, and «All days» takes it away. The test id of a day holds its
+# date, which changes with the clock, so the flow takes the first day the closed week shows.
+- assertNotVisible:
+    id: "home-add-bar"
+- assertVisible:
+    id: "home-all-transactions"
+- tapOn:
+    id: "home-day-[0-9].*"
+- extendedWaitUntil:
+    visible:
+      id: "home-day-filter"
+    timeout: 10000
+- assertVisible: "Only .*"
+- assertNotVisible:
+    id: "home-all-transactions"
+- tapOn:
+    id: "home-all-days"
+- extendedWaitUntil:
+    notVisible:
+      id: "home-day-filter"
+    timeout: 10000
+- assertVisible:
+    id: "home-all-transactions"
 
 # The period is shared by the tabs. Transactions has the same arrows, and › is on there too.
 - tapOn: "Transactions"

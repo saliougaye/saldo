@@ -75,17 +75,16 @@ name: Hide amounts on Home, Statistics, forecast and recap
     visible: "Hide amounts"
     timeout: 10000
 - assertNotVisible: "Amount hidden"
-# Home reads «Income €1,234.00» in clear: none of it is a mask.
-- assertNotVisible: "Income €••••"
+# Home reads «Expenses €1,234.00» under the pace bar in clear: none of it is a mask.
+- assertNotVisible: "Expenses €••••"
 
-# 1. Home. One tap hides the totals: «Left to spend», Income and Expenses, the budgets.
+# 1. Home. One tap hides the totals: «Left to spend», the Expenses under the pace bar, the budgets.
 - tapOn:
     id: "hide-amounts"
 - extendedWaitUntil:
     visible: "Show amounts"
     timeout: 10000
 - assertVisible: "Amount hidden"
-- assertVisible: "Income €••••"
 - assertVisible: "Expenses €••••"
 
 # 2. Statistics. The eye is in this header too, and the state is shared: the figures are already masked.
@@ -126,7 +125,7 @@ name: Hide amounts on Home, Statistics, forecast and recap
     timeout: 30000
 - assertVisible: "Show amounts"
 - assertVisible: "Amount hidden"
-- assertVisible: "Income €••••"
+- assertVisible: "Expenses €••••"
 
 # 5. Tapping the eye again shows the figures, and the mask goes away.
 - tapOn:
@@ -135,4 +134,4 @@ name: Hide amounts on Home, Statistics, forecast and recap
     visible: "Hide amounts"
     timeout: 10000
 - assertNotVisible: "Amount hidden"
-- assertNotVisible: "Income €••••"
+- assertNotVisible: "Expenses €••••"

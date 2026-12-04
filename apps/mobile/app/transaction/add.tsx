@@ -216,6 +216,7 @@ export default function AddTransaction() {
         </View>
 
         <AmountInput
+          testID="quickadd-amount"
           buffer={values.buffer}
           onChange={(buffer) => set({ buffer })}
           currency={currency}
@@ -230,6 +231,7 @@ export default function AddTransaction() {
 
         <View style={{ gap: 8 }}>
           <TextField
+            testID="quickadd-where"
             label={t('quickAdd.where')}
             value={values.description}
             onChangeText={(description) => set({ description })}
@@ -273,12 +275,13 @@ export default function AddTransaction() {
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={{ gap: 4 }}
         >
-          {offered.map((category) => {
+          {offered.map((category, index) => {
             const on = category.id === values.categoryId;
             const colour = theme.categoryColor(category.colorIndex);
             return (
               <Pressable
                 key={category.id}
+                testID={`quickadd-category-${index}`}
                 onPress={() => set({ categoryId: category.id })}
                 accessibilityRole="radio"
                 accessibilityLabel={category.name}
