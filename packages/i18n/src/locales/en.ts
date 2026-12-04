@@ -1351,6 +1351,8 @@ export const en: Messages = {
     stepBudgetAction: 'Set',
     stepGoalAction: 'Create',
     addedToPeriod: 'Added to the period {{range}}',
+    heatLess: 'less',
+    heatMore: 'more',
   },
   targets: {
     today: 'today',

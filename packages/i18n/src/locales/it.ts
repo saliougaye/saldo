@@ -1358,6 +1358,9 @@ export const it = {
     stepBudgetAction: 'Imposta',
     stepGoalAction: 'Crea',
     addedToPeriod: 'Aggiunta al periodo {{range}}',
+    /** The two ends of the heat scale under the Home calendar. */
+    heatLess: 'meno',
+    heatMore: 'più',
   },
   targets: {
     today: 'oggi',

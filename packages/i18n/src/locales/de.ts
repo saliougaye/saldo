@@ -1366,6 +1366,8 @@ export const de: Messages = {
     stepBudgetAction: 'Festlegen',
     stepGoalAction: 'Erstellen',
     addedToPeriod: 'Zum Zeitraum {{range}} hinzugefügt',
+    heatLess: 'weniger',
+    heatMore: 'mehr',
   },
   targets: {
     today: 'heute',

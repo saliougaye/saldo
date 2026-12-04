@@ -1350,6 +1350,8 @@ export const sv: Messages = {
     stepBudgetAction: 'Sätt',
     stepGoalAction: 'Skapa',
     addedToPeriod: 'Tillagd i perioden {{range}}',
+    heatLess: 'mindre',
+    heatMore: 'mer',
   },
   targets: {
     today: 'i dag',
