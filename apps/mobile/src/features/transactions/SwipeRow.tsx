@@ -18,6 +18,8 @@ export interface SwipeRowProps {
   onPress: () => void;
   editLabel: string;
   deleteLabel: string;
+  /** On the element that carries the row's name and actions, for the end-to-end flows. */
+  testID?: string;
 }
 
 /**
@@ -31,6 +33,7 @@ export function SwipeRow({
   onPress,
   editLabel,
   deleteLabel,
+  testID,
 }: SwipeRowProps) {
   const theme = useTheme();
   const { swipeActionThreshold, swipeMaxTravel, tapSlop } = theme.gestures;
@@ -103,6 +106,7 @@ export function SwipeRow({
           // A gesture is not an element, so without this the row is a paragraph of text that
           // announces an amount and leads nowhere — and edit and delete do not exist at all.
           // The name is the text inside: the payee, the account and the amount, read in one go.
+          testID={testID}
           accessible
           accessibilityRole="button"
           accessibilityActions={[
@@ -116,7 +120,8 @@ export function SwipeRow({
             else if (actionName === 'delete') onDelete();
             else onPress();
           }}
-          style={[{ backgroundColor: theme.palette.surface }, rowStyle]}
+          // The colour of the screen: the rows sit on it, not on a card (docs/redesign.md 3.2).
+          style={[{ backgroundColor: theme.palette.bg }, rowStyle]}
         >
           {children}
         </Animated.View>

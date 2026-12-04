@@ -14,7 +14,7 @@ import { Screen } from '../../src/components/Screen';
 import { BudgetAlertsGate } from '../../src/features/budgets/BudgetAlertsGate';
 import { GoalAlertsGate } from '../../src/features/goals/GoalAlertsGate';
 import { BudgetChips } from '../../src/features/home/BudgetChips';
-import { DayFeed, useDayNames } from '../../src/features/home/DayFeed';
+import { DayFeed } from '../../src/features/home/DayFeed';
 import { DevTools } from '../../src/features/home/DevTools';
 import { HomeCalendar } from '../../src/features/home/HomeCalendar';
 import { HomeSkeleton } from '../../src/features/home/HomeSkeleton';
@@ -24,6 +24,7 @@ import { StartCard } from '../../src/features/home/StartCard';
 import { useHomeData } from '../../src/features/home/useHomeData';
 import { PeriodHeader } from '../../src/features/period/PeriodHeader';
 import { usePeriod } from '../../src/features/period/PeriodProvider';
+import { useDayNames } from '../../src/features/transactions/DaySection';
 import { entering, expanding } from '../../src/theme/motion';
 import { useTheme } from '../../src/theme/ThemeProvider';
 

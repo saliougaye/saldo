@@ -84,20 +84,34 @@ export default function EditTransaction() {
     router.back();
   };
 
+  // A row without attachments goes at once, and the toast offers «Annulla», as a swipe on the list does
+  // (docs/redesign.md 3.2). A row with attachments still asks first: its files leave this device at once
+  // (§10), so an undo would bring it back with its receipts missing.
   const remove = () => {
-    // The attachments go with it: their rows become tombstones so every device drops them,
-    // and this device's files go now (§10).
-    for (const row of repos.attachments.listFor(transaction.id)) {
+    const attachments = repos.attachments.listFor(transaction.id);
+    for (const row of attachments) {
       removeAttachment(repos, row.id);
     }
     repos.transactions.remove(transaction.id);
     setConfirmingDelete(false);
-    // Deliberately no undo here, unlike the swipe on the list: this device's attachment files are
-    // already gone, and restoring the row would bring it back with its receipts missing.
-    toast.show(t('transactions.deleted', { name }));
-    // The screen underneath is the detail of the row that no longer exists, so going back one step
+    const message =
+      transaction.recurrenceId === null
+        ? t('transactions.deleted', { name })
+        : t('transactions.deletedOccurrence');
+    toast.show(
+      message,
+      attachments.length > 0
+        ? undefined
+        : { label: t('common.undo'), onPress: () => repos.transactions.restore(transaction.id) },
+    );
+    // The screen underneath can be the detail of the row that no longer exists, so going back one step
     // would land on an empty screen.
     leaveGone({ kind: 'transaction', ids: [transaction.id] });
+  };
+
+  const askRemove = () => {
+    if (repos.attachments.listFor(transaction.id).length > 0) setConfirmingDelete(true);
+    else remove();
   };
 
   return (
@@ -110,7 +124,7 @@ export default function EditTransaction() {
         mode="edit"
         recurrenceId={transaction.recurrenceId}
         onSubmit={save}
-        onDelete={() => setConfirmingDelete(true)}
+        onDelete={askRemove}
       />
       <RecurrenceScopeSheet
         visible={scopeOpen}

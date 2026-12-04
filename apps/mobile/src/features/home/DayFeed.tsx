@@ -1,16 +1,13 @@
 import {
   type Account,
-  addDays,
   type Category,
   type CurrencyCode,
   type DayGroup,
-  dayNet,
   type LocalDate,
   type Transaction,
   type TransactionRowDeps,
   transactionRow,
 } from '@saldo/core';
-import { formatDayMonth, formatWeekday, upperFirst } from '@saldo/i18n';
 import type { IconName } from '@saldo/ui';
 import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
@@ -25,33 +22,11 @@ import { Icon } from '../../theme/Icon';
 import { appearing, leaving, reflowing } from '../../theme/motion';
 import { Text } from '../../theme/Text';
 import { useTheme } from '../../theme/ThemeProvider';
-import { useHiddenMoney } from '../hidden/hiddenAmounts';
+import { DaySection, useDayNames } from '../transactions/DaySection';
 import type { HomeDays } from './useHomeData';
 
 /** Mockup `feed`: the phone lists six days, then «Tutte le transazioni». */
 const DAYS_SHOWN = 6;
-
-/**
- * «Oggi», «Ieri», «Venerdì»: the title of a day group. `dayName` is the day inside a sentence, «ieri 23 nov»: the
- * filter bar, the empty line and the add bar name a chosen day with it.
- */
-export function useDayNames(today: LocalDate): {
-  dayTitle: (date: LocalDate) => string;
-  dayName: (date: LocalDate) => string;
-} {
-  const { t } = useTranslation();
-  const locale = useAppLocale();
-  const yesterday = addDays(today, -1);
-  const dayTitle = (date: LocalDate) =>
-    date === today
-      ? t('txForm.today')
-      : date === yesterday
-        ? t('txForm.yesterday')
-        : upperFirst(formatWeekday(date, locale), locale);
-  const dayName = (date: LocalDate) =>
-    `${dayTitle(date).toLocaleLowerCase(locale)} ${formatDayMonth(date, locale)}`;
-  return { dayTitle, dayName };
-}
 
 export interface DayFeedProps {
   byDay: HomeDays;
@@ -84,7 +59,6 @@ export function DayFeed({
   const router = useRouter();
   const { t } = useTranslation();
   const locale = useAppLocale();
-  const { format: money } = useHiddenMoney();
 
   // Home is not about one account, so a transfer here carries no sign (the shared presenter, §4).
   const rowDeps = useMemo<TransactionRowDeps>(() => {
@@ -98,7 +72,7 @@ export function DayFeed({
     };
   }, [categories, accounts, t]);
 
-  const { dayTitle, dayName } = useDayNames(today);
+  const { dayName } = useDayNames(today);
 
   const groups: DayGroup<Transaction>[] =
     selectedDay === null
@@ -185,76 +159,54 @@ export function DayFeed({
         ) : null
       ) : (
         groups.map((group) => (
-          <Animated.View
+          <DaySection
             key={group.date}
-            layout={reflowing}
-            entering={appearing}
-            exiting={leaving}
-            style={{ marginTop: 8 }}
+            date={group.date}
+            items={group.items}
+            today={today}
+            currency={currency}
+            testID={`home-group-${group.date}`}
           >
-            <View
-              testID={`home-group-${group.date}`}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'baseline',
-                gap: 8,
-                paddingTop: 8,
-                paddingBottom: 4,
-                paddingHorizontal: 8,
-              }}
-            >
-              <Text weight="semibold">{dayTitle(group.date)}</Text>
-              <Text size="footnote" color="textMuted" numberOfLines={1} style={{ flexShrink: 1 }}>
-                {group.date > today
-                  ? `${formatDayMonth(group.date, locale)} · ${t('home.upcomingTag')}`
-                  : formatDayMonth(group.date, locale)}
-              </Text>
-              <Text size="footnote" weight="medium" tabular style={{ marginStart: 'auto' }}>
-                {money(dayNet(group.items), currency, locale, 'always')}
-              </Text>
-            </View>
-            <View style={{ paddingHorizontal: 8 }}>
-              {group.items.map((tx) => {
-                const row = transactionRow(tx, rowDeps);
-                return (
-                  <Animated.View
-                    key={tx.id}
-                    layout={reflowing}
-                    entering={appearing}
-                    exiting={leaving}
-                  >
-                    <ListRow
-                      testID={`home-row-${tx.id}`}
-                      title={row.title}
-                      subtitle={row.subtitle}
-                      upcoming={tx.date > today}
-                      leading={
-                        <IconBox
-                          name={row.icon as IconName}
-                          colour={theme.categoryColor(row.colorIndex)}
-                          badge={tx.recurrenceId === null ? undefined : 'repeat'}
-                        />
-                      }
-                      onPress={() =>
-                        router.push({ pathname: '/transaction/[id]', params: { id: tx.id } })
-                      }
-                      trailing={
-                        <AmountText
-                          plain
-                          align="end"
-                          minor={row.amount.minor}
-                          currency={currency}
-                          locale={locale}
-                          signDisplay={row.amount.signDisplay}
-                          color={row.amount.muted || tx.date > today ? 'textMuted' : undefined}
-                        />
-                      }
-                    />
-                  </Animated.View>
-                );
-              })}
-            </View>
-          </Animated.View>
+            {group.items.map((tx) => {
+              const row = transactionRow(tx, rowDeps);
+              return (
+                <Animated.View
+                  key={tx.id}
+                  layout={reflowing}
+                  entering={appearing}
+                  exiting={leaving}
+                >
+                  <ListRow
+                    testID={`home-row-${tx.id}`}
+                    title={row.title}
+                    subtitle={row.subtitle}
+                    upcoming={tx.date > today}
+                    leading={
+                      <IconBox
+                        name={row.icon as IconName}
+                        colour={theme.categoryColor(row.colorIndex)}
+                        badge={tx.recurrenceId === null ? undefined : 'repeat'}
+                      />
+                    }
+                    onPress={() =>
+                      router.push({ pathname: '/transaction/[id]', params: { id: tx.id } })
+                    }
+                    trailing={
+                      <AmountText
+                        plain
+                        align="end"
+                        minor={row.amount.minor}
+                        currency={currency}
+                        locale={locale}
+                        signDisplay={row.amount.signDisplay}
+                        color={row.amount.muted || tx.date > today ? 'textMuted' : undefined}
+                      />
+                    }
+                  />
+                </Animated.View>
+              );
+            })}
+          </DaySection>
         ))
       )}
 

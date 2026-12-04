@@ -50,6 +50,20 @@ docs/superpowers/plans/2026-12-04-redesign-3-2c-transactions-expo.md`. Never use
 - **The links into the tab continue to work**: the route params `accountId`, `direction` and `onlyExcluded`
   still set the filters.
 
+### Changes made during the implementation
+
+- `FilterSheet` also gets `accounts`, `categories` and `tags` as props. The screen already reads them, so the
+  sheet does not start three more live queries.
+- «Mostra tutte» shows only when there are more than 6 categories, as in the mockup (`LIM + 1`). With 6 or
+  fewer, all show.
+- `@saldo/ui` has no `filter` icon, so the «Filtri» button has no icon. The search has no ✕ button of its own:
+  no string names it. It uses the system ✕ of iOS (`clearButtonMode`).
+- The shared day group is `DaySection` in `apps/mobile/src/features/transactions/DaySection.tsx`. `useDayNames`
+  moved there too. Its prop `hideable` is `false` on the tab: the tab has no eye, so its day net stays readable.
+- The edit form deletes at once, with «Annulla», when the row has no attachments. A row with attachments still
+  shows the confirm window and has no undo: its files leave the device at once (§10).
+- `Toggle` gets a `disabled` prop for «Solo escluse».
+
 **Gates:** Run each gate without the `rtk` filter (`rtk proxy …`). Use Node 22
 (`eval "$(fnm env)" && fnm use 22`). The package name of the app is `mobile`.
 
@@ -143,7 +157,7 @@ git commit -m "feat(mobile): the filter sheet of Transactions with facets" -- ap
 - Modify: `apps/mobile/app/(tabs)/transactions.tsx`, `apps/mobile/src/features/home/DayFeed.tsx`
 - Create: `apps/mobile/src/features/transactions/OtherPeriods.tsx`
 
-- [ ] **Step 1: The pinned header**
+- [x] **Step 1: The pinned header**
 
 Top to bottom, pinned as today (`stickyHeaderIndices={[0]}`):
 
@@ -158,7 +172,7 @@ Top to bottom, pinned as today (`stickyHeaderIndices={[0]}`):
 
 Remove the chip row, the two old sheets and the line `transactions.transfersHidden`.
 
-- [ ] **Step 2: The facets**
+- [x] **Step 2: The facets**
 
 ```ts
 const facets = useMemo(
@@ -177,7 +191,7 @@ const facets = useMemo(
 
 `accounts` and `tags` are in the order that the old sheets used. Give `FilterSheet` `count={filtered.length}`.
 
-- [ ] **Step 3: The day groups**
+- [x] **Step 3: The day groups**
 
 A day group shows the day name on the left («Oggi», «Ieri», or the weekday and the date: `useDayNames` of
 `DayFeed.tsx`) and the signed net on the right (`dayNet(group.items)` of core, in place of `expenseTotal`).
@@ -189,7 +203,7 @@ A row shows, as today, the title, the subtitle, the icon with the ↻ badge, and
 `#tag` after the subtitle, and «· esclusa» (`transactions.excludedMark`) for a row out of the totals. The
 subtitle no longer changes when a tag filter is on. Give each row `testID="transactions-row-<id>"`.
 
-- [ ] **Step 4: Tap and delete**
+- [x] **Step 4: Tap and delete**
 
 - A tap on a row pushes `/transaction/edit/[id]`. The swipe action «Modifica» does the same.
 - The swipe action «Elimina» deletes at once: no `ConfirmDialog`. Keep the guard of today
@@ -200,7 +214,7 @@ subtitle no longer changes when a tag filter is on. Give each row `testID="trans
   form shows a confirm window for a recurring row or a scope choice (`RecurrenceScopeSheet`), keep it: that is
   a choice between two writes, not a confirm.
 
-- [ ] **Step 5: The states**
+- [x] **Step 5: The states**
 
 | State | What shows |
 | --- | --- |
@@ -215,13 +229,13 @@ every transaction (`useTransactionsInRangeQuery` with a range that holds all dat
 for each period, its label, its count and its rows. A tap on a period moves the screen to that period (the
 setter of `usePeriod`) and keeps the filters. A tap on a row opens its edit sheet.
 
-- [ ] **Step 6: Check on a simulator if one is booted**
+- [x] **Step 6: Check on a simulator if one is booted**
 
 Run `xcrun simctl list devices booted`. If a device is booted and Metro can start, check the four states, the
 sheet, a delete with «Annulla», and the dark theme. If no device is booted, say so in your report: do not
 boot one.
 
-- [ ] **Step 7: Tests and commit**
+- [x] **Step 7: Tests and commit**
 
 Run: `rtk proxy pnpm --filter mobile typecheck` and `rtk proxy pnpm --filter mobile test`
 Expected: no error; every suite passes. Do not write a component test with mocked data (AGENTS.md «Tests»).
