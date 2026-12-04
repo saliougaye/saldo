@@ -2,6 +2,7 @@
 'use client';
 
 import {
+  type LedgerTx,
   type LocalDate,
   type MinorDigits,
   NEUTRAL_COLOR_INDEX,
@@ -164,8 +165,21 @@ export function useAddTransaction(input: {
     const categories = new Map(data.categories.map((category) => [category.id, category]));
     const accountName = (accountId: string) =>
       data.accounts.find((account) => account.id === accountId)?.name ?? '';
+    const tx: LedgerTx = {
+      id,
+      kind: fields.kind,
+      date: fields.date,
+      amount: fields.amount,
+      accountId: fields.accountId,
+      toAccountId: fields.toAccountId,
+      categoryId: fields.categoryId,
+      tagIds: fields.tagIds,
+      excludeFromTotals: fields.excludeFromTotals,
+      recurrenceId: null,
+      description: fields.description,
+    };
     const row = transactionRow(
-      { ...fields, id, recurrenceId: null },
+      tx,
       {
         category: (categoryId) => {
           const category = categories.get(categoryId);
@@ -192,6 +206,9 @@ export function useAddTransaction(input: {
       tagNames: data.tags
         .filter((item) => fields.tagIds.includes(item.id))
         .map((item) => item.name),
+      tx,
+      // Not saved: a delete of this row sends no `expectedUpdatedAt`.
+      updatedAt: '',
     };
   }
 

@@ -100,7 +100,7 @@ use `git add -A` or `git commit -a`.
 **Files:**
 - Modify: `apps/web/src/features/transactions/listView.ts`, `apps/web/src/features/transactions/useAddTransaction.ts`
 
-- [ ] **Step 1: Add the two fields to `ListRowView`**
+- [x] **Step 1: Add the two fields to `ListRowView`**
 
 ```ts
 // apps/web/src/features/transactions/listView.ts — in `ListRowView`
@@ -142,14 +142,14 @@ function ledgerOf(tx: Transaction): LedgerTx {
 
 If `LedgerTx` has a field that this list does not have, add it. TypeScript tells you.
 
-- [ ] **Step 2: Give the provisional row of the composer the same fields**
+- [x] **Step 2: Give the provisional row of the composer the same fields**
 
 `provisionalRow` in `useAddTransaction.ts` builds a `ListRowView` for an add that the server has not saved
 yet. Add `tx` (from the values that the composer sends; the amount in minor units as the function already
 calculates it) and `updatedAt: ''`. An empty `updatedAt` means «not saved»: Task 6 sends no
 `expectedUpdatedAt` for it.
 
-- [ ] **Step 3: Typecheck, test and commit**
+- [x] **Step 3: Typecheck, test and commit**
 
 Run: `rtk proxy pnpm --filter web typecheck` and `rtk proxy pnpm --filter web test src/features/transactions`
 Expected: no error; the tests pass. If a test compares a whole row with `toEqual`, add the two fields to its

@@ -3,6 +3,7 @@ import {
   dayNet,
   type FilterLookup,
   filterTransactions,
+  type LedgerTx,
   groupByDay,
   hasActiveFilters,
   type ListTotals,
@@ -34,6 +35,13 @@ export interface ListRowView extends TransactionRow {
   recurring: boolean;
   /** The names of its tags, in the phone's order: the pills a wide row shows. */
   tagNames: string[];
+  /**
+   * The row as the rules of `@saldo/core` read it. The island of Transactions filters, counts and adds with
+   * it, so a filter sends no request (tRPC spec §04). It has the fields of `LedgerTx` and no other.
+   */
+  tx: LedgerTx;
+  /** The version of the row: the `expectedUpdatedAt` of a delete (§17.4.2). Empty for a row not saved yet. */
+  updatedAt: string;
 }
 
 export interface DayView {
@@ -142,6 +150,8 @@ export function listView({ data, filters, today, period, kindLabel }: ListViewIn
           date: tx.date,
           recurring: tx.recurrenceId !== null,
           tagNames: tagsByName.filter((tag) => tx.tagIds.includes(tag.id)).map((tag) => tag.name),
+          tx: ledgerOf(tx),
+          updatedAt: tx.updatedAt,
         };
       }),
     }));
@@ -162,6 +172,23 @@ export function listView({ data, filters, today, period, kindLabel }: ListViewIn
     totals: totalsOf(split.settled),
     summary: summarizePeriod(filtered, period.range, today),
     filtered: hasActiveFilters(filters),
+  };
+}
+
+/** A `Transaction` has more than the rules read (the note, the sync stamps): send the ledger part only. */
+function ledgerOf(tx: Transaction): LedgerTx {
+  return {
+    id: tx.id,
+    kind: tx.kind,
+    date: tx.date,
+    amount: tx.amount,
+    accountId: tx.accountId,
+    toAccountId: tx.toAccountId,
+    categoryId: tx.categoryId,
+    tagIds: tx.tagIds,
+    excludeFromTotals: tx.excludeFromTotals,
+    recurrenceId: tx.recurrenceId,
+    description: tx.description,
   };
 }
 
