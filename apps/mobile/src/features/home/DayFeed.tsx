@@ -41,6 +41,28 @@ function dayNet(items: readonly Transaction[]): MinorUnits {
   return net;
 }
 
+/**
+ * «Oggi», «Ieri», «Venerdì»: the title of a day group. `dayName` is the day inside a sentence, «ieri 23 nov»: the
+ * filter bar, the empty line and the add bar name a chosen day with it.
+ */
+export function useDayNames(today: LocalDate): {
+  dayTitle: (date: LocalDate) => string;
+  dayName: (date: LocalDate) => string;
+} {
+  const { t } = useTranslation();
+  const locale = useAppLocale();
+  const yesterday = addDays(today, -1);
+  const dayTitle = (date: LocalDate) =>
+    date === today
+      ? t('txForm.today')
+      : date === yesterday
+        ? t('txForm.yesterday')
+        : upperFirst(formatWeekday(date, locale), locale);
+  const dayName = (date: LocalDate) =>
+    `${dayTitle(date).toLocaleLowerCase(locale)} ${formatDayMonth(date, locale)}`;
+  return { dayTitle, dayName };
+}
+
 export interface DayFeedProps {
   byDay: HomeDays;
   today: LocalDate;
@@ -86,16 +108,7 @@ export function DayFeed({
     };
   }, [categories, accounts, t]);
 
-  const yesterday = addDays(today, -1);
-  const dayTitle = (date: LocalDate) =>
-    date === today
-      ? t('txForm.today')
-      : date === yesterday
-        ? t('txForm.yesterday')
-        : upperFirst(formatWeekday(date, locale), locale);
-  /** «oggi 18 apr», «venerdì 12 apr»: the day as the filter bar and the empty line name it. */
-  const dayName = (date: LocalDate) =>
-    `${dayTitle(date).toLocaleLowerCase(locale)} ${formatDayMonth(date, locale)}`;
+  const { dayTitle, dayName } = useDayNames(today);
 
   const groups: DayGroup<Transaction>[] =
     selectedDay === null

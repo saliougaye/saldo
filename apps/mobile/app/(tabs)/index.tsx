@@ -1,282 +1,194 @@
-import {
-  budgetViews,
-  isUpcoming,
-  previousPeriods,
-  summarizePeriod,
-  type TransactionRowDeps,
-  transactionRow,
-} from '@saldo/core';
+import type { LocalDate } from '@saldo/core';
 import type { IconName } from '@saldo/ui';
 import { useRouter } from 'expo-router';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import Animated from 'react-native-reanimated';
-import { AmountText, AnimatedAmount } from '../../src/components/AmountText';
-import { Card } from '../../src/components/Card';
-import { CardHeader } from '../../src/components/CardHeader';
-import { IconBox, ListRow } from '../../src/components/ListRow';
-import { ProgressBar } from '../../src/components/ProgressBar';
+import Animated, {
+  useAnimatedScrollHandler,
+  useComposedEventHandler,
+  useSharedValue,
+} from 'react-native-reanimated';
+import { AddBar, useAddBarScroll } from '../../src/components/AddBar';
 import { Screen } from '../../src/components/Screen';
-import {
-  useAccounts,
-  useBudgetsQuery,
-  useCategories,
-  useSettings,
-  useTransactionsInRangeQuery,
-} from '../../src/db/hooks';
 import { BudgetAlertsGate } from '../../src/features/budgets/BudgetAlertsGate';
-import { HomeBudgetCard } from '../../src/features/budgets/HomeBudgetCard';
 import { GoalAlertsGate } from '../../src/features/goals/GoalAlertsGate';
-import { HomeGoalsCard } from '../../src/features/goals/HomeGoalsCard';
-import { useGoalViews } from '../../src/features/goals/useGoalViews';
-import { useHiddenMoney } from '../../src/features/hidden/hiddenAmounts';
+import { BudgetChips } from '../../src/features/home/BudgetChips';
+import { DayFeed, useDayNames } from '../../src/features/home/DayFeed';
 import { DevTools } from '../../src/features/home/DevTools';
+import { HomeCalendar } from '../../src/features/home/HomeCalendar';
 import { HomeSkeleton } from '../../src/features/home/HomeSkeleton';
+import { HomeMiniRemaining, HomeSummary } from '../../src/features/home/HomeSummary';
+import { PreviousCloseNote } from '../../src/features/home/PreviousCloseNote';
+import { StartCard } from '../../src/features/home/StartCard';
+import { useHomeData } from '../../src/features/home/useHomeData';
 import { PeriodHeader } from '../../src/features/period/PeriodHeader';
 import { usePeriod } from '../../src/features/period/PeriodProvider';
-import { useAppLocale } from '../../src/i18n/useAppLocale';
-import { appearing, entering, leaving, reflowing } from '../../src/theme/motion';
-import { Text } from '../../src/theme/Text';
+import { entering, expanding } from '../../src/theme/motion';
 import { useTheme } from '../../src/theme/ThemeProvider';
 
-/** §6.1: the card is a heads-up; the rest is one tap away in the transactions list. */
-const UPCOMING_SHOWN = 5;
-
+/**
+ * Home of redesign v2 (docs/redesign.md 3.1, mockup `home-registro.html`, the phone): the summary, the budget
+ * chips, the week that opens to the month, the list by day, and the add bar that becomes the floating button.
+ */
 export default function HomeTab() {
   const theme = useTheme();
-  const { format: money } = useHiddenMoney();
   const router = useRouter();
   const { t } = useTranslation();
-  const locale = useAppLocale();
-  const settings = useSettings();
-  const categories = useCategories();
-  const accounts = useAccounts();
-  const { rows: budgets, loaded: budgetsLoaded } = useBudgetsQuery();
-  const goals = useGoalViews();
-  const { today, def, period } = usePeriod();
-  const currency = settings?.currency ?? 'EUR';
+  const { today, period, shift } = usePeriod();
+  const data = useHomeData();
+  const { dayName } = useDayNames(today);
 
-  // Load the selected cycle plus the previous six, which is all the baselines need (§7).
-  const historyStart = previousPeriods(def, period.range, 6).at(-1)?.start ?? period.range.start;
-  // «In arrivo» stops at the end of the period: what is dated after it belongs to the next one.
-  const upcomingEnd = period.range.end;
-  const { rows, loaded: rowsLoaded } = useTransactionsInRangeQuery(historyStart, upcomingEnd);
-  // Before both answer, the hero would read "0 €" and the recent card "no transactions yet".
-  // The skeleton shows at once rather than behind `useDelayed`: this is the screen the app opens
-  // on, and a blank band under the header read as a hang. Its blocks sit where the figures land.
-  const loaded = rowsLoaded && budgetsLoaded && goals.loaded;
+  // The chosen day belongs to the period it was chosen in: another period starts with none.
+  const [choice, setChoice] = useState<{ start: LocalDate; day: LocalDate } | null>(null);
+  const selectedDay = choice !== null && choice.start === period.range.start ? choice.day : null;
+  const selectDay = (day: LocalDate | null) =>
+    setChoice(day === null ? null : { start: period.range.start, day });
 
-  const summary = useMemo(
-    () => summarizePeriod(rows, period.range, today),
-    [rows, period.range, today],
-  );
-  // Capped like the recent list: this card says "something is coming", and past five rows it
-  // stops saying that and starts being the transactions list. The header still counts them all,
-  // so the cap never hides how many there are.
-  const upcomingAll = useMemo(
-    () => rows.filter((tx) => isUpcoming(tx, today) && tx.date <= upcomingEnd),
-    [rows, today, upcomingEnd],
-  );
-  const upcoming = upcomingAll.slice(0, UPCOMING_SHOWN);
-  const recent = useMemo(
-    () => rows.filter((tx) => !isUpcoming(tx, today) && tx.date >= period.range.start).slice(0, 5),
-    [rows, today, period.range.start],
-  );
+  // The add bar folds on scroll, and the compact «Rimasto» shows once the big one has gone. Both on the UI thread.
+  const addBar = useAddBarScroll();
+  const scrollY = useSharedValue(0);
+  const threshold = useSharedValue(0);
+  const track = useAnimatedScrollHandler((event) => {
+    scrollY.set(event.contentOffset.y);
+  });
+  const onScroll = useComposedEventHandler([addBar.onScroll, track]);
 
-  const views = useMemo(
-    () =>
-      budgetViews({
-        budgets,
-        categories,
-        transactions: rows,
-        period: period.range,
-        def,
-        today,
-      }),
-    [budgets, categories, rows, period.range, def, today],
-  );
+  const categoryLook = useMemo(() => {
+    const looks = new Map(
+      data.categories.map((category) => [
+        category.id,
+        { colour: theme.categoryColor(category.colorIndex), icon: category.icon as IconName },
+      ]),
+    );
+    return (id: string) => looks.get(id);
+  }, [data.categories, theme]);
 
-  const categoryById = useMemo(
-    () => new Map(categories.map((category) => [category.id, category])),
-    [categories],
-  );
-
-  // Home is not about one account, so a transfer here carries no sign: it moved nothing Home
-  // measures. The shared presenter is also what stops a transfer rendering as "—" (it has no
-  // category by contract, §4).
-  const rowDeps = useMemo<TransactionRowDeps>(
-    () => ({
-      category: (id) => categoryById.get(id),
-      accountName: (id) => accounts.find((account) => account.id === id)?.name ?? '',
-      kindLabel: (kind) => t(`kinds.${kind}`),
-      viewpointAccountId: null,
-    }),
-    [categoryById, accounts, t],
-  );
+  // A day before today is a date the add sheet can start on; today is its default, and a day to come is not.
+  const addDate = selectedDay !== null && selectedDay < today ? selectedDay : null;
+  const showAddBar = data.loaded && period.isCurrent;
 
   return (
-    <Screen underTabBar refreshable>
+    <Screen
+      underTabBar
+      refreshable
+      onScroll={onScroll}
+      overlay={
+        <>
+          {data.loaded && data.state === 'full' ? (
+            <HomeMiniRemaining
+              scrollY={scrollY}
+              threshold={threshold}
+              minor={data.summary.remaining}
+              currency={data.currency}
+            />
+          ) : null}
+          {showAddBar ? (
+            <AddBar
+              collapsed={addBar.collapsed}
+              label={
+                addDate === null
+                  ? t('quickAdd.bar')
+                  : t('home.barForDay', { day: dayName(addDate) })
+              }
+              recent={data.recent}
+              onPress={() =>
+                router.push(
+                  addDate === null
+                    ? '/transaction/add'
+                    : { pathname: '/transaction/add', params: { date: addDate } },
+                )
+              }
+              onPressRecent={(where) =>
+                router.push({ pathname: '/transaction/add', params: { where } })
+              }
+            />
+          ) : null}
+        </>
+      }
+    >
       <PeriodHeader showProfile />
 
-      {!loaded ? (
-        <HomeSkeleton heroLabel={period.isCurrent ? t('home.remaining') : t('home.leftover')} />
+      {!data.loaded ? (
+        <HomeSkeleton />
       ) : (
         <>
-          <Animated.View entering={entering(0)}>
-            <Card>
-              <Text size="footnote" color="textMuted">
-                {period.isCurrent ? t('home.remaining') : t('home.leftover')}
-              </Text>
-              <AnimatedAmount
-                minor={summary.remaining}
-                currency={currency}
-                locale={locale}
-                size="hero"
-                weight="semibold"
-                tracking="tightest"
-                style={{ marginTop: 2 }}
+          {data.previousClose === null ? null : (
+            <Animated.View entering={entering(0)}>
+              <PreviousCloseNote
+                close={data.previousClose}
+                today={today}
+                currency={data.currency}
+                onReview={() => shift(-1)}
               />
-              <View style={{ marginTop: 14 }}>
-                <ProgressBar
-                  ratio={summary.ratio}
-                  pace={period.isCurrent ? summary.pace : undefined}
-                  overPace={summary.overPace}
-                />
-              </View>
-              <View
-                style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 }}
-              >
-                <Text size="footnote" color="textMuted" tabular>
-                  {`${t('home.income')} ${money(summary.income, currency, locale)}`}
-                </Text>
-                <Text size="footnote" color="textMuted" tabular>
-                  {`${t('home.expenses')} ${money(summary.spent, currency, locale)}`}
-                </Text>
-              </View>
-            </Card>
-          </Animated.View>
-
-          {upcomingAll.length === 0 ? null : (
-            <Animated.View entering={entering(1)}>
-              <Card padded={false}>
-                <View style={{ padding: theme.layout.cardPadding, paddingBottom: 4 }}>
-                  <CardHeader
-                    title={t('home.upcoming')}
-                    status={t('home.upcomingCount', { count: upcomingAll.length })}
-                    onPress={() => router.push('/(tabs)/transactions')}
-                  />
-                </View>
-                <View style={{ paddingHorizontal: theme.layout.cardPadding, paddingBottom: 8 }}>
-                  {upcoming.map((tx) => {
-                    const row = transactionRow(tx, rowDeps);
-                    return (
-                      <ListRow
-                        key={tx.id}
-                        upcoming
-                        title={row.title}
-                        subtitle={row.subtitle}
-                        leading={
-                          <IconBox
-                            name={row.icon as IconName}
-                            colour={theme.categoryColor(row.colorIndex)}
-                            badge={tx.recurrenceId === null ? undefined : 'repeat'}
-                          />
-                        }
-                        onPress={() =>
-                          router.push({ pathname: '/transaction/[id]', params: { id: tx.id } })
-                        }
-                        trailing={
-                          <AmountText
-                            plain
-                            align="end"
-                            minor={row.amount.minor}
-                            currency={currency}
-                            locale={locale}
-                            signDisplay={row.amount.signDisplay}
-                            color="textMuted"
-                          />
-                        }
-                      />
-                    );
-                  })}
-                </View>
-              </Card>
             </Animated.View>
           )}
 
-          <Animated.View entering={entering(2)}>
-            <HomeBudgetCard views={views} />
+          <Animated.View
+            entering={entering(0)}
+            onLayout={(event) => {
+              const { y, height } = event.nativeEvent.layout;
+              threshold.set(y + height / 2);
+            }}
+          >
+            <HomeSummary
+              state={data.state}
+              summary={data.summary}
+              usualGap={data.usualGap}
+              current={period.isCurrent}
+              currency={data.currency}
+            />
           </Animated.View>
 
-          <Animated.View entering={entering(3)}>
-            <HomeGoalsCard views={goals.views} />
+          <Animated.View entering={entering(1)}>
+            <BudgetChips
+              views={data.budgets}
+              suggestions={data.suggestions}
+              categories={data.categories}
+              currency={data.currency}
+            />
           </Animated.View>
 
-          <Animated.View entering={entering(4)}>
-            <Card padded={false}>
-              <View style={{ padding: theme.layout.cardPadding, paddingBottom: 4 }}>
-                <CardHeader
-                  title={t('home.recent')}
-                  status={t('home.allTransactions')}
-                  onPress={() => router.push('/(tabs)/transactions')}
-                />
-              </View>
-              <View style={{ paddingHorizontal: theme.layout.cardPadding, paddingBottom: 8 }}>
-                {recent.length === 0 ? (
-                  <Text color="textMuted" style={{ paddingVertical: 12 }}>
-                    {t('transactions.empty')}
-                  </Text>
-                ) : (
-                  recent.map((tx) => {
-                    const row = transactionRow(tx, rowDeps);
-                    return (
-                      // A transaction added elsewhere slides this list down rather than snapping it.
-                      <Animated.View
-                        key={tx.id}
-                        layout={reflowing}
-                        entering={appearing}
-                        exiting={leaving}
-                      >
-                        <ListRow
-                          title={row.title}
-                          subtitle={row.subtitle}
-                          leading={
-                            <IconBox
-                              name={row.icon as IconName}
-                              colour={theme.categoryColor(row.colorIndex)}
-                              badge={tx.recurrenceId === null ? undefined : 'repeat'}
-                            />
-                          }
-                          onPress={() =>
-                            router.push({ pathname: '/transaction/[id]', params: { id: tx.id } })
-                          }
-                          trailing={
-                            <AmountText
-                              plain
-                              align="end"
-                              minor={row.amount.minor}
-                              currency={currency}
-                              locale={locale}
-                              signDisplay={row.amount.signDisplay}
-                              color={row.amount.muted ? 'textMuted' : undefined}
-                            />
-                          }
-                        />
-                      </Animated.View>
-                    );
-                  })
-                )}
-              </View>
-            </Card>
+          <Animated.View entering={entering(1)} layout={expanding}>
+            <HomeCalendar
+              days={data.days}
+              today={today}
+              current={period.isCurrent}
+              perDay={data.perDay}
+              currency={data.currency}
+              selectedDay={selectedDay}
+              onSelectDay={selectDay}
+              category={categoryLook}
+            />
+          </Animated.View>
+
+          {data.start.show ? (
+            <Animated.View entering={entering(2)} layout={expanding}>
+              <StartCard start={data.start} onHide={data.hideStart} />
+            </Animated.View>
+          ) : null}
+
+          <Animated.View entering={entering(2)} layout={expanding}>
+            <DayFeed
+              byDay={data.byDay}
+              today={today}
+              selectedDay={selectedDay}
+              onClearDay={() => selectDay(null)}
+              categories={data.categories}
+              accounts={data.accounts}
+              currency={data.currency}
+              emptyText={!data.start.show}
+            />
           </Animated.View>
         </>
       )}
 
       <DevTools />
       {/* An empty `views` before the query answers is not "no budget over its limit". */}
-      {loaded ? <BudgetAlertsGate views={views} /> : null}
-      {loaded ? <GoalAlertsGate views={goals.views} /> : null}
+      {data.loaded ? <BudgetAlertsGate views={data.budgets} /> : null}
+      {data.loaded ? <GoalAlertsGate views={data.goalViews} /> : null}
+      {/* The add bar floats over the end of the list: the last row stays above it. */}
+      {showAddBar ? <View style={{ height: theme.layout.fabSize }} /> : null}
     </Screen>
   );
 }

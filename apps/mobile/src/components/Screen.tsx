@@ -6,6 +6,7 @@ import {
   type ScrollViewProps,
   View,
 } from 'react-native';
+import Animated, { type ScrollHandlerProcessed } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/ThemeProvider';
 import { AmountKeypad } from './keypad/AmountKeypad';
@@ -41,7 +42,18 @@ export interface ScreenProps {
   /** Children of the scrolling content that stay pinned once they reach the top. */
   stickyHeaderIndices?: number[];
   keyboardDismissMode?: ScrollViewProps['keyboardDismissMode'];
+  /**
+   * A Reanimated scroll handler (`useAnimatedScrollHandler`, `useAddBarScroll().onScroll`): it runs on the UI
+   * thread, so what follows the scroll never re-renders the screen. The scroll view becomes an animated one.
+   */
+  onScroll?: ScrollHandlerProcessed;
+  /** Drawn over the scroll view, outside it: the add bar of Home, a compact head. */
+  overlay?: ReactNode;
 }
+
+/** The two scroll views as animated components, for a screen that passes a Reanimated `onScroll`. */
+const AnimatedScrollView = Animated.ScrollView;
+const AnimatedSyncScrollView = Animated.createAnimatedComponent(SyncScrollView);
 
 /**
  * Screen frame: theme background, safe-area insets and the §6 horizontal padding.
@@ -67,6 +79,8 @@ function ScreenBody({
   refreshable = false,
   stickyHeaderIndices,
   keyboardDismissMode,
+  onScroll,
+  overlay,
 }: ScreenProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -103,7 +117,19 @@ function ScreenBody({
     paddingTop: sheet ? 12 : insets.top + 8,
   };
   const tabBarSpace = underTabBar ? theme.layout.fabLift : 0;
-  const Scroller = refreshable ? SyncScrollView : ScrollView;
+  const Scroller =
+    onScroll === undefined
+      ? refreshable
+        ? SyncScrollView
+        : ScrollView
+      : refreshable
+        ? AnimatedSyncScrollView
+        : AnimatedScrollView;
+  // The keypad reveal reads the offset on the JS thread. A Reanimated `onScroll` takes the event, so the
+  // offset then comes from the end of each drag and fling: a field is focused at rest, never mid-scroll.
+  const trackY = (event: { nativeEvent: { contentOffset: { y: number } } }) => {
+    scrollY.current = event.nativeEvent.contentOffset.y;
+  };
   return (
     <View style={{ flex: 1, backgroundColor: theme.palette.bg }}>
       <KeyboardAvoidingView
@@ -120,9 +146,9 @@ function ScreenBody({
           <Scroller
             ref={scroller}
             testID="screen-scroll"
-            onScroll={(event) => {
-              scrollY.current = event.nativeEvent.contentOffset.y;
-            }}
+            onScroll={onScroll ?? trackY}
+            onScrollEndDrag={onScroll === undefined ? undefined : trackY}
+            onMomentumScrollEnd={onScroll === undefined ? undefined : trackY}
             scrollEventThrottle={16}
             onLayout={(event) => {
               const { y, height } = event.nativeEvent.layout;
@@ -163,6 +189,7 @@ function ScreenBody({
             {children}
           </View>
         )}
+        {overlay}
         {footer === undefined && session === null ? null : (
           <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
             {footer === undefined ? null : (

@@ -283,7 +283,7 @@ git commit -m "feat(mobile): the Home list by day and the first steps"
 - Rewrite: `apps/mobile/app/(tabs)/index.tsx`
 - Modify: `apps/mobile/src/features/home/HomeSkeleton.tsx`
 
-- [ ] **Step 1: Compose the screen**
+- [x] **Step 1: Compose the screen**
 
 The order, from top to bottom (mockup `home`, 1001):
 
@@ -307,12 +307,17 @@ last row is not under it.
 
 Keep `entering(n)` on the blocks, in the new order, and `refreshable`.
 
-- [ ] **Step 2: The skeleton**
+> **Done:** `Screen` has two new props: `onScroll` (a Reanimated handler; the scroll view becomes an animated
+> one) and `overlay` (drawn over the scroll view). Home composes `useAddBarScroll().onScroll` with its own
+> handler (`useComposedEventHandler`), which drives `HomeMiniRemaining`. The chosen day is stored with the
+> start of its period, so another period reads no chosen day without an effect.
+
+- [x] **Step 2: The skeleton**
 
 Change `HomeSkeleton` to the new shapes (mockup `home`, the `S.loading` branch, line 1003): a label, the hero
 line, a thin bar, a short line; three chips; a card with one row of seven cells; four rows.
 
-- [ ] **Step 3: Remove what the screen no longer uses**
+- [x] **Step 3: Remove what the screen no longer uses**
 
 Search for importers, then delete `CycleTrendChart.tsx`, `HomeBudgetCard.tsx` and `HomeGoalsCard.tsx` when the
 search finds none (`BudgetAlertsGate` and `GoalAlertsGate` stay):
@@ -321,9 +326,12 @@ search finds none (`BudgetAlertsGate` and `GoalAlertsGate` stay):
 rtk proxy grep -rn "CycleTrendChart\|HomeBudgetCard\|HomeGoalsCard" apps/mobile --include="*.tsx" --include="*.ts"
 ```
 
+> **Done:** `CycleTrendChart` stays: `app/(tabs)/stats.tsx` imports it. `HomeBudgetCard` and `HomeGoalsCard` are
+> deleted, and `src/features/targets/SeeAllRow.tsx` too, because only those two cards imported it.
+
 Do not remove strings from the catalogs: the coordinator removes the unused keys after 3.1b and 3.1c merge.
 
-- [ ] **Step 4: Gates**
+- [x] **Step 4: Gates**
 
 ```bash
 rtk proxy pnpm --filter mobile typecheck
@@ -333,7 +341,7 @@ cd apps/mobile && npx jest --selectProjects app
 Expected: no TypeScript error; every suite passes, except the ones that fail on `main` too
 (`NewTagSheet.test.tsx` failed on `main` on 2026-09-22; check `main` before you blame the branch).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/mobile
