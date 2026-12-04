@@ -76,13 +76,21 @@
   }
 }
 
-/* `--layout-shell-breakpoint` (760): the phone layout is one column for every kind. */
+/*
+ * `--layout-shell-breakpoint` (760): the phone layout is one column for every kind. The agenda lets go of its
+ * two columns: their sections become one column, which the page orders with `order` (Home's phone layout puts
+ * the budget chips and the calendar between the summary and the list).
+ */
 @media (max-width: 759px) {
   .agenda {
-    grid-template-columns: minmax(0, 1fr);
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
   }
 
-  .agenda .first {
-    position: static;
+  .agenda .first,
+  .agenda .second {
+    display: contents;
   }
 }

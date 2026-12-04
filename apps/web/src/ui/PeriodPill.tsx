@@ -11,7 +11,12 @@ export interface PeriodPillProps {
   nextHref: string | null;
   previousLabel: string;
   nextLabel: string;
+  /** `useIntentPrefetch` of the period before: a hover or a focus starts its queries (tRPC spec §04). */
+  previousIntent?: IntentHandlers;
+  nextIntent?: IntentHandlers;
 }
+
+type IntentHandlers = { onPointerEnter: () => void; onFocus: () => void };
 
 /** The ‹ period › control of the page head (mockup `.pnav`). The period lives in the URL. */
 export function PeriodPill({
@@ -20,12 +25,14 @@ export function PeriodPill({
   nextHref,
   previousLabel,
   nextLabel,
+  previousIntent,
+  nextIntent,
 }: PeriodPillProps) {
   return (
     <div className={styles.pill}>
-      <Step href={previousHref} label={previousLabel} icon="chevL" />
+      <Step href={previousHref} label={previousLabel} icon="chevL" intent={previousIntent} />
       <span className={styles.label}>{label}</span>
-      <Step href={nextHref} label={nextLabel} icon="chevR" />
+      <Step href={nextHref} label={nextLabel} icon="chevR" intent={nextIntent} />
     </div>
   );
 }
@@ -34,10 +41,12 @@ function Step({
   href,
   label,
   icon,
+  intent,
 }: {
   href: string | null;
   label: string;
   icon: 'chevL' | 'chevR';
+  intent?: IntentHandlers;
 }) {
   if (href === null) {
     return (
@@ -47,7 +56,7 @@ function Step({
     );
   }
   return (
-    <AppLink className={styles.step} href={href} aria-label={label} scroll={false}>
+    <AppLink className={styles.step} href={href} aria-label={label} scroll={false} {...intent}>
       <Icon name={icon} size={16} />
     </AppLink>
   );

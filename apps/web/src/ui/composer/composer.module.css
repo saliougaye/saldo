@@ -264,6 +264,12 @@
 }
 
 /* ── Popovers ──────────────────────────────────────────────────────────── */
+/* A chip's popover goes above the page's sticky parts (a day head of the Home list) and the toast (30), as
+   `FilterMenu` does. */
+.positioner {
+  z-index: 50;
+}
+
 .popup {
   padding: 10px;
   border-radius: var(--radius-card);
@@ -718,6 +724,13 @@
 @media (max-width: 759px) {
   .bar,
   .open {
+    display: none;
+  }
+}
+
+/* 834 px (mockup `data-w="834"`): the bar is too narrow for the recent payees. */
+@media (min-width: 760px) and (max-width: 959px) {
+  .bar .recent {
     display: none;
   }
 }

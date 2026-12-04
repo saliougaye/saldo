@@ -668,7 +668,15 @@ export function useAddTransaction(input: {
   data: ComposerData;
   def: PeriodDef;
   today: LocalDate;
-  strings: { created: string; addedToPeriod: (range: string) => string; undo: string; failed: string };
+  /** `toTransactionInput` reads the buffer with the currency's minor digits. */
+  minorDigits: MinorDigits;
+  strings: {
+    created: string;
+    addedToPeriod: (range: string) => string;
+    undo: string;
+    /** The toast of a refused write, from its `data.reason` (`null` for a network error). */
+    failed: (reason: string | null) => string;
+  };
   /** «27 ott – 26 nov» for a period that holds a date. */
   periodLabel: (date: LocalDate) => string;
 }): {
@@ -713,11 +721,31 @@ git commit -m "feat(web): the optimistic add and the finance invalidation"
 **Files:**
 - Rewrite: `apps/web/app/(app)/home/page.tsx`, `home.module.css`
 - Create: `apps/web/app/(app)/home/HomeView.tsx`, `HomeRemaining.tsx`, `HomeCalendar.tsx`, `HomeBudgets.tsx`,
-  `HomeList.tsx`, `HomeStart.tsx`, `HomeAdd.tsx`, `homeStrings.ts`
-- Modify: `apps/web/src/ui/PeriodPill.tsx`
+  `HomeList.tsx`, `HomeStart.tsx`, `HomeAdd.tsx`, `homeContext.ts`, `apps/web/src/i18n/homeMessages.ts`,
+  `apps/web/src/ui/Rich.tsx`
+- Modify: `apps/web/src/ui/PeriodPill.tsx`, `SplitLayout.module.css`, `AmountText.tsx`, `TabBar.module.css`,
+  `apps/web/src/ui/composer/*`
 - Delete: `apps/web/app/(app)/home/loading.tsx`, `loading.module.css`
 
-- [ ] **Step 1: The strings object**
+**Changes from the first text of this task (the code wins):**
+
+- Step 1: the islands get `homeMessages(catalog)`, a slice of the catalog, and build `t` with `makeTranslator`.
+  This is the pattern of `formMessages.ts`. A strings object of every label was too large, and the functions of
+  `ComposerStrings` cannot cross the server boundary.
+- Step 2: `HomeView` also takes `neighbours`, `minorDigits` and `messages`. The period label is
+  `formatPeriodRange`, as on the other pages. `homeContext.ts` gives the islands the frame, `t` and the chosen
+  day.
+- Step 3: below 760 px, `SplitLayout` `agenda` is one flex column, and its two columns are `display: contents`.
+  Home orders its sections with `order`. The shell's FAB hides when a page has the add sheet's bar
+  (`data-add-bar`).
+- Step 4: the figure uses the new `AmountText` size `heroCard` (44 px, cents at 22 px).
+- Step 6: the budget form reads `category` and `amount`. «Imposta» links to
+  `/profile/budgets?new&category=<id>&amount=<amount>`, as the suggestions of Budget do.
+- Step 7: `Composer` and `AddSheet` take an optional `open` and `onOpenChange`. A category takes an optional
+  `kind`, and `categoriesFor` filters by the kind of the form. The popovers of the chips get `z-index: 50`: the
+  sticky day heads of the list covered them.
+
+- [x] **Step 1: The strings object**
 
 `homeStrings.ts` exports `homeStrings(frame: PageFrame): HomeStrings`, a plain object that the server builds
 with `t` and gives to the islands. An island never imports a catalog. It holds every label of this page: the
@@ -731,7 +759,7 @@ and build the functions in `HomeAdd.tsx` with `@saldo/i18n/format`).
 A string with `<b>` (`onlyDay`, `emptyDay`, `previousClosedLeft`) goes to the island as it is. Render it with
 a small `Rich` component (the old `page.tsx` has one: move it to `src/ui/Rich.tsx` and reuse it).
 
-- [ ] **Step 2: The server page**
+- [x] **Step 2: The server page**
 
 ```tsx
 // apps/web/app/(app)/home/page.tsx
@@ -788,7 +816,7 @@ export default async function HomePage({
 The neighbour periods for the hover prefetch: give `HomeView` the start dates of the previous and the next
 period (`shiftPeriod`), beside `steps`.
 
-- [ ] **Step 3: `HomeView` — the layout and the chosen day**
+- [x] **Step 3: `HomeView` — the layout and the chosen day**
 
 `'use client'`. It owns one state: `selectedDay: LocalDate | null`. A click on a calendar day sets it; a second
 click on the same day, or «Tutti i giorni», clears it. It renders:
@@ -814,7 +842,7 @@ card, the budget chips in a horizontal scroll, the calendar card with the «Sett
 iniziare» when it shows, the list by day. The composer bar is hidden there and `AddSheet` takes its place
 (`composer.module.css` already hides one or the other).
 
-- [ ] **Step 4: `HomeRemaining`**
+- [x] **Step 4: `HomeRemaining`**
 
 Reads `home.remaining`. Mockup: `.a2-sum`, `.hero-amt`, `.pace`, `.pace-cap`.
 
@@ -824,7 +852,7 @@ Reads `home.remaining`. Mockup: `.a2-sum`, `.hero-amt`, `.pace`, `.pace-cap`.
 | `noIncome` | `home.spentInPeriod` | `spent` | `home.noIncomeNote` |
 | `empty` | `home.remaining` | a faint zero | `home.noMovementNote` |
 
-- [ ] **Step 5: `HomeCalendar`**
+- [x] **Step 5: `HomeCalendar`**
 
 Reads `home.calendar`. Props: `selectedDay`, `onSelectDay`, `today`, `locale`. Mockup: `calendar` (933), CSS
 286–306.
@@ -846,7 +874,7 @@ Reads `home.calendar`. Props: `selectedDay`, `onSelectDay`, `today`, `locale`. M
   `home.calendarWeek`. Closed, the grid shows only the week of the chosen day, or of today.
 - Keyboard: the arrow keys move between the days (roving `tabindex`, see `src/ui/rovingRadios.ts`).
 
-- [ ] **Step 6: `HomeBudgets`**
+- [x] **Step 6: `HomeBudgets`**
 
 Reads `home.budgets`. Mockup: `.a2-bud`, `.br`, `budEmpty` (1115), `.bchip` (1020).
 
@@ -860,7 +888,7 @@ Reads `home.budgets`. Mockup: `.a2-bud`, `.br`, `budEmpty` (1115), `.bchip` (102
   the budget form reads for a preset category, and add none if it reads none: link to `/profile/budgets?new`).
   No suggestion: one button, `home.setABudget`.
 
-- [ ] **Step 7: `HomeAdd`**
+- [x] **Step 7: `HomeAdd`**
 
 Reads `transactions.composer` and uses `useAddTransaction`. It renders `Composer` and `AddSheet` with the same
 `ComposerProps` (see `ComposerPreview.tsx`). Rules:
@@ -876,7 +904,7 @@ Reads `transactions.composer` and uses `useAddTransaction`. It renders `Composer
 - `Shortcuts.tsx` of the shell may also listen to `N`. Make sure that on Home `N` opens the composer one time
   only.
 
-- [ ] **Step 8: `HomeList` and `HomeStart`**
+- [x] **Step 8: `HomeList` and `HomeStart`**
 
 `HomeList` reads `transactions.byPeriod` and `home.upcoming`. It is the right box (mockup `.a2-box`). From top
 to bottom:
@@ -908,7 +936,7 @@ the others the ghost button. Actions: `transaction` opens the composer (or the s
 `localStorage['saldo.home.startHidden'] = '1'` in a `try/catch` and hides the card; read the flag in an effect
 (not during render: the server has no `localStorage`).
 
-- [ ] **Step 9: Check in the browser**
+- [x] **Step 9: Check in the browser**
 
 Start the app (see `apps/web/README.md`, or the `docker-compose` recipe in `docs/self-hosting.md`; the
 maintainer's machine has Postgres in the container `saldo-dev-postgres`). Seed an account with the e2e
@@ -917,7 +945,7 @@ for these states: full, first run, first day of a period, no budget, an empty ch
 a closed period. Add one expense with the composer and one with the sheet. Make sure that the console shows no
 error and that a period change does not reload the page.
 
-- [ ] **Step 10: Commit**
+- [x] **Step 10: Commit**
 
 ```bash
 git add apps/web/app/\(app\)/home apps/web/src/ui

@@ -18,8 +18,11 @@ interface Props {
   currency: CurrencyCode;
   locale: AppLocale;
   sign?: AmountSign;
-  /** `hero` is the 56px figure of a band, `body` a row's trailing amount. */
-  size?: 'hero' | 'large' | 'title' | 'headline' | 'body' | 'footnote';
+  /**
+   * `hero` is the 56px figure of a band, `heroCard` the 44px figure of a card (redesign v2 Home), `body` a
+   * row's trailing amount.
+   */
+  size?: 'hero' | 'heroCard' | 'large' | 'title' | 'headline' | 'body' | 'footnote';
   muted?: boolean;
   /**
    * Green without a `+`: an «Entrate» figure, which is income by its label and needs no sign. Zero

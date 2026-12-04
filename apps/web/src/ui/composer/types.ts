@@ -52,6 +52,19 @@ export interface ComposerStrings {
   weekdays: readonly string[];
 }
 
+/** A category of the composer. With `kind`, it shows only for an expense or only for an income. */
+export interface ComposerCategory extends CategoryOption {
+  kind?: 'expense' | 'income';
+}
+
+/** The categories that the composer offers for the kind of the form. */
+export function categoriesFor(
+  categories: readonly ComposerCategory[],
+  kind: 'expense' | 'income' | 'transfer',
+): readonly ComposerCategory[] {
+  return categories.filter((category) => category.kind === undefined || category.kind === kind);
+}
+
 /** What a page gives the composer and the mobile sheet. They read; they never write. */
 export interface ComposerProps {
   today: LocalDate;
@@ -60,7 +73,7 @@ export interface ComposerProps {
   minorDigits: MinorDigits;
   locale: AppLocale;
   accounts: readonly ComposerAccount[];
-  categories: readonly CategoryOption[];
+  categories: readonly ComposerCategory[];
   tags: readonly { id: string; name: string }[];
   /** The account a new transaction starts on (the last used, or the first). */
   defaultAccountId: string | null;
@@ -71,6 +84,12 @@ export interface ComposerProps {
   recent: readonly PayeeSuggestion[];
   /** Creates a tag and answers its id, or null when it failed. */
   onCreateTag: (name: string) => Promise<string | null>;
+  /**
+   * Opens and closes the composer or the sheet from outside (Home: «Per iniziare», an empty day, the `N` of the
+   * shell). Absent, the component keeps its own state.
+   */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   /** Saves. Answers true when it worked: the composer then empties itself. */
   onSubmit: (values: TransactionFormValues, note: string) => Promise<boolean>;
   strings: ComposerStrings;

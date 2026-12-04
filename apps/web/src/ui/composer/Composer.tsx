@@ -3,7 +3,14 @@
 
 import { composerDateRange } from '@saldo/core';
 import { formatMoneyParts } from '@saldo/i18n/format';
-import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from 'react';
+import {
+  type FormEvent,
+  type KeyboardEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { Button } from '../Button';
 import { Icon } from '../Icon';
 import { ignoresShortcut } from '../isEditable';
@@ -20,7 +27,16 @@ import { WhereField } from './WhereField';
 export function Composer(props: ComposerProps) {
   const { strings } = props;
   const state = useComposer(props);
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(false);
+  const { open: controlled, onOpenChange } = props;
+  const open = controlled ?? ownOpen;
+  const setOpen = useCallback(
+    (next: boolean) => {
+      if (controlled === undefined) setOwnOpen(next);
+      onOpenChange?.(next);
+    },
+    [controlled, onOpenChange],
+  );
   const [showNote, setShowNote] = useState(false);
   const [busy, setBusy] = useState(false);
   const amountRef = useRef<HTMLInputElement>(null);
@@ -45,7 +61,7 @@ export function Composer(props: ComposerProps) {
     };
     window.addEventListener('keydown', onKey, { capture: true });
     return () => window.removeEventListener('keydown', onKey, { capture: true });
-  }, [open]);
+  }, [open, setOpen]);
 
   useEffect(() => {
     if (!open) return;

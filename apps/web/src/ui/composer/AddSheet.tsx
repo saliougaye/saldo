@@ -11,7 +11,7 @@ import { Segmented } from '../Segmented';
 import { VisuallyHidden } from '../VisuallyHidden';
 import styles from './composer.module.css';
 import { DatePicker } from './DatePicker';
-import type { ComposerProps } from './types';
+import { type ComposerProps, categoriesFor } from './types';
 import { useComposer } from './useComposer';
 import { WhereField } from './WhereField';
 
@@ -23,7 +23,13 @@ import { WhereField } from './WhereField';
 export function AddSheet(props: ComposerProps) {
   const { strings } = props;
   const state = useComposer(props);
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(false);
+  const { open: controlled, onOpenChange } = props;
+  const open = controlled ?? ownOpen;
+  const setOpen = (next: boolean) => {
+    if (controlled === undefined) setOwnOpen(next);
+    onOpenChange?.(next);
+  };
   const [mini, setMini] = useState(false);
   const [pick, setPick] = useState<'account' | 'date' | null>(null);
   const [busy, setBusy] = useState(false);
@@ -56,10 +62,12 @@ export function AddSheet(props: ComposerProps) {
   };
 
   return (
-    <Dialog.Root open={open} onOpenChange={setOpen}>
+    <Dialog.Root open={open} onOpenChange={(next) => setOpen(next)}>
       <Dialog.Trigger
         className={`${styles.addBar} ${mini ? styles.addBarMini : ''}`}
         aria-label={strings.bar}
+        // The shell's FAB steps aside for this bar (`TabBar.module.css`).
+        data-add-bar=""
       >
         <span className={styles.addBarIcon}>
           <Icon name="plus" size={20} />
@@ -145,7 +153,7 @@ export function AddSheet(props: ComposerProps) {
             role="radiogroup"
             aria-label={strings.category}
           >
-            {props.categories.map((category) => (
+            {categoriesFor(props.categories, state.values.kind).map((category) => (
               // biome-ignore lint/a11y/useSemanticElements: one choice of the radio group above
               <button
                 key={category.id}

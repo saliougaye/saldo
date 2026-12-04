@@ -8,7 +8,7 @@ import { CategoryGrid } from '../form/CategoryGrid';
 import { Icon } from '../Icon';
 import styles from './composer.module.css';
 import { DatePicker } from './DatePicker';
-import type { ComposerProps } from './types';
+import { type ComposerProps, categoriesFor } from './types';
 import type { ComposerState } from './useComposer';
 
 /**
@@ -48,7 +48,7 @@ export function ComposerChips({
         <Icon name="chevD" size={12} className={styles.chipCaret} />
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Positioner sideOffset={6} align="start">
+        <Popover.Positioner className={styles.positioner} sideOffset={6} align="start">
           <Popover.Popup className={`${styles.popup} ${popupClass}`}>{body}</Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>
@@ -80,7 +80,7 @@ export function ComposerChips({
         <CategoryGrid
           label={strings.category}
           columns={3}
-          categories={props.categories}
+          categories={categoriesFor(props.categories, values.kind)}
           selected={values.categoryId}
           onSelect={(id) => {
             state.set({ categoryId: id });
