@@ -53,6 +53,11 @@ export const transactionInputSchema = z.object({
   description: z.string().max(120),
   tagIds: z.array(z.string().min(1)).max(50),
   excludeFromTotals: z.boolean(),
+  /**
+   * The composer's «Nota». Absent from the full form of today (§17.1.9): an edit without it keeps the note
+   * that the row has. An empty string clears the note.
+   */
+  note: z.string().max(1000).optional(),
   /** «Registra la spesa» (§6.38): the open goal this new expense closes. */
   closeGoalId: z.string().min(1).nullable().optional(),
   /** §17.4.2: the version the caller read the row at; a row that moved since is a `conflict`. */
@@ -231,14 +236,24 @@ export async function saveTransaction(
 
       const fields = { ...toTransactionInput(values, minorDigits), tagIds };
       const id = existing?.id ?? newId();
+      // The composer sends a note; the full form does not (§17.1.9). Blank is no note.
+      const sentNote = input.note === undefined ? undefined : input.note.trim() || null;
       const row =
         existing === null
-          ? { ...fields, id, recurrenceId: null, createdAt: now.toISOString(), deletedAt: null }
-          : // The note and the recurrence are not on the web's form (§17.1.9): an edit keeps them.
+          ? {
+              ...fields,
+              note: sentNote ?? null,
+              id,
+              recurrenceId: null,
+              createdAt: now.toISOString(),
+              deletedAt: null,
+            }
+          : // The recurrence is not on the web's forms, and the note only on the composer: an edit
+            // that does not send them keeps them.
             unstamped({
               ...existing,
               ...fields,
-              note: existing.note,
+              note: sentNote === undefined ? existing.note : sentNote,
               recurrenceId: existing.recurrenceId,
             });
       let closing: EntityWrite[] = [];

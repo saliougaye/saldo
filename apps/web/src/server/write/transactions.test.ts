@@ -102,6 +102,38 @@ describe('saveTransaction', () => {
     const [after] = (await readUserData(harness.db, userId)).transactions;
     expect(after).toMatchObject({ amount: 5000, createdAt: before?.createdAt, note: before?.note });
   });
+
+  it('saves the note of a new transaction', async () => {
+    await onboarded();
+    const created = await saveTransaction(
+      harness.db,
+      userId,
+      { ...expense, note: ' Regalo per Ada ' },
+      FIXTURE_NOW,
+    );
+    if (!created.ok) throw new Error('not created');
+    const [row] = (await readUserData(harness.db, userId)).transactions;
+    expect(row?.note).toBe('Regalo per Ada');
+  });
+
+  it('keeps the note of a row when an edit does not send one', async () => {
+    await onboarded();
+    const created = await saveTransaction(
+      harness.db,
+      userId,
+      { ...expense, note: 'Regalo per Ada' },
+      FIXTURE_NOW,
+    );
+    if (!created.ok) throw new Error('not created');
+    await saveTransaction(
+      harness.db,
+      userId,
+      { ...expense, id: created.id, buffer: '50' },
+      FIXTURE_NOW,
+    );
+    const [row] = (await readUserData(harness.db, userId)).transactions;
+    expect(row).toMatchObject({ amount: 5000, note: 'Regalo per Ada' });
+  });
 });
 
 /** A pocket account (§5.14) other tests archive to simulate a closed goal. */

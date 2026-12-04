@@ -225,7 +225,7 @@ new row.
 - Modify: `apps/web/src/server/write/transactions.ts`
 - Modify: `apps/web/src/server/write/transactions.test.ts`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Add two tests to `transactions.test.ts`, in the style of the tests of `saveTransaction` in that file (same
 harness, same fixture helpers):
@@ -235,12 +235,12 @@ harness, same fixture helpers):
 2. «keeps the note of a row when an edit does not send one»: save with a note, save again with the same `id`
    and no `note` key, expect the stored note unchanged.
 
-- [ ] **Step 2: Run and make sure that the first test fails**
+- [x] **Step 2: Run and make sure that the first test fails**
 
 Run: `rtk proxy pnpm --filter web test src/server/write/transactions.test.ts`
 Expected: FAIL on the first new test (`note` is `null`).
 
-- [ ] **Step 3: Change the schema and the write**
+- [x] **Step 3: Change the schema and the write**
 
 In `transactionInputSchema`, after `excludeFromTotals`:
 
@@ -256,7 +256,7 @@ In `saveTransaction`, where the row is built: a new row takes `input.note` (trim
 edit takes `input.note` when it is defined and keeps `existing.note` when it is not. Update the comment at the
 line «The note and the recurrence are not on the web's form».
 
-- [ ] **Step 4: Run, then commit**
+- [x] **Step 4: Run, then commit**
 
 Run: `rtk proxy pnpm --filter web test src/server/write/transactions.test.ts`
 Expected: PASS.
