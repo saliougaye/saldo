@@ -131,6 +131,8 @@ test.describe('Home', () => {
     const { income, spent } = summary(ledger, month);
 
     await page.goto('/home');
+    // The composer and the calendar answer once the page has hydrated: «N» before that opens the full form.
+    await page.waitForLoadState('networkidle');
     await expect(page.getByTestId('home-remaining')).toContainText(
       money(homeFigureOf(income, spent)),
     );
@@ -196,6 +198,8 @@ test.describe('Home', () => {
     });
 
     await page.goto('/home');
+    // The composer and the calendar answer once the page has hydrated: «N» before that opens the full form.
+    await page.waitForLoadState('networkidle');
     await expect(page.getByTestId('home-remaining')).toBeVisible();
     await page.locator('body').press('n');
     const amount = page.getByRole('textbox', { name: t('web.composer.amount') });
@@ -260,6 +264,8 @@ test.describe('Home', () => {
     const name = `${dayTitle(chosen, ledger.today, t, lang).toLocaleLowerCase(lang)} ${formatDayMonth(chosen, lang)}`;
 
     await page.goto('/home');
+    // The composer and the calendar answer once the page has hydrated: «N» before that opens the full form.
+    await page.waitForLoadState('networkidle');
     const rowLinks = page.locator('a[href^="/transactions?t="]');
     await expect(rowLinks.first()).toBeVisible();
     await page.locator(`button[data-date="${chosen}"]`).click();
@@ -381,7 +387,10 @@ test.describe('Statistiche', () => {
     const ledger = await readLedger(member);
     const lang = appLocale(locale);
     const money = moneyFormatter(ledger, lang);
-    const closed = previousMonth(monthOf(ledger.today));
+    // September 2026: the seed tags its one-offs there («Famiglia» twice), and its salary («Lavoro»).
+    // The month before today was not enough: its «Famiglia» rows come from the seed's random draws,
+    // and November 2026 has none.
+    const closed = monthOf('2026-09-01');
     const rows = counted(ledger, closed);
     const parentOf = new Map(ledger.categories.map((c) => [c.id, c.parentId ?? c.id]));
     const nameOf = new Map(ledger.categories.map((c) => [c.id, c.name]));
