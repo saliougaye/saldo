@@ -75,7 +75,7 @@ tRPC, one procedure for each section, so each section loads on its own. The spec
       shows only when the cache has no data.
 - [ ] **1.6 Remove the server-rendered pieces** after each page moves (spec §07): `readPage`, `PanelSwitch`,
       `NavPending`, `refreshAfterWrite` and the Server Actions that nothing uses. The page of each feature moves
-      in its phase 3 pull request.
+      in its phase 3 pull request. Moved: Home (3.1).
 
 ## 2. Shared components (web and Expo, in parallel)
 
@@ -124,16 +124,21 @@ feature changes a screen that the marketing site shows (spec 0.8a §04), update
 
 ### 3.1 Home — `home-registro.html`
 
-- [ ] **Core.** Pace of «Rimasto»; budgets at risk (reuse what exists).
-- [ ] **Web.** «Agenda v2»: left sticky card (Rimasto with pace, month calendar with whole euros, up to two budgets
+- [x] **Core.** Pace of «Rimasto»; budgets at risk (reuse what exists).
+- [x] **Web.** «Agenda v2»: left sticky card (Rimasto with pace, month calendar with whole euros, up to two budgets
       at risk, «Tutti i budget»); right list box with the composer bar on top. The chosen day filters the list and
       presets the date. «In arrivo» collapsed at the bottom. Left card 320 px at 1024, 288 px at 834.
-- [ ] **Expo** (`app/(tabs)/index.tsx`). Summary, budget chips, week calendar that opens to the month, list by
+- [x] **Expo** (`app/(tabs)/index.tsx`). Summary, budget chips, week calendar that opens to the month, list by
       day, add bar / floating button and the add sheet of 2.3.
-- [ ] **Both.** Empty states: first run («Per iniziare», four steps), new period, no budget, empty day, future
+- [x] **Both.** Empty states: first run («Per iniziare», four steps), new period, no budget, empty day, future
       day.
 - [ ] **Tests.** Playwright: add a transaction with the popovers. Maestro: `onboarding-and-first-expense.yaml`,
-      `period-navigation.yaml`.
+      `period-navigation.yaml`. (Playwright passes. The Maestro flows are updated; run them on a device, then
+      tick this line.)
+
+Places. Core: `packages/core/src/home.ts`, `gettingStarted` in `firstSteps.ts`. Web: `apps/web/app/(app)/home/`,
+`src/server/trpc/routers/home.ts` and `transactions.ts`, `src/features/home/homeSections.ts`. Expo:
+`apps/mobile/src/features/home/`. Plans: `docs/superpowers/plans/2026-12-04-redesign-3-1{a,b,c}-*.md`.
 
 ### 3.2 Transactions — `transazioni.html`
 
