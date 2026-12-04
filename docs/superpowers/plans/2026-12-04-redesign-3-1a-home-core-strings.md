@@ -691,7 +691,7 @@ git commit -m "refactor(core): gettingStarted moves to core, with the hide rule"
 **Files:**
 - Modify: `packages/i18n/src/locales/{en,it,fr,de,es,pt,sv}.ts`
 
-- [ ] **Step 1: Add the keys to the `home` block**
+- [x] **Step 1: Add the keys to the `home` block**
 
 Add these keys at the end of the `home` block of `it.ts`. Keep the keys that exist: the old web Home and the
 old phone Home read them until 3.1b and 3.1c replace them.
@@ -790,7 +790,7 @@ Translate the same keys in `fr`, `de`, `es`, `pt` and `sv`, in the tone of the `
 `{{…}}` and `<b>…</b>` unchanged. A language with more plural forms than two needs its own `upcomingFold_*`
 keys: follow the `upcomingCount_*` keys of the same file.
 
-- [ ] **Step 2: Test and commit**
+- [x] **Step 2: Test and commit**
 
 Run: `rtk proxy pnpm --filter @saldo/i18n test`
 Expected: PASS (the parity test finds the same keys in every catalog).
