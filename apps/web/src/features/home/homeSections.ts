@@ -1,6 +1,5 @@
 // apps/web/src/features/home/homeSections.ts
 import {
-  accountBalances,
   budgetSuggestions,
   budgetsAtRisk,
   discretionaryPerDay,
@@ -107,7 +106,8 @@ export interface HomeStart {
   /** Before the device-local «Nascondi»: the island hides the card when the user hid it. */
   show: boolean;
   canHide: boolean;
-  firstAccount: { name: string; balance: number } | null;
+  /** The name in «Fatto all’inizio: …», the done step of the account. */
+  firstAccountName: string | null;
 }
 
 /** The icon of a row without a category: what `transactionRow` gives it. */
@@ -240,25 +240,18 @@ export function homeUpcoming(scope: FinanceScope): HomeUpcoming {
 
 /** «Per iniziare»: the four first steps, before the browser's own «Nascondi». */
 export function homeStart(scope: FinanceScope): HomeStart {
-  const { data, today } = scope;
+  const { data } = scope;
   const start = gettingStarted({
     accounts: data.accounts,
     hasTransactions: data.transactions.length > 0,
     hasBudgets: data.budgets.length > 0,
     hidden: false,
   });
-  const first = start.firstAccount;
   return {
     steps: start.steps,
     done: start.done,
     show: start.show,
     canHide: start.canHide,
-    firstAccount:
-      first === null
-        ? null
-        : {
-            name: first.name,
-            balance: accountBalances(data.accounts, data.transactions, today).get(first.id) ?? 0,
-          },
+    firstAccountName: start.firstAccount?.name ?? null,
   };
 }

@@ -69,7 +69,7 @@ export function HomeStart() {
             step={step}
             index={index}
             next={index === next}
-            accountName={data.firstAccount?.name ?? null}
+            accountName={data.firstAccountName}
           />
         ))}
       </ol>
