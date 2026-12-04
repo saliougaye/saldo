@@ -221,6 +221,21 @@ export function useTransactionsInRangeQuery(start: LocalDate, end: LocalDate): T
 }
 
 /**
+ * Whether the device holds one live transaction, in any period. «Per iniziare» (docs/redesign.md 3.1) reads
+ * it: a new period with no row yet is not a new user. One row at most, so it costs nothing on a long ledger.
+ */
+export function useHasTransactions(): { has: boolean; loaded: boolean } {
+  const { data, updatedAt } = useLiveQuery(
+    db
+      .select({ id: transactions.id })
+      .from(transactions)
+      .where(isNull(transactions.deletedAt))
+      .limit(1),
+  );
+  return { has: data.length > 0, loaded: updatedAt !== undefined };
+}
+
+/**
  * Every live row in or out of `accountIds`, whatever its date. What a goal's balance needs (§5.14)
  * without reading the whole ledger on every write.
  */

@@ -82,7 +82,7 @@ from `@saldo/i18n`.
 **Files:**
 - Create: `apps/mobile/src/features/home/useHomeData.ts`
 
-- [ ] **Step 1: Write the hook**
+- [x] **Step 1: Write the hook**
 
 Move the loading of `index.tsx` into `useHomeData()`. It returns `loaded` and one object for each block. Keep
 the range of today's query (the period and the six periods before it: `usualToDate` needs them).
@@ -106,7 +106,7 @@ for a query that answers it; if there is none, add `useHasTransactions()` beside
 
 Wrap each derived value in `useMemo`, as the screen of today does.
 
-- [ ] **Step 2: Typecheck and commit**
+- [x] **Step 2: Typecheck and commit**
 
 Run: `rtk proxy pnpm --filter mobile typecheck`
 
