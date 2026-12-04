@@ -75,7 +75,7 @@ docs/superpowers/plans/2026-12-04-redesign-3-2c-transactions-expo.md`. Never use
 **Files:**
 - Create: `apps/mobile/src/features/transactions/FilterSheet.tsx`, `FilterTokens.tsx`
 
-- [ ] **Step 1: Write `FilterSheet`**
+- [x] **Step 1: Write `FilterSheet`**
 
 ```ts
 // apps/mobile/src/features/transactions/FilterSheet.tsx — the contract
@@ -119,7 +119,7 @@ and the primary button `transactions.showItems` with `count`, which closes the s
   `filter-tag-<id>`, `filter-excluded`, `filter-reset`, `filter-apply`.
 - Use `@saldo/ui` tokens for every colour, radius and font size. Use `theme.categoryColor` for a bar.
 
-- [ ] **Step 2: Write `FilterTokens`**
+- [x] **Step 2: Write `FilterTokens`**
 
 A horizontal row of the active filters, one token for each: the kind, the category, the account, each tag,
 «Solo escluse». A token has the name and a remove button (`accessibilityLabel` from
@@ -127,7 +127,7 @@ A horizontal row of the active filters, one token for each: the kind, the catego
 search text is not a token: the field shows it. Test ids: `transactions-token-<kind|category|account|tag-<id>|excluded>`,
 `transactions-reset`.
 
-- [ ] **Step 3: Typecheck and commit**
+- [x] **Step 3: Typecheck and commit**
 
 Run: `rtk proxy pnpm --filter mobile typecheck`
 

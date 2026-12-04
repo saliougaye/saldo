@@ -21,11 +21,14 @@ export function Toggle({
   value,
   onChange,
   accessibilityLabel,
+  disabled = false,
   testID,
 }: {
   value: boolean;
   onChange: (value: boolean) => void;
   accessibilityLabel: string;
+  /** Greyed out and inert: the switch would change nothing, as «Solo escluse» with no excluded row. */
+  disabled?: boolean;
   /** For the end-to-end flows in `apps/mobile/maestro`, whose labels are translated. */
   testID?: string;
 }) {
@@ -60,11 +63,13 @@ export function Toggle({
     <Pressable
       testID={testID}
       accessibilityRole="switch"
-      accessibilityState={{ checked: value }}
+      accessibilityState={{ checked: value, disabled }}
       accessibilityLabel={accessibilityLabel}
+      disabled={disabled}
       // The track is 22pt tall: 11 each side is what carries it to the 44pt floor.
       hitSlop={11}
       onPress={() => onChange(!value)}
+      style={{ opacity: disabled ? 0.4 : 1 }}
     >
       <Animated.View
         style={[
