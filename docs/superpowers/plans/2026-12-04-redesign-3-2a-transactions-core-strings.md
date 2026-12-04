@@ -276,7 +276,7 @@ git commit -m "feat(core): the facets of the transaction list"
 **Files:**
 - Modify: `packages/i18n/src/locales/{en,it,fr,de,es,pt,sv}.ts`
 
-- [ ] **Step 1: Know the keys that exist**
+- [x] **Step 1: Know the keys that exist**
 
 Do not add a key for a text that the catalogs already have. Plans 3.2b and 3.2c use these existing keys:
 
@@ -293,7 +293,7 @@ Do not add a key for a text that the catalogs already have. Plans 3.2b and 3.2c 
 | Keyboard hints | `transactions.keysMove`, `transactions.keysOpen`, `transactions.keysNew`, `transactions.keysSearch` |
 | Edit form | `txForm.editTitle`, `txForm.amount`, `txForm.category`, `txForm.account`, `txForm.from`, `txForm.to`, `txForm.date`, `txForm.descriptionExpense`, `txForm.descriptionIncome`, `txForm.description`, `txForm.tagsPlaceholder`, `txForm.createTag`, `txForm.exclude`, `txForm.save`, `txForm.missing_*`, `common.delete`, `transactions.detailNote` |
 
-- [ ] **Step 2: Add the new keys to the `transactions` block**
+- [x] **Step 2: Add the new keys to the `transactions` block**
 
 Before you add a key, search `it.ts` for its Italian text. If another key has the same text and the same
 meaning, reuse that key, do not add the new one, and write the pair in the «Reused keys» list at the end of
@@ -327,12 +327,14 @@ this file.
 | `excludedMark` | esclusa | excluded |
 | `dayBefore` | Giorno prima | Day before |
 | `dayAfter` | Giorno dopo | Day after |
-| `editRow` | Modifica «{{name}}» | Edit «{{name}}» |
+| `editRow` | Modifica «{{name}}» | Edit “{{name}}” |
+
+The `en` value of `editRow` uses “ ”, as `transactions.deleted` and `transactions.deleteTitle` do in `en.ts`.
 
 Translate the keys that you add in `fr`, `de`, `es`, `pt` and `sv`, in the tone of the `transactions` block of
 each file. Keep `{{…}}` unchanged. Follow the plural suffixes that each file already uses.
 
-- [ ] **Step 3: Test and commit**
+- [x] **Step 3: Test and commit**
 
 Run: `rtk proxy pnpm --filter @saldo/i18n test`
 Expected: PASS (the parity test).
@@ -368,3 +370,23 @@ did not follow this plan.
 
 The agent of this plan writes here each key of the table of Task 2 that it did not add, with the existing key
 that has its text. Plans 3.2b and 3.2c read this list.
+
+| Key of Task 2 | Use this existing key | it | en |
+| --- | --- | --- | --- |
+| `facetKind` | `quickAdd.kind` | Tipo | Kind |
+| `facetCategories` | `categories.title` | Categorie | Categories |
+| `facetAccounts` | `accounts.title` | Conti | Accounts |
+| `kindExpenses` | `stats.expenses` | Uscite | Expenses |
+| `kindIncome` | `stats.income` | Entrate | Income |
+| `reset` | `common.reset` | Azzera | Reset |
+
+`stats.expenses` and `stats.income` are the kind toggle of Statistiche. `common.reset` already clears the tag
+filter on the phone (`TagFilterSheet`).
+
+These keys have the same Italian text, and a different meaning. This plan adds a new key for each:
+
+| New key | Existing key with the same text | Why the meaning is different |
+| --- | --- | --- |
+| `transactions.kindAll` | `stats.allShort` («Tutte») | It is the label of a «see all» link, not a kind. |
+| `transactions.kindTransfers` | `guide.transfers.title` («Trasferimenti») | It is the title of a guide section. |
+| `transactions.facetNoCategories` | `categories.empty` («Nessuna categoria») | It tells that the user has no categories. The text also has no full stop. |
