@@ -233,7 +233,7 @@ git commit -m "feat(mobile): the Home calendar, a week that opens to the month"
 - Create: `apps/mobile/src/features/home/DayFeed.tsx`, `StartCard.tsx`
 - Modify: `apps/mobile/app/transaction/add.tsx`
 
-- [ ] **Step 1: `DayFeed`**
+- [x] **Step 1: `DayFeed`**
 
 Mockup `feed` (963), CSS 307–312 and 586–596. Rows as today: `ListRow` with `IconBox` (the ↻ badge for a
 recurring row), `AmountText`, and a press that opens `/transaction/[id]`. Keep the `reflowing`, `appearing` and
@@ -249,7 +249,7 @@ recurring row), `AmountText`, and a press that opens `/transaction/[id]`. Keep t
 - An empty chosen day: `home.emptyDay`; a day after today: `home.emptyFutureDay`.
 - The period has no row and «Per iniziare» does not show: the empty text of today (`transactions.empty`).
 
-- [ ] **Step 2: `StartCard`**
+- [x] **Step 2: `StartCard`**
 
 Mockup `checklist` (1110), CSS 535–555. Head: `home.startTitle`, `home.startProgress`, and `home.startHide`
 when `canHide`. A progress bar. Four steps (`home.stepAccount`, `home.stepTransaction`, `home.stepBudget`,
@@ -258,12 +258,17 @@ the filled button, the others the ghost button (`home.step*Action`). Actions: `t
 `/transaction/add`; `budget` opens the new-budget form; `goal` opens the new-goal form; `account` opens the
 new-account form (find each route under `app/`).
 
-- [ ] **Step 3: The add sheet takes a date**
+> **Done:** the catalogs have no `home.stepAccountAction`, so the account step's button reuses
+> `home.stepGoalAction` («Crea»). The routes are `/account/new`, `/transaction/add`, `/budget/new` and
+> `/goal/new`. Test ids: `home-start`, `home-start-hide`, `home-step-<key>`, `home-step-<key>-action`; in the
+> list, `home-day-filter`, `home-all-days`, `home-group-<date>`, `home-row-<id>` and `home-all-transactions`.
+
+- [x] **Step 3: The add sheet takes a date**
 
 `app/transaction/add.tsx` reads the parameter `where`. Add `date`: when it is a `LocalDate` inside
 `composerDateRange(def, today)` and not after today, the form starts on it. Ignore any other value.
 
-- [ ] **Step 4: Typecheck and commit**
+- [x] **Step 4: Typecheck and commit**
 
 ```bash
 git add apps/mobile/src/features/home apps/mobile/app/transaction/add.tsx

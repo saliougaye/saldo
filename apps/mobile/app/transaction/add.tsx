@@ -6,6 +6,7 @@ import {
   dateChoices,
   emptyForm,
   getCurrency,
+  isLocalDate,
   type LocalDate,
   missingForSave,
   newId,
@@ -66,7 +67,8 @@ function withPayee(
  * «Aggiungi» key, «Dove» with the payees it remembers, the categories in a row, and the Conto and Data chips
  * that open their choice in place. The full form stays at `/transaction/new`.
  *
- * `?where=` opens it filled with a payee: a recent chip of the add bar.
+ * `?where=` opens it filled with a payee: a recent chip of the add bar. `?date=` starts it on a day chosen in the
+ * Home calendar; a value that is not a day the composer offers, or a day after today, is ignored.
  */
 export default function AddTransaction() {
   const router = useRouter();
@@ -85,12 +87,19 @@ export default function AddTransaction() {
   const range = composerDateRange(def, today);
   // The whole history up to today, as the full form reads it: balances, payees and category ranking.
   const history = useTransactionsInRange('1970-01-01', today);
-  const params = useLocalSearchParams<{ where?: string }>();
+  const params = useLocalSearchParams<{ where?: string; date?: string }>();
+  const startDate: LocalDate =
+    params.date !== undefined &&
+    isLocalDate(params.date) &&
+    params.date >= range.min &&
+    params.date <= today
+      ? params.date
+      : today;
 
   const liveAccounts = accounts.filter((account) => account.archivedAt === null);
   const recent = useMemo(() => recentPayees(history, today, 6), [history, today]);
   const [values, setValues] = useState<TransactionFormValues>(() => {
-    const start = emptyForm(today, liveAccounts[0]?.id ?? null);
+    const start = emptyForm(startDate, liveAccounts[0]?.id ?? null);
     const payee = recent.find((item) => item.description === params.where);
     return payee === undefined
       ? start
