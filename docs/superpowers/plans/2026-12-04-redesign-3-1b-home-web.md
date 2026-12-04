@@ -651,13 +651,13 @@ git commit -m "feat(web): the home and transactions tRPC routers"
 Read the `@trpc/tanstack-react-query` docs for `pathFilter`, `queryKey`, `mutationOptions` and optimistic
 updates before you write this task. Follow the docs when they differ from the text below.
 
-- [ ] **Step 1: `useFinanceInvalidation`**
+- [x] **Step 1: `useFinanceInvalidation`**
 
 A hook that returns `() => Promise<void>`. It invalidates the routers that read `UserData` (tRPC spec §05):
 `home` and `transactions` now. Write the list in one place with a comment: 3.3 adds `stats`, 3.4 adds
 `accounts`.
 
-- [ ] **Step 2: `useAddTransaction`**
+- [x] **Step 2: `useAddTransaction`**
 
 A hook for the composer's `onSubmit` and `onCreateTag`. Its contract:
 
@@ -697,7 +697,7 @@ Rules (tRPC spec §05, figure 3):
    row) and `false` when the input cannot be built. `createTag` calls `transactions.createTag` and answers the
    id, or `null` on failure.
 
-- [ ] **Step 3: Typecheck and commit**
+- [x] **Step 3: Typecheck and commit**
 
 Run: `rtk proxy pnpm --filter web typecheck`
 
