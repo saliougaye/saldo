@@ -372,7 +372,7 @@ git commit -m "feat(web): tRPC reads for the facets, the row form and the other 
 - Create: `apps/web/src/features/transactions/listModel.ts`, `apps/web/src/features/transactions/useListFilters.ts`,
   `apps/web/src/i18n/transactionsMessages.ts`
 
-- [ ] **Step 1: Write `listModel.ts`**
+- [x] **Step 1: Write `listModel.ts`**
 
 A pure function. It has no React and no tRPC import. The island calls it in `useMemo`.
 
@@ -422,9 +422,10 @@ Rules:
    `packages/core/src/views/transactionRow.ts` and do not write a second sign rule.
 
 Do not write a unit test for this file: the rules it calls have their tests in `@saldo/core`, and Playwright
-covers the result (Task 8).
+covers the result (Task 8). The file also exports `lookupOf(options)`, the `FilterLookup` of step 1: the
+row form and the optimistic writes use it too.
 
-- [ ] **Step 2: Write `useListFilters.ts`**
+- [x] **Step 2: Write `useListFilters.ts`**
 
 ```ts
 // apps/web/src/features/transactions/useListFilters.ts — the contract
@@ -454,13 +455,13 @@ export function useListFilters(initial: {
 
 Remove `toggleHref` and its test from `listParams.ts` when nothing imports it (Task 9).
 
-- [ ] **Step 3: Write `transactionsMessages.ts`**
+- [x] **Step 3: Write `transactionsMessages.ts`**
 
 Copy the pattern of `apps/web/src/i18n/homeMessages.ts`: a function that takes a catalog and returns the
 slice that the island needs (`transactions`, `txForm`, `kinds`, `common`, the `web.form` errors, the
 composer strings that `HomeAdd` uses). The island builds its translator with `makeTranslator`.
 
-- [ ] **Step 4: Typecheck and commit**
+- [x] **Step 4: Typecheck and commit**
 
 Run: `rtk proxy pnpm --filter web typecheck`
 
