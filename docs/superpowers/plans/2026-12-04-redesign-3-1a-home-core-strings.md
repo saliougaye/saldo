@@ -408,7 +408,7 @@ git commit -m "feat(core): the days of the period for the Home calendar"
 - Modify: `packages/core/src/home.ts`
 - Modify: `packages/core/src/home.test.ts`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Add to `home.test.ts`. Extend the import to
 `import { budgetsAtRisk, discretionaryPerDay, periodDays, previousPeriodClose, usualToDate } from './home';`.
@@ -493,12 +493,12 @@ describe('discretionaryPerDay', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests and make sure that they fail**
+- [x] **Step 2: Run the tests and make sure that they fail**
 
 Run: `rtk proxy pnpm --filter @saldo/core test home`
 Expected: FAIL, `budgetsAtRisk is not a function`.
 
-- [ ] **Step 3: Write the rules**
+- [x] **Step 3: Write the rules**
 
 Add to `home.ts`. Extend the imports: `type BudgetProgress` from `./budgets`; `rankBudget` from
 `./budgetTargets`; `type PeriodSummary` and `summarizePeriod` from `./ledger`; `shiftPeriod` from `./period`;
@@ -576,12 +576,12 @@ export function homeSummaryState(summary: Pick<PeriodSummary, 'income' | 'spent'
 }
 ```
 
-- [ ] **Step 4: Run the tests and make sure that they pass**
+- [x] **Step 4: Run the tests and make sure that they pass**
 
 Run: `rtk proxy pnpm --filter @saldo/core test home`
 Expected: PASS, 16 tests.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add packages/core/src/home.ts packages/core/src/home.test.ts

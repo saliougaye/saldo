@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { APRIL_CYCLE, CATEGORIES, TODAY, tx } from './__tests__/fixtures';
-import { periodDays, usualToDate } from './home';
+import {
+  budgetsAtRisk,
+  discretionaryPerDay,
+  periodDays,
+  previousPeriodClose,
+  usualToDate,
+} from './home';
 import type { PeriodDef } from './period';
 
 const CYCLE_DEF: PeriodDef = { kind: 'cycle', startDay: 27 };
@@ -143,5 +149,77 @@ describe('periodDays', () => {
   it('marks today as not future', () => {
     expect(day(TODAY)?.future).toBe(false);
     expect(day('2026-04-19')?.future).toBe(true);
+  });
+});
+
+describe('budgetsAtRisk', () => {
+  const view = (name: string, spent: number, limit: number, pace: number, open = true) => ({
+    name,
+    spent,
+    limit,
+    ratio: spent / limit,
+    overLimit: spent > limit,
+    overPace: spent / limit > pace,
+    pace,
+    open,
+  });
+  const views = [
+    view('overPace', 8000, 10000, 0.5),
+    view('overSmall', 10500, 10000, 0.5),
+    view('fine', 2000, 10000, 0.5),
+    view('overLarge', 12000, 10000, 0.5),
+  ];
+
+  it('puts the budgets over the limit first, the largest overrun first, two at most', () => {
+    expect(budgetsAtRisk(views).map((entry) => entry.name)).toEqual(['overLarge', 'overSmall']);
+  });
+
+  it('puts a budget over the pace after the budgets over the limit', () => {
+    expect(budgetsAtRisk(views, 3).map((entry) => entry.name)).toEqual([
+      'overLarge',
+      'overSmall',
+      'overPace',
+    ]);
+  });
+
+  it('ignores the pace of a closed range', () => {
+    expect(budgetsAtRisk([view('closed', 8000, 10000, 0.5, false)])).toEqual([]);
+  });
+});
+
+describe('previousPeriodClose', () => {
+  const before = [
+    tx({ date: '2026-03-01', amount: 200000, kind: 'income', categoryId: 'cat-salary' }),
+    tx({ date: '2026-03-05', amount: 150000, categoryId: 'cat-rent' }),
+  ];
+
+  it('gives the close of the previous period on the first day of a period', () => {
+    expect(previousPeriodClose(before, CYCLE_DEF, APRIL_CYCLE, APRIL_CYCLE.start)).toEqual({
+      range: { start: '2026-02-27', end: '2026-03-26' },
+      remaining: 50000,
+    });
+  });
+
+  it('gives nothing after the first day', () => {
+    expect(previousPeriodClose(before, CYCLE_DEF, APRIL_CYCLE, '2026-03-28')).toBeNull();
+  });
+
+  it('gives nothing when the previous period has no transaction', () => {
+    expect(previousPeriodClose([], CYCLE_DEF, APRIL_CYCLE, APRIL_CYCLE.start)).toBeNull();
+  });
+});
+
+describe('discretionaryPerDay', () => {
+  it('divides the spend without the recurring expenses by the elapsed days', () => {
+    const txs = [
+      tx({ date: '2026-03-27', amount: 8000, categoryId: 'cat-rent', recurrenceId: 'rec-rent' }),
+      tx({ date: '2026-04-01', amount: 23000, categoryId: 'cat-groceries' }),
+    ];
+    // Day 23 of the cycle: (31000 − 8000) / 23.
+    expect(discretionaryPerDay(txs, APRIL_CYCLE, TODAY)).toBe(1000);
+  });
+
+  it('is 0 before the period starts', () => {
+    expect(discretionaryPerDay([], APRIL_CYCLE, '2026-03-01')).toBe(0);
   });
 });
