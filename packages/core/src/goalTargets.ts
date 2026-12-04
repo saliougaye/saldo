@@ -1,49 +1,9 @@
 import type { GoalProgress } from './goals';
-import { FEATURE_MARGIN, MAX_TARGET_EVENTS, type RankedTarget } from './targets';
 
 /** A goal as the target card sees it (§5.13). */
 export interface GoalTargetInput {
   id: string;
   progress: GoalProgress;
-}
-
-const dateScore = (date: string | null): number =>
-  date === null ? 0 : Number(date.replaceAll('-', ''));
-
-/**
- * Expired (missing, money) → behind (−gap ÷ target) → on track (least ahead first) → no deadline
- * (lowest ratio first) → reached (most recently reached first).
- */
-export function rankGoal({ id, progress }: GoalTargetInput): RankedTarget {
-  const target = Math.max(1, progress.target);
-  const gap = progress.gap ?? 0;
-  switch (progress.state) {
-    case 'expired':
-      return { id, tier: 4, score: progress.missing, margin: FEATURE_MARGIN * progress.target };
-    case 'behind':
-      return { id, tier: 3, score: -gap / target, margin: FEATURE_MARGIN };
-    case 'onTrack':
-      return { id, tier: 2, score: -gap / target, margin: FEATURE_MARGIN };
-    case 'open':
-      return { id, tier: 1, score: -progress.ratio, margin: FEATURE_MARGIN };
-    case 'reached':
-      return { id, tier: 0, score: dateScore(progress.reachedOn), margin: 0 };
-  }
-}
-
-/** The exceptions that get a row: expired (most missing first), then reached (newest first). */
-export function goalEventIds(
-  items: readonly GoalTargetInput[],
-  featuredId: string | null,
-): string[] {
-  const others = items.filter((item) => item.id !== featuredId);
-  const expired = others
-    .filter((item) => item.progress.state === 'expired')
-    .sort((a, b) => b.progress.missing - a.progress.missing);
-  const reached = others
-    .filter((item) => item.progress.state === 'reached')
-    .sort((a, b) => dateScore(b.progress.reachedOn) - dateScore(a.progress.reachedOn));
-  return [...expired, ...reached].slice(0, MAX_TARGET_EVENTS).map((item) => item.id);
 }
 
 export interface GoalCardStatus {

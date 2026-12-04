@@ -1,23 +1,6 @@
-import type { BudgetCardStatus, GoalCardStatus } from '@saldo/core';
+import type { GoalCardStatus } from '@saldo/core';
 import type { AppLocale } from './format';
 import { plural, type Translate } from './translate';
-
-/**
- * The status beside «Budget» in a target card's header (§5.13). With no budget at all the card has
- * no state to report, so it says so — `budgetCardStatus([])` is `withinLimits`, which would claim
- * one.
- */
-export function budgetCardStatusText(
-  count: number,
-  status: BudgetCardStatus,
-  t: Translate,
-  locale: AppLocale,
-): string {
-  if (count === 0) return t('budgets.empty');
-  if (status.kind === 'overLimit') return plural(t, locale, 'targets.overLimit', status.count);
-  if (status.kind === 'overPace') return plural(t, locale, 'budgets.overPace', status.count);
-  return t('budgets.withinLimits');
-}
 
 /** The status beside «Obiettivi»: none, on time, or the first two of expired, behind, reached. */
 export function goalCardStatusText(
