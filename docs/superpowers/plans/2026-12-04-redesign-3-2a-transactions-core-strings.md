@@ -55,7 +55,7 @@ functions `matches` (line 1014), `pool` (1023), `view` (1025) and `facetsHTML` (
 - Create: `packages/core/src/facets.ts`, `packages/core/src/facets.test.ts`
 - Modify: `packages/core/src/index.ts`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```ts
 // packages/core/src/facets.test.ts
@@ -159,12 +159,12 @@ describe('transactionFacets', () => {
 });
 ```
 
-- [ ] **Step 2: Run the test and make sure that it fails**
+- [x] **Step 2: Run the test and make sure that it fails**
 
 Run: `rtk proxy pnpm --filter @saldo/core test facets`
 Expected: FAIL, `Cannot find module './facets'`.
 
-- [ ] **Step 3: Write the rule**
+- [x] **Step 3: Write the rule**
 
 ```ts
 // packages/core/src/facets.ts
@@ -256,13 +256,13 @@ Add the export to `packages/core/src/index.ts`, in alphabetical order (after `./
 export * from './facets';
 ```
 
-- [ ] **Step 4: Run the test and make sure that it passes**
+- [x] **Step 4: Run the test and make sure that it passes**
 
 Run: `rtk proxy pnpm --filter @saldo/core test facets`
 Expected: PASS, 8 tests. If an expected order differs because two amounts are equal, check the tie rule
 (`localeCompare` on the id) before you change the test.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add packages/core/src/facets.ts packages/core/src/facets.test.ts packages/core/src/index.ts

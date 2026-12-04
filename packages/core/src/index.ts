@@ -11,6 +11,7 @@ export * from './currencyPicker';
 export * from './cycle';
 export * from './dates';
 export * from './entities';
+export * from './facets';
 export * from './filters';
 export * from './firstSteps';
 export * from './forecast';
