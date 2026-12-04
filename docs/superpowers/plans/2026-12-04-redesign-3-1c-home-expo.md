@@ -176,7 +176,7 @@ git commit -m "feat(mobile): the Home summary, the first-day line and the budget
 **Files:**
 - Create: `apps/mobile/src/features/home/HomeCalendar.tsx`
 
-- [ ] **Step 1: Write the component**
+- [x] **Step 1: Write the component**
 
 Mockup `calCard` (954) and `calendar` (933), CSS 286–306. Props:
 
@@ -214,7 +214,11 @@ Rules:
 - A tap on a day chooses it; a tap on the chosen day clears it. Give each cell the test id
   `home-day-<date>`.
 
-- [ ] **Step 2: Typecheck and commit**
+> **Done:** the phone mockup hides the amount of a cell (`.is-phone .cell .da`); this plan keeps it, as the rules
+> above say. A cell has two lines: the day number (with the scheduled icons on its right, on a future day), then
+> the whole amount. The month toggle has the test id `home-calendar-toggle`.
+
+- [x] **Step 2: Typecheck and commit**
 
 ```bash
 git add apps/mobile/src/features/home/HomeCalendar.tsx
