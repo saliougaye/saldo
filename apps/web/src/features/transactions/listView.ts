@@ -1,5 +1,6 @@
 import {
   childCategories,
+  dayNet,
   type FilterLookup,
   filterTransactions,
   groupByDay,
@@ -131,14 +132,7 @@ export function listView({ data, filters, today, period, kindLabel }: ListViewIn
     groupByDay(txs).map((group) => ({
       date: group.date,
       expenseTotal: group.expenseTotal,
-      // The rule of `expenseTotal`: excluded rows and transfers move nothing.
-      net: group.items.reduce(
-        (sum, tx) =>
-          tx.excludeFromTotals || tx.kind === 'transfer'
-            ? sum
-            : sum + (tx.kind === 'income' ? tx.amount : -tx.amount),
-        0,
-      ),
+      net: dayNet(group.items),
       rows: group.items.map((tx) => {
         const row = transactionRow(tx, deps);
         return {

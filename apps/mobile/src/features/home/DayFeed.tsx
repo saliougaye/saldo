@@ -4,8 +4,8 @@ import {
   type Category,
   type CurrencyCode,
   type DayGroup,
+  dayNet,
   type LocalDate,
-  type MinorUnits,
   type Transaction,
   type TransactionRowDeps,
   transactionRow,
@@ -30,16 +30,6 @@ import type { HomeDays } from './useHomeData';
 
 /** Mockup `feed`: the phone lists six days, then «Tutte le transazioni». */
 const DAYS_SHOWN = 6;
-
-/** Income minus expenses of the rows that count in totals. Transfers move nothing that Home measures. */
-function dayNet(items: readonly Transaction[]): MinorUnits {
-  let net = 0;
-  for (const tx of items) {
-    if (tx.excludeFromTotals || tx.kind === 'transfer') continue;
-    net += tx.kind === 'income' ? tx.amount : -tx.amount;
-  }
-  return net;
-}
 
 /**
  * «Oggi», «Ieri», «Venerdì»: the title of a day group. `dayName` is the day inside a sentence, «ieri 23 nov»: the

@@ -1,5 +1,6 @@
 import type { LocalDate } from './dates';
 import type { LedgerTx } from './ledger';
+import type { MinorUnits } from './money';
 
 export interface TransactionFilters {
   query: string;
@@ -142,4 +143,18 @@ export function groupByDay<T extends LedgerTx>(txs: readonly T[]): DayGroup<T>[]
     if (tx.kind === 'expense' && !tx.excludeFromTotals) group.expenseTotal += tx.amount;
   }
   return [...groups.values()].sort((a, b) => b.date.localeCompare(a.date));
+}
+
+/**
+ * Income minus expenses of one day's rows, as the head of a day group shows it. The rule of
+ * `expenseTotal`: a transfer and an excluded row move nothing. The date does not count, so a
+ * future day that the user opens shows the net of its planned rows.
+ */
+export function dayNet(txs: readonly LedgerTx[]): MinorUnits {
+  let net = 0;
+  for (const tx of txs) {
+    if (tx.kind === 'transfer' || tx.excludeFromTotals) continue;
+    net += tx.kind === 'income' ? tx.amount : -tx.amount;
+  }
+  return net;
 }

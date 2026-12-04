@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { tx } from './__tests__/fixtures';
-import { EMPTY_FILTERS, type FilterLookup, filterTransactions, groupByDay } from './filters';
+import {
+  dayNet,
+  EMPTY_FILTERS,
+  type FilterLookup,
+  filterTransactions,
+  groupByDay,
+} from './filters';
 
 const lookup: FilterLookup = {
   accountName: (id) => ({ 'acc-card': 'Carta', 'acc-checking': 'Conto corrente' })[id] ?? '',
@@ -91,5 +97,15 @@ describe('groupByDay', () => {
       ['2026-04-17', ['salary', 'transfer'], 0],
       ['2026-04-16', ['excluded'], 0],
     ]);
+  });
+});
+
+describe('dayNet', () => {
+  it('adds income, takes expenses away, and skips transfers and excluded rows', () => {
+    const later = tx({ id: 'later', date: '2026-05-02', amount: 1000 });
+    expect(dayNet([coffee, market, salary, transfer])).toBe(231000 - 260 - 5630);
+    expect(dayNet([excluded])).toBe(0);
+    // A future day shows the net of its planned rows.
+    expect(dayNet([later])).toBe(-1000);
   });
 });
