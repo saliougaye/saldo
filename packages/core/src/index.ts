@@ -18,6 +18,7 @@ export * from './goalPlans';
 export * from './goals';
 export * from './goalTargets';
 export * from './history';
+export * from './home';
 export * from './ids';
 export * from './io';
 export * from './ledger';

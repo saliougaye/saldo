@@ -64,7 +64,7 @@ Use Node 22 (`eval "$(fnm env)" && fnm use 22`).
 - Create: `packages/core/src/home.test.ts`
 - Modify: `packages/core/src/index.ts`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```ts
 // packages/core/src/home.test.ts
@@ -154,12 +154,12 @@ describe('usualToDate', () => {
 });
 ```
 
-- [ ] **Step 2: Run the test and make sure that it fails**
+- [x] **Step 2: Run the test and make sure that it fails**
 
 Run: `rtk proxy pnpm --filter @saldo/core test home`
 Expected: FAIL, `Cannot find module './home'` (or `usualToDate is not a function`).
 
-- [ ] **Step 3: Write the rule**
+- [x] **Step 3: Write the rule**
 
 ```ts
 // packages/core/src/home.ts
@@ -230,12 +230,12 @@ export * from './home';
 
 (`./history` is there already. Add only the `./home` line after it.)
 
-- [ ] **Step 4: Run the test and make sure that it passes**
+- [x] **Step 4: Run the test and make sure that it passes**
 
 Run: `rtk proxy pnpm --filter @saldo/core test home`
 Expected: PASS, 4 tests.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add packages/core/src/home.ts packages/core/src/home.test.ts packages/core/src/index.ts
