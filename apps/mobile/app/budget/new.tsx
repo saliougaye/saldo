@@ -1,5 +1,5 @@
 import { amountBufferToMinor, getCurrency } from '@saldo/core';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useToast } from '../../src/components/Toast';
@@ -11,6 +11,7 @@ import {
   emptyBudgetForm,
 } from '../../src/features/budgets/BudgetForm';
 
+/** `?category=` opens the form on that category: «Imposta» beside a suggestion of Home's «Nessun budget». */
 export default function NewBudget() {
   const router = useRouter();
   const { t } = useTranslation();
@@ -20,7 +21,10 @@ export default function NewBudget() {
   const categories = useCategories();
   const budgets = useBudgets();
   const { minorDigits } = getCurrency(settings?.currency ?? 'EUR');
-  const [values, setValues] = useState<BudgetFormValues>(emptyBudgetForm);
+  const { category } = useLocalSearchParams<{ category?: string }>();
+  const [values, setValues] = useState<BudgetFormValues>(() =>
+    category === undefined ? emptyBudgetForm() : { ...emptyBudgetForm(), categoryIds: [category] },
+  );
 
   return (
     <BudgetForm

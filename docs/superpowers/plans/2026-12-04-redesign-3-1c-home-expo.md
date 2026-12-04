@@ -122,7 +122,7 @@ git commit -m "feat(mobile): the data of the redesign v2 Home"
 **Files:**
 - Create: `apps/mobile/src/features/home/HomeSummary.tsx`, `PreviousCloseNote.tsx`, `BudgetChips.tsx`
 
-- [ ] **Step 1: `HomeSummary`**
+- [x] **Step 1: `HomeSummary`**
 
 Mockup `.r-big` (line 1006). No card around it. Use `AnimatedAmount` for the figure, as today, and the hidden
 amounts (`useHiddenMoney`) for every amount in a text.
@@ -137,13 +137,18 @@ The compact «Rimasto» of the mockup's sticky head (`.r-mini`, `home.remainingS
 scrolls out of view. Drive it with the scroll position on the UI thread (the scroll handler of Task 5 already
 has it). If `PeriodHeader` has no slot for it, add an optional `trailing` prop to `PeriodHeader`.
 
-- [ ] **Step 2: `PreviousCloseNote`**
+> **Done differently:** `PeriodHeader` scrolls with the content, so a slot in it leaves the screen together with
+> the big figure. The compact «Rimasto» is `HomeMiniRemaining` (in `HomeSummary.tsx`): a bar drawn over the
+> scroll view through the new `overlay` prop of `Screen`. It shows only on the `full` face.
+> The `SmallButton` primitive (`src/components/Button.tsx`) is the 30 pt `.btn` of the mockup.
+
+- [x] **Step 2: `PreviousCloseNote`**
 
 Mockup `prevNote` (1118), CSS `.e-prev`. A check icon, `home.previousClosedLeft` or `home.previousClosedOver`
 (the `<b>` part through `Trans`, as the screen's other rich strings), and «Rivedi» (`home.review`), which goes
 to the previous period (`usePeriod()` has the step function that `PeriodHeader` calls).
 
-- [ ] **Step 3: `BudgetChips`**
+- [x] **Step 3: `BudgetChips`**
 
 Mockup `.bchips` and `.bchip` (line 1010), `budEmpty` (1115).
 
@@ -155,8 +160,9 @@ Mockup `.bchips` and `.bchip` (line 1010), `budEmpty` (1115).
   name, `home.usually`, the button `home.setBudget`, which opens the new-budget form with that category if the
   form takes a preset; read `src/features/budgets/BudgetForm.tsx` and its route). No suggestion: one button,
   `home.setABudget`.
+  **Done:** the form took no preset, so `app/budget/new.tsx` now reads `?category=`.
 
-- [ ] **Step 4: Typecheck and commit**
+- [x] **Step 4: Typecheck and commit**
 
 ```bash
 git add apps/mobile/src/features/home apps/mobile/src/features/period
