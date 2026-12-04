@@ -597,7 +597,7 @@ git commit -m "feat(core): budgets at risk, the previous period's close and the 
 - Delete: `apps/web/src/features/home/gettingStarted.ts`
 - Modify: `apps/web/app/(app)/home/page.tsx`
 
-- [ ] **Step 1: Add the rule to core**
+- [x] **Step 1: Add the rule to core**
 
 Add at the end of `packages/core/src/firstSteps.ts`. Extend its imports: `type Account` from `./entities`,
 `isPocket` from `./pockets`. Make sure that `isPocket` is exported from `./pockets`; if its file is different,
@@ -650,7 +650,7 @@ export function gettingStarted(input: {
 }
 ```
 
-- [ ] **Step 2: Point the old web Home at core**
+- [x] **Step 2: Point the old web Home at core**
 
 Delete `apps/web/src/features/home/gettingStarted.ts`. In `apps/web/app/(app)/home/page.tsx`:
 
@@ -672,12 +672,12 @@ Delete `apps/web/src/features/home/gettingStarted.ts`. In `apps/web/app/(app)/ho
 
 The page keeps its behaviour. Plan 3.1b replaces it.
 
-- [ ] **Step 3: Run the gates of the two packages**
+- [x] **Step 3: Run the gates of the two packages**
 
 Run: `rtk proxy pnpm --filter @saldo/core test` and `rtk proxy pnpm --filter web typecheck`
 Expected: PASS, and no TypeScript error.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add packages/core/src/firstSteps.ts apps/web/src/features/home apps/web/app/\(app\)/home/page.tsx

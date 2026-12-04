@@ -1,5 +1,12 @@
 import type { BudgetAdvice, BudgetView, GoalView } from '@saldo/core';
-import { accountBalances, addDays, goalPace, goalTone, netWorth } from '@saldo/core';
+import {
+  accountBalances,
+  addDays,
+  gettingStarted,
+  goalPace,
+  goalTone,
+  netWorth,
+} from '@saldo/core';
 import {
   budgetCardStatusText,
   formatDayMonth,
@@ -16,7 +23,6 @@ import { Fragment, type ReactNode } from 'react';
 import { NEW_GOAL_HREF } from '../../../src/features/accounts/goalLinks';
 import { budgetRowFor } from '../../../src/features/budgets/budgetRow';
 import { budgetStatus } from '../../../src/features/budgets/budgetText';
-import { gettingStarted } from '../../../src/features/home/gettingStarted';
 import { HOME_ROWS, type HomeRow, homeView } from '../../../src/features/home/homeView';
 import { readPage } from '../../../src/server/page/context';
 import { AmountText } from '../../../src/ui/AmountText';
@@ -98,7 +104,13 @@ export default async function HomePage({
   });
 
   // W11: a new user starts here. The blocks with nothing to show do not show.
-  const start = gettingStarted(page.data);
+  const noTransactions = page.data.transactions.length === 0;
+  const start = gettingStarted({
+    accounts: page.data.accounts,
+    hasTransactions: !noTransactions,
+    hasBudgets: page.data.budgets.length > 0,
+    hidden: false,
+  });
   const balances = accountBalances(page.data.accounts, page.data.transactions, today);
   // «In your accounts»: the money of every live account, as Conti's net worth adds it up.
   const inAccounts = netWorth(page.data.accounts, balances);
@@ -362,7 +374,7 @@ export default async function HomePage({
       ) : null}
 
       {/* In your accounts (W11): no transaction yet, so the balances come before the summary */}
-      {start.noTransactions && start.firstAccount !== null ? (
+      {noTransactions && start.firstAccount !== null ? (
         <section
           className={`${styles.box} ${styles.inAccounts}`}
           aria-labelledby="in-accounts-title"
@@ -376,7 +388,7 @@ export default async function HomePage({
       ) : null}
 
       {/* Summary (H5) */}
-      {start.noTransactions ? null : (
+      {noTransactions ? null : (
         <section className={`${styles.box} ${styles.summary}`} aria-label={t('home.remaining')}>
           <div>
             <div className={styles.figure}>
@@ -478,7 +490,7 @@ export default async function HomePage({
       )}
 
       {/* Transactions (H7, H8) */}
-      {start.noTransactions ? null : (
+      {noTransactions ? null : (
         <section className={styles.box}>
           <div className={styles.blockHead}>
             <h2>{t('tabs.transactions')}</h2>

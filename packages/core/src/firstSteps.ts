@@ -1,12 +1,13 @@
 import { type BudgetRef, suggestBudgetAmount, takenCategoryIds } from './budgets';
 import type { DateRange } from './cycle';
 import type { LocalDate } from './dates';
-import type { Category } from './entities';
+import type { Account, Category } from './entities';
 import { type FilterLookup, filterTransactions, type TransactionFilters } from './filters';
 import { categorySpendHistory, HISTORY_WINDOW, periodHistory, periodSpendHistory } from './history';
 import { type CategoryRef, countsInTotals, type LedgerTx } from './ledger';
 import type { MinorUnits } from './money';
 import { type PeriodDef, periodContaining } from './period';
+import { isPocket } from './pockets';
 import { median } from './stats';
 
 /** How many months of spend the emergency fund covers (W11). */
@@ -162,4 +163,49 @@ export function nearestPeriodWithData(input: {
   }
   const date = before ?? after;
   return date === null ? null : periodContaining(def, date);
+}
+
+export type StartStepKey = 'account' | 'transaction' | 'budget' | 'goal';
+
+export interface StartStep {
+  key: StartStepKey;
+  done: boolean;
+}
+
+export interface GettingStarted {
+  steps: StartStep[];
+  done: number;
+  /** While an account, a transaction or a budget is missing, and the user did not hide the card. */
+  show: boolean;
+  /** «Nascondi» shows when two or more steps are done. */
+  canHide: boolean;
+  /** The account that the done «Aggiungi un conto» step names. */
+  firstAccount: Account | null;
+}
+
+/**
+ * «Per iniziare» (docs/redesign.md 3.1): the four first steps of a new user. The goal step is optional, so
+ * the card goes away when the first three are done. `hidden` is the device-local choice of the user.
+ */
+export function gettingStarted(input: {
+  accounts: readonly Account[];
+  hasTransactions: boolean;
+  hasBudgets: boolean;
+  hidden: boolean;
+}): GettingStarted {
+  const live = input.accounts.filter((account) => account.archivedAt === null);
+  const steps: StartStep[] = [
+    { key: 'account', done: live.some((account) => !isPocket(account)) },
+    { key: 'transaction', done: input.hasTransactions },
+    { key: 'budget', done: input.hasBudgets },
+    { key: 'goal', done: live.some(isPocket) },
+  ];
+  const done = steps.filter((step) => step.done).length;
+  return {
+    steps,
+    done,
+    show: !input.hidden && steps.slice(0, 3).some((step) => !step.done),
+    canHide: done >= 2,
+    firstAccount: live.find((account) => !isPocket(account)) ?? null,
+  };
 }
