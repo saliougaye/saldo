@@ -250,7 +250,7 @@ git commit -m "feat(core): the usual spend at the same day of the period"
 - Modify: `packages/core/src/home.ts`
 - Modify: `packages/core/src/home.test.ts`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Add to `home.test.ts` (extend the import to `import { periodDays, usualToDate } from './home';`):
 
@@ -313,12 +313,12 @@ describe('periodDays', () => {
 });
 ```
 
-- [ ] **Step 2: Run the test and make sure that it fails**
+- [x] **Step 2: Run the test and make sure that it fails**
 
 Run: `rtk proxy pnpm --filter @saldo/core test home`
 Expected: FAIL, `periodDays is not a function`.
 
-- [ ] **Step 3: Write the rule**
+- [x] **Step 3: Write the rule**
 
 Add to `home.ts`. Extend the imports: `isWithin` from `./cycle`; `countsInTotals`, `isUpcoming` and
 `UNCATEGORIZED` from `./ledger`.
@@ -388,12 +388,12 @@ export function periodDays(
 }
 ```
 
-- [ ] **Step 4: Run the test and make sure that it passes**
+- [x] **Step 4: Run the test and make sure that it passes**
 
 Run: `rtk proxy pnpm --filter @saldo/core test home`
 Expected: PASS, 8 tests.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add packages/core/src/home.ts packages/core/src/home.test.ts

@@ -1,7 +1,15 @@
-import { type DateRange, elapsedDays } from './cycle';
+import { type DateRange, elapsedDays, isWithin } from './cycle';
 import { addDays, type LocalDate } from './dates';
 import { HISTORY_WINDOW, periodHistory } from './history';
-import { type CategoryRef, type LedgerTx, rollupToParents, spendingByCategory } from './ledger';
+import {
+  type CategoryRef,
+  countsInTotals,
+  isUpcoming,
+  type LedgerTx,
+  rollupToParents,
+  spendingByCategory,
+  UNCATEGORIZED,
+} from './ledger';
 import type { MinorUnits } from './money';
 import type { PeriodDef } from './period';
 import { median } from './stats';
@@ -53,4 +61,69 @@ export function usualToDate(input: {
     total += usual;
   }
   return { byCategory, total, periods: history.length };
+}
+
+export interface PeriodDay {
+  date: LocalDate;
+  /** After today: the day shows what is scheduled, not what was spent. */
+  future: boolean;
+  /** The counted expenses of the day. 0 on a future day. */
+  spent: MinorUnits;
+  /** The counted expenses of the day by parent category, largest first: the stack under the amount. */
+  byCategory: { categoryId: string; amount: MinorUnits }[];
+  /** The scheduled expenses of a future day, without the excluded ones. */
+  upcoming: MinorUnits;
+  /** The parent categories of the scheduled expenses, largest first, two at most: the icons of the cell. */
+  upcomingCategoryIds: string[];
+}
+
+/** How many category icons a future day shows (mockup `calendar`, `up.slice(0, 2)`). */
+const UPCOMING_ICONS = 2;
+
+function largestFirst(
+  amounts: ReadonlyMap<string, MinorUnits>,
+): { categoryId: string; amount: MinorUnits }[] {
+  return [...amounts]
+    .map(([categoryId, amount]) => ({ categoryId, amount }))
+    .sort((a, b) => b.amount - a.amount || a.categoryId.localeCompare(b.categoryId));
+}
+
+/**
+ * The calendar of Home (docs/redesign.md 3.1): one entry for each day of the period. A day up to today has its
+ * counted expenses; a day after today has its scheduled expenses. Income and transfers are not in a day's
+ * figure: the list under the calendar shows them.
+ */
+export function periodDays(
+  txs: readonly LedgerTx[],
+  range: DateRange,
+  today: LocalDate,
+  categories: readonly CategoryRef[],
+): PeriodDay[] {
+  const parentOf = new Map(categories.map((category) => [category.id, category.parentId]));
+  const spentBy = new Map<LocalDate, Map<string, MinorUnits>>();
+  const upcomingBy = new Map<LocalDate, Map<string, MinorUnits>>();
+  for (const tx of txs) {
+    if (tx.kind !== 'expense' || tx.excludeFromTotals || !isWithin(range, tx.date)) continue;
+    const target = isUpcoming(tx, today) ? upcomingBy : countsInTotals(tx, today) ? spentBy : null;
+    if (target === null) continue;
+    const leaf = tx.categoryId ?? UNCATEGORIZED;
+    const key = parentOf.get(leaf) ?? leaf;
+    const ofDay = target.get(tx.date) ?? new Map<string, MinorUnits>();
+    ofDay.set(key, (ofDay.get(key) ?? 0) + tx.amount);
+    target.set(tx.date, ofDay);
+  }
+  const days: PeriodDay[] = [];
+  for (let date = range.start; date <= range.end; date = addDays(date, 1)) {
+    const byCategory = largestFirst(spentBy.get(date) ?? new Map());
+    const scheduled = largestFirst(upcomingBy.get(date) ?? new Map());
+    days.push({
+      date,
+      future: date > today,
+      spent: byCategory.reduce((sum, entry) => sum + entry.amount, 0),
+      byCategory,
+      upcoming: scheduled.reduce((sum, entry) => sum + entry.amount, 0),
+      upcomingCategoryIds: scheduled.slice(0, UPCOMING_ICONS).map((entry) => entry.categoryId),
+    });
+  }
+  return days;
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { APRIL_CYCLE, CATEGORIES, TODAY, tx } from './__tests__/fixtures';
-import { usualToDate } from './home';
+import { periodDays, usualToDate } from './home';
 import type { PeriodDef } from './period';
 
 const CYCLE_DEF: PeriodDef = { kind: 'cycle', startDay: 27 };
@@ -80,5 +80,68 @@ describe('usualToDate', () => {
       categories: CATEGORIES,
     });
     expect(usual).toEqual({ byCategory: new Map(), total: 0, periods: 0 });
+  });
+});
+
+describe('periodDays', () => {
+  const days = periodDays(
+    [
+      tx({ date: '2026-03-27', amount: 1000, categoryId: 'cat-groceries' }),
+      tx({ date: '2026-03-27', amount: 500, categoryId: 'cat-supermarket' }),
+      tx({ date: '2026-03-27', amount: 78000, categoryId: 'cat-rent' }),
+      tx({ date: '2026-03-27', amount: 231000, kind: 'income', categoryId: 'cat-salary' }),
+      tx({ date: '2026-03-27', amount: 4000, categoryId: 'cat-health', excludeFromTotals: true }),
+      tx({
+        date: '2026-03-27',
+        amount: 9000,
+        kind: 'transfer',
+        categoryId: null,
+        toAccountId: 'acc-savings',
+      }),
+      tx({ date: '2026-04-20', amount: 78000, categoryId: 'cat-rent' }),
+      tx({ date: '2026-04-20', amount: 2000, categoryId: 'cat-transport' }),
+      tx({ date: '2026-04-20', amount: 6000, categoryId: 'cat-health', excludeFromTotals: true }),
+      tx({ date: '2026-04-20', amount: 231000, kind: 'income', categoryId: 'cat-salary' }),
+    ],
+    APRIL_CYCLE,
+    TODAY,
+    CATEGORIES,
+  );
+  const day = (date: string) => days.find((entry) => entry.date === date);
+
+  it('has one entry for each day of the period', () => {
+    expect(days).toHaveLength(31);
+    expect(days[0]?.date).toBe('2026-03-27');
+    expect(days.at(-1)?.date).toBe('2026-04-26');
+  });
+
+  it('adds the counted expenses of a day by parent category, largest first', () => {
+    expect(day('2026-03-27')).toEqual({
+      date: '2026-03-27',
+      future: false,
+      spent: 79500,
+      byCategory: [
+        { categoryId: 'cat-home', amount: 78000 },
+        { categoryId: 'cat-groceries', amount: 1500 },
+      ],
+      upcoming: 0,
+      upcomingCategoryIds: [],
+    });
+  });
+
+  it('shows the scheduled expenses of a future day, and no spend', () => {
+    expect(day('2026-04-20')).toEqual({
+      date: '2026-04-20',
+      future: true,
+      spent: 0,
+      byCategory: [],
+      upcoming: 80000,
+      upcomingCategoryIds: ['cat-home', 'cat-transport'],
+    });
+  });
+
+  it('marks today as not future', () => {
+    expect(day(TODAY)?.future).toBe(false);
+    expect(day('2026-04-19')?.future).toBe(true);
   });
 });
