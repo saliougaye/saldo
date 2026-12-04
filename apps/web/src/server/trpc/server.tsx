@@ -10,12 +10,17 @@ import { createTRPCOptionsProxy } from '@trpc/tanstack-react-query';
 import { headers } from 'next/headers';
 import { cache, type ReactNode } from 'react';
 import { makeQueryClient } from '../../client/queryClient';
+import { loadUserData } from '../userData/load';
 import { createContext } from './context';
 import { appRouter } from './router';
 
 /** One query client and one context for each server render: the prefetches of a page share them. */
 export const getQueryClient = cache(() => makeQueryClient());
-const getContext = cache(async () => createContext({ headers: await headers() }));
+// The prefetches of a render read the user's data through the same `cache()`d load as the layout and
+// `readFrame`: one render, one read of `sync_rows`.
+const getContext = cache(async () =>
+  createContext({ headers: await headers(), load: (_db, userId) => loadUserData(userId) }),
+);
 
 /** The options proxy for server components: `trpc.search.query.queryOptions({ … })`. */
 export const trpc = createTRPCOptionsProxy({

@@ -96,7 +96,7 @@ the values. Translate each mockup value to a `@saldo/ui` token; add no colour, r
 - Create: `apps/web/src/server/page/frame.ts`
 - Modify: `apps/web/src/server/trpc/server.tsx`
 
-- [ ] **Step 1: Write `readFrame`**
+- [x] **Step 1: Write `readFrame`**
 
 ```ts
 // apps/web/src/server/page/frame.ts
@@ -134,7 +134,7 @@ export async function readFrame(
 }
 ```
 
-- [ ] **Step 2: Make the tRPC server context share the load**
+- [x] **Step 2: Make the tRPC server context share the load**
 
 In `apps/web/src/server/trpc/server.tsx`, import `loadUserData` from `../userData/load` and replace `getContext`:
 
@@ -146,7 +146,7 @@ const getContext = cache(async () =>
 );
 ```
 
-- [ ] **Step 3: Typecheck and commit**
+- [x] **Step 3: Typecheck and commit**
 
 Run: `rtk proxy pnpm --filter web typecheck`
 Expected: no error.
