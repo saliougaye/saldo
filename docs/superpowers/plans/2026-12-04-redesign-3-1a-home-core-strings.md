@@ -804,7 +804,7 @@ git commit -m "feat(i18n): strings of the redesign v2 Home"
 
 ### Task 6: Gates
 
-- [ ] **Step 1: Run the three gates**
+- [x] **Step 1: Run the three gates**
 
 Run each command without a filter and read the output (`AGENTS.md`, «Reading the results»):
 
@@ -817,7 +817,7 @@ rtk proxy pnpm test
 Expected: no `lint/…` line and no `× Some errors were emitted`; no TypeScript error; every test passes. A
 failure that `main` also has is not from this plan: name it in your report and continue.
 
-- [ ] **Step 2: Report**
+- [x] **Step 2: Report**
 
 Report the commits, the gate output and the failures that `main` already has. Plans 3.1b and 3.1c start from
 this commit.
