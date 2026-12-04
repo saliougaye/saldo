@@ -1,9 +1,12 @@
 // apps/web/src/server/trpc/routers/transactions.ts
-import { EMPTY_FILTERS } from '@saldo/core';
+import { EMPTY_FILTERS, MAX_SEARCH_QUERY } from '@saldo/core';
 import { TRPCError } from '@trpc/server';
 import { z } from 'zod';
 import { composerData } from '../../../features/transactions/composerData';
+import { facetOptions } from '../../../features/transactions/facetOptions';
+import { type FormPrefill, formView } from '../../../features/transactions/formView';
 import { listView } from '../../../features/transactions/listView';
+import { otherPeriodsView } from '../../../features/transactions/otherPeriodsView';
 import { createTag } from '../../write/tags';
 import {
   deleteTransaction,
@@ -15,6 +18,38 @@ import { postedVersion } from '../../write/writeChanges';
 import { router, userProcedure } from '../init';
 import { financeScope, periodInput } from '../scope';
 import { unwrapWrite, WriteFailed } from '../writeFailed';
+
+/** `TransactionFilters` as the island sends it. */
+const filtersInput = z.object({
+  query: z.string().max(MAX_SEARCH_QUERY),
+  accountId: z.string().min(1).nullable(),
+  categoryId: z.string().min(1).nullable(),
+  direction: z.enum(['all', 'expense', 'income', 'transfer']),
+  tagIds: z.array(z.string().min(1)).max(50),
+  onlyExcluded: z.boolean(),
+});
+
+/** What a link can fill in a new form: `FormPrefill`. */
+const prefillInput = z
+  .object({
+    from: z.string().max(200),
+    to: z.string().max(200),
+    description: z.string().max(120),
+    closeGoal: z.string().max(200),
+    amount: z.string().max(32),
+  })
+  .partial();
+
+/** The parsed prefill without its `undefined` fields (`exactOptionalPropertyTypes`). */
+function prefillOf(input: z.infer<typeof prefillInput>): FormPrefill {
+  const prefill: FormPrefill = {};
+  if (input.from !== undefined) prefill.from = input.from;
+  if (input.to !== undefined) prefill.to = input.to;
+  if (input.description !== undefined) prefill.description = input.description;
+  if (input.closeGoal !== undefined) prefill.closeGoal = input.closeGoal;
+  if (input.amount !== undefined) prefill.amount = input.amount;
+  return prefill;
+}
 
 export const transactionsRouter = router({
   /** Every row of one period, by day, and the rows after today behind «In arrivo» (tRPC spec §04). */
@@ -33,6 +68,49 @@ export const transactionsRouter = router({
       upcomingDays: view.upcomingDays,
     };
   }),
+
+  /** The names that the facets and the rows show. The counts are the island's (`transactionFacets`). */
+  facets: userProcedure.query(async ({ ctx }) =>
+    facetOptions((await financeScope(ctx, undefined)).data),
+  ),
+
+  /** «No results»: the periods, not the one on screen, where the same filters match (W11). */
+  otherPeriods: userProcedure
+    .input(periodInput.extend({ filters: filtersInput }))
+    .query(async ({ ctx, input }) => {
+      const scope = await financeScope(ctx, input.period);
+      return otherPeriodsView({
+        data: scope.data,
+        filters: input.filters,
+        def: scope.def,
+        exclude: scope.period.range,
+        kindLabel: (kind) => scope.t(`kinds.${kind}`),
+      });
+    }),
+
+  /**
+   * The form of one row, or of a new one (`id: null`). Null when the row is not there: a deleted row, or the
+   * id of another user's row. It takes the place of `transactions.detail` of the tRPC spec: a row opens its
+   * form, not a detail.
+   */
+  form: userProcedure
+    .input(z.object({ id: z.string().min(1).nullable(), prefill: prefillInput.optional() }))
+    .query(async ({ ctx, input }) => {
+      const scope = await financeScope(ctx, undefined);
+      const view = formView({
+        data: scope.data,
+        today: scope.today,
+        currency: scope.currency,
+        mode: input.id === null ? 'new' : 'edit',
+        id: input.id,
+        ...(input.id === null && input.prefill !== undefined
+          ? { prefill: prefillOf(input.prefill) }
+          : {}),
+      });
+      if (view === null) return null;
+      const row = scope.data.transactions.find((tx) => tx.id === input.id);
+      return { ...view, note: row?.note ?? '' };
+    }),
 
   /** What the composer and the add sheet need: accounts, categories, tags and payees. */
   composer: userProcedure.query(async ({ ctx }) =>

@@ -120,4 +120,52 @@ describe('transactions router', () => {
     expect(data.defaultAccountId).toBe('acc-main');
     expect(data.recent.map((payee) => payee.description)).toEqual(['Esselunga']);
   });
+
+  it('the facets name the accounts, the tags and the categories of the user', async () => {
+    const session = await onboarded();
+    const caller = await callerFor(session.bearer);
+    const { tag } = await caller.transactions.createTag({ name: 'viaggio' });
+    const options = await (await callerFor(session.bearer)).transactions.facets();
+    expect(options.accounts.map((account) => account.id)).toEqual(['acc-main', 'acc-savings']);
+    expect(options.tags).toEqual([{ id: tag.id, name: 'viaggio' }]);
+    expect(
+      options.categories.find((category) => category.id === 'seed-category-groceries'),
+    ).toMatchObject({
+      name: expect.any(String),
+      icon: expect.any(String),
+      parentId: null,
+    });
+  });
+
+  it('the form of a row goes to its owner only', async () => {
+    const a = await onboarded('Ada');
+    const b = await onboarded('Bea');
+    const asA = await callerFor(a.bearer);
+    const saved = await asA.transactions.save({ ...expense, note: 'Scontrino' });
+    const form = await (await callerFor(a.bearer)).transactions.form({ id: saved.id });
+    expect(form).toMatchObject({ mode: 'edit', id: saved.id, note: 'Scontrino' });
+    expect(form?.initial.description).toBe('Esselunga');
+    expect(await (await callerFor(b.bearer)).transactions.form({ id: saved.id })).toBeNull();
+  });
+
+  it('otherPeriods finds the search in the periods that are not on screen', async () => {
+    const session = await onboarded();
+    const caller = await callerFor(session.bearer);
+    // `expense` is dated 2026-09-28. Ask from a period that does not hold it.
+    await caller.transactions.save(expense);
+    const filters = {
+      query: 'esselunga',
+      accountId: null,
+      categoryId: null,
+      direction: 'all' as const,
+      tagIds: [],
+      onlyExcluded: false,
+    };
+    const fresh = await callerFor(session.bearer);
+    const elsewhere = await fresh.transactions.otherPeriods({ period: '2026-06-15', filters });
+    expect(elsewhere).toHaveLength(1);
+    expect(elsewhere[0]?.rows.map((row) => row.title)).toEqual(['Esselunga']);
+    // The period on screen is not «another period».
+    expect(await fresh.transactions.otherPeriods({ period: '2026-09-28', filters })).toEqual([]);
+  });
 });

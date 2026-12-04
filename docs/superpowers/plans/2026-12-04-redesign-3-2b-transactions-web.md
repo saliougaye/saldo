@@ -167,7 +167,7 @@ git commit -m "feat(web): the rows of byPeriod carry their ledger part" -- apps/
 - Create: `apps/web/src/features/transactions/facetOptions.ts`
 - Modify: `apps/web/src/server/trpc/routers/transactions.ts`, `apps/web/src/server/trpc/routers/transactions.test.ts`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Add these tests to the `describe('transactions router')` block. They use the helpers of the file (`onboarded`,
 `callerFor`, `expense`).
@@ -176,7 +176,7 @@ Add these tests to the `describe('transactions router')` block. They use the hel
   it('the facets name the accounts, the tags and the categories of the user', async () => {
     const session = await onboarded();
     const caller = await callerFor(session.bearer);
-    const tag = await caller.transactions.createTag({ name: 'viaggio' });
+    const { tag } = await caller.transactions.createTag({ name: 'viaggio' });
     const options = await (await callerFor(session.bearer)).transactions.facets();
     expect(options.accounts.map((account) => account.id)).toEqual(['acc-main', 'acc-savings']);
     expect(options.tags).toEqual([{ id: tag.id, name: 'viaggio' }]);
@@ -223,12 +223,12 @@ Add these tests to the `describe('transactions router')` block. They use the hel
 If `createTag` returns a different shape, or the seed has other account ids, read
 `apps/web/src/server/write/fixtures.ts` and `tags.ts` and correct the expected values, not the intent.
 
-- [ ] **Step 2: Run the tests and make sure that they fail**
+- [x] **Step 2: Run the tests and make sure that they fail**
 
 Run: `rtk proxy pnpm --filter web test src/server/trpc/routers/transactions.test.ts`
 Expected: FAIL, `caller.transactions.facets is not a function` (and the same for `form`, `otherPeriods`).
 
-- [ ] **Step 3: Write `facetOptions`**
+- [x] **Step 3: Write `facetOptions`**
 
 ```ts
 // apps/web/src/features/transactions/facetOptions.ts
@@ -241,7 +241,7 @@ import { filterChoices } from './listView';
  */
 export interface FacetOptions {
   /** Every account, archived ones too, in the order of the Accounts page. */
-  accounts: { id: string; name: string; archived: boolean }[];
+  accounts: { id: string; name: string; icon: string; archived: boolean }[];
   /** Every tag, the most used first. */
   tags: { id: string; name: string }[];
   /** Every category, archived ones too: a row of last year can have one. */
@@ -256,8 +256,12 @@ export interface FacetOptions {
 
 export function facetOptions(data: UserData): FacetOptions {
   const choices = filterChoices(data);
+  const icons = new Map(data.accounts.map((account) => [account.id, account.icon]));
   return {
-    accounts: choices.accounts,
+    accounts: choices.accounts.map((account) => ({
+      ...account,
+      icon: icons.get(account.id) ?? 'wallet',
+    })),
     tags: choices.tags,
     categories: data.categories.map((category) => ({
       id: category.id,
@@ -270,7 +274,7 @@ export function facetOptions(data: UserData): FacetOptions {
 }
 ```
 
-- [ ] **Step 4: Add the three procedures**
+- [x] **Step 4: Add the three procedures**
 
 ```ts
 // apps/web/src/server/trpc/routers/transactions.ts — new imports
@@ -345,15 +349,16 @@ const prefillInput = z
 ```
 
 If `prefill` does not fit `FormPrefill` because of `exactOptionalPropertyTypes`, build the object field by
-field and leave out each `undefined` value. If the search query has no `MAX_SEARCH_QUERY` export, use
+field and leave out each `undefined` value. (Done: `prefillOf` in the router builds it so.) The account facet
+shows the icon of the account, as the mockup does, so `FacetOptions.accounts` carries `icon`. If the search query has no `MAX_SEARCH_QUERY` export, use
 `z.string().max(120)`.
 
-- [ ] **Step 5: Run the tests and make sure that they pass**
+- [x] **Step 5: Run the tests and make sure that they pass**
 
 Run: `rtk proxy pnpm --filter web test src/server/trpc/routers/transactions.test.ts`
 Expected: PASS.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git commit -m "feat(web): tRPC reads for the facets, the row form and the other periods" -- apps/web
