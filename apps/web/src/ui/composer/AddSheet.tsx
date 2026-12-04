@@ -50,6 +50,13 @@ export function AddSheet(props: ComposerProps) {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  // A closed composer holds nothing: what the user typed goes with it, and the next opening starts on the
+  // chosen day. Otherwise the bar could name one day while a kept amount still pointed at another.
+  const { reset } = state;
+  useEffect(() => {
+    if (!open) reset();
+  }, [open, reset]);
+
   const submit = async () => {
     if (state.missing !== null || busy) return;
     setBusy(true);

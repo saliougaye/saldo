@@ -35,11 +35,16 @@ export function useComposer({
   const [values, setValues] = useState<TransactionFormValues>(fresh);
   const [note, setNote] = useState('');
 
-  // The chosen day of the Home calendar moves the date of a composer that is still empty.
+  // The chosen day of the Home calendar moves the date of a composer that is still empty. With no chosen
+  // day (or a future one) the date goes back to today, so the bar text and the date always agree.
+  const presetOrToday = presetDate ?? today;
   useEffect(() => {
-    if (presetDate === undefined) return;
-    setValues((current) => (current.buffer === '' ? { ...current, date: presetDate } : current));
-  }, [presetDate]);
+    setValues((current) =>
+      current.buffer === '' && current.date !== presetOrToday
+        ? { ...current, date: presetOrToday }
+        : current,
+    );
+  }, [presetOrToday]);
 
   const set = useCallback((patch: Partial<TransactionFormValues>) => {
     setValues((current) => ({ ...current, ...patch }));

@@ -217,6 +217,10 @@ test.describe('Home', () => {
       page.getByText(plain(t('home.onlyDay', { day: name })), { exact: true }),
     ).toHaveCount(0);
     await expect.poll(() => rowLinks.count()).toBeGreaterThan(onDay.length);
+    // Regression: the date stayed on the chosen day after «Tutti i giorni», under the generic bar text.
+    await page.locator('body').press('n');
+    await expect(composerChip(page, 2)).toContainText(t('txForm.today'));
+    await page.keyboard.press('Escape');
     await member.context.close();
   });
 
