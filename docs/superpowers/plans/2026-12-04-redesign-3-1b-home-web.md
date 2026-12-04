@@ -440,7 +440,7 @@ git commit -m "feat(web): view models of the redesign v2 Home sections"
 - Create: `apps/web/src/server/trpc/routers/home.test.ts`, `transactions.test.ts`
 - Modify: `apps/web/src/server/trpc/router.ts`
 
-- [ ] **Step 1: Write the failing guard and integration tests**
+- [x] **Step 1: Write the failing guard and integration tests**
 
 Follow `src/server/trpc/routers/search.test.ts` (same harness, `callerFor`, `seedOnboarded`, `FIXTURE_NOW`).
 
@@ -465,12 +465,12 @@ Follow `src/server/trpc/routers/search.test.ts` (same harness, `callerFor`, `see
 5. «user B cannot delete a row of user A»: rejects with `NOT_FOUND`, and the row of A stays.
 6. «the composer data holds the live accounts with their balance» (`transactions.composer`).
 
-- [ ] **Step 2: Run and make sure that they fail**
+- [x] **Step 2: Run and make sure that they fail**
 
 Run: `rtk proxy pnpm --filter web test src/server/trpc/routers`
 Expected: FAIL, `caller.home` is undefined.
 
-- [ ] **Step 3: Write the composer data**
+- [x] **Step 3: Write the composer data**
 
 `src/features/transactions/composerData.ts` exports `composerData(scope: FinanceScope)`. It returns plain JSON:
 
@@ -500,7 +500,7 @@ decides which accounts and categories the full form offers; reuse its functions)
 the order of `listView` (by name). `history`: the transactions of the last 400 days that are not transfers and
 have a description, newest first.
 
-- [ ] **Step 4: Write the routers**
+- [x] **Step 4: Write the routers**
 
 ```ts
 // apps/web/src/server/trpc/routers/home.ts
@@ -630,7 +630,7 @@ export const appRouter = router({
 });
 ```
 
-- [ ] **Step 5: Run, then commit**
+- [x] **Step 5: Run, then commit**
 
 Run: `rtk proxy pnpm --filter web test src/server/trpc`
 Expected: PASS.
