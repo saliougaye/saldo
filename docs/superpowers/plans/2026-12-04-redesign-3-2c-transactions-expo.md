@@ -63,6 +63,9 @@ docs/superpowers/plans/2026-12-04-redesign-3-2c-transactions-expo.md`. Never use
 - The edit form deletes at once, with «Annulla», when the row has no attachments. A row with attachments still
   shows the confirm window and has no undo: its files leave the device at once (§10).
 - `Toggle` gets a `disabled` prop for «Solo escluse».
+- No simulator was booted, so nobody checked the screen on a device and the Maestro flows did not run.
+  Only `transfer-and-settlement.yaml` (the facet check) and a comment of `edit-recurring-following.yaml`
+  changed: the other flows do not touch the chips, the confirm window or a tap on a row of the tab.
 
 **Gates:** Run each gate without the `rtk` filter (`rtk proxy …`). Use Node 22
 (`eval "$(fnm env)" && fnm use 22`). The package name of the app is `mobile`.
@@ -252,7 +255,7 @@ git commit -m "feat(mobile): the redesign v2 Transactions tab" -- apps/mobile
 - Modify: `apps/mobile/maestro/*.yaml`, `apps/site/src/components/phone/screens/Transactions.astro`
 - Delete: `apps/mobile/src/features/transactions/AccountFilterSheet.tsx`, `TagFilterSheet.tsx`
 
-- [ ] **Step 1: Update the Maestro flows**
+- [x] **Step 1: Update the Maestro flows**
 
 Search `apps/mobile/maestro/` for each thing that this plan changes: the chip labels («Only expenses»,
 «Only .*»), the delete confirm window, a tap on a row of the Transactions tab that expects the detail screen,
@@ -265,20 +268,20 @@ transfer row shows, clear the filter.
 Run the flows only when a simulator is booted with a Release build (`apps/mobile/maestro/run.sh`). If not, say
 in your report that the flows are updated and not run.
 
-- [ ] **Step 2: Update the site screen**
+- [x] **Step 2: Update the site screen**
 
 `Transactions.astro` draws the tab for the marketing site. Replace the three chips with the search row and the
 «Filtri» button, show the signed net in the day heads, and keep the strings on `appText` /`appCount`. Run
 `rtk proxy pnpm --filter site typecheck` (it needs Node 22.22 or later).
 
-- [ ] **Step 3: Delete what nothing imports**
+- [x] **Step 3: Delete what nothing imports**
 
 Delete `AccountFilterSheet.tsx` and `TagFilterSheet.tsx` when a search of `apps/mobile` finds no import. Do the
 same for any other file or style that this plan leaves without a user. Do not delete an i18n key:
 `packages/*` is not yours in this plan. List in your report the keys that the phone no longer reads
 (for example `transactions.onlyExpenses`, `transactions.transfersHidden`, `transactions.deleteTitle`).
 
-- [ ] **Step 4: Gates**
+- [x] **Step 4: Gates**
 
 ```bash
 rtk proxy pnpm lint
@@ -290,7 +293,7 @@ rtk proxy pnpm --filter site typecheck
 Expected: no `lint/…` line and no `× Some errors were emitted`; no TypeScript error; every suite passes. The
 web app changes in the same checkout (plan 3.2b): a failure in `apps/web` is not yours, name it and continue.
 
-- [ ] **Step 5: Commit and report**
+- [x] **Step 5: Commit and report**
 
 ```bash
 git commit -m "test(mobile): Maestro flows and the site screen for the redesign v2 Transactions" -- apps/mobile apps/site docs/superpowers/plans/2026-12-04-redesign-3-2c-transactions-expo.md

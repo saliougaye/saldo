@@ -1,35 +1,53 @@
 ---
+import { addDays } from '@saldo/core';
+import { formatDayMonth, formatWeekday, upperFirst } from '@saldo/i18n';
 import type { SiteContent } from '../../../content/index';
 import { appCount, appText } from '../../../lib/appText';
-import { dayText } from '../../../lib/format';
+import { moneyText } from '../../../lib/format';
 import Amount from '../../Amount.astro';
 import Icon from '../../Icon.astro';
 import Mib from '../Mib.astro';
 import PeriodHead from '../PeriodHead.astro';
 import Row from '../Row.astro';
 
+/**
+ * The phone Transactions of redesign v2 (docs/redesign.md 3.2): the search and «Filtri», the summary line, the
+ * «In arrivo» fold, and the list by day with the signed net of each day.
+ */
 interface Props {
   content: SiteContent;
 }
 
 const { content } = Astro.props;
 const { sample, locale, currency } = content;
+const { today } = sample.period;
 const cat = (key: keyof typeof sample.categories) => sample.categories[key];
-const spentOn = (entries: readonly { amount: number; excluded?: boolean }[]) =>
-  entries.filter((entry) => entry.amount < 0).reduce((total, entry) => total - entry.amount, 0);
+const yesterday = addDays(today, -1);
+const dayTitle = (date: string) =>
+  date === today
+    ? appText(locale, 'txForm.today')
+    : date === yesterday
+      ? appText(locale, 'txForm.yesterday')
+      : upperFirst(formatWeekday(date, locale), locale);
+const counted = sample.days.flatMap((day) => day.entries).filter((entry) => entry.excluded !== true);
+const net = (entries: readonly { amount: number; excluded?: boolean }[]) =>
+  entries.filter((entry) => entry.excluded !== true).reduce((total, entry) => total + entry.amount, 0);
+const spent = counted.filter((entry) => entry.amount < 0).reduce((total, entry) => total - entry.amount, 0);
+const income = counted.filter((entry) => entry.amount > 0).reduce((total, entry) => total + entry.amount, 0);
+const count = sample.days.reduce((total, day) => total + day.entries.length, 0);
+const summary = appCount(locale, income > 0 ? 'transactions.filteredTotalMixed' : 'transactions.filteredTotal', count, {
+  spent: moneyText(content, spent),
+  income: moneyText(content, income),
+});
 ---
 
 <div class="pc">
   <PeriodHead content={content} />
-  <div>
-    <div class="ml" style="margin-bottom:8px">{appText(locale, 'common.search')}</div>
-    <div class="inp">{appText(locale, 'transactions.searchPlaceholder')}</div>
+  <div style="display:flex;gap:8px">
+    <div class="inp" style="flex:1;gap:8px"><Icon name="search" />{appText(locale, 'transactions.searchPlaceholder')}</div>
+    <span class="chp" style="height:42px;color:var(--color-text)">{appText(locale, 'transactions.filters')}</span>
   </div>
-  <div class="chips">
-    <span class="chp"><Icon name="arrowUR" />{appText(locale, 'transactions.onlyExpenses')}</span>
-    <span class="chp"><Icon name="arrowDL" />{appText(locale, 'transactions.onlyIncome')}</span>
-    <span class="chp"><Icon name="swap" />{appText(locale, 'transactions.onlyTransfers')}</span>
-  </div>
+  <div class="ml">{summary}</div>
   <div class="mc np">
     <Row title={appText(locale, 'transactions.upcoming')} subtitle={appCount(locale, 'transactions.upcomingCount', sample.upcoming.count)}>
       <Mib slot="leading" icon="clock" />
@@ -37,15 +55,18 @@ const spentOn = (entries: readonly { amount: number; excluded?: boolean }[]) =>
     </Row>
   </div>
   {sample.days.map((day) => (
-    <div class="mc np">
-      <div class="mh" style="padding:12px 0 2px"><span class="ml">{dayText(content, day.date)}</span><span class="ml"><Amount class="ma" minor={spentOn(day.entries)} currency={currency} locale={locale} dim={false} /></span></div>
+    <div class="dg">
+      <div class="dgh">
+        <b>{dayTitle(day.date)}</b>
+        <span class="ml">{formatDayMonth(day.date, locale)}</span>
+        <span class="tt">{moneyText(content, net(day.entries), 'always')}</span>
+      </div>
       {day.entries.map((entry) => (
-        <Row title={entry.title} subtitle={entry.excluded === true ? `${cat(entry.category).name} · ${appText(locale, 'transactions.excludedFromTotals')}` : cat(entry.category).name}>
+        <Row title={entry.title} subtitle={entry.excluded === true ? `${cat(entry.category).name} · ${appText(locale, 'transactions.excludedMark')}` : cat(entry.category).name}>
           <Mib slot="leading" icon={cat(entry.category).icon} color={cat(entry.category).color} />
           <Amount slot="trailing" class={entry.excluded === true ? 'ma mut' : entry.amount > 0 ? 'ma pos' : 'ma'} minor={entry.amount} currency={currency} locale={locale} sign={entry.amount > 0 ? 'always' : 'negative'} />
         </Row>
       ))}
-      <div style="height:6px"></div>
     </div>
   ))}
 </div>

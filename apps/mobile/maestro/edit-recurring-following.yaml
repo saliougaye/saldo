@@ -103,7 +103,7 @@ name: Edit a recurring transaction, this one and the following ones
 - tapOn:
     id: "transaction-edit"
 # The edit form has two pinned buttons, «Save» and «Delete». They cover the description card, so swipe
-# the form up first. A tap on the covered field would press «Delete» and open its confirmation.
+# the form up first. A tap on the covered field would press «Delete», which deletes the row at once.
 - swipe:
     start: 50%, 70%
     end: 50%, 35%

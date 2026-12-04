@@ -110,10 +110,36 @@ name: Transfer between accounts, then pay off a credit card
     id: "tab-accounts"
 - assertVisible: "Contanti, .*€0\\.00"
 
-# 5. The transfer is in the list, as a «Transfer» row. The row label is «description, category,
+# 5. The transfer is in the list, as a «Transfer» row. The row label is «description, subtitle,
 #    amount». The description is text this flow typed.
 - tapOn:
     id: "tab-transactions"
+- assertVisible: "Maestro transfer, Transfer, .*"
+
+# 5b. The facets (docs/redesign.md 3.2). «Filters», then the kind «Transfers»: the list keeps the transfer.
+#     The token of the kind is the way back: its ✕ clears the filter.
+- tapOn:
+    id: "transactions-filters"
+- extendedWaitUntil:
+    visible:
+      id: "filter-kind-transfer"
+    timeout: 10000
+- tapOn:
+    id: "filter-kind-transfer"
+- tapOn:
+    id: "filter-apply"
+- extendedWaitUntil:
+    notVisible:
+      id: "filter-apply"
+    timeout: 10000
+- assertVisible: "Maestro transfer, Transfer, .*"
+- assertVisible: "Filters, 1 active"
+- tapOn:
+    id: "transactions-token-kind"
+- extendedWaitUntil:
+    notVisible:
+      id: "transactions-token-kind"
+    timeout: 10000
 - assertVisible: "Maestro transfer, Transfer, .*"
 
 # 6. Credit card settlement. The seeded card «Amex» owes money and has a statement.
