@@ -1,8 +1,18 @@
+import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { addTransaction } from './support/ledger';
 import { createMember } from './support/members';
 
 const MAIN = 'Conto principale';
+
+/**
+ * Home, with its islands' requests done: ⌘K before the page has hydrated reaches no listener. Home loads its
+ * sections through tRPC after the frame (redesign v2, 3.1).
+ */
+async function gotoHome(page: Page): Promise<void> {
+  await page.goto('/home');
+  await page.waitForLoadState('networkidle');
+}
 
 test.describe('command palette', () => {
   test('the keyboard opens it, finds an account and a transaction, and opens them', async ({
@@ -17,7 +27,7 @@ test.describe('command palette', () => {
       category: 'Sport',
     });
 
-    await page.goto('/home');
+    await gotoHome(page);
     await page.keyboard.press('ControlOrMeta+k');
     const palette = page.getByRole('dialog', { name: t('web.search.title') });
     const field = palette.getByRole('combobox', { name: t('web.search.title') });
@@ -34,7 +44,7 @@ test.describe('command palette', () => {
     await expect(palette).toBeHidden();
     await expect(page.getByRole('dialog', { name: MAIN })).toBeVisible();
 
-    await page.goto('/home');
+    await gotoHome(page);
     await page.keyboard.press('ControlOrMeta+k');
     await field.fill('12,34');
     const tx = palette.getByRole('option', { name: /Gelateria Pistacchio/ });
@@ -44,7 +54,7 @@ test.describe('command palette', () => {
     await expect(page.getByRole('dialog', { name: t('txForm.editTitle') })).toBeVisible();
 
     // No match: a sentence, and the row that opens Transactions with the query.
-    await page.goto('/home');
+    await gotoHome(page);
     await page.keyboard.press('ControlOrMeta+k');
     await field.fill('zzzz');
     const noMatch = t('web.search.noResults', { query: 'zzzz' });

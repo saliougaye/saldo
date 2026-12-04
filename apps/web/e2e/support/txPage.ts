@@ -87,22 +87,7 @@ export async function createExpense(page: Page, t: Translate, input: NewExpense)
   return id;
 }
 
-/** One of Home's band figures («Uscite», «Entrate»…): the label and the amount under it. */
-export function homeFigure(page: Page, label: string): Locator {
-  return page.getByText(label, { exact: true }).locator('..');
-}
-
 /** A regular expression that matches `text` literally. */
 export function literal(text: string): RegExp {
   return new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-}
-
-/**
- * The start of a screen-reader label with its last field left out: «Spesa, 117,35 € di 450,00 €, »
- * from the catalog's own template, so a changed sentence in the catalog changes the test with it.
- */
-export function labelStart(t: Translate, key: string, vars: Record<string, string>): RegExp {
-  const marker = '\u0000';
-  const [start = ''] = t(key, { ...vars, status: marker }).split(marker);
-  return new RegExp(`^${literal(start).source}`);
 }

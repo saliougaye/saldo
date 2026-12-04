@@ -26,7 +26,7 @@ import type { HomeMessages } from '../../../src/i18n/homeMessages';
 import { AppLink } from '../../../src/ui/AppLink';
 import { AsyncSection } from '../../../src/ui/AsyncSection';
 import { Icon } from '../../../src/ui/Icon';
-import { NEW_TRANSACTION_EVENT, NEW_TRANSACTION_HREF } from '../../../src/ui/NewTransactionLink';
+import { NEW_TRANSACTION_HREF } from '../../../src/ui/NewTransactionLink';
 import { PageTitleBar } from '../../../src/ui/PageTitleBar';
 import { PeriodPill } from '../../../src/ui/PeriodPill';
 import { Rich } from '../../../src/ui/Rich';
@@ -115,17 +115,6 @@ export function HomeView(props: HomeViewProps) {
     if (window.matchMedia(PHONE_QUERY).matches) setSheetOpen(true);
     else setComposerOpen(true);
   }, [period.isCurrent, router]);
-
-  // The top bar's «Nuova transazione», the FAB and the shell's `N` open the composer here, not the form.
-  useEffect(() => {
-    if (!period.isCurrent) return;
-    const onRequest = (event: Event) => {
-      event.preventDefault();
-      openAdd();
-    };
-    window.addEventListener(NEW_TRANSACTION_EVENT, onRequest);
-    return () => window.removeEventListener(NEW_TRANSACTION_EVENT, onRequest);
-  }, [period.isCurrent, openAdd]);
 
   const prefetchPrevious = useCallback(
     (client: QueryClient) => prefetchPeriod(trpc, client, neighbours.previous),

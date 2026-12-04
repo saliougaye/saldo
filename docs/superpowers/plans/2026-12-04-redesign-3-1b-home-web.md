@@ -743,7 +743,8 @@ git commit -m "feat(web): the optimistic add and the finance invalidation"
   `/profile/budgets?new&category=<id>&amount=<amount>`, as the suggestions of Budget do.
 - Step 7: `Composer` and `AddSheet` take an optional `open` and `onOpenChange`. A category takes an optional
   `kind`, and `categoriesFor` filters by the kind of the form. The popovers of the chips get `z-index: 50`: the
-  sticky day heads of the list covered them.
+  sticky day heads of the list covered them. On Home, `N` opens the composer (its own capture listener). The
+  top bar's «Nuova transazione» and the palette still open the full form, which also makes a transfer.
 
 - [x] **Step 1: The strings object**
 
@@ -1001,7 +1002,7 @@ git commit -m "test(web): the redesign v2 Home end to end"
 
 ### Task 9: Remove what the new Home replaced, gates, docs
 
-- [ ] **Step 1: Remove the old pieces (`docs/redesign.md` 1.6)**
+- [x] **Step 1: Remove the old pieces (`docs/redesign.md` 1.6)**
 
 Delete `src/features/home/homeView.ts`, `homeView.test.ts`, `trend.ts`, `trend.test.ts`, and each file that
 only they or the old page used. For each candidate, search for importers first:
@@ -1014,7 +1015,13 @@ Delete a file only when the search finds no importer. Do not delete `readPage`, 
 `refreshAfterWrite`: other pages use them until they move. Do not remove strings from the catalogs: the phone
 reads some of them until plan 3.1c is done.
 
-- [ ] **Step 2: Run the gates**
+What this step removed: `homeView.ts`, `trend.ts`, their tests, and `src/ui/charts/TrendScrub.*`, which only the
+old page used. `features/assistant/parity.test.ts` compared `list_goals` with `homeView`: it now compares it with
+`goalViews`, the figures of `/profile/goals`. The e2e helpers `homeFigure` and `labelStart` had no user left.
+`transactions.spec.ts` read the old figures of Home, and `command-palette.spec.ts` pressed ⌘K before Home had
+hydrated: both now read the new Home.
+
+- [x] **Step 2: Run the gates**
 
 ```bash
 rtk proxy pnpm lint
@@ -1031,7 +1038,7 @@ In `docs/redesign.md` §3.1, tick «Web» and add one line with the places: `app
 `src/server/trpc/routers/home.ts` and `transactions.ts`, `src/features/home/homeSections.ts`. Under 1.6, add
 «Home moved (3.1)». Tick the checkboxes of this plan.
 
-- [ ] **Step 4: Commit and report**
+- [x] **Step 4: Commit and report**
 
 ```bash
 git add -A apps/web docs

@@ -5,6 +5,7 @@ import {
   EMPTY_FILTERS,
   getForecastTool,
   getPeriodSummaryTool,
+  goalViews,
   listAccountsTool,
   listBudgetsTool,
   listGoalsTool,
@@ -18,7 +19,6 @@ import {
 import { describe, expect, it } from 'vitest';
 import { accountsView } from '../accounts/accountsView';
 import { budgetsView } from '../budgets/budgetsView';
-import { homeView } from '../home/homeView';
 import { periodFromParam } from '../period/periodParams';
 import { navigatorForecast } from '../stats/navigatorView';
 import { statsView } from '../stats/statsView';
@@ -205,14 +205,14 @@ describe('the read tools say what the pages say', () => {
     ).toEqual(page.items.map((view) => [view.budget.id, view.spent, view.limit, view.ratio]));
   });
 
-  it('list_goals matches the goals of Home', () => {
-    const period = periodFromParam(DEF, CTX.today, undefined);
-    const page = homeView({ data: data(), today: CTX.today, def: DEF, period });
+  it('list_goals matches the goals of Obiettivi', () => {
+    // The figures of `/profile/goals`: Home showed the same `goalViews` until the redesign v2 Home (3.1).
+    const items = goalViews(data().accounts, data().transactions, CTX.today, DEF);
     const tool = listGoalsTool.run(data(), CTX, {});
     expect(
       tool.goals.map((goal) => [goal.id, goal.saved.minor, goal.state, goal.perPeriod?.minor]),
     ).toEqual(
-      page.goals.items.map((view) => [
+      items.map((view) => [
         view.account.id,
         view.progress.saved,
         view.progress.state,

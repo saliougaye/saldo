@@ -8,14 +8,7 @@ import {
   readLedger,
 } from './support/ledgerRows';
 import { createMember } from './support/members';
-import {
-  appLocale,
-  createExpense,
-  dayHeading,
-  homeFigure,
-  moneyFormatter,
-  sectionOf,
-} from './support/txPage';
+import { appLocale, createExpense, dayHeading, moneyFormatter, sectionOf } from './support/txPage';
 
 /** The settled day sections: «In arrivo» keeps its own, inside a closed `<details>`. */
 const SETTLED_DAYS = 'section:not(details section)';
@@ -352,9 +345,9 @@ test.describe('own rows', () => {
     const { page } = member;
     const ledger = await readLedger(member);
     const money = moneyFormatter(ledger, appLocale(locale));
-    // W11: with no transaction the Home lists the accounts, not the summary.
+    // With no transaction, Home says that the count starts from the first one.
     await page.goto('/home');
-    await expect(page.getByRole('region', { name: t('home.inAccounts') })).toBeVisible();
+    await expect(page.getByText(t('home.noMovementNote'), { exact: true })).toBeVisible();
 
     // Create: Save closes the dialog, and the row is in the list.
     const id = await createExpense(page, t, {
@@ -367,7 +360,8 @@ test.describe('own rows', () => {
     await expect(day.getByRole('link', { name: 'Pranzo di prova' })).toContainText(money(-1250));
     await expect(day.locator(':scope > div').first()).toContainText(money(-1250));
     await page.goto('/home');
-    await expect(homeFigure(page, t('home.expenses'))).toContainText(money(1250));
+    // No income: the big figure of Home is what is spent.
+    await expect(page.getByTestId('home-remaining')).toContainText(money(1250));
 
     // Edit: `?t=` opens the form at once (W3); Save closes it.
     await page.goto(`/transactions?t=${id}`);
@@ -386,7 +380,8 @@ test.describe('own rows', () => {
     await expect(page.getByRole('link', { name: 'Cena di prova' })).toContainText(money(-2000));
     await expect(page.getByRole('link', { name: 'Pranzo di prova' })).toHaveCount(0);
     await page.goto('/home');
-    await expect(homeFigure(page, t('home.expenses'))).toContainText(money(2000));
+    // No income: the big figure of Home is what is spent.
+    await expect(page.getByTestId('home-remaining')).toContainText(money(2000));
 
     // Delete: no question. The dialog closes and the toast offers «Undo».
     await page.goto(`/transactions?t=${id}`);
@@ -402,8 +397,7 @@ test.describe('own rows', () => {
     ).toBeVisible();
     await expect(page.getByRole('link', { name: 'Cena di prova' })).toHaveCount(0);
     await page.goto('/home');
-    await expect(page.getByRole('region', { name: t('home.inAccounts') })).toBeVisible();
-    await expect(page.getByText(t('home.expenses'), { exact: true })).toHaveCount(0);
+    await expect(page.getByText(t('home.noMovementNote'), { exact: true })).toBeVisible();
     await member.context.close();
   });
 
@@ -442,7 +436,8 @@ test.describe('own rows', () => {
     await expect(page).not.toHaveURL(/[?&]deleted=/);
     await expect(page.getByRole('link', { name: 'Caffè di prova' })).toContainText(money(-800));
     await page.goto('/home');
-    await expect(homeFigure(page, t('home.expenses'))).toContainText(money(800));
+    // No income: the big figure of Home is what is spent.
+    await expect(page.getByTestId('home-remaining')).toContainText(money(800));
     await member.context.close();
   });
 
