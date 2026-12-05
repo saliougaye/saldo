@@ -1277,7 +1277,7 @@ git commit -m "test(mobile): Maestro flow of the recurrence edit sheet" -m "Co-A
 
 ### Task 9: The unread keys and exports, the gates
 
-- [ ] **Step 1: List the i18n keys that no app reads any more**
+- [x] **Step 1: List the i18n keys that no app reads any more**
 
 Do not delete keys: plan 3.6h does that (A11). For each key below, search `apps` and `packages` (the catalogs
 excluded). Write in «Report» the ones that no app reads:
@@ -1291,14 +1291,14 @@ that only the old `app/recurrence/[id].tsx` and `app/recurrences.tsx` read.
 `recurrenceScope.*` stays read: `RecurrenceScopeSheet.tsx` (the transaction form) and the site's
 `components/features/Recurring.astro` read it. Say so in the report.
 
-- [ ] **Step 2: List the exports that no file reads any more**
+- [x] **Step 2: List the exports that no file reads any more**
 
 Search `apps` and `packages` for: `recurrenceViews`, `byNext`, `RecurrenceView` (phone); core
 `materializeOccurrences`, `recurrenceHorizonEnd`, `recurringMonthlyTotals`, `occurrencesPerMonth` (core reads some of
 them inside `pendingOccurrences` and `recurrenceListView`: list only those with no reader outside their own module);
 `@saldo/i18n` `cadenceLabel`. Write them in «Report». Plan 3.6h deletes them.
 
-- [ ] **Step 3: Run the gates, unfiltered**
+- [x] **Step 3: Run the gates, unfiltered**
 
 ```bash
 eval "$(fnm env)" && fnm use 22
@@ -1312,7 +1312,7 @@ Expected: no `lint/…` line and no `× Some errors were emitted while running c
 TypeScript error; every phone test passes; the site builds. The other 3.6 plans run in the same checkout: a failure
 in `apps/web/**` or in a file of plan 3.6f is not from this plan. Name it in the report.
 
-- [ ] **Step 4: Tick the steps of this plan, fill «Report» and commit**
+- [x] **Step 4: Tick the steps of this plan, fill «Report» and commit**
 
 ```bash
 git commit -m "docs: tick redesign 3.6g" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- docs/superpowers/plans/2026-12-05-redesign-3-6g-profile-expo-recurrences-import.md
@@ -1337,13 +1337,55 @@ git commit -m "docs: tick redesign 3.6g" -m "Co-Authored-By: Claude Opus 5.5 <no
 
 ## Report
 
-Fill this in at the end. Plan 3.6h reads it.
+Filled on 2026-12-05 by the implementer.
 
-1. The commits, with their hashes.
-2. The output of each gate: the last lines of lint, typecheck, test and the site build, and the result of the
-   Maestro flow (or «not run: no simulator»).
-3. The site check of Task 7 Step 3.
-4. The i18n keys and the exports that no app reads any more (Task 9 Steps 1–2).
-5. The tests and flows that you changed because the behaviour changed, and why.
-6. Each place where you did not follow this plan, and why.
-7. The decisions to confirm: D1–D21 and A1–A16 of plan 3.6a, and G1–G13 above.
+1. **Commits.** `e5590280` recurrence services (Task 1); `db091151` import write with matches (Task 2); `849bab49`
+   Ricorrenti list (Task 3); `006e108e` recurrence edit sheet (Task 4); `22d26019` import wizard (Task 5);
+   `f3043ff6` import sheet (Task 6); `f681aad6` site Recurring screen (Task 7); `9f278487` Maestro flow (Task 8);
+   the commit that holds this report (Task 9).
+2. **Gates.**
+   - `pnpm lint`: one error, `assist/source/organizeImports` in `apps/web/src/server/trpc/routers/profile/connectors.ts`
+     (plan 3.6b, work in progress). `biome check apps/mobile apps/site`: «Checked 475 files», no error.
+   - `pnpm --filter mobile typecheck`: no error.
+   - `pnpm --filter mobile test`: 39 suites, 260 tests pass.
+   - `pnpm --filter site build`: «10 page(s) built», «Complete!». `astro check`: 0 errors.
+   - Maestro: not run, no simulator. Task 8 Step 2 stays open.
+3. **Site check (Task 7 Step 3).** The built page at 1400 px dark and 500 px light: the Recurring phone screen
+   shows no clipped text (no element of the screen overflows its box).
+4. **Keys and exports that no app reads any more.**
+   - Keys: `recurrence.cadenceHint`, `recurrence.occurrences`, `recurrence.occurrencesTotal`,
+     `recurrence.firstOccurrence`, `recurrence.ruleChanged`, `recurrence.endChanged`, `csvImport.preset_saldo`,
+     `csvImport.preset_generic`. Still read: `recurrence.cadence`, `recurrence.lastOccurrence`, `recurrence.endNever`
+     (`RecurrenceSheet`), `recurrence.manage`, `recurrence.change` (`TransactionForm`, web, `AccountSheet`),
+     `recurrence.recurringNote` (`app/transaction/[id].tsx`), `csvImport.pickBody` and `csvImport.options`
+     (`ImportWizard`), `csvImport.detected` and `csvImport.preset_spendee` (site `components/features/Import.astro`).
+     `recurrenceScope.*` stays read: `RecurrenceScopeSheet.tsx` and the site's `components/features/Recurring.astro`.
+     The phone never read `csvImport.dropHere`, `csvImport.orPick` or `csvImport.seePreview`.
+   - Exports: the phone's `recurrenceViews`, `byNext` and `RecurrenceView` are gone (Task 3). No app reads core
+     `materializeOccurrences`, `recurrenceHorizonEnd` or `occurrencesPerMonth` now; core reads them in
+     `recurrencePlans.ts`, `forecast.ts` and `views/recurrenceList.ts`. `recurringMonthlyTotals` is read by core
+     `views/recurrenceList.ts` and `assistant/tools/listUpcoming.ts`. `@saldo/i18n` `cadenceLabel` stays read by
+     the transaction form, its sheets and `app/transaction/[id].tsx`. No app reads core `planRecurrenceRuleChange`.
+5. **Tests and flows changed.** `recurrenceService.test.ts`: the `changeRecurrenceRule` tests move to
+   `saveRecurrenceForm` (G9); new tests for the D2 ids (no twins after an edit; no twin of a row that another device
+   made with the fixed id) and for the undo (stop then undo; refused after the window, after a new end, after a
+   later write that brought a row back). `goalService.test.ts`: the closed-goal test called `changeRecurrenceRule`;
+   it calls `saveRecurrenceForm` and expects `closedGoal`. `importService.test.ts`: two tests for D15 and A8.
+   `edit-recurring-following.yaml`: reaches the occurrence through Transazioni, then tests Ricorrenti and the sheet.
+6. **Where this plan was not followed.**
+   - `src/db/goalService.test.ts` was outside the allowlist; it read `changeRecurrenceRule` (Task 1 Step 4 now says
+     so).
+   - `app/recurrence/[id].tsx` keeps the series as it opened (a ref): read live, the closing sheet flipped to
+     read-only after a save, or to «not found» after a stop that deleted the series. It also mounts
+     `PrivacyOverlay`, as the other modal routes do. `app/profile/import.tsx` mounts it too.
+   - The sheet shows a refused save (`invalid`) as a plain `accent` line, not `ErrorNote` (the mascot is for a
+     failed import or restore).
+   - «Valori nel file» puts the expense and the income categories in one card under `csvImport.fileCategories`.
+     It shows under the preview rows, as the mockup does. A matched archived row, which is not a candidate, shows
+     the file's name.
+   - The list rows show the account (or `from → to`) after the next date, as the mockup does. The «Finite» rows
+     show it after the end date. `recurrence.perMonth` shows only on live rows.
+   - `RecurrencesCard` picks the soonest first row of the core groups.
+7. **Decisions to confirm.** D1–D21, A1–A16 of plan 3.6a, G1–G13. A possible issue: G4 hides the scope for a
+   series with no recorded row, so «Le prossime» of a new name splits a series that never fired; core deletes the
+   old series and starts the new one on the next date. The result is right, but the series id changes.
