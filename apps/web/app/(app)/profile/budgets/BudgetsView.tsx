@@ -93,20 +93,24 @@ export function BudgetsView({
 function BudgetsList({ returnTo }: { returnTo: { current: string | null } }) {
   const { t, plural: count, money, openForm } = useBudgets();
   const trpc = useTRPC();
-  const { data } = useSuspenseQuery(trpc.budgets.list.queryOptions());
+  const { data, isFetching } = useSuspenseQuery(trpc.budgets.list.queryOptions());
   const list = useRef<HTMLDivElement>(null);
   const suggestTitle = useId();
 
-  // A closed form gives the focus back to the row it came from, or to «Nuovo budget» (WCAG 2.4.3).
+  // A closed form gives the focus back to the row it came from, or to «Nuovo budget» (WCAG 2.4.3). A new budget's
+  // row comes with the refetch of the list: wait for it while the list is fetching.
   useEffect(() => {
     const key = returnTo.current;
-    returnTo.current = null;
     if (key === null) return;
-    const target =
-      list.current?.querySelector<HTMLElement>(`[data-row="${CSS.escape(key)}"] button`) ??
-      list.current?.querySelector<HTMLElement>(`[data-row="${NEW_ROW}"]`);
-    target?.focus();
-  }, [returnTo]);
+    const row = list.current?.querySelector<HTMLElement>(`[data-row="${CSS.escape(key)}"] button`);
+    if (row === null || row === undefined) {
+      if (key !== NEW_ROW && isFetching) return;
+      list.current?.querySelector<HTMLElement>(`[data-row="${NEW_ROW}"]`)?.focus();
+    } else {
+      row.focus();
+    }
+    returnTo.current = null;
+  }, [returnTo, isFetching]);
 
   const rows = budgetRowFor({
     t,

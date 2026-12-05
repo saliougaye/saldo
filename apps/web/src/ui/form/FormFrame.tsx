@@ -1,7 +1,7 @@
 // apps/web/src/ui/form/FormFrame.tsx
 'use client';
 
-import type { FormEvent, KeyboardEvent, ReactNode, Ref } from 'react';
+import { type FormEvent, type KeyboardEvent, type ReactNode, type Ref, useId } from 'react';
 import { Button } from '../Button';
 import { Icon } from '../Icon';
 import styles from './form.module.css';
@@ -58,13 +58,22 @@ export function FormFrame({
     onCancel();
   };
 
+  // The form is named by its title: a landmark that a screen reader lists, and the tests find.
+  const titleId = useId();
+
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (!submitDisabled && !busy) onSubmit();
   };
 
   return (
-    <form className={styles.frame} onSubmit={submit} onKeyDown={onKeyDown} noValidate>
+    <form
+      className={styles.frame}
+      aria-labelledby={titleId}
+      onSubmit={submit}
+      onKeyDown={onKeyDown}
+      noValidate
+    >
       <div className={styles.frameHead}>
         {onBack === undefined ? null : (
           <button
@@ -76,7 +85,7 @@ export function FormFrame({
             <Icon name="chevL" size={16} />
           </button>
         )}
-        <h2 className={styles.frameTitle} ref={headingRef} tabIndex={-1}>
+        <h2 className={styles.frameTitle} id={titleId} ref={headingRef} tabIndex={-1}>
           {title}
         </h2>
         <button
