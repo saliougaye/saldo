@@ -11,6 +11,7 @@ import { useSettings } from '../../src/db/hooks';
 import { AccountRow } from '../../src/features/accounts/AccountRow';
 import { AccountsSkeleton } from '../../src/features/accounts/AccountsSkeleton';
 import { ArchiveRow } from '../../src/features/accounts/ArchiveRow';
+import { backTo } from '../../src/features/accounts/backTo';
 import { FirstAccount } from '../../src/features/accounts/FirstAccount';
 import { GoalsGroup } from '../../src/features/accounts/GoalsGroup';
 import { GroupHead } from '../../src/features/accounts/GroupHead';
@@ -33,7 +34,8 @@ export default function AccountsTab() {
   const { overview, names, canAddGoal, emergency, loaded } = useAccountsData();
   const currency = settings?.currency ?? 'EUR';
 
-  const open = (id: string) => router.push({ pathname: '/account/[id]', params: { id } });
+  const open = (id: string) =>
+    router.push({ pathname: '/account/[id]', params: { id, ...backTo('accounts') } });
   const rows = (items: readonly OverviewRow[]) =>
     items.map((row) => (
       <AccountRow
@@ -59,7 +61,9 @@ export default function AccountsTab() {
           />
           <ArchiveRow
             count={overview.archiveCount}
-            onPress={() => router.push('/settings/archived-accounts')}
+            onPress={() =>
+              router.push({ pathname: '/settings/archived-accounts', params: backTo('accounts') })
+            }
           />
         </>
       );
@@ -98,7 +102,9 @@ export default function AccountsTab() {
         </Animated.View>
         <ArchiveRow
           count={overview.archiveCount}
-          onPress={() => router.push('/settings/archived-accounts')}
+          onPress={() =>
+            router.push({ pathname: '/settings/archived-accounts', params: backTo('accounts') })
+          }
         />
       </>
     );

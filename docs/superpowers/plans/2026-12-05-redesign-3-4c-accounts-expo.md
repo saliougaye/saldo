@@ -749,3 +749,33 @@ Report these items to the user:
 5. The i18n keys that the phone no longer reads (Task 8).
 6. The decisions to confirm: the «Decisions» list and the «Decisions made while writing this plan» above, and each
    decision that you made while you implemented the plan.
+
+---
+
+## Review fixes
+
+Round 1 of the 3.4 review, for the phone. The core commits e55329f5, cbe279f0, 99603674, 20349e28 and 10316d9d
+came first. These steps adopt them and fix the review findings.
+
+- [x] **Fix 1: hidden mode on the goals card.** `useGoalText().money` uses `useHiddenMoney().format`. The goals
+  card of Conti, the goals list and the goal detail now mask «saved of target». The percent of a goal row on Conti
+  and in «Archivio» shows `MASK` when the amounts are hidden. No jest pattern covers a screen in hidden mode, so
+  `maestro/hidden-amounts.yaml` gets steps 6 and 7: make a goal from Home, then hide the amounts on Conti.
+- [x] **Fix 2: back labels.** The rule: the caller that knows the screen behind passes the route param `back`
+  (`backTo('accounts')` or `backTo('archive')`, `src/features/accounts/backTo.ts`). `useBackLabel()` turns it into
+  «Accounts» or «Archive». Without the param the screen shows the plain «Back» disc. Conti passes `accounts` to an
+  account and to «Archivio». «Archivio» passes `archive` to an archived account and to a closed goal. Profile, a
+  transaction, the goals list and a notification pass nothing.
+- [x] **Fix 3: restore on the goals list.** `app/goals.tsx` calls `useAccountWrites().restoreGoal`: the toast with
+  «Annulla», as on Conti. `useRestoreGoal.ts` is deleted.
+- [x] **Fix 4: one closed goal.** `ClosedGoalView` takes the goal, the accounts and the pockets' rows from
+  `useGoalViews` and calls `closedGoalSummary` for that goal only. The sentence follows `summary.outcome`; `empty`
+  reads `goals.closedEmptySentence`. The loading state of `app/goal/[id].tsx` shows the back button.
+- [x] **Fix 5: dead code.** `src/components/CardHeader.tsx` had no importer. It is deleted.
+- [x] **Core adoption.** The «Archivio» goal row reads `summary.lead` (`null` reads `goals.closedEmpty`).
+  `GoalsSplit` reads `AccountDetail.inGoals`. `BalanceLine` and the site screens `Accounts.astro` and `Card.astro`
+  pass `minorDigits` to `balanceLineGeometry`. `goalPresets`, `goalPresetParams` and `goalPrefill` come from
+  `@saldo/core`; `goalLinks.ts` keeps only the transfer and expense links.
+- [x] **Fix 6: Maestro.** `back-button`, `account-restore`, `accounts-archive`, `account-archive-confirm` and
+  `goal-restore` do not change. The goals list still shows «Restore». `amount-keypad-and-credit-card.yaml`,
+  `hidden-amounts.yaml` and `goal.yaml` match the code. The flows are not run: no simulator is booted.

@@ -11,6 +11,7 @@ import { BackButton } from '../../components/ScreenHeader';
 import { useAppLocale } from '../../i18n/useAppLocale';
 import { Text } from '../../theme/Text';
 import { useTheme } from '../../theme/ThemeProvider';
+import { useBackLabel } from './backTo';
 import { DetailHead, StateChip } from './DetailHead';
 import { RecentRows } from './RecentRows';
 
@@ -38,6 +39,7 @@ export function ArchivedAccountView({
   const theme = useTheme();
   const { t } = useTranslation();
   const locale = useAppLocale();
+  const backLabel = useBackLabel();
   const { account, balance, lastMovement } = detail;
   const notes = [
     balance === 0 ? t('accounts.zeroBalance') : t('accounts.stillInNetWorth'),
@@ -48,7 +50,7 @@ export function ArchivedAccountView({
 
   return (
     <Screen refreshable>
-      <BackButton label={t('accounts.archiveTitle')} />
+      <BackButton label={backLabel} />
       <DetailHead
         icon={<IconBox name={account.icon as IconName} colour={theme.palette.textFaint} />}
         name={account.name}

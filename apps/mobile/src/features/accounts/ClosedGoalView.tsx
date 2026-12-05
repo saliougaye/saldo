@@ -1,7 +1,17 @@
-import type { ClosedGoalItem, CurrencyCode } from '@saldo/core';
+import {
+  type Account,
+  type ClosedGoalItem,
+  type ClosedGoalTx,
+  type CurrencyCode,
+  canRestoreGoal,
+  closedGoalSummary,
+  goalRatio,
+  todayLocal,
+} from '@saldo/core';
 import { formatLongDate } from '@saldo/i18n';
 import type { IconName } from '@saldo/ui';
 import { useRouter } from 'expo-router';
+import { useMemo } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { AmountText } from '../../components/AmountText';
@@ -16,9 +26,9 @@ import { useAppLocale } from '../../i18n/useAppLocale';
 import { Text } from '../../theme/Text';
 import { useTheme } from '../../theme/ThemeProvider';
 import { useHiddenMoney } from '../hidden/hiddenAmounts';
+import { useBackLabel } from './backTo';
 import { DetailHead, StateChip } from './DetailHead';
 import { useAccountWrites } from './useAccountWrites';
-import { useArchiveData } from './useArchiveData';
 
 /** The ring of a closed goal's detail (mockup `archDetail`, 88). */
 const RING = 88;
@@ -27,16 +37,23 @@ const BOLD = { b: <Text size="footnote" weight="medium" /> };
 
 /**
  * The read-only detail of a closed goal (redesign 3.4, mockup `archDetail` of a goal): what it held, how it ended,
- * and «Ripristina obiettivo». The ring is never in the «behind» colour: the goal is over.
+ * and «Ripristina obiettivo». The ring is never in the «behind» colour: the goal is over. `rows` are the pockets'
+ * own rows (`useGoalViews`): `closedGoalSummary` reads only this goal's expenses and its close movement.
  */
-export function ClosedGoalView({ goalId }: { goalId: string }) {
+export function ClosedGoalView({
+  goal,
+  accounts,
+  rows,
+}: {
+  goal: Account;
+  accounts: readonly Account[];
+  rows: readonly ClosedGoalTx[];
+}) {
   const router = useRouter();
   const settings = useSettings();
-  const { list, loaded } = useArchiveData();
   const writes = useAccountWrites();
-  const item = list?.goals.find((candidate) => candidate.account.id === goalId);
-  if (!loaded) return <Screen>{null}</Screen>;
-  if (item === undefined) return <NotFoundScreen />;
+  const item = useMemo(() => closedGoalItem(goal, accounts, rows), [goal, accounts, rows]);
+  if (item === null) return <NotFoundScreen />;
   return (
     <ClosedGoal
       item={item}
@@ -46,6 +63,27 @@ export function ClosedGoalView({ goalId }: { goalId: string }) {
       }}
     />
   );
+}
+
+/** `archiveList`'s item for one goal, without the whole ledger. Null while the goal is open. */
+function closedGoalItem(
+  goal: Account,
+  accounts: readonly Account[],
+  rows: readonly ClosedGoalTx[],
+): ClosedGoalItem | null {
+  if (goal.archivedAt === null) return null;
+  const closedOn = todayLocal(new Date(goal.archivedAt));
+  const summary = closedGoalSummary(goal, rows, closedOn);
+  const target = goal.goalTarget ?? 0;
+  return {
+    account: goal,
+    parent: accounts.find((candidate) => candidate.id === goal.parentAccountId),
+    closedOn,
+    summary,
+    target,
+    ratio: goalRatio(summary.saved, target),
+    canRestore: canRestoreGoal(goal, accounts),
+  };
 }
 
 function ClosedGoal({
@@ -63,19 +101,20 @@ function ClosedGoal({
   const { format: money } = useHiddenMoney();
   const { account, parent, summary, target, closedOn, canRestore } = item;
   const amount = (minor: number) => money(minor, currency, locale);
-  const sentence =
-    summary.spent > 0 && summary.returned > 0
-      ? {
-          key: 'goals.closedMixedSentence',
-          values: { spent: amount(summary.spent), returned: amount(summary.returned) },
-        }
-      : summary.spent > 0
-        ? { key: 'goals.closedSpentSentence', values: { amount: amount(summary.spent) } }
-        : { key: 'goals.closedReturnedSentence', values: { amount: amount(summary.returned) } };
+  const backLabel = useBackLabel();
+  const sentence = {
+    mixed: {
+      key: 'goals.closedMixedSentence',
+      values: { spent: amount(summary.spent), returned: amount(summary.returned) },
+    },
+    spent: { key: 'goals.closedSpentSentence', values: { amount: amount(summary.spent) } },
+    returned: { key: 'goals.closedReturnedSentence', values: { amount: amount(summary.returned) } },
+    empty: { key: 'goals.closedEmptySentence', values: {} },
+  }[summary.outcome];
 
   return (
     <Screen refreshable>
-      <BackButton label={t('accounts.archiveTitle')} />
+      <BackButton label={backLabel} />
       <DetailHead
         icon={
           <IconBox

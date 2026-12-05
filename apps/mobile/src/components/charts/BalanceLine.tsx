@@ -1,4 +1,4 @@
-import type { CurrencyCode, LocalDate } from '@saldo/core';
+import { type CurrencyCode, getCurrency, type LocalDate } from '@saldo/core';
 import { formatMajor, formatMonthLong, formatPeriodTick } from '@saldo/i18n';
 import { balanceLineGeometry } from '@saldo/ui';
 import { useState } from 'react';
@@ -54,7 +54,12 @@ export function BalanceLine({
   const [picked, setPicked] = useState<number | null>(null);
   const last = points.length - 1;
   const selected = picked === null || picked > last ? last : picked;
-  const geometry = balanceLineGeometry({ series: points, width, height });
+  const geometry = balanceLineGeometry({
+    series: points,
+    width,
+    height,
+    minorDigits: getCurrency(currency).minorDigits,
+  });
 
   const onLayout = (event: LayoutChangeEvent) => {
     const measured = Math.round(event.nativeEvent.layout.width);

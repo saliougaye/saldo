@@ -10,13 +10,14 @@ import { Card } from '../../src/components/Card';
 import { IconBox, ListRow } from '../../src/components/ListRow';
 import { NotFoundScreen } from '../../src/components/NotFoundScreen';
 import { Screen } from '../../src/components/Screen';
-import { HeaderIconButton, ScreenHeader } from '../../src/components/ScreenHeader';
+import { BackButton, HeaderIconButton, ScreenHeader } from '../../src/components/ScreenHeader';
 import { SectionLabel } from '../../src/components/SectionLabel';
 import { useToast } from '../../src/components/Toast';
 import { db } from '../../src/db/client';
 import { useRepositories } from '../../src/db/DatabaseProvider';
 import { closeGoal } from '../../src/db/goalService';
 import { useCategories } from '../../src/db/hooks';
+import { useBackLabel } from '../../src/features/accounts/backTo';
 import { ClosedGoalView } from '../../src/features/accounts/ClosedGoalView';
 import { GoalCard } from '../../src/features/goals/GoalCard';
 import { GoalCloseSheet } from '../../src/features/goals/GoalCloseSheet';
@@ -39,6 +40,7 @@ export default function GoalDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { views, accounts, rows, loaded } = useGoalViews();
   const text = useGoalText();
+  const backLabel = useBackLabel();
   const { t } = text;
   const [closing, setClosing] = useState(false);
 
@@ -49,11 +51,17 @@ export default function GoalDetail() {
     [rows, id],
   );
 
-  if (!loaded) return <Screen>{null}</Screen>;
+  if (!loaded) {
+    return (
+      <Screen>
+        <BackButton label={backLabel} />
+      </Screen>
+    );
+  }
   if (account === undefined || account.type !== 'pocket') return <NotFoundScreen />;
 
   // A closed goal is history (§5.14): its read-only detail says how it ended, and reopens it, empty (redesign 3.4).
-  if (view === undefined) return <ClosedGoalView goalId={account.id} />;
+  if (view === undefined) return <ClosedGoalView goal={account} accounts={accounts} rows={rows} />;
 
   const parent = view.parent;
   const balance = view.progress.saved;

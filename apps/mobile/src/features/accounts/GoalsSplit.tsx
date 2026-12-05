@@ -13,10 +13,13 @@ import { SplitBar } from '../stats/SplitBar';
  */
 export function GoalsSplit({
   goals,
+  inGoals,
   free,
   currency,
 }: {
   goals: readonly { account: Account; saved: MinorUnits }[];
+  /** `AccountDetail.inGoals`: the balance less the free money. */
+  inGoals: MinorUnits;
   free: MinorUnits;
   currency: CurrencyCode;
 }) {
@@ -24,7 +27,6 @@ export function GoalsSplit({
   const { t } = useTranslation();
   const locale = useAppLocale();
   const { format: money } = useHiddenMoney();
-  const inGoals = goals.reduce((total, goal) => total + goal.saved, 0);
   const segments = [
     ...goals.map((goal) => ({
       key: goal.account.id,

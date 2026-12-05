@@ -14,10 +14,12 @@ import { SkeletonList } from '../../src/components/Skeleton';
 import { TargetRing } from '../../src/components/TargetRing';
 import { useDelayed } from '../../src/components/useDelayed';
 import { useSettings } from '../../src/db/hooks';
+import { backTo, useBackLabel } from '../../src/features/accounts/backTo';
 import { DetailHead } from '../../src/features/accounts/DetailHead';
 import { GroupHead } from '../../src/features/accounts/GroupHead';
 import { useArchiveData } from '../../src/features/accounts/useArchiveData';
 import { useHiddenMoney } from '../../src/features/hidden/hiddenAmounts';
+import { MASK } from '../../src/features/hidden/mask';
 import { useAppLocale } from '../../src/i18n/useAppLocale';
 import { Icon } from '../../src/theme/Icon';
 import { Text } from '../../src/theme/Text';
@@ -34,9 +36,10 @@ export default function ArchiveScreen() {
   const theme = useTheme();
   const router = useRouter();
   const { t } = useTranslation();
+  const backLabel = useBackLabel();
   const locale = useAppLocale();
   const settings = useSettings();
-  const { format: money } = useHiddenMoney();
+  const { hidden, format: money } = useHiddenMoney();
   const { list, loaded } = useArchiveData();
   const slow = useDelayed(!loaded);
   const currency = settings?.currency ?? 'EUR';
@@ -58,17 +61,24 @@ export default function ArchiveScreen() {
         />
       ),
       label: `${item.account.name}, ${subtitle}, ${money(item.balance, currency, locale)}`,
-      onPress: () => router.push({ pathname: '/account/[id]', params: { id: item.account.id } }),
+      onPress: () =>
+        router.push({
+          pathname: '/account/[id]',
+          params: { id: item.account.id, ...backTo('archive') },
+        }),
     });
   };
   const goalRow = (item: ClosedGoalItem) => {
-    const { spent, returned } = item.summary;
+    // The row names the larger part (Q11); a goal that held nothing when it closed says so.
+    const { lead } = item.summary;
     const how =
-      spent > 0 && spent >= returned
-        ? t('goals.closedSpent', { amount: money(spent, currency, locale) })
-        : t('goals.closedReturned', { amount: money(returned, currency, locale) });
+      lead === null
+        ? t('goals.closedEmpty')
+        : lead.kind === 'spent'
+          ? t('goals.closedSpent', { amount: money(lead.amount, currency, locale) })
+          : t('goals.closedReturned', { amount: money(lead.amount, currency, locale) });
     const subtitle = `${t('goals.closedOn', { date: formatLongDate(item.closedOn, locale) })} · ${how}`;
-    const percent = t('targets.percent', { value: Math.round(item.ratio * 100) });
+    const percent = hidden ? MASK : t('targets.percent', { value: Math.round(item.ratio * 100) });
     return row(item.account.id, {
       leading: (
         <TargetRing
@@ -88,7 +98,11 @@ export default function ArchiveScreen() {
         </Text>
       ),
       label: `${item.account.name}, ${subtitle}, ${percent}`,
-      onPress: () => router.push({ pathname: '/goal/[id]', params: { id: item.account.id } }),
+      onPress: () =>
+        router.push({
+          pathname: '/goal/[id]',
+          params: { id: item.account.id, ...backTo('archive') },
+        }),
     });
   };
 
@@ -123,7 +137,7 @@ export default function ArchiveScreen() {
 
   return (
     <Screen refreshable>
-      <BackButton label={t('accounts.title')} />
+      <BackButton label={backLabel} />
       <DetailHead
         icon={<IconBox name="archive" colour={theme.palette.textMuted} />}
         name={t('accounts.archiveTitle')}

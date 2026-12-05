@@ -15,6 +15,7 @@ import { BackButton, HeaderIconButton } from '../../src/components/ScreenHeader'
 import { useDelayed } from '../../src/components/useDelayed';
 import { useAccountsQuery, useSettings } from '../../src/db/hooks';
 import { ArchivedAccountView } from '../../src/features/accounts/ArchivedAccountView';
+import { useBackLabel } from '../../src/features/accounts/backTo';
 import { CreditBox } from '../../src/features/accounts/CreditBox';
 import { DetailHead } from '../../src/features/accounts/DetailHead';
 import { FlowCards } from '../../src/features/accounts/FlowCards';
@@ -38,6 +39,7 @@ export default function AccountScreen() {
   const router = useRouter();
   const leaveGone = useLeaveGone();
   const { t } = useTranslation();
+  const backLabel = useBackLabel();
   const locale = useAppLocale();
   const { id } = useLocalSearchParams<{ id: string }>();
   const settings = useSettings();
@@ -92,7 +94,7 @@ export default function AccountScreen() {
   return (
     <Screen refreshable>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <BackButton label={t('accounts.title')} />
+        <BackButton label={backLabel} />
         <HeaderIconButton
           icon="pencil"
           label={t('accounts.editAccount')}
@@ -130,7 +132,12 @@ export default function AccountScreen() {
           color={!owes && detail.balance < 0 ? 'accent' : 'text'}
         />
         {detail.goals.length === 0 ? null : (
-          <GoalsSplit goals={detail.goals} free={detail.free} currency={currency} />
+          <GoalsSplit
+            goals={detail.goals}
+            inGoals={detail.inGoals}
+            free={detail.free}
+            currency={currency}
+          />
         )}
       </View>
 
