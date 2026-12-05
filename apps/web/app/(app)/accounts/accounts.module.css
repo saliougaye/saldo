@@ -797,3 +797,11 @@
     animation: none;
   }
 }
+
+/* ── The forms of the right card (redesign 3.5) ──────────────────────────── */
+/* «Chiude il» and «Addebito il» side by side. */
+.formPair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--layout-form-gap);
+}

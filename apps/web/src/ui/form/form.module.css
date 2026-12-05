@@ -82,6 +82,14 @@
   color: var(--color-text-muted);
 }
 
+/* A muted line under a control: a lock, a hint, a gap of the form. */
+.fieldNote {
+  margin: 0;
+  font-size: var(--font-size-figure-note);
+  color: var(--color-text-muted);
+  line-height: 1.4;
+}
+
 .kbd {
   font-size: var(--font-size-caption);
   opacity: 0.55;

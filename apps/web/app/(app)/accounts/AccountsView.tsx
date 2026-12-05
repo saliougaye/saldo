@@ -16,6 +16,7 @@ import { SaveStatus } from '../../../src/ui/SaveStatus';
 import { SplitLayout } from '../../../src/ui/SplitLayout';
 import { VisuallyHidden } from '../../../src/ui/VisuallyHidden';
 import { AccountDetail } from './AccountDetail';
+import { AccountFormCard } from './AccountFormCard';
 import { ArchiveInline } from './ArchiveInline';
 import styles from './accounts.module.css';
 import {
@@ -25,9 +26,10 @@ import {
   useAccounts,
 } from './accountsContext';
 import { FirstAccount } from './FirstAccount';
-import { FormCard } from './FormCard';
 import { GoalCard } from './GoalDetail';
+import { GoalFormCard } from './GoalFormCard';
 import { DetailSkeleton, ListCard, ListSkeleton } from './ListCard';
+import { AccountTxCard, GoalSpendCard } from './TxCard';
 import { type Selection, useAccountsUrl } from './useAccountsUrl';
 import { useAccountWrites } from './useAccountWrites';
 import { useNarrow } from './useNarrow';
@@ -224,19 +226,30 @@ function RightCard({ overview, onBack }: { overview: OverviewSection; onBack: ()
     key = `a:${selection.id}:${selection.view}`;
     content =
       selection.view === 'edit' ? (
-        <FormCard id={selection.id} type={null} />
+        <AccountFormCard id={selection.id} type={null} />
+      ) : selection.view === 'tx' ? (
+        <AccountTxCard accountId={selection.id} />
       ) : (
         <AccountDetail id={selection.id} />
       );
   } else if (selection.kind === 'goal') {
     key = `g:${selection.id}:${selection.view}`;
-    content = <GoalCard id={selection.id} />;
+    content =
+      selection.view === 'edit' ? (
+        <GoalFormCard id={selection.id} preset={null} />
+      ) : selection.view === 'spend' ? (
+        <GoalSpendCard goalId={selection.id} />
+      ) : (
+        <GoalCard id={selection.id} />
+      );
   } else if (selection.kind === 'newGoal') {
+    // A preset chip writes the URL: it must not remount the form.
     key = 'newGoal';
-    content = null;
+    content = <GoalFormCard id={null} preset={selection.preset} />;
   } else {
-    key = `new:${selection.type ?? ''}`;
-    content = <FormCard id={null} type={selection.type} />;
+    // The type step is state of the card: a picked type must not remount it.
+    key = 'new';
+    content = <AccountFormCard id={null} type={selection.type} />;
   }
   return (
     <div className={styles.right}>

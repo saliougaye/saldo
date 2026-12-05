@@ -1,7 +1,7 @@
 // apps/web/src/ui/form/FormFrame.tsx
 'use client';
 
-import type { FormEvent, KeyboardEvent, ReactNode } from 'react';
+import type { FormEvent, KeyboardEvent, ReactNode, Ref } from 'react';
 import { Button } from '../Button';
 import { Icon } from '../Icon';
 import styles from './form.module.css';
@@ -30,6 +30,7 @@ export function FormFrame({
   busy = false,
   danger,
   strings,
+  headingRef,
   children,
 }: {
   title: string;
@@ -41,6 +42,8 @@ export function FormFrame({
   busy?: boolean;
   danger?: ReactNode;
   strings: FormFrameStrings;
+  /** The title takes the focus when the form opens in place of a detail (WCAG 2.4.3). */
+  headingRef?: Ref<HTMLHeadingElement>;
   children: ReactNode;
 }) {
   /**
@@ -73,7 +76,9 @@ export function FormFrame({
             <Icon name="chevL" size={16} />
           </button>
         )}
-        <h2 className={styles.frameTitle}>{title}</h2>
+        <h2 className={styles.frameTitle} ref={headingRef} tabIndex={-1}>
+          {title}
+        </h2>
         <button
           type="button"
           className={styles.iconButton}

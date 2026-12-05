@@ -1916,7 +1916,7 @@ git commit -m "feat(web): Conti writes of the forms, with undo of a close" -- "a
 - Modify: `apps/web/app/(app)/accounts/AccountsView.tsx`, `apps/web/app/(app)/accounts/page.tsx`
 - Delete: `apps/web/app/(app)/accounts/FormCard.tsx`, `apps/web/app/(app)/accounts/AccountForm.tsx`
 
-- [ ] **Step 1: Write the card**
+- [x] **Step 1: Write the card**
 
 ```tsx
 // apps/web/app/(app)/accounts/AccountFormCard.tsx
@@ -1992,7 +1992,7 @@ function AccountFormBody({ data, type }: { data: NonNullable<FormSectionOf>; typ
 
 Name `FormSectionOf` as `inferRouterOutputs<AppRouter>['accounts']['form']`.
 
-- [ ] **Step 2: The body**
+- [x] **Step 2: The body**
 
 Write `AccountFormBody` with these parts. Each string comes from the keys of plan 3.5a Task 1.
 
@@ -2080,7 +2080,7 @@ Write `AccountFormBody` with these parts. Each string comes from the keys of pla
 
 Check each prop name against the component files in `src/ui/form/` before you use it.
 
-- [ ] **Step 3: Wire the card**
+- [x] **Step 3: Wire the card**
 
 In `AccountsView.tsx`'s `RightCard`:
 
@@ -2127,12 +2127,12 @@ builds its prefill). Read the selection with `stateOf(new URLSearchParams(…))`
 server and the client read the URL the same way. Do not prefetch a query that the card does not mount (3.4 review,
 fix 4).
 
-- [ ] **Step 4: Delete the old form**
+- [x] **Step 4: Delete the old form**
 
 Delete `FormCard.tsx` and `AccountForm.tsx` with `git rm`. Remove `saveAccountAction` and `restoreAccountAction`
 from `actions.ts` if nothing reads them.
 
-- [ ] **Step 5: Typecheck, run the dev server, commit**
+- [x] **Step 5: Typecheck, run the dev server, commit**
 
 Run: `rtk proxy pnpm --filter web typecheck`. Then open `/accounts?new` in the dev server (see AGENTS.md and the
 web run recipe) and make sure that the tiles, the form, «Cambia» and the live box work, at 1440 px and at 834 px.
