@@ -1598,14 +1598,14 @@ git commit -m "feat(i18n): strings of the redesign v2 Conti and Archivio" -- pac
 Write each new sentence in Simplified Technical English (AGENTS.md «Writing docs»). Do not rewrite old text that
 3.4 does not change.
 
-- [ ] **Step 1: §4.1, the `archivedAt` row (line 219)**
+- [x] **Step 1: §4.1, the `archivedAt` row (line 219)**
 
 Replace the description cell with:
 
 > Archived accounts are hidden from pickers and from Totale spendibile. They still count in Patrimonio
 > complessivo (changed 2026-12-05, redesign 3.4). History stays.
 
-- [ ] **Step 2: §5.3, «Patrimonio complessivo» (line 406)**
+- [x] **Step 2: §5.3, «Patrimonio complessivo» (line 406)**
 
 Replace the line with:
 
@@ -1620,7 +1620,7 @@ Add this paragraph after the credit card bullets of §5.3:
 >   account and not a total. Rows with `excludeFromTotals` do not count. A move between an account and its own
 >   pockets does not count. The rule is `accountPeriodFlows`.
 
-- [ ] **Step 3: §5.14, «The parent reads like the bank» (lines 672–675)**
+- [x] **Step 3: §5.14, «The parent reads like the bank» (lines 672–675)**
 
 Replace the two sentences that start «In Conti (§6.5) its pockets are listed indented…» and «Its detail (§6.10)
 shows the bank balance too…» with:
@@ -1629,7 +1629,7 @@ shows the bank balance too…» with:
 > shows the bank balance and the line «{n} obiettivi · {x} liberi». Its detail (§6.10) shows the bank balance and
 > a bar that splits it into the goals and the free part.
 
-- [ ] **Step 4: §6.5 Conti, §6.10 Account detail and §6.35 Obiettivi**
+- [x] **Step 4: §6.5 Conti, §6.10 Account detail and §6.35 Obiettivi**
 
 In the §6.5 row, replace «an account holding pockets shows its **bank balance**, with its pockets indented under
 it (ring, name, balance) and a last «liberi» line for its own balance (§5.14)» with «an account holding pockets
@@ -1646,16 +1646,16 @@ transaction form with this account.»
 
 In the §6.35 row, add: ««Archivio» (§6.5) lists the closed goals too (redesign 3.4).»
 
-- [ ] **Step 5: §17.1.7 Web Conti (line 2005)**
+- [x] **Step 5: §17.1.7 Web Conti (line 2005)**
 
 Replace «archiving asks and has no undo, «Ripristina» is the way back.» with «archiving asks first, and the toast
 has «Annulla» (changed 2026-12-05, redesign 3.4). «Ripristina» in «Archivio» also brings it back.»
 
-- [ ] **Step 6: The Expo path in `docs/redesign.md` §3.4**
+- [x] **Step 6: The Expo path in `docs/redesign.md` §3.4**
 
 In the «Expo» line of 3.4, replace `app/profile/archived-accounts.tsx` with `app/settings/archived-accounts.tsx`.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git commit -m "docs(spec): archived accounts count in the net worth; Conti and Archivio of redesign 3.4" -- docs/superpowers/specs/2026-09-10-saldo-poc-spec.md docs/redesign.md

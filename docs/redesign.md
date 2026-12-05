@@ -184,7 +184,7 @@ Places. Core: `packages/core/src/statsFigures.ts`, `forecastOccurrences` in `for
       with the chosen account's detail (balance, goals split, Entrate / Uscite figure cards, credit card cycle and
       «Salda carta», 8-month line, last transactions). «Archivio» at the bottom of the list opens in place.
       List 340 px without sparklines at 1024; at 834 one column, and the detail opens as a page with «‹ Conti».
-- [ ] **Expo** (`app/(tabs)/accounts.tsx`, `app/account/`, `app/profile/archived-accounts.tsx`). Worth card
+- [ ] **Expo** (`app/(tabs)/accounts.tsx`, `app/account/`, `app/settings/archived-accounts.tsx`). Worth card
       without the group bar, groups, goals; full-screen detail; «Archivio» page with closed goals.
 - [ ] **Both.** Archive detail is read-only, with «Ripristina» and «Annulla».
 - [ ] **Tests.** Playwright: open an account, archive and restore. Maestro: `amount-keypad-and-credit-card.yaml`.
