@@ -45,12 +45,22 @@ export interface LedgerBudget {
   amount: number;
 }
 
+export interface LedgerRecurrence {
+  id: string;
+  frequency: string;
+  interval: number;
+  startDate: string;
+  endDate: string | null;
+  template: { kind: 'expense' | 'income' | 'transfer'; amount: number; description: string };
+}
+
 export interface Ledger {
   transactions: LedgerTransaction[];
   categories: LedgerCategory[];
   tags: LedgerTag[];
   accounts: LedgerAccount[];
   budgets: LedgerBudget[];
+  recurrences: LedgerRecurrence[];
   currency: string;
   timeZone: string;
   /** The user's «today», as the server reads it. */
@@ -100,6 +110,7 @@ export async function readLedger(member: Member): Promise<Ledger> {
     tags: live<LedgerTag>('tag'),
     accounts: live<LedgerAccount>('account'),
     budgets: live<LedgerBudget>('budget'),
+    recurrences: live<LedgerRecurrence>('recurrence'),
     currency,
     timeZone,
     today: new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date()),

@@ -3,9 +3,11 @@ import {
   accountBalances,
   committedSpend,
   type DateRange,
+  dailySeries,
   daySpike,
   expenseList,
   type ForecastPeriod,
+  foldFlowCategories,
   forecastPeriods,
   gapNoise,
   getCurrency,
@@ -23,9 +25,8 @@ import {
   periodContaining,
   periodDays,
   periodEnd,
-  rollupToParents,
+  periodIsEmpty,
   sharePercent,
-  spendingByCategory,
   summarizePeriod,
   type Transaction,
   tagTotals,
@@ -35,7 +36,6 @@ import {
   usualGap,
 } from '@saldo/core';
 import { formatDayMonth, formatPeriodTick } from '@saldo/i18n/format';
-import { foldOthers } from '@saldo/ui';
 import type { FinanceScope } from '../../server/trpc/scope';
 import { periodFromParam, type WebPeriodView } from '../period/periodParams';
 import { forecastView } from './forecastView';
@@ -46,6 +46,8 @@ export interface StatsCategory {
   name: string;
   icon: string;
   colorIndex: number;
+  /** A parent category of the user, or «Senza categoria»: an id that `filterCategory` accepts. */
+  filterable: boolean;
 }
 
 /**
@@ -74,6 +76,7 @@ function categoryMap(data: UserData, t: FinanceScope['t']): Map<string, StatsCat
         name: category.name,
         icon: category.icon,
         colorIndex: category.colorIndex,
+        filterable: category.parentId === null,
       },
     ]),
   );
@@ -82,13 +85,30 @@ function categoryMap(data: UserData, t: FinanceScope['t']): Map<string, StatsCat
     name: t('recap.uncategorized'),
     icon: 'tag',
     colorIndex: NEUTRAL_COLOR_INDEX,
+    filterable: true,
   });
   return map;
 }
 
+interface ForecastAhead {
+  current: DateRange;
+  balance: number;
+  forecast: ForecastPeriod[] | null;
+}
+
+/**
+ * `forecastAhead` of each `UserData` object, by day and period setting. A request loads its `UserData` once and
+ * every procedure of its batch gets the same object, so the 8 procedures of a page share one forecast. A write
+ * makes a new object on the next request; the old entry goes with it.
+ */
+const aheadCache = new WeakMap<UserData, Map<string, ForecastAhead>>();
+
 /** The forecast of the periods after the current one, and where its balance chain starts. */
-function forecastAhead(input: { data: UserData; def: PeriodDef; today: LocalDate }) {
+function forecastAhead(input: { data: UserData; def: PeriodDef; today: LocalDate }): ForecastAhead {
   const { data, def, today } = input;
+  const key = `${today}|${def.kind}|${def.startDay}`;
+  const cached = aheadCache.get(data)?.get(key);
+  if (cached !== undefined) return cached;
   const txs = data.transactions;
   const current = periodContaining(def, today);
   const balance = netWorth(data.accounts, accountBalances(data.accounts, txs, today));
@@ -100,7 +120,11 @@ function forecastAhead(input: { data: UserData; def: PeriodDef; today: LocalDate
     today,
     balance,
   });
-  return { current, balance, forecast };
+  const ahead = { current, balance, forecast };
+  const byKey = aheadCache.get(data) ?? new Map<string, ForecastAhead>();
+  byKey.set(key, ahead);
+  aheadCache.set(data, byKey);
+  return ahead;
 }
 
 /** How many periods past the current one Statistics reaches: the forecast periods (§5.17). */
@@ -149,6 +173,8 @@ function categoryOf(scope: StatsScope, id: string): StatsCategory {
       name: scope.t('common.missing'),
       icon: 'tag',
       colorIndex: NEUTRAL_COLOR_INDEX,
+      // A deleted parent: the filter would clear itself at once.
+      filterable: false,
     }
   );
 }
@@ -235,7 +261,7 @@ export function statsFigures(scope: StatsScope): StatsFigures {
   });
   const end = period.isCurrent ? periodEnd({ txs, def, period: range, today }) : null;
   const committed = committedSpend(txs, range, today);
-  const empty = !txs.some((tx) => isWithin(range, tx.date));
+  const empty = periodIsEmpty({ txs, range, today });
   return {
     kind: period.isCurrent ? 'running' : 'closed',
     spent: summary.spent,
@@ -322,9 +348,6 @@ export function statsPeriods(scope: StatsScope, categoryId?: string | null): Sta
 
 // ─── Giorno per giorno ──────────────────────────────────────────────────────────────────────────
 
-/** How many categories «Giorno per giorno» colours: the rest is «Altre». */
-const DAILY_SERIES = 5;
-
 export interface StatsDaily {
   days: {
     date: LocalDate;
@@ -343,15 +366,12 @@ export interface StatsDaily {
 export function statsDaily(scope: StatsScope): StatsDaily {
   const { data, today, period } = scope;
   const days = periodDays(data.transactions, period.range, today, data.categories);
-  const byParent = rollupToParents(
-    spendingByCategory(data.transactions, period.range, today),
-    data.categories,
-  );
-  const ranked = [...byParent]
-    .filter(([, amount]) => amount > 0)
-    .sort(([a, x], [b, y]) => y - x || a.localeCompare(b));
-  const top = ranked.slice(0, DAILY_SERIES).map(([id]) => id);
-  const hasOthers = ranked.length > DAILY_SERIES;
+  const { categoryIds: top, hasOthers } = dailySeries({
+    txs: data.transactions,
+    range: period.range,
+    today,
+    categories: data.categories,
+  });
   return {
     days: days.map((day) => {
       const segments = top.flatMap((key) => {
@@ -411,13 +431,7 @@ export function statsFlow(scope: StatsScope): StatsFlow {
     today,
     categories: data.categories,
   });
-  const folded = foldOthers(
-    flow.categories.map((entry) => ({ ...entry, key: entry.categoryId, value: entry.amount })),
-    FLOW_CATEGORIES,
-  );
-  const rest = flow.categories.filter((entry) =>
-    (folded.other?.keys ?? []).includes(entry.categoryId),
-  );
+  const folded = foldFlowCategories(flow.categories, FLOW_CATEGORIES);
   return {
     flow: {
       income: flow.income,
@@ -429,23 +443,21 @@ export function statsFlow(scope: StatsScope): StatsFlow {
     },
     total: flow.income + flow.fromSavings,
     fixedShare: sharePercent(flow.fixed, flow.spent),
-    categories: [...folded.kept]
-      .sort((a, b) => b.fixed - a.fixed || b.amount - a.amount)
-      .map((entry) => ({
-        category: categoryOf(scope, entry.categoryId),
-        amount: entry.amount,
-        fixed: entry.fixed,
-        variable: entry.variable,
-      })),
+    categories: folded.kept.map((entry) => ({
+      category: categoryOf(scope, entry.categoryId),
+      amount: entry.amount,
+      fixed: entry.fixed,
+      variable: entry.variable,
+    })),
     others:
-      folded.other === null
+      folded.others === null
         ? null
         : {
-            count: folded.other.count,
-            amount: folded.other.value,
-            fixed: rest.reduce((sum, entry) => sum + entry.fixed, 0),
-            variable: rest.reduce((sum, entry) => sum + entry.variable, 0),
-            names: rest.map((entry) => categoryOf(scope, entry.categoryId).name),
+            count: folded.others.count,
+            amount: folded.others.amount,
+            fixed: folded.others.fixed,
+            variable: folded.others.variable,
+            names: folded.others.categoryIds.map((id) => categoryOf(scope, id).name),
           },
   };
 }
@@ -485,12 +497,14 @@ export function statsWhere(scope: StatsScope): StatsWhere {
     categories: data.categories,
     noise,
   });
-  const counts = new Map(
-    flow.categories.map((entry) => [
-      entry.categoryId,
-      listOf(scope, period.range, categoryOf(scope, entry.categoryId)).length,
-    ]),
-  );
+  // One pass: the rows of each parent category, as `expenseList` lists them.
+  const parentOf = new Map(data.categories.map((category) => [category.id, category.parentId]));
+  const counts = new Map<string, number>();
+  for (const tx of listOf(scope, period.range, null)) {
+    const key =
+      tx.categoryId === null ? UNCATEGORIZED : (parentOf.get(tx.categoryId) ?? tx.categoryId);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
   return {
     rows: flow.categories.map((entry) => ({
       category: categoryOf(scope, entry.categoryId),
@@ -576,14 +590,13 @@ function listOf(
   category: StatsCategory | null,
 ): Transaction[] {
   const { data, today } = scope;
-  const rows = expenseList({
+  return expenseList({
     txs: data.transactions,
     range,
     today,
-    categoryId: category === null || category.id === UNCATEGORIZED ? null : category.id,
+    categoryId: category?.id ?? null,
     categories: data.categories,
   });
-  return category?.id === UNCATEGORIZED ? rows.filter((tx) => tx.categoryId === null) : rows;
 }
 
 export function statsExpenses(

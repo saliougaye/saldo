@@ -48,6 +48,7 @@ export function WhereCard() {
     label: row.category.name,
     value: row.value,
     colour: `var(--category-${paletteIndex(row.category.colorIndex)})`,
+    selectable: row.category.filterable,
   }));
   if (folded.other !== null) {
     items.push({

@@ -1,5 +1,6 @@
 'use client';
 
+import { sharePercent } from '@saldo/core';
 import { donutArcs } from '@saldo/ui';
 import type { CSSProperties } from 'react';
 import { ChartTooltip, useChartHover } from './ChartTooltip';
@@ -56,7 +57,7 @@ export function DonutChart({
     gap: 2,
   });
   const { active, bind } = useChartHover();
-  const share = (value: number) => (total > 0 ? Math.round((value / total) * 100) : 0);
+  const share = (value: number) => sharePercent(value, total);
   const activeItem = items.find((item) => item.key === active?.key);
   const chosen = items.find((item) => item.key === selected);
   const rows = listLimit === undefined ? items : items.slice(0, listLimit);

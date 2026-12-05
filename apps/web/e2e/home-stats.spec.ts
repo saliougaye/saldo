@@ -645,7 +645,11 @@ test.describe('Statistiche', () => {
     await member.context.close();
   });
 
-  test('the next period is a forecast, with the expected recurrences', async ({ browser, t }) => {
+  test('the next period is a forecast, with the expected recurrences', async ({
+    browser,
+    t,
+    locale,
+  }) => {
     const member = await createMember(browser, t, {
       name: 'Previsione',
       email: 'stats-forecast@e2e.test',
@@ -653,7 +657,18 @@ test.describe('Statistiche', () => {
     });
     const { page } = member;
     const ledger = await readLedger(member);
+    const lang = appLocale(locale);
+    const money = moneyFormatter(ledger, lang);
     const next = nextMonth(monthOf(ledger.today));
+    // The seed's recurrences are monthly and start from their next occurrence: each falls once in the next month.
+    const monthly = ledger.recurrences.filter(
+      (recurrence) =>
+        recurrence.frequency === 'monthly' &&
+        recurrence.interval === 1 &&
+        recurrence.startDate <= next.end &&
+        (recurrence.endDate === null || recurrence.endDate >= next.start),
+    );
+    expect(monthly.length).toBeGreaterThan(0);
 
     await page.goto('/stats');
     await expect(regionOf(page, t('stats.spentSoFar'))).toBeVisible();
@@ -664,7 +679,15 @@ test.describe('Statistiche', () => {
       await expect(regionOf(page, t(label))).toBeVisible();
     }
     const recurrences = regionOf(page, t('stats.forecastRecurrences'));
-    await expect(recurrences).toBeVisible();
+    await expect(recurrences.getByRole('listitem')).toHaveCount(monthly.length);
+    for (const { template } of monthly) {
+      const row = recurrences
+        .getByRole('listitem')
+        .filter({ has: page.getByText(template.description, { exact: true }) });
+      const signed = template.kind === 'income' ? template.amount : -template.amount;
+      await expect(row).toContainText(plural(t, lang, 'stats.forecastTimes', 1));
+      await expect(row).toContainText(money(signed, 'always'));
+    }
     await expect(recurrences).toContainText(t('stats.forecastHowTitle'));
     // The cards of a running period are not there: a forecast has no days nor categories yet.
     await expect(regionOf(page, t('stats.daily'))).toHaveCount(0);

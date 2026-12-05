@@ -1,6 +1,7 @@
 // apps/web/app/(app)/stats/ExpenseList.tsx
 'use client';
 
+import { UNCATEGORIZED } from '@saldo/core';
 import { formatDayMonth, formatWeekday, upperFirst } from '@saldo/i18n/format';
 import { plural } from '@saldo/i18n/translate';
 import type { IconName } from '@saldo/ui';
@@ -51,7 +52,11 @@ export function ExpenseList({ list }: { list: OpenList }) {
             amount: short(data.note.usual),
           })}`;
   const listCategory = list.kind === 'category' ? list.id : category;
-  const openHref = transactionsHref(listCategory === null ? {} : { category: listCategory });
+  // Transactions has no filter for «no category» (core `filterTransactions`): the uncategorised list opens the
+  // period unfiltered, not a filter that matches nothing.
+  const openHref = transactionsHref(
+    listCategory === null || listCategory === UNCATEGORIZED ? {} : { category: listCategory },
+  );
 
   return (
     <section className={styles.drill} aria-labelledby={titleId}>

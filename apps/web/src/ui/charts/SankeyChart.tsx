@@ -1,5 +1,6 @@
 'use client';
 
+import { sharePercent } from '@saldo/core';
 import { sankeyLayout } from '@saldo/ui';
 import { ChartTable } from './ChartTable';
 import { ChartTooltip, HitButton, hitProps, useChartHover, useChartWidth } from './ChartTooltip';
@@ -134,7 +135,7 @@ export function SankeyChart({
   const linkKey = (source: string, target: string) => `${source}>${target}`;
   const activeLink = layout.links.find((link) => linkKey(link.source, link.target) === active?.key);
   const activeNode = layout.nodes.find((node) => `node:${node.id}` === active?.key);
-  const share = (value: number) => (total > 0 ? Math.round((value / total) * 100) : 0);
+  const share = (value: number) => sharePercent(value, total);
 
   const tooltipTitle =
     activeLink !== undefined

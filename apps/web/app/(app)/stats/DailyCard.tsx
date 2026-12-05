@@ -79,6 +79,7 @@ export function DailyCard({
                 key: entry.key,
                 label: entry.category.name,
                 colour: colourOf(entry.category.colorIndex),
+                toggles: entry.category.filterable,
               },
         );
   const segmentsOf = (day: (typeof data.days)[number]) =>

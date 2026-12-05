@@ -101,6 +101,37 @@ describe('stats router', () => {
     expect(figures.empty).toBeNull();
   });
 
+  it('shows the empty card while the period has only a row after today (periodIsEmpty)', async () => {
+    const session = await onboarded();
+    const caller = await callerFor(session.bearer);
+    await caller.transactions.save(
+      row({ buffer: '750', date: '2026-09-30', description: 'Affitto' }),
+    );
+    const scheduled = await caller.stats.figures({});
+    expect(scheduled.kind).toBe('running');
+    if (scheduled.kind === 'forecast') return;
+    expect(scheduled.empty).not.toBeNull();
+    await caller.transactions.save(row({ buffer: '12', date: '2026-09-29', description: 'Bar' }));
+    // A context reads `UserData` once: a new one sees the new row.
+    const started = await (await callerFor(session.bearer)).stats.figures({});
+    if (started.kind === 'forecast') return;
+    expect(started.empty).toBeNull();
+  });
+
+  it('counts the rows of each category of «Dove sono andati» as its list shows them', async () => {
+    const session = await onboarded();
+    const caller = await callerFor(session.bearer);
+    await caller.transactions.save(row({ buffer: '20', date: '2026-09-27', description: 'Bar' }));
+    await caller.transactions.save(
+      row({ buffer: '48.2', date: '2026-09-28', description: 'Esselunga' }),
+    );
+    const reader = await callerFor(session.bearer);
+    const where = await reader.stats.where({});
+    const list = await reader.stats.expenses({ categoryId: GROCERIES });
+    expect(where.rows.find((entry) => entry.category.id === GROCERIES)?.count).toBe(2);
+    expect(list.rows).toHaveLength(2);
+  });
+
   it('lists the expenses of a day, the largest first, without an excluded row', async () => {
     const session = await onboarded();
     const caller = await callerFor(session.bearer);

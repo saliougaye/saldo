@@ -37,6 +37,7 @@ export function FlowCard() {
     colour: `var(--category-${paletteIndex(entry.category.colorIndex)})`,
     fixed: entry.fixed,
     variable: entry.variable,
+    selectable: entry.category.filterable,
   }));
   if (data.others !== null) {
     categories.push({
