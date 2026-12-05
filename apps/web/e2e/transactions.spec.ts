@@ -537,6 +537,66 @@ test.describe('own rows', () => {
     await member.context.close();
   });
 
+  test('a delete gives the focus to the next row, and two quick deletes keep their own «Annulla»', async ({
+    browser,
+    t,
+  }) => {
+    const member = await createMember(browser, t, {
+      name: 'Doppia',
+      email: 'tx-two-deletes@e2e.test',
+    });
+    const { page } = member;
+    const titles = new Map<string, string>();
+    for (const description of ['Spesa uno', 'Spesa due', 'Spesa tre']) {
+      const id = await createExpense(page, t, {
+        amount: '3',
+        description,
+        category: t('seed.restaurants'),
+      });
+      titles.set(id, description);
+    }
+    await open(page, '/transactions');
+    const ids = await page
+      .locator(ROWS)
+      .evaluateAll((rows) => rows.map((row) => row.getAttribute('data-select-id') ?? ''));
+    expect(ids).toHaveLength(3);
+    const [top = '', middle = '', bottom = ''] = ids;
+    const row = (id: string) => page.locator(`${ROWS}[data-select-id="${id}"]`);
+    const remove = async (id: string) => {
+      await row(id).click();
+      await page
+        .getByRole('form', { name: t('transactions.editRow', { name: titles.get(id) ?? '' }) })
+        .getByRole('button', { name: t('common.delete'), exact: true })
+        .click();
+    };
+
+    // The deleted row's place goes to the next row: the focus does not fall to the page.
+    await remove(middle);
+    await expect(row(middle)).toHaveCount(0);
+    await expect(row(bottom)).toBeFocused();
+
+    // Two deletes one after the other: both rows leave, and the second toast's «Annulla» brings back
+    // only the second row.
+    await remove(top);
+    await remove(bottom);
+    await expect(row(top)).toHaveCount(0);
+    await expect(row(bottom)).toHaveCount(0);
+    await expect(
+      page
+        .getByRole('status')
+        .filter({ hasText: t('transactions.deleted', { name: titles.get(bottom) ?? '' }) }),
+    ).toBeVisible();
+    await page.getByRole('button', { name: t('common.undo') }).click();
+    await expect(row(bottom)).toBeVisible();
+    await expect(row(top)).toHaveCount(0);
+
+    // The server agrees.
+    await open(page, '/transactions');
+    await expect(page.locator(ROWS)).toHaveCount(1);
+    await expect(row(bottom)).toBeVisible();
+    await member.context.close();
+  });
+
   test('saving a transaction that moved since it was opened shows the conflict', async ({
     browser,
     t,
@@ -577,6 +637,71 @@ test.describe('own rows', () => {
     // The server holds the first save.
     await open(second, `/transactions?t=${id}`);
     await expect(secondField).toHaveValue('Bolletta del primo');
+    await member.context.close();
+  });
+
+  test('a form with changes keeps its version: a newer save elsewhere answers conflict', async ({
+    browser,
+    t,
+    locale,
+  }) => {
+    const member = await createMember(browser, t, {
+      name: 'Versione',
+      email: 'tx-version@e2e.test',
+    });
+    const first = member.page;
+    const ledger = await readLedger(member);
+    const money = moneyFormatter(ledger, appLocale(locale));
+    const id = await createExpense(first, t, {
+      amount: '12',
+      description: 'Spesa contesa',
+      category: t('seed.restaurants'),
+    });
+
+    // The first tab opens the row and changes the amount.
+    await open(first, `/transactions?t=${id}`);
+    const firstForm = first.locator('[data-tx-list] form');
+    await firstForm.getByLabel(t('txForm.amount')).fill('15');
+    await expect(firstForm.getByText(t('transactions.unsaved'), { exact: true })).toBeVisible();
+
+    // A second tab saves another change to the same row.
+    const second = await member.context.newPage();
+    await open(second, `/transactions?t=${id}`);
+    const secondForm = second.locator('[data-tx-list] form');
+    await secondForm.getByLabel(t('txForm.descriptionExpense')).fill('Spesa del secondo');
+    await second.keyboard.press('ControlOrMeta+Enter');
+    await expect(second.getByTestId(`tx-row-${id}`)).toContainText('Spesa del secondo');
+
+    // The first tab refetches its form, as any write does (a new tag invalidates the finance routers):
+    // the newer version arrives under the changed form.
+    const refetched = first.waitForResponse(
+      (response) => response.url().includes('transactions.form') && response.ok(),
+    );
+    const tagInput = firstForm.getByPlaceholder(t('web.composer.newTagPlaceholder'));
+    await tagInput.fill('contesa');
+    await tagInput.press('Enter');
+    await refetched;
+    // The same refresh brings the new tag to the facets; two frames let React draw the newer form.
+    await expect(
+      first.getByRole('complementary').getByText('#contesa', { exact: true }),
+    ).toBeVisible();
+    await first.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    );
+
+    // REGRESSION: the save sent the newer version and overwrote the second tab's change in silence.
+    await first.keyboard.press('ControlOrMeta+Enter');
+    await expect(
+      first.getByRole('alert').filter({ hasText: t('web.form.error_conflict') }),
+    ).toBeVisible();
+    await expect(first.locator('[data-tx-list] form').getByLabel(t('txForm.amount'))).toHaveValue(
+      /^15/,
+    );
+
+    // The server holds the second tab's save.
+    const fresh = await member.context.newPage();
+    await open(fresh, '/transactions');
+    await expect(txRow(fresh, 'Spesa del secondo')).toContainText(money(-1200));
     await member.context.close();
   });
 

@@ -37,7 +37,7 @@ export interface TransactionFormState {
   /** Replaces the values with a function of them: `changeKind`. */
   update: (change: (current: TransactionFormValues) => TransactionFormValues) => void;
   setNote: (note: string) => void;
-  /** True when a value differs from `view.initial`: «Modifiche non salvate». */
+  /** True when a value differs from the version the form started from: «Modifiche non salvate». */
   dirty: boolean;
   /** The first missing field after a save attempt, or null. */
   missing: MissingField | null;
@@ -111,15 +111,24 @@ export function useTransactionForm(input: {
   const [tags, setTags] = useState(view.tags);
   const { minorDigits, today } = view;
 
-  // A newer version of the row arrives (the refetch of a cached form, another tab's save): an untouched
-  // form follows it, so it shows the row as it is and is not «Modifiche non salvate». A form with changes,
-  // or a refused draft, keeps what the user typed.
-  const [shown, setShown] = useState(view);
-  if (shown.updatedAt !== view.updatedAt) {
-    setShown(view);
-    if (sameValues(values, shown.initial) && note === shown.note) {
-      setValues(view.initial);
-      setNoteState(view.note);
+  /**
+   * The version that the values come from: the save sends its `updatedAt` as `expectedUpdatedAt`
+   * (§17.4.2). A newer version of the row can arrive while the form is open (a refetch on focus, another
+   * write's refresh). An untouched form follows it, values and version together. A form with changes keeps
+   * its values and its version, so a save over a newer row answers `conflict` instead of overwriting it.
+   * After a conflict the next version becomes the base: the user has seen that the row moved.
+   */
+  const [base, setBase] = useState(view);
+  const [rebase, setRebase] = useState(false);
+  if (base.updatedAt !== view.updatedAt) {
+    const untouched = sameValues(values, base.initial) && note === base.note;
+    if (untouched || rebase) {
+      setBase(view);
+      setRebase(false);
+      if (untouched) {
+        setValues(view.initial);
+        setNoteState(view.note);
+      }
     }
   }
 
@@ -170,7 +179,7 @@ export function useTransactionForm(input: {
   const overpays = transferOverpaysCard(destination, preview.to);
   const fills = isTransfer ? fillsFromBalances(view.accounts, without, draftTx) : [];
 
-  const dirty = !sameValues(values, view.initial) || note !== view.note;
+  const dirty = !sameValues(values, base.initial) || note !== base.note;
 
   const refresh = useWritesRefresh();
 
@@ -194,7 +203,7 @@ export function useTransactionForm(input: {
       excludeFromTotals: values.excludeFromTotals,
       note,
       closeGoalId: view.closeGoalId,
-      ...(view.updatedAt === null ? {} : { expectedUpdatedAt: view.updatedAt }),
+      ...(base.updatedAt === null ? {} : { expectedUpdatedAt: base.updatedAt }),
     };
     const undo = optimistic?.apply(variables);
     const kept: FormDraft = { values, note, error: null };
@@ -213,12 +222,21 @@ export function useTransactionForm(input: {
           }
         },
         (refusal: unknown) => {
-          const message = failed(reasonOf(refusal));
+          const reason = reasonOf(refusal);
+          const message = failed(reason);
           if (undo !== undefined && optimistic !== undefined) {
             undo();
+            // The editor opens again on the draft: it reads the row again, and that version is its base.
+            if (reason === 'conflict' && view.id !== null) {
+              queryClient.removeQueries({
+                queryKey: trpc.transactions.form.queryKey({ id: view.id }),
+              });
+            }
             optimistic.refused({ ...kept, error: message });
             return;
           }
+          // The form stays open: the refresh brings the newer version, and it becomes the base.
+          if (reason === 'conflict') setRebase(true);
           setError(message);
         },
       )
