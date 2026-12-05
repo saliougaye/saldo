@@ -3379,7 +3379,7 @@ git commit -m "feat(web): admin invites on tRPC, the code shown once" -m "Co-Aut
 - Replace: `apps/web/app/(app)/admin/instance/page.tsx`
 - Create: `apps/web/app/(app)/admin/instance/InstanceView.tsx`
 
-- [ ] **Step 1: The page**
+- [x] **Step 1: The page**
 
 ```tsx
 // apps/web/app/(app)/admin/instance/page.tsx
@@ -3406,7 +3406,7 @@ export default async function AdminInstancePage() {
 }
 ```
 
-- [ ] **Step 2: The view**
+- [x] **Step 2: The view**
 
 ```tsx
 // apps/web/app/(app)/admin/instance/InstanceView.tsx
@@ -3461,7 +3461,7 @@ function InstanceFacts({ t }: { t: Translate }) {
 The e2e test reads `ATTACHMENT_STORAGE=none` and the address as exact texts. Keep the note in its own `span` and the
 address as the whole text of its `dd` (the address row has no note).
 
-- [ ] **Step 3: Typecheck and commit**
+- [x] **Step 3: Typecheck and commit**
 
 Run: `rtk proxy pnpm --filter web typecheck`
 Expected: no errors.
