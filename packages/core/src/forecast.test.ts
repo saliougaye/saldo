@@ -139,12 +139,16 @@ describe('forecastPeriods', () => {
     const [october, november, december] = forecast();
     expect(october).toMatchObject({
       expenses: RENT + 105_000,
+      scheduledExpenses: RENT,
       expensesMin: RENT + 80_000,
       expensesMax: RENT + 150_000,
       income: SALARY,
     });
+    // The scheduled part is the rent; the rest is the usual discretionary spend.
+    expect((october?.expenses ?? 0) - (october?.scheduledExpenses ?? 0)).toBe(105_000);
     // November and December come from the recurrences: the materialiser has not reached them.
     expect(november?.expenses).toBe(RENT + 105_000);
+    expect(november?.scheduledExpenses).toBe(RENT);
     expect(december?.income).toBe(SALARY);
   });
 

@@ -35,6 +35,8 @@ export interface ForecastPeriod {
   range: DateRange;
   income: MinorUnits;
   expenses: MinorUnits;
+  /** The scheduled part of `expenses`: recurring and already dated rows. The rest is the usual discretionary spend. */
+  scheduledExpenses: MinorUnits;
   /** Expenses with the lightest discretionary period of the window instead of the median. */
   expensesMin: MinorUnits;
   /** …and with the heaviest. */
@@ -152,6 +154,7 @@ export function forecastPeriods(input: ForecastInput): ForecastPeriod[] | null {
       range,
       income,
       expenses,
+      scheduledExpenses: scheduled.expense,
       expensesMin: scheduled.expense + lightest,
       expensesMax: scheduled.expense + heaviest,
       balance: running,
