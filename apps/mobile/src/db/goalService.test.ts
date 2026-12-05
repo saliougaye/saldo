@@ -1,5 +1,12 @@
+import { goalRestoreSnapshot } from '@saldo/core';
 import { archiveAccount } from './adminService';
-import { closeGoal, closeGoalWithExpense, createGoal, restoreGoal } from './goalService';
+import {
+  closeGoal,
+  closeGoalWithExpense,
+  createGoal,
+  restoreGoal,
+  undoGoalRestore,
+} from './goalService';
 import { changeRecurrenceRule } from './recurrenceService';
 import { createRepositories } from './repositories';
 import { createTestDatabase } from './testing';
@@ -275,5 +282,49 @@ describe('restoreGoal', () => {
     closeGoal(db, repos, pocket.id, TODAY, NOW);
     repos.accounts.update('checking', { archivedAt: NOW });
     expect(() => restoreGoal(repos, pocket.id, TODAY)).toThrow(/parent/);
+  });
+});
+
+describe('undoGoalRestore', () => {
+  it('closes a restored goal again with its old dates, while it is empty (redesign 3.4)', () => {
+    const { db, repos } = setup();
+    const goal = createGoal(db, repos, { ...input, alreadySaved: 0 });
+    closeGoal(db, repos, goal.id, TODAY, NOW);
+    const closed = repos.accounts.byId(goal.id);
+    if (closed === null) throw new Error('goal missing');
+    const before = goalRestoreSnapshot(closed);
+
+    restoreGoal(repos, goal.id, '2026-11-01');
+    undoGoalRestore(repos, goal.id, before, '2026-11-01');
+
+    const after = repos.accounts.byId(goal.id);
+    expect(after?.archivedAt).toBe(before.archivedAt);
+    expect(after?.goalStartDate ?? null).toBe(before.goalStartDate);
+    expect(after?.goalDeadline ?? null).toBe(before.goalDeadline);
+  });
+
+  it('refuses once money is in the restored goal', () => {
+    const { db, repos } = setup();
+    const goal = createGoal(db, repos, { ...input, alreadySaved: 0 });
+    closeGoal(db, repos, goal.id, TODAY, NOW);
+    const closed = repos.accounts.byId(goal.id);
+    if (closed === null) throw new Error('goal missing');
+    const before = goalRestoreSnapshot(closed);
+    restoreGoal(repos, goal.id, TODAY);
+    repos.transactions.create({
+      kind: 'transfer',
+      amount: 1000,
+      date: TODAY,
+      accountId: 'checking',
+      toAccountId: goal.id,
+      categoryId: null,
+      description: '',
+      note: null,
+      tagIds: [],
+      excludeFromTotals: false,
+      recurrenceId: null,
+    });
+    expect(() => undoGoalRestore(repos, goal.id, before, TODAY)).toThrow();
+    expect(repos.accounts.byId(goal.id)?.archivedAt).toBeNull();
   });
 });

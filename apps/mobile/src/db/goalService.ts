@@ -1,6 +1,8 @@
 import {
   type Account,
   canRestoreGoal,
+  canUndoGoalRestore,
+  type GoalRestoreSnapshot,
   type LocalDate,
   type NewGoalInput,
   newGoalFields,
@@ -127,4 +129,25 @@ export function restoreGoal(repos: Repositories, goalId: string, today: LocalDat
     throw new Error(`The parent of goal ${goalId} is archived`);
   }
   repos.accounts.update(goalId, restoreGoalFields(pocket, today));
+}
+
+/**
+ * «Annulla» after «Ripristina obiettivo» (redesign 3.4): writes back what the restore changed. Throws when the goal
+ * is not an open, empty pocket any more (`canUndoGoalRestore`): an archived pocket always holds zero (§5.14).
+ */
+export function undoGoalRestore(
+  repos: Repositories,
+  goalId: string,
+  snapshot: GoalRestoreSnapshot,
+  today: LocalDate,
+): void {
+  const pocket = repos.accounts.byId(goalId);
+  if (pocket == null) throw new Error(`No goal ${goalId}`);
+  const rows = repos.transactions
+    .list()
+    .filter((tx) => tx.accountId === goalId || tx.toAccountId === goalId);
+  if (!canUndoGoalRestore(pocket, rows, today)) {
+    throw new Error(`Goal ${goalId} is not empty any more`);
+  }
+  repos.accounts.update(goalId, snapshot);
 }
