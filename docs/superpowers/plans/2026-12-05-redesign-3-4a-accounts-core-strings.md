@@ -1330,7 +1330,7 @@ The web and the phone draw the same line (mockup `lineChart`, `conti.js` 54–62
 labels, a scale padded by 15 %, about three round gridlines, a point for each month and a hit band for each
 month. The apps draw the SVG and the labels; this file gives the numbers.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```ts
 // packages/ui/src/charts/balanceLine.test.ts
@@ -1370,12 +1370,12 @@ describe('balanceLineGeometry', () => {
 });
 ```
 
-- [ ] **Step 2: Run the test and make sure that it fails**
+- [x] **Step 2: Run the test and make sure that it fails**
 
 Run: `rtk proxy pnpm --filter @saldo/ui test balanceLine`
 Expected: FAIL, `Cannot find module './balanceLine'`.
 
-- [ ] **Step 3: Write the geometry**
+- [x] **Step 3: Write the geometry**
 
 ```ts
 // packages/ui/src/charts/balanceLine.ts
@@ -1467,12 +1467,12 @@ Add to `packages/ui/src/charts/index.ts`, in alphabetical order (first line):
 export * from './balanceLine';
 ```
 
-- [ ] **Step 4: Run the test and make sure that it passes**
+- [x] **Step 4: Run the test and make sure that it passes**
 
 Run: `rtk proxy pnpm --filter @saldo/ui test`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add packages/ui/src/charts/balanceLine.ts packages/ui/src/charts/balanceLine.test.ts

@@ -1,3 +1,4 @@
+export * from './balanceLine';
 export * from './cashflow';
 export * from './dailyStack';
 export * from './donut';
