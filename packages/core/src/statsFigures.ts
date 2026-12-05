@@ -1,6 +1,6 @@
 import { cycleLength, type DateRange, elapsedDays, isWithin } from './cycle';
 import type { LocalDate } from './dates';
-import { type ForecastRecurrence, forecastPeriods } from './forecast';
+import { type ForecastPeriod, type ForecastRecurrence, forecastPeriods } from './forecast';
 import { categorySpendHistory, periodHistory, periodSpendHistory } from './history';
 import { usualToDate } from './home';
 import {
@@ -203,6 +203,11 @@ export function periodColumns(input: {
   balance: MinorUnits;
   categories: readonly CategoryRef[];
   categoryId?: string | null;
+  /**
+   * `forecastPeriods` of the same input, when the caller has it already: the forecast then runs once. Null is
+   * «no forecast yet». Leave it out and `periodColumns` runs it.
+   */
+  forecast?: readonly ForecastPeriod[] | null;
 }): { columns: PeriodColumn[]; usual: MinorUnits | null } {
   const { txs, recurrences, def, current, today, balance, categories } = input;
   const categoryId = input.categoryId ?? null;
@@ -245,7 +250,9 @@ export function periodColumns(input: {
   const usual = usualValue === null ? null : Math.round(usualValue);
 
   const forecast =
-    forecastPeriods({ txs, recurrences, def, period: current, today, balance }) ?? [];
+    (input.forecast === undefined
+      ? forecastPeriods({ txs, recurrences, def, period: current, today, balance })
+      : input.forecast) ?? [];
   const ahead = forecast.map(
     (period): PeriodColumn =>
       categoryId === null

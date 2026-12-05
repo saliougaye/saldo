@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { APRIL_CYCLE, CATEGORIES, TODAY, tx } from './__tests__/fixtures';
+import { forecastPeriods } from './forecast';
 import { UNCATEGORIZED } from './ledger';
 import type { PeriodDef } from './period';
 import {
@@ -259,6 +260,35 @@ describe('periodColumns', () => {
     });
     // No recurrence and no row ahead: the usual discretionary spend, between the lightest and the heaviest period.
     expect(columns[4]).toMatchObject({ spent: 100000, spread: { min: 90000, max: 110000 } });
+  });
+
+  it('takes a forecast already computed, and draws the same columns', () => {
+    const forecast = forecastPeriods({
+      txs: input.txs,
+      recurrences: input.recurrences,
+      def: input.def,
+      period: input.current,
+      today: input.today,
+      balance: input.balance,
+    });
+    expect(periodColumns({ ...input, forecast })).toEqual(periodColumns(input));
+    // It reads the given periods, not a forecast of its own.
+    const given = (forecast ?? []).map((period) => ({
+      ...period,
+      expenses: 1,
+      expensesMin: 1,
+      expensesMax: 1,
+    }));
+    const drawn = periodColumns({ ...input, forecast: given }).columns.filter(
+      (column) => column.kind === 'forecast',
+    );
+    expect(drawn.map((column) => column.spent)).toEqual([1, 1, 1]);
+    // No forecast yet (fewer than three used periods): no forecast column.
+    expect(
+      periodColumns({ ...input, forecast: null }).columns.some(
+        (column) => column.kind === 'forecast',
+      ),
+    ).toBe(false);
   });
 
   it('follows one category, with its usual among the periods that spent on it', () => {

@@ -5,6 +5,7 @@ import {
   FORECAST_PERIODS,
   type ForecastInput,
   type ForecastRecurrence,
+  forecastOccurrences,
   forecastPeriods,
 } from './forecast';
 import type { LedgerTx } from './ledger';
@@ -226,5 +227,51 @@ describe('forecastPeriods', () => {
     ];
     // median(100, 101, 200, 300) = 150.5 → 151
     expect(forecast({ txs })[0]?.expenses).toBe(RENT + 151);
+  });
+});
+
+describe('forecastOccurrences', () => {
+  const OCTOBER = { start: '2026-10-01', end: '2026-10-31' };
+
+  it('lists each occurrence of the period by date, without transfers, excluded or deleted templates', () => {
+    const weekly = recurrence({
+      id: 'rec-gym',
+      frequency: 'weekly',
+      startDate: '2026-10-01',
+      template: { ...TEMPLATE, amount: 500, description: 'Palestra' },
+    });
+    const transfer = recurrence({
+      id: 'rec-save',
+      template: { ...TEMPLATE, kind: 'transfer', toAccountId: 'acc-savings' },
+    });
+    const excluded = recurrence({
+      id: 'rec-out',
+      template: { ...TEMPLATE, excludeFromTotals: true },
+    });
+    const deleted = recurrence({ id: 'rec-gone', deletedAt: '2026-09-01T00:00:00.000Z' });
+    const occurrences = forecastOccurrences({
+      recurrences: [SALARY_REC, weekly, RENT_REC, transfer, excluded, deleted],
+      range: OCTOBER,
+    });
+    expect(occurrences.map(({ recurrence: r, date }) => `${date} ${r.id}`)).toEqual([
+      '2026-10-01 rec-gym',
+      '2026-10-01 rec-rent',
+      '2026-10-08 rec-gym',
+      '2026-10-15 rec-gym',
+      '2026-10-22 rec-gym',
+      '2026-10-27 rec-salary',
+      '2026-10-29 rec-gym',
+    ]);
+  });
+
+  it('lists nothing for a recurrence that ended before the period', () => {
+    const ended = recurrence({ id: 'rec-old', endDate: '2026-09-10' });
+    expect(forecastOccurrences({ recurrences: [ended], range: OCTOBER })).toEqual([]);
+  });
+
+  it('keeps an occurrence the materialiser already wrote: the card says what repeats, not what is owed', () => {
+    // 1 Oct is behind the horizon of 26 Sep, so `forecastPeriods` counts the written row, not the occurrence.
+    const occurrences = forecastOccurrences({ recurrences: [RENT_REC], range: OCTOBER });
+    expect(occurrences.map(({ date }) => date)).toEqual(['2026-10-01']);
   });
 });

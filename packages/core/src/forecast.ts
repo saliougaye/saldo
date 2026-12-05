@@ -162,3 +162,24 @@ export function forecastPeriods(input: ForecastInput): ForecastPeriod[] | null {
   }
   return forecast;
 }
+
+/**
+ * «Ricorrenze attese» (docs/redesign.md 3.3, mockup `forecastCard`): each occurrence that the recurrences set in
+ * `range`, by date, then by recurrence id. The same templates as the forecast totals (`countable`): no transfer,
+ * no excluded or deleted template. Unlike the totals it has no horizon: an occurrence that the materialiser
+ * already wrote is still a recurrence that the user expects to see.
+ */
+export function forecastOccurrences<R extends ForecastRecurrence>(input: {
+  recurrences: readonly R[];
+  range: DateRange;
+}): { recurrence: R; date: LocalDate }[] {
+  const { recurrences, range } = input;
+  return recurrences
+    .filter((recurrence) => recurrence.deletedAt === null && countable(recurrence.template))
+    .flatMap((recurrence) =>
+      occurrenceDates(recurrence, range.end)
+        .filter((date) => date >= range.start)
+        .map((date) => ({ recurrence, date })),
+    )
+    .sort((a, b) => a.date.localeCompare(b.date) || a.recurrence.id.localeCompare(b.recurrence.id));
+}
