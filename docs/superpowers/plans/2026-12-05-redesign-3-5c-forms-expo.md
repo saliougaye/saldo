@@ -500,7 +500,7 @@ git commit -m "feat(mobile): budget service with undo of a delete" -- apps/mobil
 **Files:**
 - Create: `apps/mobile/src/db/accountService.ts`, `apps/mobile/src/db/accountService.test.ts`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts
 // apps/mobile/src/db/accountService.test.ts
@@ -572,14 +572,16 @@ describe('saveAccount (redesign 3.5)', () => {
 ```
 
 Check the fields of `repos.transactions.create` (an income may need a `categoryId`; create a category as Task 3
-does if the schema asks for one).
+does if the schema asks for one). (Done while running the plan: the schema needs a category on an income, and the
+table has no foreign key, so the test passes `categoryId: 'salary'`. The agent also added a test that refuses a
+paying account that is a card, and the service refuses a tombstoned account and the type `pocket`.)
 
-- [ ] **Step 2: Run the tests and make sure that they fail**
+- [x] **Step 2: Run the tests and make sure that they fail**
 
 Run: `rtk proxy pnpm --filter mobile test -- src/db/accountService.test.ts`
 Expected: FAIL: the module does not exist.
 
-- [ ] **Step 3: Write the service**
+- [x] **Step 3: Write the service**
 
 ```ts
 // apps/mobile/src/db/accountService.ts
@@ -670,12 +672,12 @@ export function saveAccount(
 Check the create input of the account repository (`parentAccountId` and the goal fields may be required: pass
 `null`), and the type of `Account['type']` for the pocket check.
 
-- [ ] **Step 4: Run the tests and make sure that they pass**
+- [x] **Step 4: Run the tests and make sure that they pass**
 
 Run: `rtk proxy pnpm --filter mobile test -- src/db/accountService.test.ts`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/mobile/src/db/accountService.ts apps/mobile/src/db/accountService.test.ts
