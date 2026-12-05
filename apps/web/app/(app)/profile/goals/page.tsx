@@ -28,8 +28,8 @@ import { MoreRow, MoreRowLabel, moreRowLinkClassName } from '../../../../src/ui/
 import { PickTileBody, pickTileClassName, pickTilesClassName } from '../../../../src/ui/PickTile';
 import { SettingsBox, SettingsSection } from '../../../../src/ui/SettingsSection';
 import { TargetRing } from '../../../../src/ui/TargetRing';
-import { RestoreButton } from '../../accounts/RestoreButton';
 import styles from './goals.module.css';
+import { RestoreGoal } from './RestoreGoal';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -178,9 +178,8 @@ export default async function ProfileGoalsPage({
               title={row.name}
               subtitle={row.parentName}
               trailing={
-                <RestoreButton
+                <RestoreGoal
                   id={row.id}
-                  kind="goal"
                   label={t('accounts.restore')}
                   busyLabel={t('common.loading')}
                   errors={writeErrors}

@@ -76,7 +76,7 @@ tRPC, one procedure for each section, so each section loads on its own. The spec
 - [ ] **1.6 Remove the server-rendered pieces** after each page moves (spec §07): `readPage`, `PanelSwitch`,
       `NavPending`, `refreshAfterWrite` and the Server Actions that nothing uses. The page of each feature moves
       in its phase 3 pull request. Moved: Home (3.1), Transactions (3.2),
-      Statistics (3.3), Accounts (3.4).
+      Statistics (3.3), Accounts (3.4), Budgets (3.5).
 
 ## 2. Shared components (web and Expo, in parallel)
 

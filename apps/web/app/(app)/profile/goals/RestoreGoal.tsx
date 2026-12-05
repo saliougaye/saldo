@@ -1,14 +1,13 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import type { AccountWriteError } from '../../../src/server/write/accounts';
-import { Button } from '../../../src/ui/Button';
-import styles from './accountForms.module.css';
-import { restoreAccountAction, restoreGoalAction } from './actions';
+import type { AccountWriteError } from '../../../../src/server/write/accounts';
+import { Button } from '../../../../src/ui/Button';
+import { restoreGoalAction } from './actions';
+import styles from './goals.module.css';
 
 interface Props {
   id: string;
-  kind: 'account' | 'goal';
   label: string;
   busyLabel: string;
   /** Resolved by the page: `web.accounts.error_<error>` for each error, and a throw. */
@@ -17,8 +16,8 @@ interface Props {
   disabledNote?: string;
 }
 
-/** «Ripristina» for an archived account or a closed goal; both refresh the page in place. */
-export function RestoreButton({ id, kind, label, busyLabel, errors, disabledNote }: Props) {
+/** «Ripristina» for a closed goal; the action refreshes the page in place. */
+export function RestoreGoal({ id, label, busyLabel, errors, disabledNote }: Props) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
@@ -26,9 +25,9 @@ export function RestoreButton({ id, kind, label, busyLabel, errors, disabledNote
     if (pending) return;
     setError(null);
     startTransition(async () => {
-      let result: Awaited<ReturnType<typeof restoreAccountAction>>;
+      let result: Awaited<ReturnType<typeof restoreGoalAction>>;
       try {
-        result = await (kind === 'account' ? restoreAccountAction(id) : restoreGoalAction(id));
+        result = await restoreGoalAction(id);
       } catch {
         setError(errors.unexpected);
         return;

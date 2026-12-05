@@ -1,6 +1,5 @@
 import { categorySchema, tagSchema } from '@saldo/core';
 import { describe, expect, it } from 'vitest';
-import { accountFormView, goalFormView } from './accounts/formView';
 import { categoryFormView } from './categories/formView';
 import { tagsView } from './tags/tagsView';
 import { ACCOUNT, account, CATEGORY, CATEGORY_2, dataWith, TAG, tx } from './test/fixtures';
@@ -26,21 +25,13 @@ const data = dataWith([tx({ id: 't1', amount: 500, date: '2026-09-10', updatedAt
   tags: [tagSchema.parse({ ...TAG, updatedAt: STAMP })],
 });
 
-// Budgets: `budgets.test.ts` of the router sends the form's `updatedAt` back (redesign 3.5).
+// Accounts, goals and budgets: the router tests send the form's `updatedAt` back (redesign 3.5).
 describe('the web hands each edit the version it loaded (§17.4.2 «As built (0.4b)»)', () => {
   it('transactions: the form', () => {
     const edit = formView({ data, today: TODAY, currency: 'EUR', mode: 'edit', id: 't1' });
     expect(edit?.updatedAt).toBe(STAMP);
     const fresh = formView({ data, today: TODAY, currency: 'EUR', mode: 'new', id: null });
     expect(fresh?.updatedAt).toBeNull();
-  });
-
-  it('accounts and goals', () => {
-    const base = { data, today: TODAY, currency: 'EUR' } as const;
-    expect(accountFormView({ ...base, mode: 'edit', id: ACCOUNT.id })?.updatedAt).toBe(STAMP);
-    expect(accountFormView({ ...base, mode: 'new', id: null })?.updatedAt).toBeNull();
-    expect(goalFormView({ ...base, mode: 'edit', id: 'p1' })?.updatedAt).toBe(STAMP);
-    expect(goalFormView({ ...base, mode: 'new', id: null })?.updatedAt).toBeNull();
   });
 
   // The archive dialog sends the form's version: the page gives it `updatedAt` of the form view.
