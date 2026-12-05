@@ -38,7 +38,11 @@ export function TagBars({
             </li>
           ) : (
             <li key={row.key}>
-              <AppLink className={`${styles.tagRow} ${styles.tagLink}`} href={row.href}>
+              <AppLink
+                className={`${styles.tagRow} ${styles.tagLink}`}
+                href={row.href}
+                aria-label={`${row.label}, ${row.count}, ${format(row.value)}`}
+              >
                 {content}
               </AppLink>
             </li>

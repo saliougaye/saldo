@@ -89,6 +89,7 @@ export function ExpenseList({ list }: { list: OpenList }) {
               <AppLink
                 className={styles.drillRow}
                 href={rowHref(row, def, today)}
+                aria-label={`${row.title}, ${row.subtitle}, ${money(row.amount)}`}
                 style={
                   {
                     '--row-colour':

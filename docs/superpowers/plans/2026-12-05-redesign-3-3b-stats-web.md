@@ -405,10 +405,12 @@ git commit -m "feat(web): the charts of the redesign v2 Statistics" -- apps/web
 - Esc closes the open list and gives the focus back to the control that opened it.
 - Each bar, slice, node and row that filters or opens is a real `button` with an accessible name («{name},
   {amount}») and `aria-pressed` when it toggles the filter. A chart has its hidden `ChartTable`.
+- A donut slice is only a pointer shortcut. Its row in the list under the ring is the button, so each category has
+  one tab stop.
 - The tooltip shows on hover and on focus, on a wide screen only.
 
-- [ ] **Step 1: Implement and check with the keyboard only**
-- [ ] **Step 2: Commit**
+- [x] **Step 1: Implement and check with the keyboard only**
+- [x] **Step 2: Commit**
 
 ```bash
 git commit -m "feat(web): keyboard and names for the Statistics charts" -- apps/web

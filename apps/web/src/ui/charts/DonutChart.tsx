@@ -2,7 +2,7 @@
 
 import { donutArcs } from '@saldo/ui';
 import type { CSSProperties } from 'react';
-import { ChartTooltip, hitProps, useChartHover } from './ChartTooltip';
+import { ChartTooltip, useChartHover } from './ChartTooltip';
 import styles from './chartsV2.module.css';
 
 const SIZE = 160;
@@ -64,12 +64,16 @@ export function DonutChart({
   return (
     <div className={styles.chart}>
       <div className={styles.donut} style={{ width: size }}>
-        <svg className={styles.svg} viewBox={`0 0 ${size} ${size}`}>
+        <svg className={styles.svg} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
           <title>{strings.title}</title>
           {arcs.map((arc) => {
             const item = items.find((entry) => entry.key === arc.key);
             if (item === undefined) return null;
+            // The list under the ring holds the buttons (one tab stop each, with the numbers); a slice is the
+            // same choice for the pointer, so it stays out of the tab order and of the a11y tree.
+            const handlers = bind({ key: arc.key, x: arc.anchor.x, y: arc.anchor.y });
             return (
+              // biome-ignore lint/a11y/noStaticElementInteractions: a pointer shortcut; the list row is the button.
               <path
                 key={arc.key}
                 className={styles.mark}
@@ -77,20 +81,9 @@ export function DonutChart({
                 fillRule="evenodd"
                 fill={item.colour}
                 opacity={selected === null || selected === arc.key ? 1 : 0.35}
-                {...(item.selectable === false
-                  ? {
-                      ...bind({ key: arc.key, x: arc.anchor.x, y: arc.anchor.y }),
-                      tabIndex: -1,
-                      'aria-hidden': true,
-                    }
-                  : {
-                      ...hitProps(
-                        bind({ key: arc.key, x: arc.anchor.x, y: arc.anchor.y }),
-                        `${item.label}, ${format(item.value)}`,
-                        () => onSelect(arc.key),
-                      ),
-                      'aria-pressed': selected === arc.key,
-                    })}
+                onPointerEnter={handlers.onPointerEnter}
+                onPointerLeave={handlers.onPointerLeave}
+                onClick={item.selectable === false ? undefined : () => onSelect(arc.key)}
               />
             );
           })}
@@ -146,6 +139,7 @@ export function DonutChart({
                   type="button"
                   className={styles.row}
                   aria-pressed={selected === item.key}
+                  aria-label={`${item.label}, ${format(item.value)}`}
                   onClick={() => onSelect(item.key)}
                 >
                   {content}
