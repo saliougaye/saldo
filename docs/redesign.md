@@ -197,19 +197,25 @@ Expo: `apps/mobile/src/features/accounts/`. Plans: `docs/superpowers/plans/2026-
 
 ### 3.5 Create, edit, archive, close, delete — `nuovo.html`
 
-- [ ] **Core.** Goal pace: the monthly amount needed to reach the target by the deadline; behind / ahead.
-- [ ] **Both.** New account: type first, then name, balance, «Includi nel totale spendibile», colour and icon,
+- [x] **Core.** Goal pace: the monthly amount needed to reach the target by the deadline; behind / ahead.
+- [x] **Both.** New account: type first, then name, balance, «Includi nel totale spendibile», colour and icon,
       bank; credit card close and charge days and the paying account; the live box shows the new spendable total.
-- [ ] **Both.** New goal: presets, name, target, deadline, account, amount already saved; the live box shows the
+- [x] **Both.** New goal: presets, name, target, deadline, account, amount already saved; the live box shows the
       monthly amount. New budget: category (disabled when it has a budget), limit with «Il solito» suggestions,
       pace bar.
-- [ ] **Both.** Edit forms: the same forms filled in; the account type cannot change. Archive account, close goal
+- [x] **Both.** Edit forms: the same forms filled in; the account type cannot change. Archive account, close goal
       (money goes back free, or record an expense), delete budget — with the confirm window / sheet and
       «Annulla».
-- [ ] **Web.** Forms in place of the detail. «Nuova transazione» from an account's detail opens the full form in
+- [x] **Web.** Forms in place of the detail. «Nuova transazione» from an account's detail opens the full form in
       place, with that account chosen.
-- [ ] **Expo** (`app/account/`, `app/goal/`, `app/budget/`). Forms as sheets.
-- [ ] **Tests.** Playwright: create, edit, archive with undo. Maestro: `goal.yaml`, `budget.yaml`.
+- [x] **Expo** (`app/account/`, `app/goal/`, `app/budget/`). Forms as sheets.
+- [ ] **Tests.** Playwright: create, edit, archive with undo. Maestro: `goal.yaml`, `budget.yaml`. (Playwright passes. The
+      Maestro flows are rewritten; run them on a device, then tick this line.)
+
+Places. Core: `packages/core/src/views/goalDraft.ts`, `views/budgetDraft.ts`, `views/goalPresets.ts`, `goalPlans.ts`;
+`@saldo/i18n/formText`. Web: `apps/web/app/(app)/accounts/`, `apps/web/app/(app)/profile/budgets/`,
+`src/server/trpc/routers/accounts.ts` and `budgets.ts`. Expo: `apps/mobile/app/account/`, `app/goal/`, `app/budget/`.
+Plans: `docs/superpowers/plans/2026-12-05-redesign-3-5{a,b,c}-*.md`.
 
 ### 3.6 Profile and settings — `profilo.html`
 
