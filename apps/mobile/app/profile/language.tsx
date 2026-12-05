@@ -18,7 +18,11 @@ export default function LanguageSetting() {
   const current = settings?.language ?? 'system';
 
   return (
-    <SettingScreen title={t('profile.language')} subtitle={t('profile.systemFollows')}>
+    <SettingScreen
+      backLabel={t('settings.preferences')}
+      title={t('profile.language')}
+      subtitle={t('profile.systemFollows')}
+    >
       {LANGUAGES.map((value) => (
         <OptionRow
           key={value}

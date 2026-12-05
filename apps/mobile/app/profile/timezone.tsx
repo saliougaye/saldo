@@ -16,7 +16,12 @@ export default function TimeZoneSetting() {
   const saved = settings?.timeZone ?? null;
 
   return (
-    <SettingScreen title={t('profile.timeZone')} subtitle={t('timeZone.subtitle')} card={false}>
+    <SettingScreen
+      backLabel={t('settings.preferences')}
+      title={t('profile.timeZone')}
+      subtitle={t('timeZone.subtitle')}
+      card={false}
+    >
       <TimeZoneList
         saved={saved}
         device={device}

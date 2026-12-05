@@ -21,6 +21,7 @@ export function SettingScreen({
   subtitle,
   card = true,
   trailing,
+  backLabel,
   children,
 }: {
   title: string;
@@ -34,12 +35,14 @@ export function SettingScreen({
    * back button is navigation and these are about the list underneath.
    */
   trailing?: ReactNode;
+  /** The screen behind, when the caller knows it (lesson: back labels name the real screen). */
+  backLabel?: string;
   children: ReactNode;
 }) {
   const theme = useTheme();
   return (
     <Screen>
-      <BackButton />
+      <BackButton label={backLabel} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <Text size="display" weight="semibold" tracking="tighter" style={{ flex: 1 }}>
           {title}

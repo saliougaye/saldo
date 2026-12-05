@@ -1126,14 +1126,14 @@ git commit -m "feat(mobile): tag create, rename, merge and delete with undo" -m 
 No unit test: this task is layout over existing writes (`repos.settings.update`, `resetToCurrent`). Task 10 covers it
 with Maestro.
 
-- [ ] **Step 1: A back label on `SettingScreen`**
+- [x] **Step 1: A back label on `SettingScreen`**
 
 Add an optional prop `backLabel?: string` to `SettingScreen` and pass it to `BackButton` as `label`. Write a doc
 comment: «The screen behind, when the caller knows it (lesson: back labels name the real screen).» Screens that do
 not pass it keep the plain disc. `app/profile/{permissions,delete-data,server,export,restore}.tsx` are not this
 plan's files: do not change them.
 
-- [ ] **Step 2: The Preferenze page**
+- [x] **Step 2: The Preferenze page**
 
 Create `apps/mobile/app/profile/preferences.tsx`. Use `SettingScreen` with `title={t('settings.preferences')}`,
 `backLabel={t('profile.title')}`, `card={false}`. Read `useSettings()`, `useRepositories()`, `usePeriod()` (`today`,
@@ -1170,12 +1170,12 @@ Create `apps/mobile/app/profile/preferences.tsx`. Use `SettingScreen` with `titl
 Copy the language, theme and time zone labels from the current `app/profile.tsx` (`languageLabel`, `themeLabel`,
 `zone`): Task 6 removes them from there.
 
-- [ ] **Step 3: The pickers show «‹ Preferenze»**
+- [x] **Step 3: The pickers show «‹ Preferenze»**
 
 In `language.tsx`, `currency.tsx` and `timezone.tsx`, pass `backLabel={t('settings.preferences')}` to
 `SettingScreen`.
 
-- [ ] **Step 4: Delete the old period and theme pages**
+- [x] **Step 4: Delete the old period and theme pages**
 
 ```bash
 git rm apps/mobile/app/profile/period.tsx apps/mobile/app/profile/theme.tsx
@@ -1184,7 +1184,7 @@ git rm apps/mobile/app/profile/period.tsx apps/mobile/app/profile/theme.tsx
 Search `apps/mobile` for `/profile/period` and `/profile/theme`. Only `app/profile.tsx` pushes them; Task 6 replaces
 those rows. Until then, point the two rows of `app/profile.tsx` at `/profile/preferences`.
 
-- [ ] **Step 5: Regenerate the typed routes, typecheck and commit**
+- [x] **Step 5: Regenerate the typed routes, typecheck and commit**
 
 Regenerate `.expo/types/router.d.ts` («Typed routes» above; check for `profile/preferences`).
 

@@ -81,7 +81,7 @@ export default function ProfileScreen() {
             title={t('period.title')}
             leading={lead('cal')}
             trailing={<Text color="textMuted">{periodSummary(def, t)}</Text>}
-            onPress={() => router.push('/profile/period')}
+            onPress={() => router.push('/profile/preferences')}
             chevron
           />
           <ListRow
@@ -104,7 +104,7 @@ export default function ProfileScreen() {
             title={t('profile.theme')}
             leading={lead('bulb')}
             trailing={<Text color="textMuted">{themeLabel}</Text>}
-            onPress={() => router.push('/profile/theme')}
+            onPress={() => router.push('/profile/preferences')}
             chevron
           />
           <ListRow

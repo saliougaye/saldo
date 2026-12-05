@@ -20,6 +20,7 @@ export default function CurrencySetting() {
 
   return (
     <SettingScreen
+      backLabel={t('settings.preferences')}
       title={t('profile.currency')}
       subtitle={t('profile.currencyConfirmBody')}
       card={false}
