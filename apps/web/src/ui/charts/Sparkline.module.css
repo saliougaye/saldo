@@ -1,8 +1,25 @@
 .chart {
-  inline-size: 100%;
+  flex: none;
+  overflow: visible;
 }
 
 .line {
   fill: none;
-  stroke: var(--color-text-muted);
+  stroke: currentColor;
+}
+
+.dot {
+  fill: currentColor;
+}
+
+.muted {
+  color: var(--color-text-muted);
+}
+
+.ink {
+  color: var(--color-text);
+}
+
+.over {
+  color: var(--color-accent);
 }

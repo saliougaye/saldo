@@ -74,6 +74,12 @@
   .listDetail .second {
     position: static;
   }
+
+  /* One column at a time: the list, or the detail as a page of its own (Conti). */
+  .focusFirst .second,
+  .focusSecond .first {
+    display: none;
+  }
 }
 
 /*

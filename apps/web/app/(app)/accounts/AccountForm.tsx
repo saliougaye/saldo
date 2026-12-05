@@ -4,7 +4,6 @@ import { type AccountFormValues, accountMissingForSave, type CurrencyCode } from
 import type { AppLocale } from '@saldo/i18n/format';
 import { makeTranslator } from '@saldo/i18n/translate';
 import { accountIconOptions, accountTypeIcons } from '@saldo/ui';
-import { useRouter } from 'next/navigation';
 import {
   type FormEvent,
   type KeyboardEvent,
@@ -19,7 +18,6 @@ import type { AccountMessages } from '../../../src/i18n/accountMessages';
 import { Alert } from '../../../src/ui/Alert';
 import { AmountField } from '../../../src/ui/AmountField';
 import { AppearancePicker } from '../../../src/ui/AppearancePicker';
-import { actionApplied } from '../../../src/ui/actionApplied';
 import { FormFoot } from '../../../src/ui/FormFoot';
 import { Select, type SelectOption } from '../../../src/ui/Select';
 import { Switch } from '../../../src/ui/Switch';
@@ -35,9 +33,10 @@ interface Props {
   symbol: string;
   symbolPosition: 'prefix' | 'suffix';
   messages: AccountMessages;
-  closeHref: string;
-  /** `/accounts?a=__ID__`: where a save lands. */
-  afterSave: string;
+  /** «Annulla»: back to the detail, or to the list for a new account. */
+  onClose: () => void;
+  /** After a save: the island refreshes its queries and opens the saved account. */
+  onSaved: (id: string) => void | Promise<void>;
   /** «Modifica conto» only: «Archivia» in the foot's leading corner, when the account can go. */
   archive?: ReactNode;
 }
@@ -53,8 +52,8 @@ const KNOWN_ERRORS = ['invalid', 'notFound', 'conflict', 'holdsGoals', 'parentAr
 
 /**
  * «Nuovo conto» and «Modifica conto» on the web (§6.22): the phone's fields, in its order, in the
- * trailing panel. Every rule is `@saldo/core`'s; this component wires the fields to them and the
- * save button to `saveAccountAction`.
+ * right card of Conti. Every rule is `@saldo/core`'s; this component wires the fields to them and the
+ * save button to `saveAccountAction` (plan 3.5 moves the forms to tRPC).
  */
 export function AccountForm({
   view,
@@ -62,12 +61,11 @@ export function AccountForm({
   symbol,
   symbolPosition,
   messages,
-  closeHref,
-  afterSave,
+  onClose,
+  onSaved,
   archive,
 }: Props) {
   const t = useMemo(() => makeTranslator(messages), [messages]);
-  const router = useRouter();
   const form = useRef<HTMLFormElement>(null);
   const [values, setValues] = useState<AccountFormValues>(view.initial);
   const [problem, setProblem] = useState<Problem>(null);
@@ -105,9 +103,7 @@ export function AccountForm({
         return;
       }
       if (result.ok) {
-        await actionApplied();
-        // `replace`: Back from the saved account goes where the form was opened from.
-        router.replace(afterSave.replace('__ID__', encodeURIComponent(result.id)));
+        await onSaved(result.id);
         return;
       }
       if ('missing' in result) {
@@ -277,7 +273,7 @@ export function AccountForm({
 
       <FormFoot
         hint={t('web.form.keyboardHint')}
-        cancelHref={closeHref}
+        onCancel={onClose}
         cancelLabel={t('common.cancel')}
         submitLabel={t('common.save')}
         busyLabel={t('common.loading')}

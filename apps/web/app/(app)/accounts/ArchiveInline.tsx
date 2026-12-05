@@ -1,0 +1,143 @@
+'use client';
+
+import type { IconName } from '@saldo/ui';
+import { useSuspenseQuery } from '@tanstack/react-query';
+import { useId } from 'react';
+import { useTRPC } from '../../../src/client/trpc';
+import { AmountText } from '../../../src/ui/AmountText';
+import { AsyncSection } from '../../../src/ui/AsyncSection';
+import { Icon } from '../../../src/ui/Icon';
+import { IconBox } from '../../../src/ui/IconBox';
+import { TargetRing } from '../../../src/ui/TargetRing';
+import styles from './accounts.module.css';
+import { useAccounts } from './accountsContext';
+
+/** The faded ring of a closed goal. */
+const CLOSED_RING = 36;
+
+/**
+ * «Archivio» at the end of the list card (mockup `archived.js`, `av: 'inline'`): a row with the count that opens
+ * the archived accounts and the closed goals in place. `?archive` in the URL keeps it open.
+ */
+export function ArchiveInline({ count }: { count: number }) {
+  const { t, url, sectionStrings } = useAccounts();
+  const listId = useId();
+  if (count === 0) return null;
+  const open = url.archiveOpen;
+  return (
+    <div className={styles.archive}>
+      <button
+        type="button"
+        className={styles.archiveRow}
+        aria-expanded={open}
+        aria-controls={open ? listId : undefined}
+        onClick={() => url.setArchiveOpen(!open)}
+      >
+        <Icon name="archive" size={16} />
+        <span className={styles.archiveTitle}>{t('accounts.archiveTitle')}</span>
+        <span className={styles.archiveCount}>{count}</span>
+        <span className={`${styles.chevron} ${open ? styles.chevronOpen : ''}`}>
+          <Icon name="chevD" size={15} />
+        </span>
+      </button>
+      {open ? (
+        <div id={listId}>
+          <AsyncSection
+            skeleton={<span className={styles.sk} style={{ height: 120 }} />}
+            strings={sectionStrings}
+          >
+            <ArchiveLists />
+          </AsyncSection>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function ArchiveLists() {
+  const { t, currency, locale, money, url } = useAccounts();
+  const trpc = useTRPC();
+  const { data } = useSuspenseQuery(trpc.accounts.archive.queryOptions());
+  const selection = url.selection;
+  if (data.accounts.length === 0 && data.goals.length === 0) {
+    return <p className={styles.lead}>{t('accounts.archiveEmpty')}</p>;
+  }
+  return (
+    <>
+      {data.accounts.length === 0 ? null : (
+        <div className={styles.archiveGroup}>
+          <h3 className={styles.archiveHeading}>{t('web.accounts.archivedAccounts')}</h3>
+          <ul className={styles.rows}>
+            {data.accounts.map((row) => (
+              <li key={row.id}>
+                <button
+                  type="button"
+                  className={styles.row}
+                  aria-pressed={selection?.kind === 'account' && selection.id === row.id}
+                  onClick={() => url.select({ kind: 'account', id: row.id, edit: false })}
+                >
+                  <span className={styles.faded}>
+                    <IconBox name={row.icon as IconName} colorIndex={row.colorIndex} />
+                  </span>
+                  <span className={styles.rowText}>
+                    <span className={`${styles.rowName} ${styles.mutedName}`}>{row.name}</span>
+                    <span className={styles.rowSub}>
+                      {t('accounts.archivedOn', { date: row.archivedOn })}
+                    </span>
+                  </span>
+                  <span className={styles.rowAmount}>
+                    <b>
+                      <AmountText minor={row.balance} currency={currency} locale={locale} />
+                    </b>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {data.goals.length === 0 ? null : (
+        <div className={styles.archiveGroup}>
+          <h3 className={styles.archiveHeading}>{t('web.accounts.closedGoals')}</h3>
+          <ul className={styles.rows}>
+            {data.goals.map((goal) => {
+              const how =
+                goal.spent >= goal.returned
+                  ? t('goals.closedSpent', { amount: money(goal.spent) })
+                  : t('goals.closedReturned', { amount: money(goal.returned) });
+              return (
+                <li key={goal.id}>
+                  <button
+                    type="button"
+                    className={styles.row}
+                    aria-pressed={selection?.kind === 'goal' && selection.id === goal.id}
+                    onClick={() => url.select({ kind: 'goal', id: goal.id })}
+                  >
+                    <span className={styles.faded}>
+                      <TargetRing
+                        size={CLOSED_RING}
+                        ratio={goal.ratio}
+                        icon={goal.icon as IconName}
+                        colorIndex={goal.colorIndex}
+                      />
+                    </span>
+                    <span className={styles.rowText}>
+                      <span className={`${styles.rowName} ${styles.mutedName}`}>{goal.name}</span>
+                      <span className={styles.rowSub}>
+                        {t('goals.closedOn', { date: goal.closedOn })}
+                        {goal.spent > 0 || goal.returned > 0 ? ` · ${how}` : ''}
+                      </span>
+                    </span>
+                    <span className={styles.rowAmount}>
+                      <b>{t('targets.percent', { value: Math.round(goal.ratio * 100) })}</b>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+    </>
+  );
+}

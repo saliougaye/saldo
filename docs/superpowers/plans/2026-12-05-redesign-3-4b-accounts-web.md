@@ -703,7 +703,7 @@ git commit -m "feat(web): tRPC reads and writes of the redesign v2 Conti" -- app
 - Create: `AccountsView.tsx`, `accountsContext.ts`, `useAccountsUrl.ts`
 - Modify: `apps/web/src/ui/SplitLayout.tsx`, `SplitLayout.module.css`, `apps/web/src/i18n/accountMessages.ts`
 
-- [ ] **Step 1: The URL state**
+- [x] **Step 1: The URL state**
 
 `useAccountsUrl()` reads `useSearchParams()` and returns the selection and the setters. It writes with
 `history.replaceState` and re-syncs from `useSearchParams` on a soft navigation, as `useCategoryFilter.ts` of
@@ -730,14 +730,14 @@ export interface AccountsUrl {
 `?archive`. A link from elsewhere (`searchView.ts`, `mcp/urls.ts`, `goalAccountsHref`, `HomeStart.tsx`,
 `commands.ts`) still lands on the right card: do not change those links.
 
-- [ ] **Step 2: `SplitLayout` gets `focus`**
+- [x] **Step 2: `SplitLayout` gets `focus`**
 
 Add an optional prop `focus?: 'first' | 'second'`. At 959 px and less (the one-column limit that the CSS already
 has), `focus="first"` hides the second column and `focus="second"` hides the first one. Without `focus` nothing
 changes, so the other pages keep their layout. Write the hiding in `SplitLayout.module.css` in the media query that
 makes one column.
 
-- [ ] **Step 3: The page**
+- [x] **Step 3: The page**
 
 Follow `stats/page.tsx`:
 
@@ -776,7 +776,7 @@ Read the exact names of the frame fields in `src/server/page/frame.ts`. Without 
 know the first account before the overview loads: the island prefetches its detail when the overview arrives
 (Step 4). The goal card of a closed goal reads `accounts.archive`; that is why `?g=` prefetches it too.
 
-- [ ] **Step 4: The island**
+- [x] **Step 4: The island**
 
 `AccountsView` gives a context (`accountsContext.ts`: `t`, `plural`, `currency`, `locale`, `minorDigits`, the URL
 state, the writes of Task 7) and draws:
@@ -811,7 +811,7 @@ When the overview arrives without a selection, prefetch `detail` and `trend` of 
 `allTransactions`), `transactions` (`empty`, `newTransaction`), `kinds`, `targets` (`percent`), and `web`
 (`status`, `shell`) next to the ones that it has. Keep `accountMessages()` the one function that builds it.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/web/app/\(app\)/accounts/AccountsView.tsx apps/web/app/\(app\)/accounts/accountsContext.ts apps/web/app/\(app\)/accounts/useAccountsUrl.ts
@@ -828,7 +828,7 @@ git commit -m "feat(web): the frame and the URL of the redesign v2 Conti" -- app
 The list card is one `AsyncSection` on `accounts.overview`. Its skeleton is the mockup's `skel`: a line at 30 %
 and six rows. Follow the mockup `deskPage` for the order and the sizes.
 
-- [ ] **Step 1: `WorthBlock`** (mockup `worthCard(dv, 'mini')`)
+- [x] **Step 1: `WorthBlock`** (mockup `worthCard(dv, 'mini')`)
 
 - `accounts.netWorth`, the amount (hero size), and `accounts.netWorthChange` with `count` = `trend.months - 1`
   and the signed `trend.change` in whole units (`formatMajor(change, currency, locale, 'always')`). The change is
@@ -838,7 +838,7 @@ and six rows. Follow the mockup `deskPage` for the order and the sizes.
 - Under it: `accounts.spendable`, the amount, and `accounts.spendableNote`.
 - No group bar.
 
-- [ ] **Step 2: `AccountGroups`** (mockup `lists`, `accRow`)
+- [x] **Step 2: `AccountGroups`** (mockup `lists`, `accRow`)
 
 Two groups: «Da spendere» (`accounts.spending`, meta `accounts.count` with the count) and, when it has rows,
 «Risparmi e investimenti» (`accounts.savings`, meta `accounts.outsideSpendable`). Each row is a `<button>` with
@@ -849,7 +849,7 @@ draws it; use CSS `text-transform` only if the key is capitalised) when `owes`, 
 the signed `periodNet`. A click selects the account. Hover and focus prefetch `detail` and `trend` with
 `useIntentPrefetch`.
 
-- [ ] **Step 3: `GoalsGroup`** (mockup `goalsBox`, `goalRow`)
+- [x] **Step 3: `GoalsGroup`** (mockup `goalsBox`, `goalRow`)
 
 - Head: `goals.title`, the meta of `goalStatus` (`goals.behind_*` in the `over` colour, `goals.reached_*`), and
   the link «+ Nuovo obiettivo» (`goals.newGoal`, `NEW_GOAL_HREF`) when `canAddGoal`.
@@ -860,7 +860,7 @@ the signed `periodNet`. A click selects the account. Hover and focus prefetch `d
 - Empty: `goals.emptyBody`, the three presets of `goalPresets` (`goals.preset*`) as `PickTile`s in one column, and
   `goals.somethingElse` with `goals.create`, as today.
 
-- [ ] **Step 4: `ArchiveInline`** (mockup `archived.js` 34–39)
+- [x] **Step 4: `ArchiveInline`** (mockup `archived.js` 34–39)
 
 - A `<button aria-expanded>` row with the archive icon, `accounts.archiveTitle`, the count (`archiveCount`) and a
   chevron down that turns 180° when open. Hidden when the count is 0.
@@ -873,7 +873,7 @@ the signed `periodNet`. A click selects the account. Hover and focus prefetch `d
 - A click on a row selects it (`?a=` or `?g=`) and keeps the archive open.
 - The open state is `?archive` in the URL.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/web/app/\(app\)/accounts/ListCard.tsx apps/web/app/\(app\)/accounts/WorthBlock.tsx apps/web/app/\(app\)/accounts/AccountGroups.tsx apps/web/app/\(app\)/accounts/GoalsGroup.tsx apps/web/app/\(app\)/accounts/ArchiveInline.tsx
@@ -893,7 +893,7 @@ git commit -m "feat(web): the list card of the redesign v2 Conti" -- apps/web
 The right card is sticky (`SplitLayout` does it). Each part below is its own `AsyncSection`, so that the line
 loads after the figures.
 
-- [ ] **Step 1: `BalanceLine`** (mockup `lineChart`)
+- [x] **Step 1: `BalanceLine`** (mockup `lineChart`)
 
 Props: `{ points: readonly number[]; months: readonly LocalDate[]; colour: string; label: string; width?: number;
 height?: number }`. Default size 520 × 130; take the width of the card with `useChartWidth`.
@@ -911,7 +911,7 @@ height?: number }`. Default size 520 × 130; take the width of the card with `us
 - Colours: the account colour (the CSS variable that `IconBox` reads through `paletteIndex(colorIndex)`); `over` when `negative`. No
   hard-coded colour.
 
-- [ ] **Step 2: `AccountDetail`** (mockup `detailOf`, desktop 107–116)
+- [x] **Step 2: `AccountDetail`** (mockup `detailOf`, desktop 107–116)
 
 From the top:
 
@@ -935,14 +935,14 @@ From the top:
    Empty: `transactions.empty`.
 9. The foot: `ArchiveAccount` when `canArchive`, else `accounts.closeGoalsFirst` with `count: openGoals` (muted).
 
-- [ ] **Step 3: `GoalDetail`** (mockup `detailOf` `g:`, 101–106)
+- [x] **Step 3: `GoalDetail`** (mockup `detailOf` `g:`, 101–106)
 
 Head (goal icon, name, `goals.inAccount` with the parent name). `TargetRing` 96 with the saved amount (hero 34)
 and `goals.ofTarget` with the deadline or `goals.noDeadline`. The sentence of today (`goalSentence`, rich text).
 The buttons of today: `goals.setAside` and `goals.withdraw` (links, only when the parent is live), `CloseGoal`,
 and «Modifica» (`common.edit`, `goalEditHref`). `goals.movements` and its rows; empty `goals.noMovements`.
 
-- [ ] **Step 4: The read-only details** (mockup `archDetail`)
+- [x] **Step 4: The read-only details** (mockup `archDetail`)
 
 `ArchivedAccountDetail` (from `detail` with `archived: true`):
 
@@ -964,7 +964,7 @@ and «Modifica» (`common.edit`, `goalEditHref`). `goals.movements` and its rows
 - The ink button `goals.restore`, disabled with `goals.parentArchived` when `canRestore` is false.
 - `goals.restoreSpentNote` when `spent > 0`.
 
-- [ ] **Step 5: `FirstAccount` and `FormCard`**
+- [x] **Step 5: `FirstAccount` and `FormCard`**
 
 `FirstAccount` (mockup `firstAccount`): `accounts.whichType`, `accounts.whichTypeBody`, six `PickTile`s in three
 columns (`accountTypes.*`, `accounts.typeHint.*`, the colours of today's `TYPE_TILE_COLORS`). A tile selects
@@ -976,7 +976,7 @@ columns (`accountTypes.*`, `accounts.typeHint.*`, the colours of today's `TYPE_T
 `archive` slot: the edit form shows `ArchiveAccount` there, as today. Keep `saveAccountAction`: the forms are
 plan 3.5.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add apps/web/src/ui/charts/BalanceLine.tsx apps/web/app/\(app\)/accounts/AccountDetail.tsx apps/web/app/\(app\)/accounts/GoalsSplit.tsx apps/web/app/\(app\)/accounts/CreditBox.tsx apps/web/app/\(app\)/accounts/GoalDetail.tsx apps/web/app/\(app\)/accounts/ArchivedAccountDetail.tsx apps/web/app/\(app\)/accounts/ClosedGoalDetail.tsx apps/web/app/\(app\)/accounts/FirstAccount.tsx apps/web/app/\(app\)/accounts/FormCard.tsx
@@ -991,7 +991,7 @@ git commit -m "feat(web): the detail card of the redesign v2 Conti" -- apps/web
 - Create: `useAccountWrites.ts`
 - Rewrite: `ArchiveAccount.tsx`, `CloseGoal.tsx`
 
-- [ ] **Step 1: `useAccountWrites`**
+- [x] **Step 1: `useAccountWrites`**
 
 One hook gives the island these functions. Each one calls its mutation, then `useFinanceInvalidation()`, then
 shows the toast (`useToast().show({ message, undo })`). An error shows the copy of `accountWriteErrors` for
@@ -1008,7 +1008,7 @@ After an archive, select `null`: the desktop shows the first account. After a re
 the desktop opens it in the right card; the archive closes. An «Annulla» that fails shows its error and changes
 nothing else.
 
-- [ ] **Step 2: `ArchiveAccount`**
+- [x] **Step 2: `ArchiveAccount`**
 
 Keep the button and `ConfirmDialog`. Change:
 
@@ -1020,12 +1020,12 @@ Keep the button and `ConfirmDialog`. Change:
 Read the strings from the island context, not from `ArchiveAccountShared` / `sharedProps`: delete that provider if
 nothing else uses it.
 
-- [ ] **Step 3: `CloseGoal`**
+- [x] **Step 3: `CloseGoal`**
 
 Keep the question and its two answers as today. Replace `closeGoalAction` and `useNavTransition` with
 `closeGoal(id, updatedAt)`. «Registra la spesa» stays a link (`goalExpenseHref`).
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add apps/web/app/\(app\)/accounts/useAccountWrites.ts

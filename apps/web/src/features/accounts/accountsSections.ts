@@ -126,16 +126,14 @@ export interface OverviewRowView {
    * or the type label. Formatted on the server.
    */
   subtitle: string;
-  /** The bank balance; for a card in debt, what it owes. */
+  /** The bank balance: below zero for a card in debt (mockup `accRow`). */
   amount: number;
-  /** True for a card in debt: the sub-amount reads «da rimborsare». */
+  /** True for a card in debt: the sub-amount reads «da rimborsare» in place of the period net. */
   owes: boolean;
   /** `periodNet` of the row: «{±x} in questo periodo». */
   periodNet: number;
   /** The sparkline: the bank balance at each month end. */
   series: number[];
-  /** The version of the row, for a prefetch-free archive of the visible detail. */
-  updatedAt: string;
 }
 
 export interface GoalRowView {
@@ -254,7 +252,6 @@ export function overviewSection(scope: FinanceScope): OverviewSection {
       owes,
       periodNet: item.periodNet,
       series: item.series,
-      updatedAt: account.updatedAt,
     };
   };
   const presets = goalPresets({

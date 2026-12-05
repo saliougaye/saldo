@@ -1,71 +1,255 @@
-/* W1: the dialog is over the page; the list is the page. */
-.layout {
+/* apps/web/app/(app)/accounts/accounts.module.css — docs/redesign.md 3.4, mockup `conti.html`, `Confirmed`. */
+
+.page {
   display: flex;
   flex-direction: column;
-  gap: 16px;
 }
 
-.list {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
+.over {
+  color: var(--color-accent);
 }
 
-.titleRow {
+.pos {
+  color: var(--color-positive);
+}
+
+.lower {
+  text-transform: lowercase;
+}
+
+.label {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-footnote);
+}
+
+.small,
+.note {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-figure-note);
+  line-height: 1.4;
+}
+
+.note {
+  color: var(--color-text-faint);
+}
+
+.muted {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-footnote);
+}
+
+.lead {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-footnote);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.error {
+  margin: 8px 0 0;
+  color: var(--color-accent);
+  font-size: var(--font-size-footnote);
+}
+
+.faded {
+  display: inline-flex;
+  opacity: 0.55;
+}
+
+/* ── The head: the save status and «Nuovo conto» ─────────────────────────── */
+.headActions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
 }
 
-.title {
-  font-size: var(--font-size-title);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: var(--tracking-tighter);
-}
-
-.newAccount {
+.newButton,
+.ghostButton {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   height: var(--layout-nav-item-height);
   padding: 0 14px;
-  border-radius: var(--radius-input);
-  border: 1px solid var(--color-border);
-  background: var(--color-card);
-  color: var(--color-text);
+  border-radius: var(--radius-button);
+  font-family: inherit;
   font-size: var(--font-size-footnote);
   font-weight: var(--font-weight-medium);
   white-space: nowrap;
-  transition: scale var(--motion-press) var(--motion-easing);
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    scale var(--motion-press) var(--motion-easing),
+    background-color var(--motion-press) var(--motion-easing),
+    border-color var(--motion-press) var(--motion-easing);
 }
 
-.newAccount:active {
+.newButton {
+  border: 0;
+  background: var(--color-text);
+  color: var(--color-bg);
+}
+
+.ghostButton {
+  border: 1px solid var(--color-border);
+  background: var(--color-card);
+  color: var(--color-text);
+}
+
+.newButton:active,
+.ghostButton:active {
   scale: 0.97;
 }
 
-/* H3: a plain block in the column. */
-.box {
+@media (hover: hover) and (pointer: fine) {
+  .ghostButton:hover {
+    border-color: var(--color-border-strong);
+  }
+}
+
+.iconButton {
+  display: grid;
+  place-items: center;
+  width: var(--layout-header-button);
+  height: var(--layout-header-button);
+  border: 0;
+  border-radius: var(--radius-button);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: background-color var(--motion-press) var(--motion-easing);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .iconButton:hover {
+    background: var(--color-raised);
+    color: var(--color-text);
+  }
+}
+
+/* ── Cards ────────────────────────────────────────────────────────────────── */
+.card {
+  min-width: 0;
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+}
+
+/* The list card (mockup `.sp-l`). */
+.listCard {
+  padding: 18px 8px 10px;
+}
+
+/* The detail card (mockup `.sp-r`): `SplitLayout` keeps it sticky. */
+.detailCard {
+  padding: 22px 24px 20px;
+}
+
+.emptyPage {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.firstCard {
+  padding: 22px 24px 24px;
+}
+
+/* «‹ Conti»: only when the detail is a page of its own (959 px and less). */
+.right {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  min-width: 0;
-  padding: 24px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
-  background: var(--color-card);
 }
 
-.boxHead {
+.back {
+  display: none;
+  align-self: flex-start;
+  align-items: center;
+  gap: 4px;
+  height: var(--layout-nav-item-height);
+  padding: 0 8px 0 4px;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: transparent;
+  color: var(--color-text-muted);
+  font-family: inherit;
+  font-size: var(--font-size-footnote);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+}
+
+@media (max-width: 959px) {
+  .back {
+    display: inline-flex;
+  }
+}
+
+/* ── The net worth (mockup `.wmini2`) ─────────────────────────────────────── */
+.worth {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 12px;
+  padding: 0 12px 14px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.worthFigure {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.worthChange {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-figure-note);
+  font-variant-numeric: tabular-nums;
+}
+
+.worthSpark {
+  align-self: end;
+  padding-bottom: 20px;
+}
+
+.spendable {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 2px 10px;
+  padding-top: 10px;
+}
+
+.spendableLabel {
+  color: var(--color-text);
+  font-size: var(--font-size-footnote);
+}
+
+.spendable .note {
+  grid-column: 1 / -1;
+}
+
+/* ── The groups and their rows (mockup `.sgrp`, `.arow`) ──────────────────── */
+.lists {
+  display: flex;
+  flex-direction: column;
+}
+
+.group {
+  min-width: 0;
+}
+
+.groupHead {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 2px 12px;
-  margin-bottom: 4px;
+  gap: 2px 10px;
+  padding: 16px 12px 0;
 }
 
-.boxTitle {
+.groupTitle {
+  margin: 0;
   font-size: var(--font-size-body);
   font-weight: var(--font-weight-semibold);
 }
@@ -75,429 +259,536 @@
   font-size: var(--font-size-footnote);
 }
 
-/* «+ Nuovo obiettivo» at the end of a block's head. */
 .headLink {
   margin-inline-start: auto;
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  height: 30px;
+  padding: 0 6px;
+  border-radius: var(--radius-button);
   color: var(--color-text-muted);
   font-size: var(--font-size-footnote);
-  font-weight: var(--font-weight-medium);
-  white-space: nowrap;
   text-decoration: none;
-  transition: color var(--motion-press) var(--motion-easing);
+  white-space: nowrap;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .headLink:hover {
+    background: var(--color-raised);
     color: var(--color-text);
   }
 }
 
-/* W11: the sentence under the title of a first step, before its tiles. */
-.lead {
-  margin-bottom: 6px;
-  color: var(--color-text-muted);
-  text-wrap: pretty;
+.rows {
+  margin: 0;
+  padding: 6px 0 4px;
+  list-style: none;
 }
 
-/* Net worth: the figures on the left, the line on the right. */
-.worth {
-  display: grid;
-  grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
-  align-items: end;
-  gap: 24px 40px;
-}
-
-.worthFigures {
+.row {
   display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.figure {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-/* W9: a rule between the net worth and the spendable total. */
-.spendable {
-  padding-top: 14px;
-  border-top: 1px solid var(--color-border);
-}
-
-.worthTrend {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.worthTrendHead {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--radius-card);
+  background: transparent;
+  color: var(--color-text);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-press) var(--motion-easing),
+    scale var(--motion-press) var(--motion-easing);
 }
 
-/* W9: the net worth line — a faint area, a baseline, the months under it. */
-.chart {
+.row:active {
+  scale: 0.99;
+}
+
+.row[aria-pressed="true"] {
+  background: var(--color-raised);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .row:hover {
+    background: var(--color-raised);
+  }
+}
+
+.rowText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.rowName,
+.rowSub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowName {
+  font-size: var(--font-size-control);
+  font-weight: var(--font-weight-medium);
+}
+
+.mutedName {
+  color: var(--color-text-muted);
+}
+
+.rowSub {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-figure-note);
+}
+
+.rowSpark {
+  display: flex;
+  flex: none;
+}
+
+/* The sparklines leave the row where the list column narrows (`SplitLayout` at 1199 px). */
+@media (max-width: 1199px) {
+  .rowSpark {
+    display: none;
+  }
+}
+
+@media (max-width: 959px) {
+  .rowSpark {
+    display: flex;
+  }
+}
+
+@media (max-width: 759px) {
+  .rowSpark {
+    display: none;
+  }
+}
+
+.rowAmount {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  min-width: 104px;
+}
+
+.rowAmount b {
+  font-size: var(--font-size-control);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.rowSubAmount {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-choice-note);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* «Obiettivi» without a goal (mockup `.gempty`). */
+.goalsEmpty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 6px 12px 12px;
+}
+
+.tilesOne,
+.tilesThree {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+}
+
+.tilesOne {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.tilesThree {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 959px) {
+  .tilesThree {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ── «Archivio» in place (mockup `.arch`, `.xin`) ─────────────────────────── */
+.archive {
+  display: flex;
+  flex-direction: column;
+}
+
+.archiveRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 48px;
+  margin: 6px 0 4px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-card);
+  background: transparent;
+  color: var(--color-text-muted);
+  font-family: inherit;
+  font-size: var(--font-size-control);
+  cursor: pointer;
+  transition: color var(--motion-press) var(--motion-easing);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .archiveRow:hover {
+    color: var(--color-text);
+  }
+}
+
+.archiveTitle {
+  flex: 1;
+  color: var(--color-text);
+  text-align: left;
+}
+
+.archiveCount {
+  font-size: var(--font-size-figure-note);
+  font-variant-numeric: tabular-nums;
+}
+
+.chevron {
+  display: grid;
+  transition: transform var(--motion-press) var(--motion-easing);
+}
+
+.chevronOpen {
+  transform: rotate(180deg);
+}
+
+.archiveGroup {
+  display: flex;
+  flex-direction: column;
+}
+
+.archiveHeading {
+  margin: 8px 12px 0;
+  color: var(--color-text-faint);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.archive .lead {
+  padding: 4px 12px 10px;
+}
+
+/* ── A detail (mockup `detailOf`, `archDetail`) ───────────────────────────── */
+.detail {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.detailHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.detailHeadText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.detailTitle,
+.formTitle,
+.firstTitle {
+  margin: 0;
+  font-size: var(--font-size-form-title);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--tracking-tight);
+}
+
+.formTitle {
+  margin-bottom: 16px;
+}
+
+.detailSub {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-footnote);
+}
+
+.chip {
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-raised);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-choice-note);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+}
+
+.hero {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
-.chartSvg {
+/* The goals split (mockup `.dsplit`). */
+.split {
+  max-width: 320px;
+  margin-top: 6px;
+}
+
+.splitBar {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  margin-bottom: 6px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+}
+
+.splitBar i {
   display: block;
-  inline-size: 100%;
-  block-size: 120px;
-  overflow: visible;
+  height: 100%;
 }
 
-.chartArea {
-  fill: var(--color-text);
-  opacity: 0.06;
-}
-
-.chartBase {
-  stroke: var(--color-border);
-  stroke-width: 1;
-}
-
-.chartLine {
-  fill: none;
-  stroke: var(--color-text);
-  stroke-width: 1.75;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-}
-
-.chartAxis {
+.splitLegend {
   display: flex;
   justify-content: space-between;
-  color: var(--color-text-faint);
-  font-size: var(--font-size-caption);
-}
-
-/* W9: an account row. */
-.rows {
-  display: flex;
-  flex-direction: column;
-}
-
-.acc {
-  display: grid;
-  grid-template-columns: var(--layout-icon-box) minmax(0, 1fr) 96px auto;
-  align-items: center;
-  gap: 14px;
-  min-height: 60px;
-  padding: 0 10px;
-  margin: 0 -10px;
-  border-radius: var(--radius-input);
-  color: var(--color-text);
-  text-decoration: none;
-  transition: background-color var(--motion-press) var(--motion-easing);
-}
-
-.acc:focus-visible,
-.goal:focus-visible {
-  outline: none;
-  box-shadow: inset 0 0 0 2px var(--color-text);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .acc:hover,
-  .goal:hover {
-    background: var(--color-raised);
-  }
-}
-
-.selected {
-  background: var(--color-raised);
-}
-
-.accText {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.accText b {
-  font-weight: var(--font-weight-medium);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.accText span {
+  gap: 12px;
   color: var(--color-text-muted);
-  font-size: var(--font-size-footnote);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.accSpark {
-  display: flex;
-  align-items: center;
-}
-
-.accValue {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  font-weight: var(--font-weight-medium);
-  white-space: nowrap;
-}
-
-.accValue small {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-footnote);
-  font-weight: var(--font-weight-regular);
-}
-
-/* W9: the Goals block, two columns on a wide screen. */
-.goals {
-  display: grid;
-  gap: 8px 40px;
-}
-
-@media (min-width: 760px) {
-  .goals {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-.goal {
-  display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: 12px;
-  padding: 10px;
-  margin: 0 -10px;
-  border-radius: var(--radius-input);
-  color: var(--color-text);
-  text-decoration: none;
-  transition: background-color var(--motion-press) var(--motion-easing);
-}
-
-.goalText {
-  min-width: 0;
-}
-
-.goalText b {
-  display: block;
-  font-weight: var(--font-weight-medium);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.goalText span {
-  display: block;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-footnote);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.goalValue {
-  text-align: end;
-  font-weight: var(--font-weight-medium);
-  white-space: nowrap;
-}
-
-.goalValue small {
-  display: block;
-  font-weight: var(--font-weight-regular);
-  font-size: var(--font-size-footnote);
-  color: var(--color-text-muted);
-}
-
-.goalValue small.attention {
-  color: var(--color-accent);
-}
-
-.empty {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 14px;
-}
-
-/* ---- The dialogs ----------------------------------------------------------------------------- */
-.note {
-  max-width: 320px;
-  font-size: var(--font-size-footnote);
-  color: var(--color-text-muted);
-  line-height: 1.45;
-  text-wrap: pretty;
-}
-
-.label {
-  font-size: var(--font-size-footnote);
-  color: var(--color-text-muted);
-}
-
-.count {
-  font-size: var(--font-size-body);
+  font-size: var(--font-size-choice-note);
   font-variant-numeric: tabular-nums;
-  color: var(--color-text-muted);
 }
 
-.cardRows {
+/* «Entrate» and «Uscite» side by side. */
+.figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 18px;
+}
+
+/* The credit card box (mockup `.dcc`). */
+.creditBox {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  margin-top: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+}
+
+@media (max-width: 1199px) and (min-width: 960px) {
+  .creditBox {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.creditCell {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
+  min-width: 0;
+}
+
+.creditCell b {
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.creditDue {
+  font-size: var(--font-size-footnote);
+  font-weight: var(--font-weight-medium);
 }
 
 .paid {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: var(--color-text-muted);
+  color: var(--color-positive);
   font-size: var(--font-size-footnote);
-}
-
-/* The balance, its label and the line under it: «Intesa Sanpaolo · Conto · 1482,15 € liberi». */
-.hero {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.subLine {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-footnote);
-  text-wrap: pretty;
-}
-
-/* W9: «Entrate» and «Uscite» of the period, in two tiles. */
-.periodTiles {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.tile {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 12px 14px;
-  border-radius: var(--radius-input);
-  background: var(--color-raised);
   font-weight: var(--font-weight-medium);
 }
 
-/* A recent movement's glyph, in its category's colour (`ListRow`'s `leading`). */
+.creditNote {
+  margin: 8px 0 0;
+  color: var(--color-text-faint);
+  font-size: var(--font-size-choice-note);
+  line-height: 1.4;
+}
+
+.trend {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 18px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.recent {
+  display: flex;
+  flex-direction: column;
+}
+
+.subTitle {
+  margin: 20px 0 6px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-footnote);
+  font-weight: var(--font-weight-semibold);
+}
+
 .recentIcon {
   display: grid;
+  place-items: center;
   flex: none;
-  place-items: center;
-  inline-size: 20px;
-  color: var(--color-text-muted);
+  width: var(--layout-icon-box-small);
+  height: var(--layout-icon-box-small);
+  border-radius: var(--radius-icon-box);
+  background: var(--color-raised);
 }
 
-/* W9: the head of a dialog — the icon of the account or the goal, in a round tile. */
-.dialogIcon {
-  display: grid;
-  place-items: center;
-  inline-size: 40px;
-  block-size: 40px;
-  border: 1.5px solid var(--color-track);
-  border-radius: var(--radius-pill);
-  color: var(--color-text-muted);
+.foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border);
 }
 
-/* The dialogs' buttons: «Modifica» filled; «Accantona» and «Preleva» outlined, side by side. */
-.button,
-.primaryButton {
+/* The foot's text action: «Archivia conto», «Chiudi obiettivo». */
+.footAction {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
   gap: 6px;
   height: 36px;
-  padding: 0 14px;
-  border: 1px solid var(--color-border-strong);
+  padding: 0 10px;
+  margin-inline-start: -10px;
+  border: 0;
   border-radius: var(--radius-input);
-  background: var(--color-bg);
-  color: var(--color-text);
+  background: transparent;
+  color: var(--color-text-muted);
+  font-family: inherit;
   font-size: var(--font-size-footnote);
   font-weight: var(--font-weight-medium);
   white-space: nowrap;
-  text-decoration: none;
-  transition: scale var(--motion-press) var(--motion-easing);
+  cursor: pointer;
+  transition:
+    scale var(--motion-press) var(--motion-easing),
+    background-color var(--motion-press) var(--motion-easing),
+    color var(--motion-press) var(--motion-easing);
 }
 
-.primaryButton {
-  border-color: var(--color-text);
-  background: var(--color-text);
-  color: var(--color-bg);
-}
-
-.button:active,
-.primaryButton:active {
+.footAction:active {
   scale: 0.97;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .button:hover {
+  .footAction:hover {
     background: var(--color-raised);
+    color: var(--color-text);
   }
 }
 
-.goalActions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.goalHead {
+/* A goal (mockup `.dgoal`, `.gsent`). */
+.goalTop {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 20px;
 }
 
-/* «di 6.000,00 € · 30%» on its own line under the figure, as the phone's `FeaturedTarget`. */
 .goalFigures {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 6px;
+  min-width: 0;
 }
 
 .sentence {
-  font-size: var(--font-size-body);
-  text-wrap: pretty;
+  margin: 4px 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-choice);
+  line-height: 1.5;
 }
 
-/* The footer of a dialog: «Archive account» and «Edit», «Close goal» and «Edit», at the two ends. */
-.dialogFoot {
-  justify-content: space-between;
-  padding-top: 16px;
-  border-top: 1px solid var(--color-border);
+.sentence b {
+  color: var(--color-text);
+  font-weight: var(--font-weight-semibold);
 }
 
-/* The mockup's breakpoint for the net worth: below it, the line goes under the figures. */
-@media (max-width: 859px) {
-  .worth {
-    grid-template-columns: minmax(0, 1fr);
+/* «Che conto vuoi aggiungere?» (mockup `firstAccount`). */
+.first {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.listCard .first {
+  padding: 4px 12px 12px;
+}
+
+.first .lead {
+  margin-bottom: 8px;
+}
+
+/* ── Skeletons (mockup `skel`) ────────────────────────────────────────────── */
+.skeletonCard {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.listCard.skeletonCard {
+  padding: 18px 20px;
+}
+
+.skRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sk {
+  display: block;
+  border-radius: var(--radius-icon-box);
+  background: var(--color-raised);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.5;
   }
 }
 
-/* `--layout-shell-breakpoint` (760): a media query cannot read a custom property. */
-@media (max-width: 759px) {
-  .box {
-    padding: 18px;
-  }
-
-  .acc {
-    grid-template-columns: var(--layout-icon-box) minmax(0, 1fr) auto;
-    gap: 12px;
-  }
-
-  .accSpark {
-    display: none;
+@media (prefers-reduced-motion: reduce) {
+  .sk {
+    animation: none;
   }
 }

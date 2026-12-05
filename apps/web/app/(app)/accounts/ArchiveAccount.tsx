@@ -1,53 +1,27 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
-import type { AccountWriteError } from '../../../src/server/write/accounts';
-import { actionApplied } from '../../../src/ui/actionApplied';
 import { ConfirmDialog } from '../../../src/ui/ConfirmDialog';
 import { Icon } from '../../../src/ui/Icon';
-import { sharedProps } from '../../../src/ui/sharedProps';
-import styles from './accountForms.module.css';
-import { archiveAccountAction } from './actions';
-
-/** What every account's «Archivia» shares, given once (`ArchiveAccountShared`). */
-export interface ArchiveAccountSharedValue {
-  /** Where the page goes once the account is archived: `/accounts`. */
-  afterHref: string;
-  strings: {
-    /** The button in the panel's actions row, «Archivia conto». */
-    action: string;
-    title: string;
-    confirm: string;
-    cancel: string;
-    busy: string;
-    /** `web.accounts.error_<error>` for every error the action can return, and a throw. */
-    errors: Record<AccountWriteError | 'unexpected', string>;
-  };
-}
-
-const shared = sharedProps<ArchiveAccountSharedValue>('ArchiveAccount');
-
-/** Gives every `ArchiveAccount` below it the props they share. */
-export const ArchiveAccountShared = shared.Provider;
+import styles from './accounts.module.css';
+import { useAccounts } from './accountsContext';
 
 interface Props {
   id: string;
-  /** The row's version as the page loaded it: a phone's edit since then is a `conflict` (§17.4.2). */
+  name: string;
+  /** The row's version as the card loaded it: a phone's edit since then is a `conflict` (§17.4.2). */
   updatedAt: string;
-  /** `web.accounts.archiveBody`, with the account's name. */
-  body: string;
   /** The button's own text where the context names the account already: «Archivia» in its form. */
   label?: string;
 }
 
 /**
- * The account panel's «Archivia» and its question (§5.6). The page already hides the button when
- * the account holds open goals; `holdsGoals` still reads here for a goal a phone added a second ago.
+ * «Archivia conto» and its question (§5.6, redesign 3.4). The card already hides the button when the account
+ * holds open goals; `holdsGoals` still reads here for a goal a phone added a second ago. The toast after it has
+ * «Annulla» (`useAccountWrites`).
  */
-export function ArchiveAccount({ id, updatedAt, body, label }: Props) {
-  const { afterHref, strings } = shared.useShared();
-  const router = useRouter();
+export function ArchiveAccount({ id, name, updatedAt, label }: Props) {
+  const { t, writes } = useAccounts();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -55,20 +29,9 @@ export function ArchiveAccount({ id, updatedAt, body, label }: Props) {
   const confirm = () => {
     if (pending) return;
     startTransition(async () => {
-      let result: Awaited<ReturnType<typeof archiveAccountAction>>;
-      try {
-        result = await archiveAccountAction(id, updatedAt);
-      } catch {
-        setError(strings.errors.unexpected);
-        return;
-      }
-      if (result.ok) {
-        setOpen(false);
-        await actionApplied();
-        router.push(afterHref);
-        return;
-      }
-      setError(strings.errors[result.error]);
+      const refused = await writes.archive(id, name, updatedAt);
+      if (refused === null) setOpen(false);
+      else setError(refused);
     });
   };
 
@@ -83,7 +46,7 @@ export function ArchiveAccount({ id, updatedAt, body, label }: Props) {
         }}
       >
         <Icon name="archive" size={15} />
-        {label ?? strings.action}
+        {label ?? t('accounts.archive')}
       </button>
       <ConfirmDialog
         open={open}
@@ -91,13 +54,13 @@ export function ArchiveAccount({ id, updatedAt, body, label }: Props) {
           if (pending) return;
           setOpen(next);
         }}
-        title={strings.title}
-        body={body}
+        title={t('accounts.archiveConfirmTitle', { name })}
+        body={t('accounts.archiveConfirmBody')}
         error={error ?? undefined}
-        confirmLabel={strings.confirm}
-        cancelLabel={strings.cancel}
+        confirmLabel={t('common.archive')}
+        cancelLabel={t('common.cancel')}
         busy={pending}
-        busyLabel={strings.busy}
+        busyLabel={t('common.loading')}
         onConfirm={confirm}
       />
     </>
