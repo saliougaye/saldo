@@ -1,39 +1,18 @@
 import type { Messages } from '@saldo/i18n';
 
-/** What the category form, its archive dialog and the restore button read (0.3e-1's decision 7). */
-export type CategoryMessages = Pick<Messages, 'common'> & {
-  web: Pick<Messages['web'], 'categories' | 'form'>;
-  categories: Pick<
-    Messages['categories'],
-    | 'name'
-    | 'title'
-    | 'expenses'
-    | 'income'
-    | 'parent'
-    | 'noParent'
-    | 'monthlyBudget'
-    | 'icon'
-    | 'colour'
-    | 'missing_name'
-  >;
+/** What Profilo → Categorie reads (redesign 3.6): namespaces, not the catalog. */
+export type CategoryMessages = Pick<Messages, 'categories' | 'common' | 'colors'> & {
+  web: Pick<Messages['web'], 'categories' | 'form' | 'status'>;
+  /** «Modifiche salvate» after an edit. */
+  transactions: Pick<Messages['transactions'], 'changesSaved'>;
 };
 
 export function categoryMessages(catalog: Messages): CategoryMessages {
-  const c = catalog.categories;
   return {
+    categories: catalog.categories,
     common: catalog.common,
-    web: { categories: catalog.web.categories, form: catalog.web.form },
-    categories: {
-      name: c.name,
-      title: c.title,
-      expenses: c.expenses,
-      income: c.income,
-      parent: c.parent,
-      noParent: c.noParent,
-      monthlyBudget: c.monthlyBudget,
-      icon: c.icon,
-      colour: c.colour,
-      missing_name: c.missing_name,
-    },
+    colors: catalog.colors,
+    web: { categories: catalog.web.categories, form: catalog.web.form, status: catalog.web.status },
+    transactions: { changesSaved: catalog.transactions.changesSaved },
   };
 }
