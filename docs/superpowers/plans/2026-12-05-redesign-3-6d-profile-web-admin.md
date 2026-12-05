@@ -2011,7 +2011,7 @@ Replace the whole file. The old panels that still import it read classes that ar
 .stack {
   display: flex;
   flex-direction: column;
-  gap: var(--layout-section-gap-web);
+  gap: 16px;
 }
 
 .skeleton {
@@ -4219,7 +4219,7 @@ git commit -m "feat(web): admin mcp on tRPC" -m "Co-Authored-By: Claude Opus 5.5
 
 Do not touch `shell.spec.ts`, `support/`, `fixtures.ts` or `env.ts`.
 
-- [ ] **Step 1: The first invite**
+- [x] **Step 1: The first invite**
 
 Replace the whole file:
 
@@ -4267,7 +4267,7 @@ test('REGRESSION: the first invite minted in the page keeps its code on screen u
 If the wide menu shows no count for Inviti (3.6b B4 decides it), check the row instead: wait for
 `main.getByRole('listitem')` to have count 0 while the card shows, then go on. Note it in «Report».
 
-- [ ] **Step 2: The helpers of `admin.spec.ts`**
+- [x] **Step 2: The helpers of `admin.spec.ts`**
 
 Replace the part of the file from the first line to the end of `accountPanel` (lines 1–45 today) with:
 
@@ -4362,7 +4362,7 @@ function card(page: Page, title: string) {
 }
 ```
 
-- [ ] **Step 3: The accounts tests**
+- [x] **Step 3: The accounts tests**
 
 Replace the whole `test.describe('accounts', …)` block with:
 
@@ -4582,7 +4582,7 @@ test.describe('accounts', () => {
 });
 ```
 
-- [ ] **Step 4: The invites tests**
+- [x] **Step 4: The invites tests**
 
 Replace the whole `test.describe('invites', …)` block with:
 
@@ -4747,7 +4747,7 @@ test.describe('invites', () => {
 });
 ```
 
-- [ ] **Step 5: The instance and settings tests**
+- [x] **Step 5: The instance and settings tests**
 
 Replace the whole `test.describe('instance and settings', …)` block with:
 
@@ -4908,7 +4908,12 @@ Keep the `test.describe('MCP and OAuth', …)` block as it is. Its two admin tes
 (`admin.mcp.switchLabel`), the inline question by `admin.mcp.offTitle`, and the buttons `common.cancel` and
 `admin.mcp.turnOff`. `McpView` keeps all of them.
 
-- [ ] **Step 6: Run the two specs**
+In the same block, the test «a client is authorized on the consent page, listed in Profile, and revoked there»
+opened the connector as a link with a side panel. The Connettori page of 3.6b has rows with «Revoca» and a confirm
+dialog. Find the row as a `listitem` with the client name, click its button `web.connectors.revokeRow`, and confirm
+with `web.connectors.revokeConfirm` in the `alertdialog` named `web.connectors.revokeTitle`.
+
+- [x] **Step 6: Run the two specs**
 
 First: `pgrep -f "playwright test"`. If it prints a process id, wait until it prints nothing.
 
@@ -4920,7 +4925,7 @@ If Playwright runs every spec file, the `--` reached Playwright as a separator t
 
 A failing test of another spec file is not yours. Write it in «Report».
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git commit -m "test(web): admin e2e on the redesign pages" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- apps/web/e2e/admin.spec.ts apps/web/e2e/02-first-invite.spec.ts

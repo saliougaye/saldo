@@ -34,18 +34,61 @@ async function fetchIn(
   );
 }
 
-/** An account's row in Admin → Account: its link names the name, the address and the role. */
+/** A tRPC write from the page, as the island sends it (same origin, so the Origin header is right). */
+async function trpcWrite(
+  page: Page,
+  path: string,
+  input: unknown,
+): Promise<{ status: number; body: string }> {
+  return page.evaluate(
+    async (request) => {
+      const response = await fetch(`/api/trpc/${request.path}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(request.input),
+      });
+      return { status: response.status, body: await response.text() };
+    },
+    { path, input },
+  );
+}
+
+/**
+ * Every answer of `/api/trpc` that `page` receives from now on (D18). Call the returned function to read them all,
+ * after the page has settled.
+ */
+function recordTrpc(page: Page): () => Promise<{ url: string; body: string }[]> {
+  const answers: Promise<{ url: string; body: string }>[] = [];
+  page.on('response', (response) => {
+    const url = response.url();
+    if (!url.includes('/api/trpc/')) return;
+    answers.push(
+      response.text().then(
+        (body) => ({ url, body }),
+        () => ({ url, body: '' }),
+      ),
+    );
+  });
+  return () => Promise.all(answers);
+}
+
+/** An account's row in Admin → Account: a link that names the name, the address and the role. */
 function accountRow(page: Page, name: string) {
   return page.getByRole('link', { name: new RegExp(name) });
 }
 
-/** The panel an account's row opens: a landmark named after the person. */
-function accountPanel(page: Page, name: string) {
-  return page.getByRole('dialog', { name });
+/** An invite's row in Admin → Inviti: a list item with its label. */
+function inviteRow(page: Page, label: string) {
+  return page.getByRole('main').getByRole('listitem').filter({ hasText: label });
+}
+
+/** A card of a settings page: a `section` named by its title. */
+function card(page: Page, title: string) {
+  return page.getByRole('main').getByRole('region', { name: title });
 }
 
 test.describe('accounts', () => {
-  test('the list shows the roles, and a row opens the facts of that account', async ({
+  test('the list shows the roles, and a row opens the facts of that account in place', async ({
     browser,
     t,
   }) => {
@@ -57,36 +100,37 @@ test.describe('accounts', () => {
     const { page } = admin;
     await page.goto('/admin/accounts');
 
-    // W10: Admin shares Profile's frame; its menu group carries the instance name, and «Accounts» is the current item.
+    // D13: Admin shares Profile's frame; its menu group carries the instance name, and «Account» is the current item.
     const menu = page.getByRole('navigation', { name: t('profile.title') });
-    await expect(
-      menu.getByText(t('web.profile.groupAdmin', { name: ADMIN.instance })),
-    ).toBeVisible();
+    await expect(menu.getByText(t('profile.groupAdmin', { name: ADMIN.instance }))).toBeVisible();
     await expect(
       menu.getByRole('link', { name: startsWith(t('admin.nav.accounts')) }),
     ).toHaveAttribute('aria-current', 'page');
     await expect(accountRow(page, ADMIN.name)).toContainText(t('admin.roleAdmin'));
     await expect(accountRow(page, member.name)).toContainText(member.email);
-    await expect(accountRow(page, member.name)).toContainText(t('admin.roleMember'));
+    await expect(accountRow(page, member.name)).not.toContainText(t('admin.roleAdmin'));
 
     await accountRow(page, member.name).click();
-    const panel = accountPanel(page, member.name);
-    await expect(panel).toBeVisible();
-    await expect(panel).toContainText(t('admin.accounts.statusActive'));
-    await expect(panel).toContainText(member.email);
+    await expect(page).toHaveURL(/\/admin\/accounts\?u=/);
+    const main = page.getByRole('main');
+    await expect(main.getByRole('heading', { name: member.name })).toBeFocused();
+    await expect(main).toContainText(member.email);
     // The member registered with an invite the admin minted, labelled with the member's name.
-    await expect(panel).toContainText(
+    await expect(main).toContainText(
       t('admin.accounts.createdWithInvite', { date: '', invite: member.name }).replace(
         /^[,\s]+/,
         '',
       ),
     );
-    await expect(panel.getByRole('button', { name: t('admin.accounts.revoke') })).toBeVisible();
-    await expect(panel.getByRole('button', { name: t('admin.accounts.delete') })).toBeVisible();
+    await expect(
+      main.getByRole('button', { name: t('admin.accounts.revokeConfirm'), exact: true }),
+    ).toBeVisible();
+    await expect(main.getByRole('button', { name: t('common.delete'), exact: true })).toBeVisible();
 
-    await panel.getByRole('link', { name: t('common.close') }).click();
+    // «‹ Account» goes back in place, and the row gets the focus back.
+    await main.getByRole('link', { name: t('admin.nav.accounts'), exact: true }).click();
     await expect(page).toHaveURL(/\/admin\/accounts$/);
-    await expect(panel).toHaveCount(0);
+    await expect(accountRow(page, member.name)).toBeFocused();
     await member.context.close();
     await admin.context.close();
   });
@@ -96,10 +140,18 @@ test.describe('accounts', () => {
     const { page } = admin;
     await page.goto('/admin/accounts');
     await accountRow(page, ADMIN.name).click();
-    const panel = accountPanel(page, ADMIN.name);
-    await expect(panel.getByText(t('admin.accounts.selfNote'))).toBeVisible();
-    await expect(panel.getByRole('button', { name: t('admin.accounts.revoke') })).toHaveCount(0);
-    await expect(panel.getByRole('button', { name: t('admin.accounts.delete') })).toHaveCount(0);
+    const main = page.getByRole('main');
+    await expect(main.getByText(t('admin.accounts.selfNote'))).toBeVisible();
+    await expect(
+      main.getByRole('button', { name: t('admin.accounts.revokeConfirm'), exact: true }),
+    ).toHaveCount(0);
+    await expect(main.getByRole('button', { name: t('common.delete'), exact: true })).toHaveCount(
+      0,
+    );
+    // The server does not trust the missing button either.
+    const id = new URL(page.url()).searchParams.get('u') ?? '';
+    const answer = await trpcWrite(page, 'admin.accounts.revoke', { id });
+    expect(answer.status).toBe(400);
     await admin.context.close();
   });
 
@@ -115,25 +167,33 @@ test.describe('accounts', () => {
     const { page } = admin;
     await page.goto('/admin/accounts');
     await accountRow(page, member.name).click();
-    const panel = accountPanel(page, member.name);
+    const main = page.getByRole('main');
+    const revokeButton = main.getByRole('button', {
+      name: t('admin.accounts.revokeConfirm'),
+      exact: true,
+    });
+    const revokedChip = main.getByText(t('admin.accounts.revoked'), { exact: true });
 
     // Revoking asks first; cancelling changes nothing.
-    await panel.getByRole('button', { name: t('admin.accounts.revoke') }).click();
+    await revokeButton.click();
     const dialog = page.getByRole('alertdialog', {
       name: t('admin.accounts.revokeTitle', { name: member.name }),
     });
     await dialog.getByRole('button', { name: t('common.cancel') }).click();
     await expect(dialog).toHaveCount(0);
-    await expect(panel).toContainText(t('admin.accounts.statusActive'));
+    await expect(revokedChip).toHaveCount(0);
 
-    await panel.getByRole('button', { name: t('admin.accounts.revoke') }).click();
+    await revokeButton.click();
     await dialog
       .getByRole('button', { name: t('admin.accounts.revokeConfirm'), exact: true })
       .click();
     await expect(dialog).toHaveCount(0);
-    await expect(panel).toContainText(t('admin.accounts.statusRevoked'));
-    await expect(accountRow(page, member.name)).toContainText(t('admin.accounts.revoked'));
-    await expect(panel.getByRole('button', { name: t('admin.accounts.restore') })).toBeVisible();
+    await expect(
+      page.getByText(t('admin.accounts.revokedToast', { name: member.name })),
+    ).toBeVisible();
+    await expect(revokedChip).toBeVisible();
+    const restoreButton = main.getByRole('button', { name: t('common.restore'), exact: true });
+    await expect(restoreButton).toBeVisible();
 
     // The member's session is gone: the next page is the sign-in page, and the API says so.
     await member.page.goto('/home');
@@ -145,9 +205,12 @@ test.describe('accounts', () => {
     await expect(member.page.getByRole('alert')).toBeVisible();
     await expect(member.page).toHaveURL(/\/login/);
 
-    await panel.getByRole('button', { name: t('admin.accounts.restore') }).click();
-    await expect(panel).toContainText(t('admin.accounts.statusActive'));
-    await expect(accountRow(page, member.name)).not.toContainText(t('admin.accounts.revoked'));
+    // Restore does not ask (M14).
+    await restoreButton.click();
+    await expect(
+      page.getByText(t('admin.accounts.restoredToast', { name: member.name })),
+    ).toBeVisible();
+    await expect(revokedChip).toHaveCount(0);
 
     // The login page arms the passkey autofill as it loads, and the authenticator answers at once.
     await member.page.reload();
@@ -158,7 +221,7 @@ test.describe('accounts', () => {
     await admin.context.close();
   });
 
-  test('deleting an account waits for the typed address and removes the row', async ({
+  test('admin delete waits for the typed email, which the server checks too', async ({
     browser,
     t,
   }) => {
@@ -169,31 +232,45 @@ test.describe('accounts', () => {
     const admin = await openAdmin(browser);
     const { page } = admin;
     await page.goto('/admin/accounts');
-    await accountRow(page, member.name).click();
-    await accountPanel(page, member.name)
-      .getByRole('button', { name: t('admin.accounts.delete') })
-      .click();
 
+    // The server checks the typed text, whatever the button shows (M13).
+    const refused = await trpcWrite(page, 'admin.accounts.delete', {
+      id: member.id,
+      confirmation: 'altra@e2e.test',
+    });
+    expect(refused.status).toBe(400);
+    expect(refused.body).toContain('emailMismatch');
+
+    await accountRow(page, member.name).click();
+    await page
+      .getByRole('main')
+      .getByRole('button', { name: t('common.delete'), exact: true })
+      .click();
     const dialog = page.getByRole('alertdialog', {
       name: t('admin.accounts.deleteTitle', { name: member.name }),
     });
     const confirm = dialog.getByRole('button', { name: t('admin.accounts.deleteConfirm') });
+    const field = dialog.getByLabel(t('admin.accounts.deleteTypeEmail'));
     await expect(confirm).toBeDisabled();
-    await dialog.getByLabel(t('admin.accounts.deleteTypeEmail')).fill('altra@e2e.test');
+    await field.fill('altra@e2e.test');
     await expect(confirm).toBeDisabled();
-    await dialog.getByLabel(t('admin.accounts.deleteTypeEmail')).fill(member.email);
+    await field.fill(member.email);
     await expect(confirm).toBeEnabled();
     await confirm.click();
 
+    await expect(
+      page.getByText(t('admin.accounts.deletedToast', { name: member.name })),
+    ).toBeVisible();
     await expect(page).toHaveURL(/\/admin\/accounts$/);
     await expect(accountRow(page, member.name)).toHaveCount(0);
+    expect((await member.context.request.get('/api/me')).status()).toBe(401);
     await member.context.close();
     await admin.context.close();
   });
 
-  // SECURITY GUARD: the page renders the panel of every account in one response. A member who asks
-  // for it, as a page or as the RSC payload of a click, gets the not-found page and none of the facts.
-  test('SECURITY GUARD: a member who asks for an account panel gets 404 and none of its facts', async ({
+  // SECURITY GUARD: a member who asks for an account's page, as a document or as the RSC payload of a click, gets
+  // the not-found page; the query behind it answers 403. None of the facts reach the member.
+  test('SECURITY GUARD: a member who asks for an account gets 404, the query 403, and none of its facts', async ({
     browser,
     t,
   }) => {
@@ -202,10 +279,12 @@ test.describe('accounts', () => {
     await admin.page.goto('/admin/accounts');
     const href = (await accountRow(admin.page, ADMIN.name).getAttribute('href')) ?? '';
     expect(href).toMatch(/\?u=/);
-    // The control: the same request from the admin carries what the member must not get.
+    const id = new URL(href, E2E_ORIGIN).searchParams.get('u') ?? '';
+    const query = `/api/trpc/admin.accounts.detail?input=${encodeURIComponent(JSON.stringify({ id }))}`;
+    // The control: the same requests from the admin carry what the member must not get.
     const own = await fetchIn(admin.page, href, true);
     expect(own.body).toContain(ADMIN.email);
-    expect(own.body).toContain(t('admin.accounts.lastSignIn'));
+    expect((await fetchIn(admin.page, query, false)).body).toContain(ADMIN.email);
     await admin.context.close();
 
     for (const rsc of [false, true]) {
@@ -217,12 +296,15 @@ test.describe('accounts', () => {
       expect(body).not.toContain(t('admin.accounts.lastSignIn'));
       expect(body).not.toContain(t('admin.accounts.dangerZone'));
     }
+    const answer = await fetchIn(member.page, query, false);
+    expect(answer.status).toBe(403);
+    expect(answer.body).not.toContain(ADMIN.email);
     await member.context.close();
   });
 });
 
 test.describe('invites', () => {
-  test('an invite is minted, listed, and refused for registration once revoked', async ({
+  test('an invite is minted in place, listed, and refused for registration once revoked', async ({
     browser,
     t,
   }) => {
@@ -230,41 +312,43 @@ test.describe('invites', () => {
     const admin = await openAdmin(browser);
     const { page } = admin;
     await page.goto('/admin/invites');
-    await page
-      .getByRole('link', { name: t('admin.invites.new') })
-      .first()
-      .click();
+    await page.getByRole('button', { name: t('admin.invites.new') }).click();
+    await expect(page).toHaveURL(/\/admin\/invites\?new$/);
 
-    const form = page.getByRole('dialog', { name: t('admin.invites.new') });
+    const form = page.getByRole('form', { name: t('admin.invites.new') });
+    await expect(form.getByRole('heading', { name: t('admin.invites.new') })).toBeFocused();
     await form.getByLabel(t('admin.invites.label')).fill(label);
-    await form.getByRole('button', { name: t('admin.invites.create') }).click();
+    await form
+      .getByRole('button', { name: t('admin.invites.ttlDays_other', { count: 30 }) })
+      .click();
+    await form.getByRole('button', { name: startsWith(t('admin.invites.create')) }).click();
 
     // The code shows once, here and nowhere else.
-    await expect(form.getByText(t('admin.invites.copyNow'))).toBeVisible();
+    const main = page.getByRole('main');
+    await expect(main.getByText(t('admin.invites.copyNow'))).toBeVisible();
     const code =
-      (await form
+      (await main
         .locator('p', { hasText: /^[A-Z0-9-]{16,}$/ })
         .first()
         .textContent()) ?? '';
     expect(code).not.toBe('');
-    await expect(form.getByRole('img', { name: t('admin.invites.qrLabel') })).toBeVisible();
-    await form.getByRole('button', { name: t('admin.invites.done') }).click();
+    await expect(main.getByRole('img', { name: t('admin.invites.qrLabel') })).toBeVisible();
+    await main.getByRole('button', { name: t('admin.invites.done') }).click();
+    await expect(page).toHaveURL(/\/admin\/invites$/);
 
-    const row = page.getByRole('link', { name: new RegExp(label) });
+    const row = inviteRow(page, label);
     await expect(row).toContainText(t('admin.invites.statusActive'));
     await expect(page.getByText(code)).toHaveCount(0);
 
-    await row.click();
-    const panel = page.getByRole('dialog', { name: label });
-    await expect(panel).toContainText(t('admin.invites.codeGone'));
-    await panel.getByRole('button', { name: t('admin.invites.revoke') }).click();
+    await row.getByRole('button', { name: t('admin.invites.revokeRow', { label }) }).click();
     const dialog = page.getByRole('alertdialog', {
       name: t('admin.invites.revokeTitle', { label }),
     });
     await dialog.getByRole('button', { name: t('admin.invites.revoke'), exact: true }).click();
     await expect(dialog).toHaveCount(0);
+    await expect(page.getByText(t('admin.invites.revokedToast'))).toBeVisible();
     await expect(row).toContainText(t('admin.invites.statusRevoked'));
-    await expect(panel.getByRole('button', { name: t('admin.invites.revoke') })).toHaveCount(0);
+    await expect(row.getByRole('button')).toHaveCount(0);
 
     // A revoked code is refused on the invite step of the registration.
     const visitor = await browser.newContext({
@@ -297,21 +381,19 @@ test.describe('invites', () => {
     const { page } = admin;
     await page.goto('/admin/invites');
     // `createMember` labels its invite with the member's name.
-    const row = page.getByRole('link', { name: new RegExp(member.name) });
+    const row = inviteRow(page, member.name);
     await expect(row).toContainText(t('admin.invites.statusUsed'));
     await expect(row).toContainText(member.email);
-    await row.click();
-    const panel = page.getByRole('dialog', { name: member.name });
-    await expect(panel).toContainText(member.email);
-    await expect(panel.getByRole('button', { name: t('admin.invites.revoke') })).toHaveCount(0);
+    await expect(row.getByRole('button')).toHaveCount(0);
 
-    // An invite nobody used shows as active and carries no «used by».
+    // An invite nobody used shows as active, with its «×».
     const label = 'Invito aperto';
     await mintInvite(label);
-    await page.goto('/admin/invites');
-    await expect(page.getByRole('link', { name: new RegExp(label) })).toContainText(
-      t('admin.invites.statusActive'),
-    );
+    await page.reload();
+    await expect(inviteRow(page, label)).toContainText(t('admin.invites.statusActive'));
+    await expect(
+      inviteRow(page, label).getByRole('button', { name: t('admin.invites.revokeRow', { label }) }),
+    ).toBeVisible();
     await member.context.close();
     await admin.context.close();
   });
@@ -321,7 +403,7 @@ test.describe('invites', () => {
     const { page } = admin;
     await page.goto('/admin/invites?new');
     const field = page
-      .getByRole('dialog', { name: t('admin.invites.new') })
+      .getByRole('form', { name: t('admin.invites.new') })
       .getByLabel(t('admin.invites.label'));
     await field.fill('x'.repeat(200));
     const length = (await field.inputValue()).length;
@@ -329,9 +411,8 @@ test.describe('invites', () => {
     await admin.context.close();
   });
 
-  // SECURITY GUARD: an invite code is a bearer secret. The page renders the panel of every invite
-  // in one response, so no response of the page may hold a code: not the list, not a panel, not
-  // the refresh after a mint.
+  // SECURITY GUARD: an invite code is a bearer secret (D18). Only the answer of the mint holds it: no page answer,
+  // no RSC payload and no other `/api/trpc` answer may hold it, the refetch after the mint included.
   test('SECURITY GUARD: no response of the invites page holds an invite code', async ({
     browser,
     t,
@@ -340,30 +421,25 @@ test.describe('invites', () => {
     const fromApi = await mintInvite('Invito Api');
     const admin = await openAdmin(browser);
     const { page } = admin;
+    const answers = recordTrpc(page);
     await page.goto('/admin/invites');
-    await page
-      .getByRole('link', { name: t('admin.invites.new') })
-      .first()
-      .click();
-    const form = page.getByRole('dialog', { name: t('admin.invites.new') });
+    await page.getByRole('button', { name: t('admin.invites.new') }).click();
+    const form = page.getByRole('form', { name: t('admin.invites.new') });
     await form.getByLabel(t('admin.invites.label')).fill(label);
-    await form.getByRole('button', { name: t('admin.invites.create') }).click();
-    await expect(form.getByText(t('admin.invites.copyNow'))).toBeVisible();
+    await form.getByRole('button', { name: startsWith(t('admin.invites.create')) }).click();
+    const main = page.getByRole('main');
+    await expect(main.getByText(t('admin.invites.copyNow'))).toBeVisible();
     const minted =
-      (await form
+      (await main
         .locator('p', { hasText: /^[A-Z0-9-]{16,}$/ })
         .first()
         .textContent()) ?? '';
     expect(minted).not.toBe('');
 
-    // ✕ closes in place, and the list behind it already has the new invite.
-    await form.getByRole('link', { name: t('common.close') }).click();
-    await expect(form).toHaveCount(0);
-    const row = page.getByRole('link', { name: new RegExp(label) });
-    await expect(row).toContainText(t('admin.invites.statusActive'));
+    await main.getByRole('button', { name: t('admin.invites.done') }).click();
+    await expect(inviteRow(page, label)).toContainText(t('admin.invites.statusActive'));
 
-    const href = (await row.getAttribute('href')) ?? '';
-    for (const url of ['/admin/invites', href, '/admin/invites?new']) {
+    for (const url of ['/admin/invites', '/admin/invites?new']) {
       for (const rsc of [false, true]) {
         const { body } = await fetchIn(page, url, rsc);
         // The control: the response is the page, with the invite in it.
@@ -372,6 +448,16 @@ test.describe('invites', () => {
           expect(body).not.toContain(code);
           expect(body).not.toContain(code.replaceAll('-', ''));
         }
+      }
+    }
+    const seen = await answers();
+    // The control: the mint answer was seen, and it is the one that holds the code.
+    expect(seen.some((answer) => answer.url.includes('admin.invites.mint'))).toBe(true);
+    for (const answer of seen) {
+      if (answer.url.includes('admin.invites.mint')) continue;
+      for (const code of [minted, fromApi]) {
+        expect(answer.body).not.toContain(code);
+        expect(answer.body).not.toContain(code.replaceAll('-', ''));
       }
     }
     await admin.context.close();
@@ -390,34 +476,22 @@ test.describe('instance and settings', () => {
     await admin.context.close();
   });
 
-  test('the settings rows open their panels, unlocked on this instance', async ({ browser, t }) => {
+  test('the settings page shows its three cards, unlocked on this instance', async ({
+    browser,
+    t,
+  }) => {
     const admin = await openAdmin(browser);
     const { page } = admin;
     await page.goto('/admin/settings');
-    await expect(page.getByRole('link', { name: new RegExp(ADMIN.instance) })).toBeVisible();
-
-    await page.getByRole('link', { name: startsWith(t('admin.settings.name.title')) }).click();
-    const name = page.getByRole('dialog', { name: t('admin.settings.name.title') });
+    const name = card(page, t('admin.settings.name.title'));
     await expect(name.getByLabel(t('admin.settings.name.field'))).toHaveValue(ADMIN.instance);
-    await expect(name.getByText(t('admin.settings.locked.title'))).toHaveCount(0);
-    // D3: a dialog covers the rows, so each panel is closed before the next row.
-    await name.getByRole('link', { name: t('common.close') }).click();
-    await expect(name).toHaveCount(0);
-
-    await page
-      .getByRole('link', { name: startsWith(t('admin.settings.registration.title')) })
-      .click();
-    const registration = page.getByRole('dialog', {
-      name: t('admin.settings.registration.title'),
-    });
-    await expect(registration.getByRole('radio', { name: /./ })).toHaveCount(4);
-    await expect(registration.getByText(t('admin.settings.locked.title'))).toHaveCount(0);
-    await registration.getByRole('link', { name: t('common.close') }).click();
-    await expect(registration).toHaveCount(0);
-
-    await page.getByRole('link', { name: startsWith(t('admin.settings.smtp.title')) }).click();
-    const smtp = page.getByRole('dialog', { name: t('admin.settings.smtp.title') });
-    await expect(smtp.getByLabel(t('admin.settings.smtp.host'))).toBeVisible();
+    await expect(card(page, t('admin.settings.registration.title')).getByRole('radio')).toHaveCount(
+      4,
+    );
+    await expect(
+      card(page, t('admin.settings.smtp.title')).getByLabel(t('admin.settings.smtp.host')),
+    ).toBeVisible();
+    await expect(page.getByText(t('admin.settings.locked.title'))).toHaveCount(0);
     await admin.context.close();
   });
 
@@ -428,75 +502,64 @@ test.describe('instance and settings', () => {
     const renamed = 'Casa Rinominata';
     const admin = await openAdmin(browser);
     const { page } = admin;
+    const groupTitle = (value: string) =>
+      page
+        .getByText(t('profile.groupAdmin', { name: value }), { exact: true })
+        .locator('visible=true');
     const rename = async (value: string) => {
-      await page.goto('/admin/settings?edit=name');
-      const panel = page.getByRole('dialog', { name: t('admin.settings.name.title') });
-      await panel.getByLabel(t('admin.settings.name.field')).fill(value);
-      await panel.getByRole('button', { name: t('common.save') }).click();
-      await expect(page).toHaveURL(/\/admin\/settings$/);
+      await page.goto('/admin/settings');
+      const name = card(page, t('admin.settings.name.title'));
+      await name.getByLabel(t('admin.settings.name.field')).fill(value);
+      await name.getByRole('button', { name: t('common.save'), exact: true }).click();
+      await expect(page.getByText(t('admin.settings.saved')).first()).toBeVisible();
     };
     try {
       await rename(renamed);
-      await expect(page.getByRole('link', { name: new RegExp(renamed) })).toBeVisible();
-      await expect(
-        page
-          .getByText(t('web.profile.groupAdmin', { name: renamed }), { exact: true })
-          .locator('visible=true'),
-      ).toBeVisible();
+      await expect(groupTitle(renamed)).toBeVisible();
       await page.reload();
-      await expect(
-        page
-          .getByText(t('web.profile.groupAdmin', { name: renamed }), { exact: true })
-          .locator('visible=true'),
-      ).toBeVisible();
+      await expect(groupTitle(renamed)).toBeVisible();
     } finally {
       await rename(ADMIN.instance);
     }
-    await expect(
-      page
-        .getByText(t('web.profile.groupAdmin', { name: ADMIN.instance }), { exact: true })
-        .locator('visible=true'),
-    ).toBeVisible();
+    await expect(groupTitle(ADMIN.instance)).toBeVisible();
     await admin.context.close();
   });
 
-  test('the registration mode is saved only on «Salva», and restored', async ({ browser, t }) => {
+  test('the registration mode saves on tap (D12), and is restored', async ({ browser, t }) => {
     const admin = await openAdmin(browser);
     const { page } = admin;
-    const choose = async (label: string, save: boolean) => {
-      await page.goto('/admin/settings?edit=registration');
-      const panel = page.getByRole('dialog', {
-        name: t('admin.settings.registration.title'),
+    const tile = (label: string) =>
+      card(page, t('admin.settings.registration.title')).getByRole('radio', {
+        name: startsWith(label),
       });
-      await panel.getByRole('radio', { name: startsWith(label) }).click();
-      if (save) {
-        await panel.getByRole('button', { name: t('common.save') }).click();
-        await expect(page).toHaveURL(/\/admin\/settings$/);
-      }
+    const choose = async (label: string) => {
+      await tile(label).click();
+      await expect(tile(label)).toHaveAttribute('aria-checked', 'true');
+      await expect(page.getByText(t('admin.settings.saved')).first()).toBeVisible();
     };
-    const row = () =>
-      page.getByRole('link', { name: startsWith(t('admin.settings.registration.title')) });
     await page.goto('/admin/settings');
-    const before = await row().textContent();
-
     try {
-      // Choosing without saving changes nothing.
-      await choose(t('admin.settings.registration.closed'), false);
-      await page.goto('/admin/settings');
-      await expect(row()).toHaveText(before ?? '');
-
-      await choose(t('admin.settings.registration.closed'), true);
-      await expect(row()).toContainText(t('admin.settings.registration.closed'));
+      await choose(t('admin.settings.registration.closed'));
+      await page.reload();
+      await expect(tile(t('admin.settings.registration.closed'))).toHaveAttribute(
+        'aria-checked',
+        'true',
+      );
     } finally {
       // The setup wizard leaves the instance on «Solo con invito»: put it back, or later specs cannot join.
-      await choose(t('admin.settings.registration.invite'), true);
+      await page.goto('/admin/settings');
+      await choose(t('admin.settings.registration.invite'));
     }
-    await expect(row()).toHaveText(before ?? '');
+    await page.reload();
+    await expect(tile(t('admin.settings.registration.invite'))).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
     await admin.context.close();
   });
 
-  // SECURITY GUARD: the page renders the SMTP panel on every load, open or not. The stored password
-  // must not reach any response of the page: the panel learns only that there is one.
+  // SECURITY GUARD: the stored password must not reach any answer: not the page, not its RSC payload, not an answer
+  // of `/api/trpc`. The card learns only that there is one.
   test('SECURITY GUARD: no response of the settings page holds the SMTP password', async ({
     browser,
     t,
@@ -505,32 +568,33 @@ test.describe('instance and settings', () => {
     const password = 'Pw-Segreta-e2e-4821';
     const admin = await openAdmin(browser);
     const { page } = admin;
-    const smtpRow = () =>
-      page.getByRole('link', { name: startsWith(t('admin.settings.smtp.title')) });
-    const panel = page.getByRole('dialog', { name: t('admin.settings.smtp.title') });
+    const answers = recordTrpc(page);
+    const smtp = () => card(page, t('admin.settings.smtp.title'));
     try {
       await page.goto('/admin/settings');
-      await smtpRow().click();
-      await panel.getByLabel(t('admin.settings.smtp.host')).fill(host);
-      await panel.getByLabel(t('admin.settings.smtp.port')).fill('2525');
-      await panel.getByLabel(t('admin.settings.smtp.user')).fill('postino');
-      await panel.getByLabel(t('admin.settings.smtp.password'), { exact: true }).fill(password);
-      await panel.getByLabel(t('admin.settings.smtp.from')).fill('saldo@e2e.test');
-      await panel.getByRole('button', { name: t('common.save'), exact: true }).click();
-      await expect(panel.getByText(t('admin.settings.saved'))).toBeVisible();
-      await expect(panel.getByText(t('admin.settings.smtp.passwordSet'))).toBeVisible();
+      await smtp().getByLabel(t('admin.settings.smtp.host')).fill(host);
+      await smtp().getByLabel(t('admin.settings.smtp.port')).fill('2525');
+      await smtp().getByLabel(t('admin.settings.smtp.user')).fill('postino');
+      await smtp().getByLabel(t('admin.settings.smtp.password'), { exact: true }).fill(password);
+      await smtp().getByLabel(t('admin.settings.smtp.from')).fill('saldo@e2e.test');
+      await smtp()
+        .getByRole('button', { name: t('common.save'), exact: true })
+        .click();
+      await expect(page.getByText(t('admin.settings.saved')).first()).toBeVisible();
+      await expect(smtp().getByText(t('admin.settings.smtp.passwordSet'))).toBeVisible();
 
-      for (const url of ['/admin/settings', '/admin/settings?edit=smtp']) {
-        for (const rsc of [false, true]) {
-          const { body } = await fetchIn(page, url, rsc);
-          // The control: the response is the page, with the saved mail settings in it.
-          expect(body).toContain(host);
-          expect(body).not.toContain(password);
-        }
+      for (const rsc of [false, true]) {
+        const { body } = await fetchIn(page, '/admin/settings', rsc);
+        // The control: the response is the page, with the saved mail settings in it.
+        expect(body).toContain(host);
+        expect(body).not.toContain(password);
       }
+      const seen = await answers();
+      expect(seen.some((answer) => answer.url.includes('admin.settings.get'))).toBe(true);
+      for (const answer of seen) expect(answer.body).not.toContain(password);
     } finally {
-      await page.goto('/admin/settings?edit=smtp');
-      const remove = panel.getByRole('button', { name: t('admin.settings.smtp.remove') });
+      await page.goto('/admin/settings');
+      const remove = smtp().getByRole('button', { name: t('admin.settings.smtp.remove') });
       // Nothing to remove when the save itself failed: the error of the test is the one to read.
       if ((await remove.count()) > 0) {
         await remove.click();
@@ -538,16 +602,16 @@ test.describe('instance and settings', () => {
           .getByRole('alertdialog')
           .getByRole('button', { name: t('admin.settings.smtp.removeConfirm') })
           .click();
-        await expect(smtpRow()).toContainText(t('admin.settings.smtp.notConfigured'));
+        await expect(smtp()).toContainText(t('admin.settings.smtp.notConfigured'));
       }
     }
     await admin.context.close();
   });
 
-  // A setting the environment sets: its panel names the variable and offers no «Salva».
+  // A setting the environment sets: its card names the variable and offers no «Salva».
   // The harness sets no variable that locks one of the three settings (it sets
   // ATTACHMENT_STORAGE and APP_REDIRECT_SCHEMES, which show on Istanza only). Needs a variable in
-  // `serverEnv` (e.g. `REGISTRATION: 'invite'`) — see the final report.
+  // `serverEnv` (e.g. `REGISTRATION: 'invite'`) — see the final report. The router test covers the lock (M8).
   test.fixme('a setting locked by the environment shows as locked and cannot be saved', async () => {});
 });
 
@@ -642,14 +706,19 @@ test.describe('MCP and OAuth', () => {
     // Profile → Connettori lists it, and revoking there stops the token.
     await page.unroute(/127\.0\.0\.1/);
     await page.goto('/profile/connectors');
-    const row = page.getByRole('link', { name: new RegExp(clientName.replace(/[()]/g, '\\$&')) });
+    // Redesign 3.6b: a row with «Revoca», and a confirm; no side panel.
+    const row = page.getByRole('main').getByRole('listitem').filter({ hasText: clientName });
     await expect(row).toBeVisible();
     await expect(row).toContainText(t('web.connectors.scopeRead'));
     await expect(row).not.toContainText(t('web.connectors.scopeWrite'));
-    await row.click();
-    await page.getByRole('button', { name: t('web.connectors.revoke') }).click();
-    await page.getByRole('button', { name: t('web.connectors.revokeConfirm') }).click();
-    await expect(page).toHaveURL(/\/profile\/connectors$/);
+    await row
+      .getByRole('button', { name: t('web.connectors.revokeRow', { name: clientName }) })
+      .click();
+    const dialog = page.getByRole('alertdialog', {
+      name: t('web.connectors.revokeTitle', { name: clientName }),
+    });
+    await dialog.getByRole('button', { name: t('web.connectors.revokeConfirm') }).click();
+    await expect(dialog).toHaveCount(0);
     await expect(row).toHaveCount(0);
 
     const after = await member.context.request.post('/mcp', {
