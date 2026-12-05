@@ -10,8 +10,10 @@ import {
   isLocalDate,
   isPocket,
   type LocalDate,
+  MAX_AMOUNT_SIGNIFICANT_DIGITS,
   type MinorDigits,
   minorToAmountBuffer,
+  parseMinorUnits,
   type TransactionFormValues,
   type TransactionKind,
   topCategories,
@@ -201,26 +203,22 @@ function prefillFor(
   const description = prefill.description ?? '';
 
   const goal = data.accounts.find((account) => account.id === prefill.closeGoal);
+  // `?amount=` is untrusted text: whole minor units above zero that the keypad can hold, else nothing.
+  const minor = prefill.amount === undefined ? null : parseMinorUnits(prefill.amount);
+  const buffer =
+    minor !== null && minor > 0 && minor < 10 ** MAX_AMOUNT_SIGNIFICANT_DIGITS
+      ? minorToAmountBuffer(minor, minorDigits)
+      : '';
   if (goal !== undefined && isPocket(goal) && goal.archivedAt === null) {
-    const amount = Number(prefill.amount);
     return {
       closeGoalId: goal.id,
-      values: {
-        ...emptyForm(today, goal.id),
-        kind: 'expense',
-        buffer:
-          Number.isInteger(amount) && amount > 0 ? minorToAmountBuffer(amount, minorDigits) : '',
-        description,
-      },
+      values: { ...emptyForm(today, goal.id), kind: 'expense', buffer, description },
     };
   }
 
   const from = usable(prefill.from);
   const to = usable(prefill.to);
   const fallback = accounts.find((account) => !account.pocket && !account.archived)?.id ?? null;
-  const amount = Number(prefill.amount);
-  const buffer =
-    Number.isInteger(amount) && amount > 0 ? minorToAmountBuffer(amount, minorDigits) : '';
   const date = prefill.date !== undefined && isLocalDate(prefill.date) ? prefill.date : today;
   // Without `kind`, a link with an account is a transfer (the goal links of phase 2).
   const kind: TransactionKind =

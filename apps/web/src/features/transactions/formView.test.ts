@@ -98,4 +98,38 @@ describe('formView prefill', () => {
       date: TODAY,
     });
   });
+
+  // Review 3.4, fix 2: each value of a link is checked on its own; a bad one is ignored.
+  it('ignores a date with a time, and a kind it does not know', () => {
+    expect(
+      fresh({ from: ACCOUNT.id, kind: 'refund', date: '2026-10-05T10:00', amount: '1200' }),
+    ).toMatchObject({ kind: 'transfer', date: TODAY, buffer: minorToAmountBuffer(1200, 2) });
+  });
+
+  it('reads the amount as plain digits of minor units only (core `parseMinorUnits`)', () => {
+    for (const amount of ['1e5', '0x1F', '+5', ' 5', '1.5', '0', '999999999999999']) {
+      expect(fresh({ from: ACCOUNT.id, amount })).toMatchObject({ buffer: '' });
+    }
+    const goal = account({
+      id: 'g1',
+      name: 'Bici',
+      type: 'pocket',
+      parentAccountId: ACCOUNT.id,
+      goalTarget: 30000,
+      goalStartDate: TODAY,
+      includeInSpendable: false,
+    });
+    const withGoal = dataWith([], { accounts: [ACCOUNT, goal] });
+    const close = (amount: string) =>
+      formView({
+        data: withGoal,
+        today: TODAY,
+        currency: 'EUR',
+        mode: 'new',
+        id: null,
+        prefill: { closeGoal: goal.id, amount },
+      })?.initial.buffer;
+    expect(close('12000')).toBe(minorToAmountBuffer(12000, 2));
+    expect(close('1e5')).toBe('');
+  });
 });

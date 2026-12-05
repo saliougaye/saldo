@@ -148,6 +148,31 @@ describe('transactions router', () => {
     expect(await (await callerFor(b.bearer)).transactions.form({ id: saved.id })).toBeNull();
   });
 
+  // Review 3.4, fix 2: a link's prefill is URL text. A bad value is dropped, and the form still opens.
+  it('a link with a bad date, kind or amount still opens the new form, without them', async () => {
+    const session = await onboarded();
+    const caller = await callerFor(session.bearer);
+    const form = await caller.transactions.form({
+      id: null,
+      prefill: {
+        from: 'acc-main',
+        to: 'acc-savings',
+        date: '2026-10-05T10:00',
+        kind: 'x'.repeat(40),
+        amount: '1e5',
+        description: 'd'.repeat(500),
+      },
+    });
+    expect(form?.initial).toMatchObject({
+      kind: 'transfer',
+      accountId: 'acc-main',
+      toAccountId: 'acc-savings',
+      buffer: '',
+      description: '',
+    });
+    expect(form?.initial.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
   it('otherPeriods finds the search in the periods that are not on screen', async () => {
     const session = await onboarded();
     const caller = await callerFor(session.bearer);

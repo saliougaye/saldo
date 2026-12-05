@@ -29,18 +29,22 @@ const filtersInput = z.object({
   onlyExcluded: z.boolean(),
 });
 
+/**
+ * A field of a link's prefill. The values come from the URL: one that is too long or not a string is dropped, and
+ * the rest of the form still opens (`formView` checks each value and ignores a bad one).
+ */
+const prefillField = (max: number) => z.string().max(max).optional().catch(undefined);
+
 /** What a link can fill in a new form: `FormPrefill`. */
-const prefillInput = z
-  .object({
-    from: z.string().max(200),
-    to: z.string().max(200),
-    description: z.string().max(120),
-    closeGoal: z.string().max(200),
-    amount: z.string().max(32),
-    date: z.string().max(10),
-    kind: z.string().max(10),
-  })
-  .partial();
+const prefillInput = z.object({
+  from: prefillField(200),
+  to: prefillField(200),
+  description: prefillField(120),
+  closeGoal: prefillField(200),
+  amount: prefillField(32),
+  date: prefillField(32),
+  kind: prefillField(32),
+});
 
 /** The parsed prefill without its `undefined` fields (`exactOptionalPropertyTypes`). */
 function prefillOf(input: z.infer<typeof prefillInput>): FormPrefill {
