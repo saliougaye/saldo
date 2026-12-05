@@ -1,318 +1,286 @@
-/* ---- Rows ---- */
-.avatar,
-.tile {
+/* The Admin pages of redesign 3.6d (mockup admin.js). */
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--layout-section-gap-web);
+}
+
+.skeleton {
+  min-height: 320px;
+  border-radius: var(--radius-card);
+  background: var(--color-raised);
+}
+
+.plainCard {
+  display: flex;
+  flex-direction: column;
+  padding: 4px var(--layout-card-padding);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+}
+
+.meta {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-footnote);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list > li + li {
+  border-top: 1px solid var(--color-border);
+}
+
+.listRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--layout-min-hit-target);
+  padding: 10px 0;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+a.listRow:hover {
+  background: var(--color-raised);
+}
+
+.avatar {
   display: grid;
-  place-items: center;
   flex: none;
-  width: 32px;
-  height: 32px;
+  place-items: center;
+  width: var(--layout-icon-box);
+  height: var(--layout-icon-box);
+  border-radius: var(--radius-pill);
+  background: var(--color-raised);
+  color: var(--color-text);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-semibold);
+}
+
+.avatarLarge {
+  composes: avatar;
+  width: calc(var(--layout-icon-box) * 1.5);
+  height: calc(var(--layout-icon-box) * 1.5);
+  font-size: var(--font-size-body);
+}
+
+.iconBox {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--layout-icon-box-small);
+  height: var(--layout-icon-box-small);
+  border-radius: var(--radius-icon-box);
   background: var(--color-raised);
   color: var(--color-text-muted);
 }
 
-.avatar {
+.rowText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.rowTitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-medium);
+}
+
+.listRow[data-muted] .rowTitle {
+  color: var(--color-text-muted);
+}
+
+.rowSub {
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-footnote);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chip {
+  flex: none;
+  padding: 1px 8px;
   border-radius: var(--radius-pill);
+  background: var(--color-raised);
+  color: var(--color-text);
   font-size: var(--font-size-caption);
   font-weight: var(--font-weight-medium);
 }
 
-.tile {
-  border-radius: var(--radius-input);
-}
-
-/* History (a revoked account, a spent invite): the row reads, but quieter. */
-.muted > :is(a, div) {
+.chipMuted {
+  composes: chip;
   color: var(--color-text-muted);
 }
 
-/* «Nuovo invito»: the page's one primary action (spec §06), in the colours of `Button`'s primary. */
-.newLink {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 36px;
-  padding: 0 14px;
-  border-radius: var(--radius-button);
-  background: var(--color-text);
-  color: var(--color-bg);
-  font-size: var(--font-size-footnote);
-  font-weight: var(--font-weight-medium);
-  white-space: nowrap;
-  transition: scale var(--motion-press) var(--motion-easing);
-}
-
-.newLink:active {
-  scale: 0.97;
-}
-
-/* An invite's row: the link to its panel, then «Revoca» outside it (a button cannot sit in a link). */
-.inviteRow {
+.chips {
   display: flex;
-  align-items: center;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
-.inviteRow > :first-child {
-  flex: 1;
-  min-width: 0;
-}
-
-/* «Revoca» on the row: smaller than the panel's button, so the row keeps its height. */
-.inlineAction {
+.iconButton {
+  display: grid;
   flex: none;
-  height: 32px;
-  padding: 0 12px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-input);
-  background: var(--color-bg);
-  color: var(--color-text);
-  font-size: var(--font-size-footnote);
-  font-weight: var(--font-weight-medium);
-  white-space: nowrap;
-  cursor: pointer;
-  transition: scale var(--motion-press) var(--motion-easing);
-}
-
-.inlineAction:hover {
-  background: var(--color-raised);
-}
-
-.inlineAction:active {
-  scale: 0.97;
-}
-
-.inlineAction:focus-visible {
-  outline: 2px solid var(--color-text-muted);
-  outline-offset: 2px;
-}
-
-.note {
-  margin: 0 0 8px;
-  font-size: var(--font-size-footnote);
-  color: var(--color-text-faint);
-  text-wrap: pretty;
-}
-
-/* The end of an account's row: the role, and under it the last sign-in (spec §06). */
-.roleCell {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 2px;
-}
-
-.lastSignIn {
-  font-size: var(--font-size-footnote);
+  place-items: center;
+  width: var(--layout-min-hit-target);
+  height: var(--layout-min-hit-target);
+  border: 0;
+  border-radius: var(--radius-button);
+  background: transparent;
   color: var(--color-text-muted);
-  white-space: nowrap;
+  cursor: pointer;
 }
 
-.role {
-  white-space: nowrap;
-}
-
-.roleCell .role {
-  font-size: var(--font-size-footnote);
-  font-weight: var(--font-weight-medium);
+.iconButton:hover {
+  background: var(--color-raised);
   color: var(--color-text);
 }
 
-.revoked {
-  color: var(--color-accent);
-}
-
-/* ---- The panel ---- */
 .who {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 24px;
-}
-
-.avatarBig,
-.tileBig {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 44px;
-  height: 44px;
-  background: var(--color-raised);
-  color: var(--color-text-muted);
-}
-
-.avatarBig {
-  border-radius: var(--radius-pill);
-  font-size: var(--font-size-body);
-  font-weight: var(--font-weight-medium);
-}
-
-.tileBig {
-  border-radius: var(--radius-input);
+  gap: 14px;
 }
 
 .whoText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   min-width: 0;
-}
-
-.whoName {
-  margin: 0;
-  font-size: var(--font-size-headline);
-  font-weight: var(--font-weight-semibold);
-  overflow-wrap: anywhere;
-}
-
-.whoSub {
-  margin: 0;
-  font-size: var(--font-size-footnote);
-  color: var(--color-text-faint);
-  overflow-wrap: anywhere;
 }
 
 .facts {
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: 12px 24px;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 24px;
   margin: 0;
-  font-size: var(--font-size-body);
+}
+
+.facts > div {
+  display: contents;
 }
 
 .facts dt {
-  color: var(--color-text-faint);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-footnote);
 }
 
 .facts dd {
   margin: 0;
+  font-size: var(--font-size-body);
   overflow-wrap: anywhere;
 }
 
-.factMuted {
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
   color: var(--color-text-muted);
+  font-size: var(--font-size-footnote);
 }
 
-.actions {
+.inlineForm {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-  margin-top: 32px;
+  align-items: flex-end;
+  gap: var(--layout-form-gap);
 }
 
-.spacer {
+.inlineForm > :first-child {
+  flex: 1 1 240px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--layout-form-gap);
+}
+
+.full {
+  grid-column: 1 / -1;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.footSpacer {
   flex: 1;
 }
 
-.warn {
-  margin: 12px 0 0;
-  font-size: var(--font-size-footnote);
-  color: var(--color-text-muted);
-  line-height: 1.45;
-  text-wrap: pretty;
-}
-
-.danger {
+.passwordSet {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  margin-top: 40px;
-  padding-top: 12px;
-  border-top: 1px solid var(--color-border);
-}
-
-.dangerTitle {
-  margin: 0;
-  font-size: var(--font-size-headline);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-accent);
-}
-
-.dangerButton {
-  margin-top: 12px;
-}
-
-.feedback {
-  margin-top: 12px;
-}
-
-.confirmField {
-  margin-top: 4px;
-}
-
-/* ---- Nuovo invito ---- */
-.form {
-  display: flex;
-  flex-direction: column;
-  gap: 28px;
-}
-
-@media (max-width: 1023px) {
-  .form {
-    gap: 20px;
-  }
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
+  align-items: center;
   gap: 8px;
-  min-width: 0;
+  min-height: var(--layout-control-height);
+  color: var(--color-text);
+  font-size: var(--font-size-body);
 }
 
-.fieldLabel {
-  font-size: var(--font-size-footnote);
-  color: var(--color-text-muted);
+.passwordSet > svg {
+  color: var(--color-positive);
 }
 
-/* ---- The code, shown once ---- */
 .minted {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 24px;
+  align-items: start;
+}
+
+.mintedText {
   display: flex;
   flex-direction: column;
-  gap: 20px;
-}
-
-.mintedTitle {
-  margin: 0;
-  font-size: var(--font-size-headline);
-  font-weight: var(--font-weight-semibold);
-  overflow-wrap: anywhere;
+  gap: 12px;
+  min-width: 0;
 }
 
 .code {
   margin: 0;
-  padding: 16px;
+  padding: 14px;
   border-radius: var(--radius-input);
   background: var(--color-raised);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: var(--font-size-title);
-  letter-spacing: var(--tracking-tight);
-  text-align: center;
+  letter-spacing: 0.04em;
   overflow-wrap: anywhere;
-  user-select: all;
 }
 
-/* `Button` is full width: beside the link it left the address no room and it wrapped one character per line. */
-.copyRow {
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.qrBox {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-}
-
-.linkBox {
-  flex: 1;
-  min-width: 0;
-  padding: 12px 14px;
-  border-radius: var(--radius-input);
-  background: var(--color-raised);
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: var(--font-size-footnote);
-  color: var(--color-text-muted);
-  overflow-wrap: anywhere;
+  align-items: center;
+  gap: 8px;
+  width: 180px;
+  margin: 0;
 }
 
 /* Dark on light in both themes (`--color-qr-*` do not follow the theme): an inverted code is not read by every scanner. */
 .qr {
-  align-self: center;
-  width: min(100%, 240px);
+  width: 100%;
   height: auto;
   border-radius: var(--radius-input);
 }
@@ -325,117 +293,53 @@
   fill: var(--color-qr-dark);
 }
 
-.caption {
-  margin: 0;
-  font-size: var(--font-size-footnote);
-  color: var(--color-text-muted);
-  text-align: center;
-  line-height: 1.45;
-  text-wrap: pretty;
-}
-
-/* ---- Impostazioni ---- */
-/* Host and port on one line: the port needs room for five digits and no more. */
-.twoCols {
+.numbers {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 88px;
+  grid-template-columns: repeat(3, 1fr);
   gap: 12px;
-}
-
-/* «impostata» and «Sostituisci» where the password field would be. */
-.secretRow {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.secret {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: var(--font-size-body);
-  color: var(--color-text-muted);
-}
-
-.dotOk {
-  width: 8px;
-  height: 8px;
-  border-radius: var(--radius-pill);
-  background: var(--color-positive);
-}
-
-/* What the last save or test said, when it is good news. */
-.status {
   margin: 0;
-  font-size: var(--font-size-footnote);
+}
+
+.numbers > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.numbers dt {
   color: var(--color-text-muted);
-  line-height: 1.45;
-  overflow-wrap: anywhere;
-  text-wrap: pretty;
-}
-
-/* W11: «Create the first invite» — the form in the page under the empty state. */
-.first {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 20px 24px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
-  background: var(--color-card);
-}
-
-@media (max-width: 759px) {
-  .first {
-    padding: 16px 18px;
-  }
-}
-
-/* The form of the first invite (W11): the label, then the lifetime and «Create code» on one row. */
-.inlineMint {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.inlineTtl {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.inlineTtlLabel {
   font-size: var(--font-size-footnote);
-  color: var(--color-text-muted);
 }
 
-.inlineTtlRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-/* The four lifetimes keep room for their labels: «Create code» goes under them when they need it. */
-.inlineTtlRow > :first-child {
-  flex: 1 1 360px;
-  max-width: 420px;
-}
-
-@media (max-width: 759px) {
-  .inlineTtlRow > :first-child {
-    flex-basis: 100%;
-    max-width: none;
-  }
-
-  .inlineTtlRow > :last-child {
-    flex: 1 1 100%;
-  }
-}
-
-.firstTitle {
+.numbers dd {
   margin: 0;
-  font-size: var(--font-size-body);
+  font-size: var(--font-size-headline);
   font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.numbers small {
+  margin-left: 4px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-footnote);
+  font-weight: var(--font-weight-regular);
+}
+
+.paths {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-footnote);
+}
+
+@media (max-width: 759px) {
+  .minted,
+  .grid,
+  .numbers {
+    grid-template-columns: 1fr;
+  }
+
+  .qrBox {
+    justify-self: center;
+  }
 }

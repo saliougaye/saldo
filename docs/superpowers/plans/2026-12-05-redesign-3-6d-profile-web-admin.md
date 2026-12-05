@@ -1769,7 +1769,7 @@ git commit -m "test(web): admin guard table and the /api/trpc leak checks" -m "C
 
 No unit test: a mapping, a URL codec and styles (AGENTS.md «Tests»). The Playwright specs of Task 13 cover them.
 
-- [ ] **Step 1: The messages**
+- [x] **Step 1: The messages**
 
 ```ts
 // apps/web/src/i18n/adminMessages.ts
@@ -1796,7 +1796,7 @@ export function adminMessages(catalog: Messages): AdminMessages {
 }
 ```
 
-- [ ] **Step 2: The error sentences**
+- [x] **Step 2: The error sentences**
 
 ```ts
 // apps/web/src/features/admin/adminErrors.ts
@@ -1852,7 +1852,7 @@ export function settingsErrorText(t: Translate, error: unknown): string {
 `errorStrings.ts` imports only `type Translate` from `@saldo/i18n/translate`, so a client component can import this
 file.
 
-- [ ] **Step 3: The URL codecs**
+- [x] **Step 3: The URL codecs**
 
 ```ts
 // apps/web/src/features/admin/adminUrl.ts
@@ -1910,7 +1910,7 @@ export function searchOf(params: Record<string, string | string[] | undefined>):
 }
 ```
 
-- [ ] **Step 4: The URL hook**
+- [x] **Step 4: The URL hook**
 
 ```ts
 // apps/web/src/features/admin/useUrlState.ts
@@ -1961,7 +1961,7 @@ export function useUrlState<S>(codec: UrlCodec<S>): [S, (next: S) => void] {
 }
 ```
 
-- [ ] **Step 5: The crumb in place**
+- [x] **Step 5: The crumb in place**
 
 ```tsx
 // apps/web/app/(app)/admin/InPlaceCrumb.tsx
@@ -2001,7 +2001,7 @@ export function InPlaceCrumb({
 If Biome reports an a11y rule on the `span` (`noStaticElementInteractions` or `useKeyWithClickEvents`), add one
 `biome-ignore` comment for each rule, with the reason «the click comes from the link inside».
 
-- [ ] **Step 6: The styles**
+- [x] **Step 6: The styles**
 
 Replace the whole file. The old panels that still import it read classes that are gone; they go in Tasks 8–12.
 
@@ -2060,10 +2060,6 @@ a.listRow:hover {
   background: var(--color-raised);
 }
 
-.listRow[data-muted] .rowTitle {
-  color: var(--color-text-muted);
-}
-
 .avatar {
   display: grid;
   flex: none;
@@ -2108,6 +2104,10 @@ a.listRow:hover {
   gap: 6px;
   font-size: var(--font-size-body);
   font-weight: var(--font-weight-medium);
+}
+
+.listRow[data-muted] .rowTitle {
+  color: var(--color-text-muted);
 }
 
 .rowSub {
@@ -2357,7 +2357,7 @@ Check each token: `rtk proxy rg -o "\-\-(layout-icon-box-small|layout-min-hit-ta
 A token that is missing: use a token that `apps/web/src/ui/form/form.module.css` uses for the same purpose, and note
 it in «Report». Do not add a colour.
 
-- [ ] **Step 7: Typecheck and commit**
+- [x] **Step 7: Typecheck and commit**
 
 Run: `rtk proxy pnpm --filter web typecheck`
 Expected: no errors.
