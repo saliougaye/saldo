@@ -1951,7 +1951,7 @@ git commit -m "feat(core): category list, look, budget and archive with undo" -m
 - Test: `packages/core/src/tagPlans.test.ts`
 - Modify: `packages/core/src/index.ts`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```ts
 import { describe, expect, it } from 'vitest';
@@ -2154,12 +2154,12 @@ describe('canUndoMergeTags and canUndoDeleteTag (D4)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the test to see it fail**
+- [x] **Step 2: Run the test to see it fail**
 
 Run: `rtk proxy pnpm --filter @saldo/core test -- tagPlans`
 Expected: FAIL, `Cannot find module './tagPlans'`.
 
-- [ ] **Step 3: Write the module**
+- [x] **Step 3: Write the module**
 
 ```ts
 import type { Recurrence, Tag, Transaction } from './entities';
@@ -2408,16 +2408,16 @@ export function canUndoDeleteTag(
 }
 ```
 
-- [ ] **Step 4: Export it**
+- [x] **Step 4: Export it**
 
 In `packages/core/src/index.ts`, add `export * from './tagPlans';` after `export * from './sync/protocol';`.
 
-- [ ] **Step 5: Run the test to see it pass**
+- [x] **Step 5: Run the test to see it pass**
 
 Run: `rtk proxy pnpm --filter @saldo/core test -- tagPlans`
 Expected: PASS, 8 tests.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git commit -m "feat(core): tag list, merge and delete with undo" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- packages/core/src/tagPlans.ts packages/core/src/tagPlans.test.ts packages/core/src/index.ts

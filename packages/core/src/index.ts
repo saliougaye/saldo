@@ -42,6 +42,7 @@ export * from './statsFigures';
 export * from './sync/hlc';
 export * from './sync/merge';
 export * from './sync/protocol';
+export * from './tagPlans';
 export * from './timeZonePicker';
 export * from './undo';
 export * from './userData';
