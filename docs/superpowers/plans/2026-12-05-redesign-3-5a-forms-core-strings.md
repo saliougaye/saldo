@@ -1623,7 +1623,7 @@ git commit -m "feat(core): the budget draft of the redesign v2 form" -- packages
 **Files:**
 - Modify: `packages/core/src/budgets.ts`, `packages/core/src/budgets.test.ts`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Add `canRestoreBudget` to the import of `./budgets` in `budgets.test.ts`, then:
 
@@ -1660,12 +1660,12 @@ describe('canRestoreBudget (D8)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the test and make sure that it fails**
+- [x] **Step 2: Run the test and make sure that it fails**
 
 Run: `rtk proxy pnpm --filter @saldo/core test budgets`
 Expected: FAIL, `canRestoreBudget is not a function`.
 
-- [ ] **Step 3: Write the rule**
+- [x] **Step 3: Write the rule**
 
 Add to `packages/core/src/budgets.ts` (import `withinUndoWindow` from `'./undo'`):
 
@@ -1692,12 +1692,12 @@ export function canRestoreBudget(input: {
 }
 ```
 
-- [ ] **Step 4: Run the test and make sure that it passes**
+- [x] **Step 4: Run the test and make sure that it passes**
 
 Run: `rtk proxy pnpm --filter @saldo/core test budgets`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git commit -m "feat(core): undo of a budget delete" -- packages/core/src/budgets.ts packages/core/src/budgets.test.ts

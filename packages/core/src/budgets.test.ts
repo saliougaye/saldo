@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CATEGORIES } from './__tests__/fixtures';
-import { suggestBudgetAmount, unbudgetedSpend } from './budgets';
+import { canRestoreBudget, suggestBudgetAmount, unbudgetedSpend } from './budgets';
 
 describe('suggestBudgetAmount', () => {
   it('returns the median of past cycle totals', () => {
@@ -45,5 +45,52 @@ describe('unbudgetedSpend', () => {
       { id: 'b2', categoryIds: ['cat-transport'] },
     ];
     expect(unbudgetedSpend(budgets, spending, CATEGORIES)).toBe(0);
+  });
+});
+
+describe('canRestoreBudget (D8)', () => {
+  const categories = [
+    { id: 'food', parentId: null },
+    { id: 'market', parentId: 'food' },
+    { id: 'fun', parentId: null },
+  ];
+  const DELETED_AT = '2026-11-19T10:00:00.000Z';
+  const NOW = Date.parse(DELETED_AT) + 60_000;
+  const deleted = { id: 'b1', categoryIds: ['food'], deletedAt: DELETED_AT };
+
+  it('brings back a deleted budget while its categories are free', () => {
+    expect(
+      canRestoreBudget({
+        budget: deleted,
+        budgets: [{ id: 'b2', categoryIds: ['fun'] }],
+        categories,
+        nowMs: NOW,
+      }),
+    ).toEqual({ ok: true });
+  });
+
+  it('refuses when another budget took a category since, a child included', () => {
+    expect(
+      canRestoreBudget({
+        budget: deleted,
+        budgets: [{ id: 'b3', categoryIds: ['market'] }],
+        categories,
+        nowMs: NOW,
+      }),
+    ).toEqual({ ok: false, reason: 'taken' });
+  });
+
+  it('refuses a live budget, and a delete older than 10 minutes', () => {
+    expect(
+      canRestoreBudget({
+        budget: { ...deleted, deletedAt: null },
+        budgets: [],
+        categories,
+        nowMs: NOW,
+      }),
+    ).toEqual({ ok: false, reason: 'notDeleted' });
+    expect(
+      canRestoreBudget({ budget: deleted, budgets: [], categories, nowMs: NOW + 11 * 60_000 }),
+    ).toEqual({ ok: false, reason: 'expired' });
   });
 });
