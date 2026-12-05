@@ -226,7 +226,7 @@ commit. `git add` with a path is allowed; `git add -A` is not.
 **Files:**
 - Modify: `packages/core/src/accounts.ts`, `packages/core/src/accounts.test.ts`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Add `accountGroups` and `creditCardBox` to the import of `./accounts`. Add these blocks at the end of
 `accounts.test.ts`. They use `CARD`, `spend` and `pay`, which the file defines above `creditStatementDue`.
@@ -307,12 +307,12 @@ describe('creditCardBox', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests and make sure that they fail**
+- [x] **Step 2: Run the tests and make sure that they fail**
 
 Run: `rtk proxy pnpm --filter @saldo/core test accounts`
 Expected: FAIL, `accountGroups is not a function`.
 
-- [ ] **Step 3: Write the rules**
+- [x] **Step 3: Write the rules**
 
 Add to `packages/core/src/accounts.ts`. Import `addDays` from `./dates` (extend the existing import) and
 `isPocket` from `./pockets`.
@@ -397,12 +397,12 @@ Put `creditCardBox` after `creditSettlementDraft`: it uses `CreditSettlementDraf
 `accounts.ts` one day, move `isPocket` to a check on `account.type === 'pocket'` to avoid a cycle; today it
 does not.
 
-- [ ] **Step 4: Run the tests and make sure that they pass**
+- [x] **Step 4: Run the tests and make sure that they pass**
 
 Run: `rtk proxy pnpm --filter @saldo/core test accounts`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git commit -m "feat(core): the account groups of Conti and the credit card box" -- packages/core/src/accounts.ts packages/core/src/accounts.test.ts

@@ -1,8 +1,16 @@
 import { cycleContaining } from './cycle';
-import { addMonths, daysInMonth, type LocalDate, makeLocalDate, parseLocalDate } from './dates';
+import {
+  addDays,
+  addMonths,
+  daysInMonth,
+  type LocalDate,
+  makeLocalDate,
+  parseLocalDate,
+} from './dates';
 import type { Account } from './entities';
 import type { LedgerTx } from './ledger';
 import type { MinorUnits } from './money';
+import { isPocket } from './pockets';
 
 /** The account fields balances need. */
 export type AccountRef = Pick<
@@ -82,6 +90,34 @@ export function netWorth(
   balances: ReadonlyMap<string, MinorUnits>,
 ): MinorUnits {
   return sumBalances(accounts, balances, () => true);
+}
+
+/** The account types of «Risparmi e investimenti» (§6.5). Every other live account is «Da spendere». */
+export const SAVINGS_TYPES: readonly Account['type'][] = ['savings', 'investment'];
+
+export interface AccountGroups<T> {
+  /** «Da spendere»: the spendable accounts first, then the other ones, each in the given order. */
+  spending: T[];
+  /** «Risparmi e investimenti». */
+  savings: T[];
+}
+
+/**
+ * The two account lists of Conti (§6.5, redesign 3.4). A pocket is a goal and goes to «Obiettivi»; an archived
+ * account goes to «Archivio». Both apps call this: the order is a product decision, not a screen detail.
+ */
+export function accountGroups<
+  T extends Pick<Account, 'type' | 'includeInSpendable' | 'archivedAt'>,
+>(accounts: readonly T[]): AccountGroups<T> {
+  const live = accounts.filter((account) => account.archivedAt === null && !isPocket(account));
+  const saving = (account: T) => SAVINGS_TYPES.includes(account.type);
+  return {
+    spending: [
+      ...live.filter((account) => !saving(account) && account.includeInSpendable),
+      ...live.filter((account) => !saving(account) && !account.includeInSpendable),
+    ],
+    savings: live.filter(saving),
+  };
 }
 
 /**
@@ -230,6 +266,52 @@ export function creditSettlementDraft(
     amount: due > 0 ? due : balanceAmount,
     date,
     statementDate: statement?.closeDate ?? date,
+  };
+}
+
+/** The credit card box of an account detail (§6.10, redesign 3.4). */
+export interface CreditCardBox {
+  /** «Maturato nel ciclo»: card expenses since the last close. Null without a close day. */
+  accrued: MinorUnits | null;
+  /** «dal {date}»: the day after the last close. Null without a close day. */
+  accruedSince: LocalDate | null;
+  /** «Prossimo addebito»: the next charge day after today. Null without a charge day. */
+  nextCharge: LocalDate | null;
+  /** What the closed statement still owes, and its charge date. Null when nothing is due. */
+  due: { amount: MinorUnits; date: LocalDate } | null;
+  /** «Saldato»: the last statement had something to pay, and it is paid. */
+  paid: boolean;
+  /** The live account that pays the card: «su {account}». Null when it has none. */
+  paymentAccountId: string | null;
+  /** «Salda carta»: the transfer to propose. Null when the card owes nothing or is archived. */
+  settlement: CreditSettlementDraft | null;
+}
+
+/**
+ * Everything the card box shows, from the rules that exist (§5.3). `txs` holds the rows after today too: a
+ * payment already scheduled for the charge day settles the statement.
+ */
+export function creditCardBox(
+  card: AccountRef & Pick<Account, 'creditPaymentAccountId'>,
+  accounts: readonly Pick<AccountRef, 'id' | 'type' | 'archivedAt'>[],
+  txs: readonly LedgerTx[],
+  today: LocalDate,
+): CreditCardBox {
+  const statement = creditStatementDue(card, txs, today);
+  const draft = creditSettlementDraft(card, accounts, txs, today);
+  const close = card.creditCloseDay;
+  return {
+    accrued: close === null ? null : creditStatementAccrued(card.id, close, txs, today),
+    accruedSince: close === null ? null : addDays(cycleContaining(today, close).start, 1),
+    nextCharge:
+      card.creditChargeDay === null ? null : nextCreditChargeDate(card.creditChargeDay, today),
+    due:
+      statement !== null && statement.due > 0 && statement.chargeDate !== null
+        ? { amount: statement.due, date: statement.chargeDate }
+        : null,
+    paid: statement !== null && statement.statement > 0 && statement.due === 0,
+    paymentAccountId: draft.fromAccountId,
+    settlement: card.archivedAt === null && draft.balanceAmount > 0 ? draft : null,
   };
 }
 

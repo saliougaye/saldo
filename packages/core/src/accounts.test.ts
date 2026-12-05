@@ -3,6 +3,8 @@ import { ACCOUNTS, aprilTransactions, TODAY, tx } from './__tests__/fixtures';
 import {
   type AccountRef,
   accountBalances,
+  accountGroups,
+  creditCardBox,
   creditCardDue,
   creditChargeReminders,
   creditSettlementDraft,
@@ -419,5 +421,79 @@ describe('transferFillAmounts', () => {
         transferFillAmounts([poor, goal], [], TODAY, { ...toGoal, fromAccountId: 'acc-poor' }),
       ).toEqual([{ key: 'balance', minor: 150000 }]);
     });
+  });
+});
+
+describe('accountGroups', () => {
+  const ref = (
+    id: string,
+    type: AccountRef['type'],
+    includeInSpendable: boolean,
+    archivedAt: string | null = null,
+  ): AccountRef => ({
+    id,
+    type,
+    openingBalance: 0,
+    includeInSpendable,
+    archivedAt,
+    creditCloseDay: null,
+    creditChargeDay: null,
+  });
+  const ids = (rows: readonly AccountRef[]) => rows.map((row) => row.id);
+
+  it('lists the spendable accounts first, then the others; savings and investments apart', () => {
+    const groups = accountGroups([
+      ref('card', 'credit_card', false),
+      ref('main', 'checking', true),
+      ref('save', 'savings', false),
+      ref('etf', 'investment', false),
+      ref('cash', 'cash', true),
+      ref('goal', 'pocket', false),
+      ref('old', 'cash', true, '2026-01-31T12:00:00.000Z'),
+    ]);
+    // A pocket is a goal (its own group), an archived account is in «Archivio».
+    expect(ids(groups.spending)).toEqual(['main', 'cash', 'card']);
+    expect(ids(groups.savings)).toEqual(['save', 'etf']);
+  });
+});
+
+describe('creditCardBox', () => {
+  const card = { ...CARD, creditPaymentAccountId: 'acc-checking' };
+
+  it('gathers the cycle, the next charge, the statement due and «Salda carta»', () => {
+    const txs = [spend('2026-04-10', 30000), spend('2026-04-22', 5000)];
+    expect(creditCardBox(card, ACCOUNTS, txs, '2026-04-25')).toEqual({
+      accrued: 5000,
+      accruedSince: '2026-04-21',
+      nextCharge: '2026-05-05',
+      due: { amount: 30000, date: '2026-05-05' },
+      paid: false,
+      paymentAccountId: 'acc-checking',
+      settlement: {
+        fromAccountId: 'acc-checking',
+        toAccountId: 'acc-card',
+        statementAmount: 30000,
+        balanceAmount: 35000,
+        amount: 30000,
+        date: '2026-05-05',
+        statementDate: '2026-04-20',
+      },
+    });
+  });
+
+  it('says «Saldato» once the statement is paid, and offers nothing to settle at zero', () => {
+    const txs = [spend('2026-04-10', 30000), pay('2026-04-22', 30000)];
+    expect(creditCardBox(card, ACCOUNTS, txs, '2026-04-25')).toMatchObject({
+      accrued: 0,
+      due: null,
+      paid: true,
+      settlement: null,
+    });
+  });
+
+  it('offers nothing to settle on an archived card', () => {
+    const archived = { ...card, archivedAt: '2026-04-24T10:00:00.000Z' };
+    const txs = [spend('2026-04-10', 30000)];
+    expect(creditCardBox(archived, ACCOUNTS, txs, '2026-04-25').settlement).toBeNull();
   });
 });
