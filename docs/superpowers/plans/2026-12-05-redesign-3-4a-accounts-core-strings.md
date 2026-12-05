@@ -904,7 +904,7 @@ git commit -m "feat(core): how a closed goal ended, and the undo of a goal resto
 These three functions are what the web router (3.4b) and the phone hooks (3.4c) call. They hold no rule of their
 own except the order of «Archivio» (newest first) and its count: the test covers those, and the composition.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```ts
 // packages/core/src/views/accountViews.test.ts
@@ -1018,12 +1018,12 @@ describe('accountsOverview', () => {
 });
 ```
 
-- [ ] **Step 2: Run the test and make sure that it fails**
+- [x] **Step 2: Run the test and make sure that it fails**
 
 Run: `rtk proxy pnpm --filter @saldo/core test accountViews`
 Expected: FAIL, `Cannot find module './accountViews'`.
 
-- [ ] **Step 3: Write the views**
+- [x] **Step 3: Write the views**
 
 ```ts
 // packages/core/src/views/accountViews.ts
@@ -1293,7 +1293,7 @@ export function archiveList(input: {
 }
 ```
 
-Add the export to `packages/core/src/index.ts`, in alphabetical order (before `./views/accountForm`):
+Add the export to `packages/core/src/index.ts`, in alphabetical order (after `./views/accountForm`):
 
 ```ts
 export * from './views/accountViews';
@@ -1305,13 +1305,13 @@ Notes for the implementer:
   `open`. If `accountSchema.parse` refuses a field, follow the schema and keep the values of the test.
 - `goalViews` takes `Account[]`. If its parameter is a mutable array type, pass `[...accounts]`.
 
-- [ ] **Step 4: Run the test and make sure that it passes**
+- [x] **Step 4: Run the test and make sure that it passes**
 
 Run: `rtk proxy pnpm --filter @saldo/core test accountViews`, then `rtk proxy pnpm --filter @saldo/core test`
 Expected: PASS. If an expected value differs, work out from the rule in the doc comment which side is wrong
 before you change either. Write the reason in the commit message.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add packages/core/src/views/accountViews.ts packages/core/src/views/accountViews.test.ts

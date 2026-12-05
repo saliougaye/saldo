@@ -43,6 +43,7 @@ export * from './sync/protocol';
 export * from './timeZonePicker';
 export * from './userData';
 export * from './views/accountForm';
+export * from './views/accountViews';
 export * from './views/budgetForm';
 export * from './views/budgetViews';
 export * from './views/categoryForm';
