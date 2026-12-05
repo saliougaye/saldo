@@ -34,7 +34,11 @@ export function AccountTxCard({ accountId }: { accountId: string }) {
   const toast = useToast();
   const invalidate = useFinanceInvalidation();
   const { data } = useSuspenseQuery(
-    trpc.transactions.form.queryOptions({ id: null, prefill: { from: accountId } }),
+    // `from` alone opens a transfer: an expense names its kind, as the old link did.
+    trpc.transactions.form.queryOptions({
+      id: null,
+      prefill: { from: accountId, kind: 'expense' },
+    }),
   );
   if (data === null) return <EmptyState title={t('web.accounts.error_notFound')} />;
   const back = () => {
