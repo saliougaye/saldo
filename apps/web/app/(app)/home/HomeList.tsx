@@ -9,6 +9,7 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { type CSSProperties, useState } from 'react';
 import { useTRPC } from '../../../src/client/trpc';
 import { periodHref } from '../../../src/features/period/periodParams';
+import { rowHref } from '../../../src/features/transactions/listParams';
 import type { DayView, ListRowView } from '../../../src/features/transactions/listView';
 import { PENDING_PREFIX } from '../../../src/features/transactions/useAddTransaction';
 import { AmountText } from '../../../src/ui/AmountText';
@@ -171,7 +172,7 @@ function DayGroup({ day }: { day: DayView }) {
 }
 
 function Row({ row, subtitle }: { row: ListRowView; subtitle?: string }) {
-  const { t, currency, locale } = useHome();
+  const { t, currency, locale, def, today } = useHome();
   const pending = row.id.startsWith(PENDING_PREFIX);
   const tint = {
     '--tint-colour': `var(--category-${paletteIndex(row.colorIndex ?? NEUTRAL_COLOR_INDEX)})`,
@@ -207,7 +208,7 @@ function Row({ row, subtitle }: { row: ListRowView; subtitle?: string }) {
   );
   if (pending) return <div className={`${styles.row} ${styles.pending}`}>{body}</div>;
   return (
-    <AppLink className={styles.row} href={`/transactions?t=${row.id}`}>
+    <AppLink className={styles.row} href={rowHref(row, def, today)}>
       {body}
     </AppLink>
   );

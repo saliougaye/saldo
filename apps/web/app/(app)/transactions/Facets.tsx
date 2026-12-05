@@ -35,13 +35,16 @@ export function Facets() {
   const [allCategories, setAllCategories] = useState(false);
 
   const categoryOf = new Map(options.categories.map((category) => [category.id, category]));
-  const listed = facets.categories.map((entry) => ({ ...entry }));
+  const listed: { categoryId: string; amount: number | null }[] = facets.categories.map(
+    (entry) => ({ categoryId: entry.categoryId, amount: entry.amount }),
+  );
   // The chosen category always shows: with no row left, or a child of a parent (a link of Statistics).
+  // `transactionFacets` adds a child into its parent, so the child has no figure of its own: it shows none.
   if (
     filters.categoryId !== null &&
     !listed.some((entry) => entry.categoryId === filters.categoryId)
   ) {
-    listed.push({ categoryId: filters.categoryId, count: 0, amount: 0 });
+    listed.push({ categoryId: filters.categoryId, amount: null });
   }
   const chosenIndex = listed.findIndex((entry) => entry.categoryId === filters.categoryId);
   // One more row costs less than a «Mostra tutte» that opens one row (mockup: `LIM + 1`).
@@ -53,7 +56,7 @@ export function Facets() {
           ...listed.slice(0, CATEGORIES_SHOWN),
           ...(chosenIndex >= CATEGORIES_SHOWN ? listed.slice(chosenIndex, chosenIndex + 1) : []),
         ];
-  const largest = Math.max(1, ...listed.map((entry) => entry.amount));
+  const largest = Math.max(1, ...listed.map((entry) => entry.amount ?? 0));
 
   const accounts = options.accounts.flatMap((account) => {
     const count = facets.accounts.find((entry) => entry.accountId === account.id)?.count ?? 0;
@@ -109,10 +112,14 @@ export function Facets() {
                   <Icon name={(category?.icon ?? 'tag') as IconName} size={13} />
                 </span>
                 <span className={styles.fname}>{category?.name ?? ''}</span>
-                <span className={styles.fcount}>{money(entry.amount)}</span>
-                <span className={styles.fbar} aria-hidden="true">
-                  <i style={{ width: `${(entry.amount / largest) * 100}%` }} />
+                <span className={styles.fcount}>
+                  {entry.amount === null ? '' : money(entry.amount)}
                 </span>
+                {entry.amount === null ? null : (
+                  <span className={styles.fbar} aria-hidden="true">
+                    <i style={{ width: `${(entry.amount / largest) * 100}%` }} />
+                  </span>
+                )}
               </button>
             );
           })

@@ -13,7 +13,6 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { inferRouterOutputs } from '@trpc/server';
 import { useCallback } from 'react';
-import { useFinanceInvalidation } from '../../client/invalidate';
 import { useTRPC } from '../../client/trpc';
 import type { AppRouter } from '../../server/trpc/router';
 import { useToast } from '../../ui/ToastProvider';
@@ -21,6 +20,7 @@ import type { FacetOptions } from './facetOptions';
 import type { DayView, ListRowView } from './listView';
 import { PENDING_PREFIX } from './useAddTransaction';
 import { reasonOf, type SaveInput } from './useTransactionForm';
+import { useWritesRefresh } from './useWritesRefresh';
 
 type ByPeriod = inferRouterOutputs<AppRouter>['transactions']['byPeriod'];
 
@@ -118,15 +118,8 @@ export function useRowWrites(input: {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const toast = useToast();
-  const invalidate = useFinanceInvalidation();
+  const refresh = useWritesRefresh();
   const key = trpc.transactions.byPeriod.queryKey({ period: range.start });
-
-  const refresh = useCallback(
-    (extra: number) => {
-      if (queryClient.isMutating() <= extra) void invalidate();
-    },
-    [queryClient, invalidate],
-  );
 
   /** The row as `listView` would give it (`Category · Account`, the tags by name), from the form. */
   const rowFrom = useCallback(
@@ -212,14 +205,24 @@ export function useRowWrites(input: {
     [toast, strings.saved],
   );
 
-  const restore = useMutation(
-    trpc.transactions.restore.mutationOptions({
-      onError: (error) => toast.show({ message: strings.failed(reasonOf(error)) }),
-      onSettled: () => refresh(1),
-    }),
-  );
-
+  const restore = useMutation(trpc.transactions.restore.mutationOptions());
   const destroy = useMutation(trpc.transactions.delete.mutationOptions());
+
+  // The promises of `mutateAsync`, not the callbacks of `mutate`: those follow only the last call of the
+  // hook, so a second delete took the first one's toast and rollback, and a page left before the answer
+  // lost both. The promise settles after the mutation does, so it counts as no pending write (0).
+  const undoDelete = useCallback(
+    (id: string) => {
+      restore
+        .mutateAsync({ id })
+        .then(
+          () => flash(id),
+          (error: unknown) => toast.show({ message: strings.failed(reasonOf(error)) }),
+        )
+        .finally(() => refresh(0));
+    },
+    [restore.mutateAsync, flash, toast, strings, refresh],
+  );
 
   const remove = useCallback(
     (row: ListRowView, updatedAt: string | null) => {
@@ -233,38 +236,39 @@ export function useRowWrites(input: {
       );
       close();
       const version = updatedAt ?? row.updatedAt;
-      destroy.mutate(
-        { id: row.id, ...(version === '' ? {} : { expectedUpdatedAt: version }) },
-        {
-          onSuccess: () =>
+      destroy
+        .mutateAsync({ id: row.id, ...(version === '' ? {} : { expectedUpdatedAt: version }) })
+        .then(
+          () => {
+            // The edit form of a deleted row has nothing left to show.
+            queryClient.removeQueries({
+              queryKey: trpc.transactions.form.queryKey({ id: row.id }),
+            });
             toast.show({
               message: row.recurring ? strings.deletedOccurrence : strings.deleted(row.title),
-              undo: {
-                label: strings.undo,
-                onUndo: () => restore.mutate({ id: row.id }, { onSuccess: () => flash(row.id) }),
-              },
-            }),
-          onError: (error) => {
+              undo: { label: strings.undo, onUndo: () => undoDelete(row.id) },
+            });
+          },
+          (error: unknown) => {
             queryClient.setQueryData<ByPeriod>(key, (current) =>
               current === undefined ? current : placed(current, row, today, place),
             );
             toast.show({ message: strings.failed(reasonOf(error)) });
           },
-          onSettled: () => refresh(1),
-        },
-      );
+        )
+        .finally(() => refresh(0));
     },
     [
       queryClient,
+      trpc,
       key,
       close,
-      destroy.mutate,
-      restore.mutate,
+      destroy.mutateAsync,
+      undoDelete,
       toast,
       strings,
       today,
       refresh,
-      flash,
     ],
   );
 

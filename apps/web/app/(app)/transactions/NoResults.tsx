@@ -1,11 +1,12 @@
 'use client';
 
+import type { TransactionFilters } from '@saldo/core';
 import { NEUTRAL_COLOR_INDEX } from '@saldo/core';
 import { formatDayMonth, formatPeriodRange } from '@saldo/i18n/format';
 import { plural } from '@saldo/i18n/translate';
 import type { IconName } from '@saldo/ui';
-import { useQuery } from '@tanstack/react-query';
-import type { CSSProperties } from 'react';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { type CSSProperties, useEffect, useState } from 'react';
 import { useTRPC } from '../../../src/client/trpc';
 import { periodHref } from '../../../src/features/period/periodParams';
 import { SELECTION_PARAM, searchFromFilters } from '../../../src/features/transactions/listParams';
@@ -18,6 +19,19 @@ import { useTransactions } from './transactionsContext';
 
 const PATH = '/transactions';
 
+/** The other periods wait for a pause in the typing: each answer reads the whole ledger. */
+const OTHERS_DELAY_MS = 300;
+
+/** The filters, once they have stayed the same for `OTHERS_DELAY_MS`. */
+function useSettled(filters: TransactionFilters): TransactionFilters {
+  const [settled, setSettled] = useState(filters);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(filters), OTHERS_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [filters]);
+  return settled;
+}
+
 /**
  * No row matches (mockup `noResults`, W11): the period and «Azzera filtri». With a search, the periods where the
  * same filters match, each a link to that period with the filters kept, and its first rows.
@@ -27,12 +41,15 @@ export function NoResults() {
     useTransactions();
   const trpc = useTRPC();
   const searching = filters.query.trim() !== '';
+  const asked = useSettled(filters);
   const { data: others = [] } = useQuery({
     ...trpc.transactions.otherPeriods.queryOptions({
       period: input.period,
-      filters: { ...filters, tagIds: [...filters.tagIds] },
+      filters: { ...asked, tagIds: [...asked.tagIds] },
     }),
-    enabled: searching,
+    enabled: asked.query.trim() !== '',
+    // The last answer stays while the next one loads: the list does not flash empty at each key.
+    placeholderData: keepPreviousData,
   });
   return (
     <div className={styles.noResults}>
@@ -54,12 +71,12 @@ export function NoResults() {
       {searching && others.length > 0 ? (
         <div className={styles.others}>
           <p className={styles.othersLead}>
-            {t('transactions.otherPeriods', { query: filters.query.trim() })}
+            {t('transactions.otherPeriods', { query: asked.query.trim() })}
           </p>
           {others.map((entry) => {
             const there = (extra: Record<string, string> = {}) =>
               periodHref(PATH, entry.range, def, today, {
-                ...searchFromFilters(filters),
+                ...searchFromFilters(asked),
                 ...extra,
               });
             return (

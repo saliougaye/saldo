@@ -45,7 +45,7 @@ import { EmptyList } from './EmptyList';
 import { Facets } from './Facets';
 import { NewTransactionDialog } from './NewTransactionDialog';
 import { NoResults } from './NoResults';
-import { RowSheet } from './RowEditor';
+import { RowLayer } from './RowEditor';
 import { TransactionsAdd } from './TransactionsAdd';
 import { FilterTokens, TxList, useActiveCount } from './TxList';
 import styles from './transactions.module.css';
@@ -67,6 +67,14 @@ const FLASH_MS = 1600;
 
 /** The rows that ↑ ↓ J K walk: every row button of the list, in the order of the page. */
 const ROWS = '[data-tx-list] [data-select-id]';
+
+/** The places of the rows in the list, in the order of the page: a row, or its open edit form. */
+const SLOTS = '[data-tx-list] [data-row-slot]';
+
+/** A row button of the list by its id. */
+function rowButton(id: string): HTMLElement | null {
+  return document.querySelector<HTMLElement>(`[data-tx-list] [data-select-id="${CSS.escape(id)}"]`);
+}
 
 /** The search field on screen: the column's on a wide screen, the toolbar's below 1024 px. */
 const SEARCH = '[data-tx-search]';
@@ -187,19 +195,32 @@ export function TransactionsView(props: TransactionsViewProps) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  // A closed edit form gives the focus back to its row.
+  // A closed edit form gives the focus back to its row. A row that a delete or an edit took out of the
+  // list gives it to the next row, else the one before, else the search.
   const { openId } = list;
   const lastOpen = useRef(openId);
+  const slots = useRef<string[]>([]);
   useEffect(() => {
     const closed = lastOpen.current;
     lastOpen.current = openId;
-    if (openId !== null || closed === null) return;
-    // Wait for the row to take the place of the form.
-    requestAnimationFrame(() => {
-      document
-        .querySelector<HTMLElement>(`[data-tx-list] [data-select-id="${CSS.escape(closed)}"]`)
-        ?.focus({ preventScroll: true });
+    // Wait for the row to take the place of the form, or for the form to show.
+    const frame = requestAnimationFrame(() => {
+      if (openId !== null) {
+        slots.current = [...document.querySelectorAll<HTMLElement>(SLOTS)].map(
+          (slot) => slot.dataset.rowSlot ?? '',
+        );
+        return;
+      }
+      if (closed === null) return;
+      const at = slots.current.indexOf(closed);
+      const after = at === -1 ? [] : slots.current.slice(at + 1);
+      const before = at === -1 ? [] : slots.current.slice(0, at).reverse();
+      const target = [closed, ...after, ...before]
+        .map(rowButton)
+        .find((row): row is HTMLElement => row !== null);
+      (target ?? visibleSearch())?.focus({ preventScroll: true });
     });
+    return () => cancelAnimationFrame(frame);
   }, [openId]);
 
   const prefetch = useCallback(
@@ -340,7 +361,7 @@ function useDrafts(): TransactionsList['drafts'] {
 
 /** The facets and the list: both read `byPeriod` and `facets`, so they load as one section. */
 function TransactionsBody({ phone }: { phone: boolean }) {
-  const { t, today, period, filters, open, flash, input, minorDigits } = useTransactions();
+  const { t, today, period, filters, openId, open, flash, input, minorDigits } = useTransactions();
   const trpc = useTRPC();
   const { data: rows } = useSuspenseQuery(trpc.transactions.byPeriod.queryOptions(input));
   const { data: options } = useSuspenseQuery(trpc.transactions.facets.queryOptions());
@@ -378,6 +399,10 @@ function TransactionsBody({ phone }: { phone: boolean }) {
   );
 
   const noRows = model.days.length === 0 && model.upcomingDays.length === 0;
+  // A wide screen opens the form in its row; a row that the list does not draw opens it in a dialog.
+  const drawn =
+    openId !== null &&
+    [...model.days, ...model.upcomingDays].some((day) => day.rows.some((row) => row.id === openId));
   return (
     <TransactionsListContext.Provider value={value}>
       {model.empty ? (
@@ -420,7 +445,7 @@ function TransactionsBody({ phone }: { phone: boolean }) {
           </div>
         </div>
       )}
-      {phone ? <RowSheet /> : null}
+      <RowLayer open={openId !== null && (phone || !drawn)} dialog={!phone} />
     </TransactionsListContext.Provider>
   );
 }
@@ -524,13 +549,35 @@ function Toolbar() {
 
   useEffect(() => {
     if (open !== 'popover') return;
+    // The focus goes in, on the chosen kind: Tab and the arrows start from there.
+    const box = popover.current;
+    (
+      box?.querySelector<HTMLElement>('input:checked') ??
+      box?.querySelector<HTMLElement>('input, button')
+    )?.focus();
     const onPointer = (event: PointerEvent) => {
       if (!(event.target instanceof Node)) return;
       if (popover.current?.contains(event.target) || button.current?.contains(event.target)) return;
       setOpen(null);
     };
+    // Esc closes it from inside and from «Filtri», and the focus goes back to «Filtri».
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      const target = event.target;
+      const inside =
+        target instanceof Node &&
+        (popover.current?.contains(target) || button.current?.contains(target));
+      if (!inside) return;
+      event.preventDefault();
+      setOpen(null);
+      button.current?.focus();
+    };
     document.addEventListener('pointerdown', onPointer);
-    return () => document.removeEventListener('pointerdown', onPointer);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onPointer);
+      document.removeEventListener('keydown', onKey);
+    };
   }, [open]);
 
   return (
@@ -563,11 +610,6 @@ function Toolbar() {
           id={popoverId}
           className={styles.popover}
           aria-label={t('transactions.filters')}
-          onKeyDown={(event) => {
-            if (event.key !== 'Escape') return;
-            setOpen(null);
-            button.current?.focus();
-          }}
         >
           <Facets />
         </section>

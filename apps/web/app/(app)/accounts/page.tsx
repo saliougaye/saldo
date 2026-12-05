@@ -49,6 +49,7 @@ import {
   NEW_GOAL_HREF,
 } from '../../../src/features/accounts/goalLinks';
 import { accountWriteErrors } from '../../../src/features/accounts/writeErrors';
+import { rowHref } from '../../../src/features/transactions/listParams';
 import { accountMessages } from '../../../src/i18n/accountMessages';
 import { readPage } from '../../../src/server/page/context';
 import { AmountText } from '../../../src/ui/AmountText';
@@ -322,7 +323,7 @@ export default async function AccountsPage({
     return (
       <ListRow
         key={tx.id}
-        href={`/transactions?t=${tx.id}`}
+        href={rowHref(tx, def, today)}
         leading={
           // W9: the glyph in its category's colour, as on Transactions and the Home.
           <span className={styles.recentIcon} style={{ color: tint(row.colorIndex) }}>

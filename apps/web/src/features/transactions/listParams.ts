@@ -1,4 +1,11 @@
-import { filtersFromParams, type TransactionFilters } from '@saldo/core';
+import {
+  filtersFromParams,
+  type LocalDate,
+  type PeriodDef,
+  periodContaining,
+  type TransactionFilters,
+} from '@saldo/core';
+import { periodHref } from '../period/periodParams';
 
 /** `?t={id}`: the row whose edit form is open (W3). */
 export const SELECTION_PARAM = 't';
@@ -41,4 +48,19 @@ export function searchFromFilters(filters: TransactionFilters): Record<string, s
   if (filters.tagIds.length > 0) out.tag = filters.tagIds.join(',');
   if (filters.onlyExcluded) out.excluded = '1';
   return out;
+}
+
+/**
+ * The link that opens a row's edit form on Transactions, with `?p=` for the period that holds its date: the
+ * page lists that period, so the form opens in the row. Without `?p=` (the MCP's `{id}` template) the page
+ * opens the form in a dialog.
+ */
+export function rowHref(
+  row: { id: string; date: LocalDate },
+  def: PeriodDef,
+  today: LocalDate,
+): string {
+  return periodHref('/transactions', periodContaining(def, row.date), def, today, {
+    [SELECTION_PARAM]: row.id,
+  });
 }

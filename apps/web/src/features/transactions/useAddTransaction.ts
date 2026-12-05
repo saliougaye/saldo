@@ -22,6 +22,7 @@ import type { AppRouter } from '../../server/trpc/router';
 import { useToast } from '../../ui/ToastProvider';
 import type { ComposerData } from './composerData';
 import type { DayView, ListRowView } from './listView';
+import { useWritesRefresh } from './useWritesRefresh';
 
 type ByPeriod = inferRouterOutputs<AppRouter>['transactions']['byPeriod'];
 type SaveInput = inferRouterInputs<AppRouter>['transactions']['save'];
@@ -62,8 +63,8 @@ function withoutRow(days: readonly DayView[], id: string): DayView[] {
  * the server saves it, and the finance routers refresh. A refusal takes its row out again and says why.
  *
  * Two quick adds must not undo each other. A refusal takes out only its own row, not a snapshot taken
- * before the other add. The finance routers refresh when the last add settles: a refetch while
- * another add is still on its way would bring a list without that add's row.
+ * before the other add. The finance routers refresh when the last write settles: a refetch while
+ * another write is still on its way would bring a list without its change (`useWritesRefresh`).
  */
 export function useAddTransaction(input: {
   /** The start date of the period on screen: the list to change at once. */
@@ -85,7 +86,7 @@ export function useAddTransaction(input: {
   const toast = useToast();
   const invalidate = useFinanceInvalidation();
   const pending = useRef(0);
-  const saveKey = trpc.transactions.save.mutationKey();
+  const refresh = useWritesRefresh();
 
   /** The reason of a refused write, for `strings.failed`; `null` for a network error. */
   const reasonOf = (error: unknown): string | null => {
@@ -93,18 +94,11 @@ export function useAddTransaction(input: {
     return typeof reason === 'string' ? reason : null;
   };
 
-  /**
-   * Refreshes the finance routers unless an add is still on its way: that add refreshes them when it
-   * settles. `isMutating` counts the add that calls this from its own `onSettled`, hence `extra`.
-   */
-  const refresh = (extra: number) => {
-    if (queryClient.isMutating({ mutationKey: saveKey }) <= extra) void invalidate();
-  };
-
   const remove = useMutation(
     trpc.transactions.delete.mutationOptions({
       onError: (error) => toast.show({ message: strings.failed(reasonOf(error)) }),
-      onSettled: () => refresh(0),
+      // `mutationOptions`' own `onSettled` runs while this delete still counts as pending.
+      onSettled: () => refresh(1),
     }),
   );
 

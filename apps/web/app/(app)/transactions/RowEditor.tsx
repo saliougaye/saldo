@@ -81,13 +81,22 @@ function EditorForm({ view }: { view: FormView & { note: string } }) {
   const row = [...source.days, ...source.upcomingDays]
     .flatMap((day) => day.rows)
     .find((item) => item.id === id);
+  // A row of another period is not in the list: its name is its description, else its category.
+  const rowName =
+    row?.title ??
+    (view.initial.description.trim() ||
+      (view.categories.find((category) => category.id === view.initial.categoryId)?.name ?? ''));
   const form = useRef<HTMLFormElement>(null);
   const [allCategories, setAllCategories] = useState(false);
   const [tagText, setTagText] = useState('');
   const state = useTransactionForm({
     view,
     draft: drafts.get(id),
-    onSaved: writes.saved,
+    onSaved: (savedId) => {
+      writes.saved(savedId);
+      // A row that is not in this period's list saves without the optimistic change: close it now.
+      if (row === undefined) open(null);
+    },
     failed: (reason) => writeFailed(t, reason),
     optimistic:
       row === undefined
@@ -193,7 +202,9 @@ function EditorForm({ view }: { view: FormView & { note: string } }) {
       }}
       onKeyDown={onKeyDown}
       noValidate
-      aria-label={t('transactions.editRow', { name: row?.title ?? '' })}
+      aria-label={
+        rowName === '' ? t('txForm.editTitle') : t('transactions.editRow', { name: rowName })
+      }
       data-owns-keys=""
     >
       <div className={styles.editorHead}>
@@ -449,19 +460,23 @@ function EditorForm({ view }: { view: FormView & { note: string } }) {
   );
 }
 
-/** The edit form in a bottom sheet, below 760 px (mockup `layerHTML`, the phone). */
-export function RowSheet() {
+/**
+ * The edit form outside the list: a bottom sheet below 760 px (mockup `layerHTML`, the phone), and a dialog
+ * on a wider screen when the open row is not drawn in the list. `?t=` can name a row of another period (a
+ * link of Conti, Statistiche or the MCP) or a row that the filters hide; `transactions.form` reads it by id.
+ */
+export function RowLayer({ open: shown, dialog }: { open: boolean; dialog: boolean }) {
   const { t, openId, open } = useTransactions();
   return (
     <Dialog.Root
-      open={openId !== null}
+      open={shown}
       onOpenChange={(next) => {
         if (!next) open(null);
       }}
     >
       <Dialog.Portal>
         <Dialog.Backdrop className={styles.backdrop} />
-        <Dialog.Popup className={styles.sheet}>
+        <Dialog.Popup className={`${styles.sheet} ${dialog ? styles.rowDialog : ''}`}>
           <Dialog.Title>
             <VisuallyHidden>{t('txForm.editTitle')}</VisuallyHidden>
           </Dialog.Title>

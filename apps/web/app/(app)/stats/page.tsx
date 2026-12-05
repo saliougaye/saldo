@@ -22,7 +22,7 @@ import { expensesChartView } from '../../../src/features/stats/expensesChart';
 import { forecastView } from '../../../src/features/stats/forecastView';
 import { navigatorForecast, navigatorView } from '../../../src/features/stats/navigatorView';
 import { periodProjection, SPLIT_COLOURS, statsView } from '../../../src/features/stats/statsView';
-import { filtersFromSearch } from '../../../src/features/transactions/listParams';
+import { filtersFromSearch, rowHref } from '../../../src/features/transactions/listParams';
 import { listView } from '../../../src/features/transactions/listView';
 import { readPage } from '../../../src/server/page/context';
 import { AmountText } from '../../../src/ui/AmountText';
@@ -579,7 +579,7 @@ export default async function StatsPage({
                 <ListRow
                   key={tx.id}
                   open
-                  href={`/transactions?t=${tx.id}`}
+                  href={rowHref(tx, def, today)}
                   icon={tx.icon as IconName}
                   colorIndex={tx.colorIndex}
                   title={tx.title}

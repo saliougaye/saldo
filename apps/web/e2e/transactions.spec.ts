@@ -355,6 +355,36 @@ test.describe('seeded account', () => {
     await expect(editor.getByLabel(t('txForm.amount'))).toBeVisible();
     await member.context.close();
   });
+
+  test('`?t=` of a row of another period opens its form in a dialog', async ({ browser, t }) => {
+    const member = await createMember(browser, t, {
+      name: 'Altrove',
+      email: 'tx-elsewhere@e2e.test',
+      seed: true,
+    });
+    const { page } = member;
+    const ledger = await readLedger(member);
+    const month = previousMonth(monthOf(ledger.today));
+    const target = ledger.transactions.find(
+      (tx) => inRange(tx.date, month) && tx.kind === 'expense' && tx.description !== '',
+    );
+    if (target === undefined)
+      throw new Error('the seed has no expense with a description last month');
+
+    // REGRESSION: the MCP's link (`?t={id}`, no `p=`) lists the current period, which does not hold the
+    // row, and the page opened nothing.
+    await open(page, `/transactions?t=${target.id}`);
+    const dialog = page.getByRole('dialog', { name: t('txForm.editTitle') });
+    const form = dialog.getByRole('form', {
+      name: t('transactions.editRow', { name: target.description }),
+    });
+    await expect(form).toBeVisible();
+    await expect(form.getByLabel(t('txForm.descriptionExpense'))).toHaveValue(target.description);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(page).not.toHaveURL(/[?&]t=/);
+    await member.context.close();
+  });
 });
 
 test.describe('own rows', () => {
@@ -399,9 +429,69 @@ test.describe('own rows', () => {
     await expect(
       page.getByRole('status').filter({ hasText: t('transactions.changesSaved') }),
     ).toBeVisible();
+
+    // REGRESSION: the form opened again on the cached values before the save (12,50), said «Modifiche non
+    // salvate» once the refetch came, and ⌘↵ wrote the old values back.
+    await row.click();
+    const again = page.getByRole('form', {
+      name: t('transactions.editRow', { name: 'Cena di prova' }),
+    });
+    await expect(again.getByLabel(t('txForm.amount'))).toHaveValue(/^20/);
+    await expect(again.getByLabel(t('txForm.descriptionExpense'))).toHaveValue('Cena di prova');
+    await expect(again.getByText(t('transactions.unsaved'), { exact: true })).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(again).toHaveCount(0);
+
     await page.goto('/home');
     // No income: the big figure of Home is what is spent.
     await expect(page.getByTestId('home-remaining')).toContainText(money(2000));
+    await member.context.close();
+  });
+
+  test('the palette changes the list while Transactions is open', async ({ browser, t }) => {
+    const member = await createMember(browser, t, {
+      name: 'Tavolozza',
+      email: 'tx-palette@e2e.test',
+    });
+    const { page } = member;
+    await createExpense(page, t, {
+      amount: '4',
+      description: 'Gelato al pistacchio',
+      category: t('seed.restaurants'),
+    });
+    await createExpense(page, t, {
+      amount: '11',
+      description: 'Pranzo in ufficio',
+      category: t('seed.restaurants'),
+    });
+    await open(page, '/transactions');
+    await expect(txRow(page, 'Pranzo in ufficio')).toBeVisible();
+
+    // REGRESSION: a link to the period on screen changed the address bar and left the list as it was.
+    const palette = page.getByRole('dialog', { name: t('web.search.title') });
+    const field = palette.getByRole('combobox', { name: t('web.search.title') });
+    await page.keyboard.press('ControlOrMeta+k');
+    await field.fill('Gelato');
+    await palette
+      .getByRole('option', { name: t('web.search.seeAll', { query: 'Gelato' }) })
+      .click();
+    await expect(page).toHaveURL(/[?&]q=Gelato/);
+    await expect(page.getByRole('searchbox', { name: t('common.search') })).toHaveValue('Gelato');
+    await expect(txRow(page, 'Pranzo in ufficio')).toHaveCount(0);
+    await expect(txRow(page, 'Gelato al pistacchio')).toBeVisible();
+
+    // A hit of this period opens its row, with the list of the period around it.
+    await page.keyboard.press('ControlOrMeta+k');
+    await field.fill('Pranzo in ufficio');
+    await palette.getByRole('option', { name: /^Pranzo in ufficio/ }).click();
+    await expect(page).toHaveURL(/[?&]t=/);
+    await expect(
+      page
+        .locator('[data-tx-list]')
+        .getByRole('form', { name: t('transactions.editRow', { name: 'Pranzo in ufficio' }) }),
+    ).toBeVisible();
+    await expect(page.getByRole('searchbox', { name: t('common.search') })).toHaveValue('');
+    await expect(txRow(page, 'Gelato al pistacchio')).toBeVisible();
     await member.context.close();
   });
 

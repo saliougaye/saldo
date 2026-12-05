@@ -19,6 +19,7 @@ import { useFinanceInvalidation } from '../../client/invalidate';
 import { useTRPC } from '../../client/trpc';
 import type { AppRouter } from '../../server/trpc/router';
 import type { FormView } from './formView';
+import { useWritesRefresh } from './useWritesRefresh';
 
 export type SaveInput = inferRouterInputs<AppRouter>['transactions']['save'];
 
@@ -110,6 +111,18 @@ export function useTransactionForm(input: {
   const [tags, setTags] = useState(view.tags);
   const { minorDigits, today } = view;
 
+  // A newer version of the row arrives (the refetch of a cached form, another tab's save): an untouched
+  // form follows it, so it shows the row as it is and is not «Modifiche non salvate». A form with changes,
+  // or a refused draft, keeps what the user typed.
+  const [shown, setShown] = useState(view);
+  if (shown.updatedAt !== view.updatedAt) {
+    setShown(view);
+    if (sameValues(values, shown.initial) && note === shown.note) {
+      setValues(view.initial);
+      setNoteState(view.note);
+    }
+  }
+
   const save = useMutation(trpc.transactions.save.mutationOptions());
   const tag = useMutation(trpc.transactions.createTag.mutationOptions());
 
@@ -159,13 +172,7 @@ export function useTransactionForm(input: {
 
   const dirty = !sameValues(values, view.initial) || note !== view.note;
 
-  /**
-   * Refreshes the finance routers unless another write is still on its way: that one refreshes them when
-   * it settles, and a refetch now would bring a list without its change.
-   */
-  const refresh = () => {
-    if (queryClient.isMutating() === 0) void invalidate();
-  };
+  const refresh = useWritesRefresh();
 
   const submit = () => {
     if (save.isPending) return;
@@ -196,7 +203,15 @@ export function useTransactionForm(input: {
     save
       .mutateAsync(variables)
       .then(
-        (result) => onSaved(result.id),
+        (result) => {
+          onSaved(result.id);
+          // The cached form holds the values before this save: the next open must read the row again.
+          if (view.id !== null) {
+            queryClient.removeQueries({
+              queryKey: trpc.transactions.form.queryKey({ id: view.id }),
+            });
+          }
+        },
         (refusal: unknown) => {
           const message = failed(reasonOf(refusal));
           if (undo !== undefined && optimistic !== undefined) {
@@ -207,7 +222,8 @@ export function useTransactionForm(input: {
           setError(message);
         },
       )
-      .finally(refresh);
+      // The promise settles after the mutation does: this save no longer counts as pending.
+      .finally(() => refresh(0));
   };
 
   const createTag = useCallback(

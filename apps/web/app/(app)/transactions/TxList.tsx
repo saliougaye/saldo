@@ -3,7 +3,7 @@
 import type { TransactionFilters } from '@saldo/core';
 import { formatDayMonth } from '@saldo/i18n/format';
 import { plural } from '@saldo/i18n/translate';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { DayView } from '../../../src/features/transactions/listView';
 import { Icon } from '../../../src/ui/Icon';
 import { kindKey } from './Facets';
@@ -117,9 +117,15 @@ function SummaryLine() {
 
 /** «In arrivo», folded (mockup `upBlock`): the rows after today that the filters keep. */
 function UpcomingFold() {
-  const { t, locale, money } = useTransactions();
+  const { t, locale, money, openId } = useTransactions();
   const { model } = useTransactionsList();
   const [open, setOpen] = useState(false);
+  // `?t=` on a row after today (a link of Home's «In arrivo»): the fold opens on it.
+  const holdsOpenRow =
+    openId !== null && model.upcomingDays.some((day) => day.rows.some((row) => row.id === openId));
+  useEffect(() => {
+    if (holdsOpenRow) setOpen(true);
+  }, [holdsOpenRow]);
   if (model.upcoming.count === 0) return null;
   return (
     <div className={styles.upcoming}>
@@ -152,13 +158,13 @@ function RowItem({ row, upcoming }: { row: DayView['rows'][number]; upcoming: bo
   const phone = usePhone();
   if (openId === row.id && !phone) {
     return (
-      <li className={styles.inline}>
+      <li className={styles.inline} data-row-slot={row.id}>
         <RowEditor id={row.id} />
       </li>
     );
   }
   return (
-    <li>
+    <li data-row-slot={row.id}>
       <TxRow row={row} upcoming={upcoming} />
     </li>
   );

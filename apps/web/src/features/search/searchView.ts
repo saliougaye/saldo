@@ -6,7 +6,6 @@ import {
   isPocket,
   type LocalDate,
   type PeriodDef,
-  periodContaining,
   rankSearch,
   SEARCH_GROUP_LIMIT,
   type SearchEntry,
@@ -16,7 +15,7 @@ import {
 import { type AppLocale, formatDayMonth, formatMoney } from '@saldo/i18n/format';
 import type { Translate } from '@saldo/i18n/translate';
 import { ICON_NAMES } from '@saldo/ui';
-import { periodHref } from '../period/periodParams';
+import { rowHref } from '../transactions/listParams';
 
 export type SearchKind = 'account' | 'goal' | 'budget' | 'category' | 'tag' | 'transaction';
 
@@ -167,7 +166,7 @@ export function searchView(input: {
     detail: `${formatDayMonth(tx.date, locale)} · ${row.subtitle}`,
     figure: formatMoney(row.amount.minor, currency, locale, row.amount.signDisplay),
     icon: iconOr(row.icon, 'tag'),
-    href: periodHref('/transactions', periodContaining(def, tx.date), def, today, { t: tx.id }),
+    href: rowHref(tx, def, today),
   }));
 
   const groups: SearchGroup[] = [

@@ -32,5 +32,8 @@ export function matchRange(title: string, query: string): { start: number; end: 
   const start = from[at];
   const last = from[at + needle.length - 1];
   if (start === undefined || last === undefined) return null;
-  return { start, end: last + 1 };
+  // A decomposed accent («e» then U+0301) stays with its letter, inside the range.
+  let end = last + 1;
+  while (end < title.length && /\p{M}/u.test(title.charAt(end))) end += 1;
+  return { start, end };
 }

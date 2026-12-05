@@ -96,6 +96,21 @@ use `git add -A` or `git commit -a`.
   `onlyTransfers`, `quickAddBody`, `summaryLabel`, `tagsCount`, `transfersHidden`, `account`, `category`. A
   later plan deletes them, after it checks the mobile app.
 
+**Changes after the review (2026-12-05):**
+
+- **Every write of a row reads the promise of `mutateAsync`.** The delete and the restore did not: a second
+  delete took the toast and the rollback of the first. `useWritesRefresh` counts the pending saves, deletes
+  and restores for all three hooks.
+- **A save drops the cached `transactions.form` of its row.** An untouched form follows a newer version of the
+  row. A form with changes keeps them, so a refused draft is not lost when the refetch comes.
+- **`?t=` of a row that the list does not draw opens the form in a dialog** (`RowLayer`). The links of Home,
+  Conti, Statistiche and the palette add `?p=` (`rowHref`). A row after today opens «In arrivo».
+- **`useListFilters` follows a URL that it did not write**: a link of the palette to the period on screen.
+- **«Altri periodi» waits 300 ms after the last key** and keeps its last answer while the next one loads.
+- **The focus goes to the next row** when a delete or an edit takes the open row out of the list.
+- **The «Filtri» popover takes the focus when it opens.** Esc closes it from «Filtri» too.
+- **The site's web screen draws the facet column**, and the keys that no app reads leave the catalogs.
+
 **Gates:** Run each gate without the `rtk` filter (`rtk proxy …`). Use Node 22. Run a web test file with
 `pnpm --filter web test <path>` (no `--`).
 
