@@ -26,8 +26,6 @@ export interface AccountDetailData {
   recent: Transaction[];
   /** The settlement link of «Salda carta», or null. */
   settle: SettlementParams | null;
-  /** The open goals inside it, for «Chiudi prima i {n} obiettivi». */
-  openGoals: number;
   /** «archiviato il …» of an archived account, in the device's zone. */
   archivedOn: LocalDate | null;
   loaded: boolean;
@@ -67,7 +65,6 @@ export function useAccountDetail(id: string): AccountDetailData {
     months,
     recent,
     settle,
-    openGoals: detail?.goals.length ?? 0,
     archivedOn: archivedAt === null ? null : todayLocal(new Date(archivedAt)),
     loaded,
   };

@@ -802,7 +802,7 @@ git commit -m "feat(mobile): the sheet chrome of the redesign v2 forms" -- apps/
 - Delete: `apps/mobile/src/features/accounts/AccountForm.tsx` (and `AccountTypeSheet.tsx`, `PaymentAccountSheet.tsx`
   if nothing else reads them)
 
-- [ ] **Step 1: The sheet**
+- [x] **Step 1: The sheet**
 
 `AccountSheet` takes `{ mode: 'new' | 'edit'; account: Account | null; initial: AccountFormValues; startType:
 AccountFormType | null; onDone: () => void }` and draws `SheetRoute`:
@@ -840,7 +840,15 @@ AccountFormType | null; onDone: () => void }` and draws `SheetRoute`:
 
 Give the submit `submitTestID="account-save"` and the type tiles `testID={\`account-type-${type}\`}` for Maestro.
 
-- [ ] **Step 2: The routes**
+(Changed while running the plan: the routes pass `accounts` and the ledger `rows` to the sheet and render it only
+once both are loaded, so a card's default paying account reads the real list. The sheet keeps the balance buffer
+of its first render as `initialBuffer`. After «Archivia conto» only `leaveGone` runs: it takes the sheet and the
+detail out of the stack in one reset, so `router.dismiss()` is not needed. A thrown save shows `ErrorNote` with
+`common.retry`: the phone has no twin of `web.accounts.error_invalid`. Under the live box, a muted line says
+`accounts.missing_<name|payment>` while «Crea» is off. The testIDs `account-name`, `account-balance` and
+`account-archive` were added for Maestro.)
+
+- [x] **Step 2: The routes**
 
 `app/account/new.tsx` reads `type` leniently (`ACCOUNT_TYPES.find((entry) => entry === type)`) and renders
 `AccountSheet mode="new"` with `initial` `emptyAccountForm()` and `startType` that type. `app/account/edit/[id].tsx`
@@ -849,7 +857,7 @@ keeps its loading, not-found and archived states, and renders `AccountSheet mode
 
 In `app/account/[id].tsx`, remove «Archivia conto», its confirm and `closeGoalsFirst` from the foot (D11).
 
-- [ ] **Step 3: Typecheck and commit**
+- [x] **Step 3: Typecheck and commit**
 
 ```bash
 git add apps/mobile/src/features/accounts/AccountSheet.tsx

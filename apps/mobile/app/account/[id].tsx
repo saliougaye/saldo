@@ -1,11 +1,9 @@
 import type { IconName } from '@saldo/ui';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { AnimatedAmount } from '../../src/components/AmountText';
 import { SecondaryButton } from '../../src/components/Button';
-import { ConfirmDialog } from '../../src/components/ConfirmDialog';
 import { BalanceLine } from '../../src/components/charts/BalanceLine';
 import { DetailSkeleton } from '../../src/components/DetailSkeleton';
 import { IconBox } from '../../src/components/ListRow';
@@ -24,30 +22,28 @@ import { RecentRows } from '../../src/features/accounts/RecentRows';
 import { useAccountDetail } from '../../src/features/accounts/useAccountDetail';
 import { useAccountWrites } from '../../src/features/accounts/useAccountWrites';
 import { useAppLocale } from '../../src/i18n/useAppLocale';
-import { useLeaveGone } from '../../src/navigation/leave';
 import { Text } from '../../src/theme/Text';
 import { useTheme } from '../../src/theme/ThemeProvider';
 
 /**
  * The detail of an account (§6.10, redesign 3.4, mockup `detailOf`, the phone): the balance, the goals inside it,
- * the account's own «Entrate» and «Uscite», the card box, the 8-month line, «Trasferisci», «Nuova transazione»,
- * the last rows and «Archivia conto». An archived account opens its read-only detail. Every figure comes from
+ * the account's own «Entrate» and «Uscite», the card box, the 8-month line, «Trasferisci», «Nuova transazione»
+ * and the last rows. «Archivia conto» is in the edit sheet (redesign 3.5, D11). An archived account opens its
+ * read-only detail. Every figure comes from
  * `accountDetailView` of `@saldo/core`.
  */
 export default function AccountScreen() {
   const theme = useTheme();
   const router = useRouter();
-  const leaveGone = useLeaveGone();
   const { t } = useTranslation();
   const backLabel = useBackLabel();
   const locale = useAppLocale();
   const { id } = useLocalSearchParams<{ id: string }>();
   const settings = useSettings();
   const { accounts } = useAccountsQuery();
-  const { detail, months, recent, settle, openGoals, archivedOn, loaded } = useAccountDetail(id);
+  const { detail, months, recent, settle, archivedOn, loaded } = useAccountDetail(id);
   const writes = useAccountWrites();
   const slow = useDelayed(!loaded);
-  const [confirmArchive, setConfirmArchive] = useState(false);
   const currency = settings?.currency ?? 'EUR';
 
   if (!loaded) return <DetailSkeleton show={slow} />;
@@ -195,28 +191,6 @@ export default function AccountScreen() {
         rows={recent}
         currency={currency}
         onSeeAll={seeAll}
-      />
-
-      {openGoals > 0 ? (
-        <Text size="footnote" color="textMuted" style={{ textAlign: 'center' }}>
-          {t('accounts.closeGoalsFirst', { count: openGoals })}
-        </Text>
-      ) : (
-        <SecondaryButton label={t('accounts.archive')} onPress={() => setConfirmArchive(true)} />
-      )}
-
-      <ConfirmDialog
-        visible={confirmArchive}
-        title={t('accounts.archiveConfirmTitle', { name: account.name })}
-        body={t('accounts.archiveConfirmBody')}
-        confirmLabel={t('common.archive')}
-        cancelLabel={t('common.cancel')}
-        confirmTestID="account-archive-confirm"
-        onConfirm={() => {
-          setConfirmArchive(false);
-          if (writes.archive(account)) leaveGone({ kind: 'account', ids: [account.id] });
-        }}
-        onCancel={() => setConfirmArchive(false)}
       />
     </Screen>
   );
