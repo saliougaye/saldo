@@ -1,0 +1,196 @@
+import {
+  type Account,
+  accountBalances,
+  type Category,
+  type CurrencyCode,
+  FORECAST_PERIODS,
+  type ForecastPeriod,
+  forecastPeriods,
+  gapNoise,
+  getCurrency,
+  isWithin,
+  type LocalDate,
+  type MinorUnits,
+  type MoneyFlow,
+  moneyFlow,
+  netWorth,
+  type PeriodColumn,
+  type PeriodDay,
+  type PeriodEnd,
+  type PeriodSummary,
+  periodColumns,
+  periodContaining,
+  periodDays,
+  periodEnd,
+  type Recurrence,
+  shiftPeriod,
+  summarizePeriod,
+  type Transaction,
+  type UsualGap,
+  usualGap,
+} from '@saldo/core';
+import { useMemo } from 'react';
+import {
+  useAccountsQuery,
+  useCategoriesQuery,
+  useRecurrencesQuery,
+  useSettings,
+  useTransactionsInRangeQuery,
+} from '../../db/hooks';
+import { usePeriod } from '../period/PeriodProvider';
+
+/** The start of any history: the net worth of today covers every row ever entered (§5.3). */
+const EVERYTHING = '1970-01-01';
+
+export type StatsKind = 'running' | 'closed' | 'forecast';
+
+export interface StatsData {
+  loaded: boolean;
+  /** No row in the period up to today: the empty state. Never on a forecast period. */
+  empty: boolean;
+  kind: StatsKind;
+  currency: CurrencyCode;
+  /** A gap under this reads «come al solito» (`gapNoise`). */
+  noise: MinorUnits;
+  gap: UsualGap;
+  end: PeriodEnd | null;
+  summary: PeriodSummary;
+  /** Income rows of the period, up to today, that the user flagged out of the totals. */
+  incomeExcluded: number;
+  /** «Spese fisse»: the expenses of recurring rows, the rest, and the share of the first in %. */
+  fixed: { amount: MinorUnits; variable: MinorUnits; share: number };
+  periods: { columns: PeriodColumn[]; usual: MinorUnits | null };
+  days: PeriodDay[];
+  flow: MoneyFlow;
+  /** The forecast period on screen, when `kind` is `forecast`. */
+  forecast: ForecastPeriod | null;
+  categories: Map<string, Category>;
+  /** The live recurrences: «Ricorrenze attese» lists their occurrences in a forecast period. */
+  recurrences: Recurrence[];
+  /** The rows of the period, for the expense lists. */
+  rows: Transaction[];
+}
+
+const share = (part: number, whole: number) => (whole === 0 ? 0 : Math.round((part / whole) * 100));
+
+/**
+ * The queries of Statistics and the `@saldo/core` calls over them (docs/redesign.md 3.3). One query from the
+ * first row to the end of the last forecast period: the net worth of today needs every row, and the history of
+ * any period on screen is inside it, so a change of period reads nothing new.
+ */
+export function useStatsData(categoryId: string | null): StatsData {
+  const settings = useSettings();
+  const currency = settings?.currency ?? 'EUR';
+  const { today, def, period } = usePeriod();
+  const range = period.range;
+  const current = useMemo(() => periodContaining(def, today), [def, today]);
+  const lastForecast = useMemo(
+    () => shiftPeriod(def, current, FORECAST_PERIODS).end,
+    [def, current],
+  );
+  const end = range.end > lastForecast ? range.end : lastForecast;
+
+  const { rows: allRows, loaded: rowsLoaded } = useTransactionsInRangeQuery(EVERYTHING, end);
+  const { rows: recurrences, loaded: recurrencesLoaded } = useRecurrencesQuery();
+  const { accounts, loaded: accountsLoaded } = useAccountsQuery();
+  const { rows: categoryRows, loaded: categoriesLoaded } = useCategoriesQuery();
+
+  const kind: StatsKind = period.isCurrent ? 'running' : range.start > today ? 'forecast' : 'closed';
+  const noise = gapNoise(getCurrency(currency).minorDigits);
+
+  const balance = useMemo(
+    () => balanceToday(accounts, allRows, today),
+    [accounts, allRows, today],
+  );
+  const forecasts = useMemo(
+    () =>
+      forecastPeriods({
+        txs: allRows,
+        recurrences,
+        def,
+        period: current,
+        today,
+        balance,
+      }) ?? [],
+    [allRows, recurrences, def, current, today, balance],
+  );
+  const forecast =
+    kind === 'forecast'
+      ? (forecasts.find((candidate) => candidate.range.start === range.start) ?? null)
+      : null;
+
+  const rows = useMemo(
+    () => allRows.filter((tx) => isWithin(range, tx.date)),
+    [allRows, range],
+  );
+  const summary = useMemo(() => summarizePeriod(rows, range, today), [rows, range, today]);
+  const gap = useMemo(
+    () =>
+      usualGap({ txs: allRows, def, period: range, today, categories: categoryRows, noise }),
+    [allRows, def, range, today, categoryRows, noise],
+  );
+  const periodEndValue = useMemo(
+    () => periodEnd({ txs: allRows, def, period: range, today }),
+    [allRows, def, range, today],
+  );
+  const periods = useMemo(
+    () =>
+      periodColumns({
+        txs: allRows,
+        recurrences,
+        def,
+        current,
+        today,
+        balance,
+        categories: categoryRows,
+        categoryId,
+      }),
+    [allRows, recurrences, def, current, today, balance, categoryRows, categoryId],
+  );
+  const days = useMemo(
+    () => periodDays(rows, range, today, categoryRows),
+    [rows, range, today, categoryRows],
+  );
+  const flow = useMemo(
+    () => moneyFlow({ txs: rows, range, today, categories: categoryRows }),
+    [rows, range, today, categoryRows],
+  );
+  const incomeExcluded = useMemo(
+    () =>
+      rows.filter((tx) => tx.kind === 'income' && tx.excludeFromTotals && tx.date <= today).length,
+    [rows, today],
+  );
+  const categories = useMemo(
+    () => new Map(categoryRows.map((category) => [category.id, category])),
+    [categoryRows],
+  );
+  const empty = kind !== 'forecast' && !rows.some((tx) => tx.date <= today);
+
+  return {
+    loaded: rowsLoaded && recurrencesLoaded && accountsLoaded && categoriesLoaded,
+    empty,
+    kind,
+    currency,
+    noise,
+    gap,
+    end: periodEndValue,
+    summary,
+    incomeExcluded,
+    fixed: { amount: flow.fixed, variable: flow.variable, share: share(flow.fixed, flow.spent) },
+    periods,
+    days,
+    flow,
+    forecast,
+    categories,
+    recurrences,
+    rows,
+  };
+}
+
+function balanceToday(
+  accounts: readonly Account[],
+  rows: readonly Transaction[],
+  today: LocalDate,
+): MinorUnits {
+  return netWorth(accounts, accountBalances(accounts, rows, today));
+}

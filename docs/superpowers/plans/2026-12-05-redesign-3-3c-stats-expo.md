@@ -112,8 +112,8 @@ export function useStatsData(categoryId: string | null): StatsData;
 - Keep this hook free of JSX. Do not write a unit test with mocked data for it: the rules have their tests in
   core, and Maestro covers the screen.
 
-- [ ] **Step 1: Write the hook**
-- [ ] **Step 2: Typecheck and commit**
+- [x] **Step 1: Write the hook**
+- [x] **Step 2: Typecheck and commit**
 
 ```bash
 git commit -m "feat(mobile): the data of the redesign v2 Statistics" -- apps/mobile
