@@ -162,7 +162,7 @@ These are the planner's decisions too. **The user has not confirmed them.**
 **Files:**
 - Modify: `packages/i18n/src/locales/{it,en,fr,de,es,pt,sv}.ts`
 
-- [ ] **Step 1: Know the keys that exist**
+- [x] **Step 1: Know the keys that exist**
 
 Do not add a key for a text that the catalogs already have. Later plans use these existing keys:
 
@@ -178,7 +178,7 @@ Do not add a key for a text that the catalogs already have. Later plans use thes
 | CSV import | `csvImport.*`, `transactions.importCsv` |
 | Admin | `admin.*` (most admin screens have their strings) |
 
-- [ ] **Step 2: Change these values**
+- [x] **Step 2: Change these values**
 
 | Key | it | en |
 | --- | --- | --- |
@@ -193,7 +193,7 @@ Do not add a key for a text that the catalogs already have. Later plans use thes
 The three tag values lose «Non si può annullare»: merge has «Annulla» now (D4). `web.data.phoneNote` loses the CSV
 import: the web imports now (D1). In the other five catalogs, change the same sentences in the same way.
 
-- [ ] **Step 3: Add the new keys**
+- [x] **Step 3: Add the new keys**
 
 Before you add a key, search `it.ts` for its Italian text. If another key has the same text and the same meaning,
 reuse it, do not add the new key, and write the pair in «Reused keys» at the end of this file.
@@ -355,7 +355,7 @@ Translate the keys in `fr`, `de`, `es`, `pt` and `sv`, in the tone of each block
 the plural suffixes and the quote style of each file (the Italian file uses «», the English one “”). If `admin.settings`
 has no `smtp` or `test` object, stop and report.
 
-- [ ] **Step 4: Test and commit**
+- [x] **Step 4: Test and commit**
 
 Run: `rtk proxy pnpm --filter @saldo/i18n test`
 Expected: PASS (the parity test and the key checks).
@@ -3336,6 +3336,13 @@ Fill this in at the end:
 ## Reused keys
 
 Fill this in during Task 1: one line for each new key that you did not add, with the existing key that you reused.
+
+- `profile.appearanceSection` («Aspetto», “Appearance”) → `common.appearance` (same text and meaning in all seven catalogs).
+  Plan 3.6b (Preferenze card title) must read `common.appearance`.
+- `web.data.csvImport` («Importa da CSV», “Import from CSV”) → `transactions.importCsv` (same text and meaning in all seven
+  catalogs). Plan 3.6b (the «Importa» row of Dati) must read `transactions.importCsv`.
+
+So Task 1 adds 94 new keys, not 96.
 
 ## Keys that stop being read after 3.6
 
