@@ -2,6 +2,7 @@
 import type { IconName } from '@saldo/ui';
 import type { CSSProperties } from 'react';
 import { Icon } from '../Icon';
+import { VisuallyHidden } from '../VisuallyHidden';
 import styles from './form.module.css';
 
 export interface CategoryOption {
@@ -11,6 +12,8 @@ export interface CategoryOption {
   colour: string;
   /** «disabled when it has a budget» (docs/redesign.md 3.5): shown, not offered. */
   disabled?: boolean;
+  /** Why it is disabled («Ha già un budget»): read after the name; the cell has no room to show it. */
+  note?: string;
 }
 
 /** Categories in four columns, three on the phone (mockup `.cats`). One is chosen. */
@@ -51,6 +54,9 @@ export function CategoryGrid({
             <Icon name={category.icon} size={14} />
           </span>
           <span className={styles.categoryName}>{category.name}</span>
+          {category.note === undefined ? null : (
+            <VisuallyHidden>{`, ${category.note}`}</VisuallyHidden>
+          )}
         </button>
       ))}
     </div>

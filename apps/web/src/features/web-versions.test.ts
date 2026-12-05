@@ -1,7 +1,6 @@
-import { budgetSchema, categorySchema, tagSchema } from '@saldo/core';
+import { categorySchema, tagSchema } from '@saldo/core';
 import { describe, expect, it } from 'vitest';
 import { accountFormView, goalFormView } from './accounts/formView';
-import { budgetFormView } from './budgets/formView';
 import { categoryFormView } from './categories/formView';
 import { tagsView } from './tags/tagsView';
 import { ACCOUNT, account, CATEGORY, CATEGORY_2, dataWith, TAG, tx } from './test/fixtures';
@@ -21,28 +20,13 @@ const POCKET = account({
   sortOrder: 2,
   updatedAt: STAMP,
 });
-const BUDGET = budgetSchema.parse({
-  id: 'b1',
-  name: 'Spesa',
-  categoryIds: ['c1'],
-  amount: 10000,
-  period: 'period',
-  alertThreshold: 90,
-  rollover: false,
-  icon: 'cart',
-  sortOrder: 0,
-  createdAt: '2026-09-01T00:00:00.000Z',
-  updatedAt: STAMP,
-  deletedAt: null,
-});
-
 const data = dataWith([tx({ id: 't1', amount: 500, date: '2026-09-10', updatedAt: STAMP })], {
   accounts: [account({ ...ACCOUNT, updatedAt: STAMP }), POCKET],
   categories: [categorySchema.parse({ ...CATEGORY, updatedAt: STAMP }), CATEGORY_2],
   tags: [tagSchema.parse({ ...TAG, updatedAt: STAMP })],
-  budgets: [BUDGET],
 });
 
+// Budgets: `budgets.test.ts` of the router sends the form's `updatedAt` back (redesign 3.5).
 describe('the web hands each edit the version it loaded (§17.4.2 «As built (0.4b)»)', () => {
   it('transactions: the form', () => {
     const edit = formView({ data, today: TODAY, currency: 'EUR', mode: 'edit', id: 't1' });
@@ -57,23 +41,6 @@ describe('the web hands each edit the version it loaded (§17.4.2 «As built (0.
     expect(accountFormView({ ...base, mode: 'new', id: null })?.updatedAt).toBeNull();
     expect(goalFormView({ ...base, mode: 'edit', id: 'p1' })?.updatedAt).toBe(STAMP);
     expect(goalFormView({ ...base, mode: 'new', id: null })?.updatedAt).toBeNull();
-  });
-
-  it('budgets', () => {
-    const base = {
-      data,
-      today: TODAY,
-      def: { kind: 'month', startDay: 1 },
-      period: {
-        range: { start: '2026-09-01', end: '2026-09-30' },
-        isCurrent: true,
-        elapsed: 20,
-        length: 30,
-      },
-      currency: 'EUR',
-    } as const;
-    expect(budgetFormView({ ...base, mode: 'edit', id: 'b1' })?.updatedAt).toBe(STAMP);
-    expect(budgetFormView({ ...base, mode: 'new', id: null })?.updatedAt).toBeNull();
   });
 
   // The archive dialog sends the form's version: the page gives it `updatedAt` of the form view.

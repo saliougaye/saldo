@@ -2449,7 +2449,7 @@ git commit -m "feat(web): goal forms open in Conti; focus and links" -- "apps/we
 - Create: `apps/web/app/(app)/profile/budgets/BudgetsView.tsx`, `BudgetFormCard.tsx`, `useBudgetsUrl.ts`
 - Delete: `apps/web/app/(app)/profile/budgets/actions.ts`, `BudgetForm.tsx`, `DeleteBudget.tsx`
 
-- [ ] **Step 1: The page**
+- [x] **Step 1: The page**
 
 ```tsx
 // apps/web/app/(app)/profile/budgets/page.tsx
@@ -2493,14 +2493,14 @@ export default async function BudgetsPage({
 (no `'use client'` part) so that the page and the island build the same query key. Check `readFrame` and its
 `params` type in `src/server/page/frame.ts`.
 
-- [ ] **Step 2: The URL**
+- [x] **Step 2: The URL**
 
 `useBudgetsUrl.ts` follows `useAccountsUrl`: client state, the URL with `history.replaceState`, a link while open
 moves the state. The state is `{ kind: 'list' } | { kind: 'new'; category: string | null; amount: string | null }
 | { kind: 'edit'; id: string }`. Own params: `new`, `category`, `amount`, `b`. An id or a value longer than 100
 characters is ignored.
 
-- [ ] **Step 3: The island**
+- [x] **Step 3: The island**
 
 `BudgetsView` holds the URL state, a translator from `messages`, `money` and `percent`, and the writes:
 
@@ -2547,7 +2547,7 @@ characters is ignored.
 Delete `actions.ts`, `BudgetForm.tsx` and `DeleteBudget.tsx`; remove `PanelSwitch` from the page. Keep
 `features/budgets/formView.ts` only for what other files still read; delete the rest with its tests.
 
-- [ ] **Step 4: Typecheck and commit**
+- [x] **Step 4: Typecheck and commit**
 
 Run: `rtk proxy pnpm --filter web typecheck` and `rtk proxy pnpm --filter web test src/features`.
 
