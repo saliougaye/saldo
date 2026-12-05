@@ -1,7 +1,7 @@
 # Redesign v2 — 3.4c Accounts and archive on the phone Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or
-> superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Give the Conti tab of the phone the redesign v2 layout (`docs/redesign.md` 3.4): the worth card with the
 8-month line, the groups as cards, «Obiettivi», the «Archivio» row; the full-screen account detail; the «Archivio»
@@ -122,7 +122,7 @@ The planner took these decisions on 2026-12-05. The user has not confirmed them 
 These hooks read and call core. They hold no rule. Do not write unit tests for them (AGENTS.md «Tests»): Maestro
 covers the screens.
 
-- [ ] **Step 1: The rows that every hook reads**
+- [x] **Step 1: The rows that every hook reads**
 
 All three read the accounts (`useAccountsQuery`) and the rows from the start up to
 `addDays(today, SETTLEMENT_LOOKAHEAD_DAYS)` (`useTransactionsInRangeQuery`). The rows after today matter: a payment
@@ -161,7 +161,7 @@ export function useAccountsData(): { overview: AccountsOverview | null; loaded: 
 Check that `addDays` is exported by `@saldo/core` (it is in `dates.ts`) and the exact return shape of
 `useTransactionsInRangeQuery`.
 
-- [ ] **Step 2: One account and «Archivio»**
+- [x] **Step 2: One account and «Archivio»**
 
 ```ts
 // apps/mobile/src/features/accounts/useAccountDetail.ts — the contract
@@ -202,7 +202,7 @@ export function useArchiveData(): { list: ArchiveList | null; loaded: boolean } 
 }
 ```
 
-- [ ] **Step 3: Typecheck and commit**
+- [x] **Step 3: Typecheck and commit**
 
 Run: `rtk proxy pnpm --filter mobile typecheck`
 Expected: no error.
@@ -220,7 +220,7 @@ git commit -m "feat(mobile): the data of the redesign v2 Conti" -- apps/mobile
 - Modify: `apps/mobile/src/db/goalService.ts`, `goalService.test.ts`
 - Create: `apps/mobile/src/features/accounts/useAccountWrites.ts`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Add to `apps/mobile/src/db/goalService.test.ts`. It runs against the real SQLite test database (AGENTS.md
 «Tests», integration). Use the `setup()` and `input` of the file; import `undoGoalRestore` from `./goalService`
@@ -231,13 +231,14 @@ describe('undoGoalRestore', () => {
   it('closes a restored goal again with its old dates, while it is empty (redesign 3.4)', () => {
     const { db, repos } = setup();
     const goal = createGoal(db, repos, { ...input, alreadySaved: 0 });
-    closeGoal(db, repos, goal.id, TODAY);
+    closeGoal(db, repos, goal.id, TODAY, NOW);
     const closed = repos.accounts.byId(goal.id);
     if (closed === null) throw new Error('goal missing');
     const before = goalRestoreSnapshot(closed);
 
-    restoreGoal(repos, goal.id, TODAY);
-    undoGoalRestore(repos, goal.id, before, TODAY);
+    // A later day, so the restore really changes `goalStartDate`.
+    restoreGoal(repos, goal.id, '2026-11-01');
+    undoGoalRestore(repos, goal.id, before, '2026-11-01');
 
     const after = repos.accounts.byId(goal.id);
     expect(after?.archivedAt).toBe(before.archivedAt);
@@ -248,7 +249,7 @@ describe('undoGoalRestore', () => {
   it('refuses once money is in the restored goal', () => {
     const { db, repos } = setup();
     const goal = createGoal(db, repos, { ...input, alreadySaved: 0 });
-    closeGoal(db, repos, goal.id, TODAY);
+    closeGoal(db, repos, goal.id, TODAY, NOW);
     const closed = repos.accounts.byId(goal.id);
     if (closed === null) throw new Error('goal missing');
     const before = goalRestoreSnapshot(closed);
@@ -261,6 +262,7 @@ describe('undoGoalRestore', () => {
       toAccountId: goal.id,
       categoryId: null,
       description: '',
+      note: null,
       tagIds: [],
       excludeFromTotals: false,
       recurrenceId: null,
@@ -275,12 +277,12 @@ Check the real signatures of `createGoal`, `closeGoal` and `repos.transactions.c
 `repositories/transactions.ts`, and follow them (`TransactionInput` may need more fields, such as `note`). Keep
 the two cases and their checks.
 
-- [ ] **Step 2: Run the test and make sure that it fails**
+- [x] **Step 2: Run the test and make sure that it fails**
 
 Run: `rtk proxy pnpm --filter mobile test -- src/db/goalService.test.ts`
 Expected: FAIL, `undoGoalRestore` is not exported.
 
-- [ ] **Step 3: Write `undoGoalRestore`**
+- [x] **Step 3: Write `undoGoalRestore`**
 
 ```ts
 /**
@@ -306,12 +308,12 @@ export function undoGoalRestore(
 If `repos.transactions.list()` reads too much here, read only the pocket's rows the way
 `useTransactionsOfAccountsQuery` does. `canUndoGoalRestore` needs the rows that touch the pocket only.
 
-- [ ] **Step 4: Run the test and make sure that it passes**
+- [x] **Step 4: Run the test and make sure that it passes**
 
 Run: `rtk proxy pnpm --filter mobile test -- src/db/goalService.test.ts`
 Expected: PASS.
 
-- [ ] **Step 5: `useAccountWrites`**
+- [x] **Step 5: `useAccountWrites`**
 
 One hook gives the screens these functions. Each one writes, then shows the toast with `useToast().show(message,
 { label: t('common.undo'), onPress })`. Wrap each write in `try` / `catch`, as `useRestoreGoal` does.
@@ -325,7 +327,7 @@ One hook gives the screens these functions. Each one writes, then shows the toas
 A refused restore of a goal shows `goals.parentArchived`, as `useRestoreGoal` does today. A refused «Annulla» does
 nothing more. `useRestoreGoal.ts` then has no user except the goals screen: keep it if the goals screen uses it.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add apps/mobile/src/features/accounts/useAccountWrites.ts
@@ -340,7 +342,7 @@ git commit -m "feat(mobile): archive and restore with «Annulla»" -- apps/mobil
 - Create: `apps/mobile/src/components/charts/BalanceLine.tsx`
 - Modify: `apps/mobile/src/components/charts/index.ts`
 
-- [ ] **Step 1: Write `BalanceLine`**
+- [x] **Step 1: Write `BalanceLine`**
 
 ```ts
 // the contract
@@ -375,7 +377,7 @@ export interface BalanceLineProps {
 
 Export it from `index.ts`.
 
-- [ ] **Step 2: Commit**
+- [x] **Step 2: Commit**
 
 ```bash
 git add apps/mobile/src/components/charts/BalanceLine.tsx
@@ -392,17 +394,18 @@ git commit -m "feat(mobile): the 8-month line of Conti" -- apps/mobile
 
 Follow the mockup `phonePage`. From the top:
 
-- [ ] **Step 1: The head and the worth card**
+- [x] **Step 1: The head and the worth card**
 
 - `TabHeader` with `accounts.title` and an icon button «+» (`accessibilityLabel={t('accounts.newAccount')}`)
-  that opens the account type sheet of today (`AccountTypeSheet`). Keep `HideAmountsButton` where it is today.
+  that pushes `/account/new`, as today (`AccountTypeSheet` is the type picker inside the form, not a door to it).
+  Keep `HideAmountsButton` where it is today.
 - `WorthCard`: `accounts.netWorth`, the hero (`AnimatedAmount`), `accounts.netWorthChange` with `count` =
   `trend.points.length - 1` and the signed `trend.change` in whole units (`positive` above 0, `over` below 0); the
   `BalanceLine` of `trend.points` with the months of `monthEndDates(today, ACCOUNT_TREND_MONTHS)`, the ink colour,
   302 × 130 (take the width of the card); then `accounts.spendable`, the amount and `accounts.spendableNote`. No
   group bar. Remove the stray `money(netWorth)` caption of today (l.226–228).
 
-- [ ] **Step 2: The groups**
+- [x] **Step 2: The groups**
 
 Each group is a `Card`:
 
@@ -416,7 +419,7 @@ Each group is a `Card`:
   account `accounts.periodDelta` with the signed `periodNet`. The accessibility label is
   `` `${name}, ${subtitle}, ${amount}, ${subAmount}` `` (Maestro reads it). A press pushes `/account/<id>`.
 
-- [ ] **Step 3: «Obiettivi» and «Archivio»**
+- [x] **Step 3: «Obiettivi» and «Archivio»**
 
 - `GoalsGroup`: a `Card` with `goals.title`, the meta of `goalStatus` (`goals.behind_*` in `over`,
   `goals.reached_*`), and «Nuovo obiettivo» (`goals.newGoal`) when a live account can hold a goal
@@ -427,13 +430,13 @@ Each group is a `Card`:
 - `ArchiveRow`: a bordered button with the archive icon, `accounts.archiveTitle`, the count (`archiveCount`) and a
   chevron right. Hidden when the count is 0. A press pushes `/settings/archived-accounts`. `testID="accounts-archive"`.
 
-- [ ] **Step 4: Empty and loading**
+- [x] **Step 4: Empty and loading**
 
 - No account: the card «Che conto vuoi aggiungere?» (`accounts.whichType`, `accounts.whichTypeBody`) with the six
   tiles in two columns (`AccountTypeGrid` of today if it fits).
 - Loading: replace `AccountsSkeleton` with the mockup's: a 240 block and two row boxes.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/mobile/src/features/accounts/WorthCard.tsx apps/mobile/src/features/accounts/AccountRow.tsx apps/mobile/src/features/accounts/GoalsGroup.tsx apps/mobile/src/features/accounts/ArchiveRow.tsx
@@ -450,7 +453,7 @@ git commit -m "feat(mobile): the redesign v2 Conti tab" -- apps/mobile
   `apps/mobile/src/features/accounts/`
 - Modify: `apps/mobile/src/features/accounts/settlement.ts`, `apps/mobile/app/transaction/new.tsx`
 
-- [ ] **Step 1: The live detail** (mockup `detailOf`, phone)
+- [x] **Step 1: The live detail** (mockup `detailOf`, phone)
 
 The screen reads `useAccountDetail(id)`. A missing account goes back with `useLeaveGone`, as today. From the top:
 
@@ -483,7 +486,7 @@ The screen reads `useAccountDetail(id)`. A missing account goes back with `useLe
 Delete the app rules that `creditCardBox` replaces: `statementPaid`, `canSettle`, `dueDate` and the calls of
 `creditStatementDue` / `creditSettlementDraft` in this screen.
 
-- [ ] **Step 2: The read-only detail** (mockup `archDetail`)
+- [x] **Step 2: The read-only detail** (mockup `archDetail`)
 
 When `detail.archived`, the screen shows `ArchivedAccountView` in place of the live detail:
 
@@ -499,7 +502,7 @@ When `detail.archived`, the screen shows `ArchivedAccountView` in place of the l
 - `RecentRows`.
 - No pencil, no figure cards, no line, no «Trasferisci», no «Nuova transazione», no archive button.
 
-- [ ] **Step 3: «Trasferisci» and «Nuova transazione» in the form**
+- [x] **Step 3: «Trasferisci» and «Nuova transazione» in the form**
 
 Add to `settlement.ts`:
 
@@ -528,7 +531,7 @@ const [values, setValues] = useState(
 );
 ```
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add apps/mobile/src/features/accounts/FlowCards.tsx apps/mobile/src/features/accounts/GoalsSplit.tsx apps/mobile/src/features/accounts/CreditBox.tsx apps/mobile/src/features/accounts/RecentRows.tsx apps/mobile/src/features/accounts/ArchivedAccountView.tsx
@@ -544,7 +547,7 @@ git commit -m "feat(mobile): the redesign v2 account detail" -- apps/mobile
 - Modify: `apps/mobile/app/goal/[id].tsx`
 - Create: `apps/mobile/src/features/accounts/ClosedGoalView.tsx`
 
-- [ ] **Step 1: The «Archivio» page** (mockup `archPanel`)
+- [x] **Step 1: The «Archivio» page** (mockup `archPanel`)
 
 - Head: `BackButton` with `accounts.title`; the archive icon, `accounts.archiveTitle`, and `accounts.archiveCount`
   with the count.
@@ -560,7 +563,7 @@ git commit -m "feat(mobile): the redesign v2 account detail" -- apps/mobile
 - Empty: `accounts.archiveEmpty`.
 - The inline «Ripristina» of today goes: the restore is in the read-only detail.
 
-- [ ] **Step 2: The closed goal** (mockup `archDetail` of a goal)
+- [x] **Step 2: The closed goal** (mockup `archDetail` of a goal)
 
 In `goal/[id].tsx`, replace the closed mode of today (the single restore button) with `ClosedGoalView`. It reads
 the item of `useArchiveData().list.goals` with that id:
@@ -576,7 +579,7 @@ the item of `useArchiveData().list.goals` with that id:
 
 The open mode of `goal/[id].tsx` does not change (plan 3.5). The goals screen keeps its closed section.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add apps/mobile/src/features/accounts/ClosedGoalView.tsx
@@ -593,7 +596,7 @@ git commit -m "feat(mobile): «Archivio» with the closed goals, and their read-
 Use the memory notes of the repository for the simulator (`maestro/run.sh`, the UDID and `--device`). The flows
 run in English. CI does not run them.
 
-- [ ] **Step 1: Extend `amount-keypad-and-credit-card.yaml`**
+- [x] **Step 1: Extend `amount-keypad-and-credit-card.yaml`**
 
 After `takeScreenshot: credit-card-listed`, add:
 
@@ -607,11 +610,10 @@ After `takeScreenshot: credit-card-listed`, add:
     element: "Archive account"
 - tapOn: "Archive account"
 - extendedWaitUntil:
-    visible: "Archive “Maestro card”?"
+    visible: "Archive “Maestro card”\\?"
     timeout: 10000
 - tapOn:
-    text: "Archive"
-    index: 1
+    id: "account-archive-confirm"
 - extendedWaitUntil:
     visible: "Undo"
     timeout: 10000
@@ -625,8 +627,7 @@ After `takeScreenshot: credit-card-listed`, add:
     element: "Archive account"
 - tapOn: "Archive account"
 - tapOn:
-    text: "Archive"
-    index: 1
+    id: "account-archive-confirm"
 - extendedWaitUntil:
     notVisible: "Maestro card.*"
     timeout: 10000
@@ -647,10 +648,10 @@ After `takeScreenshot: credit-card-listed`, add:
 ```
 
 The English copy comes from the `en` catalog of plan 3.4a: check each text against
-`packages/i18n/src/locales/en.ts` and fix the flow, not the catalog. The «Archive» of the confirm is the second
-«Archive» on the screen (the title has the word too): check the index with `maestro hierarchy`.
+`packages/i18n/src/locales/en.ts` and fix the flow, not the catalog. The confirm button has the id
+`account-archive-confirm` (an index on «Archive» is fragile). Escape the `?` of the confirm title in a regex.
 
-- [ ] **Step 2: Fix `transfer-and-settlement.yaml`**
+- [x] **Step 2: Fix `transfer-and-settlement.yaml`**
 
 - `assertVisible: "Contanti, .*€0\\.00"` becomes `assertVisible: "Contanti, .*€0\\.00.*"`: the row label now goes on
   with the sub-amount.
@@ -659,12 +660,12 @@ The English copy comes from the `en` catalog of plan 3.4a: check each text again
 
 `goal.yaml` does not change: it reads the goals screen, which keeps its closed section.
 
-- [ ] **Step 3: Run the flows**
+- [ ] **Step 3: Run the flows** (not run on 2026-12-05: no simulator was booted)
 
 Run `apps/mobile/maestro/run.sh amount-keypad-and-credit-card.yaml transfer-and-settlement.yaml goal.yaml` if a
 simulator is available. If you cannot run them, say so in your report.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git commit -m "test(mobile): Maestro covers archive, restore and «Annulla» in Conti" -- apps/mobile/maestro
@@ -678,7 +679,7 @@ git commit -m "test(mobile): Maestro covers archive, restore and «Annulla» in 
 - Modify: `apps/site/src/components/phone/screens/Accounts.astro`, `Card.astro`, `apps/site/src/lib/sample.ts`
 - Delete: what nothing imports in `apps/mobile`
 
-- [ ] **Step 1: The site** (AGENTS.md: the site shows these screens)
+- [x] **Step 1: The site** (AGENTS.md: the site shows these screens)
 
 - `sample.ts`: add `netWorthHistory(sample): number[]`. It is the card's `history` read as the card's balance at
   each month end, with every other account at today's balance:
@@ -703,7 +704,7 @@ fnm exec --using=22.23.3 rtk proxy pnpm --filter site build
 
 Expected: no error; the build lists no missing key.
 
-- [ ] **Step 2: Delete what nothing imports**
+- [x] **Step 2: Delete what nothing imports**
 
 Search the whole of `apps/mobile` before you delete a file. Candidates: `src/features/accounts/Sparkline.tsx` (the
 phone rows have no sparkline now), the old `AccountsSkeleton.tsx` if Task 4 replaced it, and the helpers of
@@ -711,7 +712,7 @@ phone rows have no sparkline now), the old `AccountsSkeleton.tsx` if Task 4 repl
 phone no longer reads (check with `grep -rn` in `apps/mobile` and `apps/web`). The expected ones:
 `accounts.netWorthTrend_*`, `accounts.archivedEmpty`, `accounts.transferTo`.
 
-- [ ] **Step 3: Gates**
+- [x] **Step 3: Gates**
 
 ```bash
 eval "$(fnm env)" && fnm use 22
@@ -725,7 +726,7 @@ Expected: no `lint/…` line and no `× Some errors were emitted while running c
 suite passes; the site builds. A failure in `apps/web` (plan 3.4b, same checkout) is not yours: name it and
 continue.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git commit -m "feat(site): the redesign v2 Conti and card screens" -- apps/site/src/components/phone/screens/Accounts.astro apps/site/src/components/phone/screens/Card.astro apps/site/src/lib/sample.ts
