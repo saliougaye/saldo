@@ -221,6 +221,14 @@ a.listRow:hover {
   gap: 8px;
 }
 
+/* `Button` fills its line by default (a form's foot on the phone); in these rows it takes its own width. */
+.action > button,
+.inlineForm > button,
+.foot > button,
+.buttons > button {
+  width: auto;
+}
+
 .footSpacer {
   flex: 1;
 }

@@ -330,9 +330,11 @@ function InvitesList({
         title={t('admin.nav.invites')}
         lead={t('admin.invites.note')}
         action={
-          <Button icon="plus" data-row={NEW_ROW} onClick={onNew}>
-            {t('admin.invites.new')}
-          </Button>
+          <span className={styles.action}>
+            <Button icon="plus" data-row={NEW_ROW} onClick={onNew}>
+              {t('admin.invites.new')}
+            </Button>
+          </span>
         }
       >
         <ul className={styles.list}>
