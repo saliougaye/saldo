@@ -3,6 +3,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { createTestDatabase, type TestDatabase } from '../../test/harness';
 import { createTestSession } from '../../test/session';
 import { FIXTURE_NOW, seedOnboarded } from '../../write/fixtures';
+import { saveGoal } from '../../write/goals';
 import { createContext } from '../context';
 import { createCallerFactory } from '../init';
 import { appRouter } from '../router';
@@ -69,7 +70,7 @@ describe('transactions router', () => {
     const session = await onboarded();
     const caller = await callerFor(session.bearer);
     const saved = await caller.transactions.save({ ...expense, note: 'Regalo' });
-    expect(saved).toEqual({ ok: true, id: expect.any(String) });
+    expect(saved).toEqual({ ok: true, id: expect.any(String), closeUndo: null });
     expect(await listed(caller)).toEqual([saved.id]);
     await caller.transactions.delete({ id: saved.id });
     expect(await listed(await callerFor(session.bearer))).toEqual([]);
@@ -192,5 +193,36 @@ describe('transactions router', () => {
     expect(elsewhere[0]?.rows.map((row) => row.title)).toEqual(['Esselunga']);
     // The period on screen is not «another period».
     expect(await fresh.transactions.otherPeriods({ period: '2026-09-28', filters })).toEqual([]);
+  });
+});
+
+describe('transactions router — «Li ho spesi» (redesign 3.5, D7)', () => {
+  it('returns the close token of the expense that closes a goal', async () => {
+    const session = await onboarded();
+    const goal = await saveGoal(
+      harness.db,
+      session.userId,
+      {
+        id: null,
+        name: 'Vacanza',
+        icon: 'target',
+        colorIndex: 5,
+        buffer: '1000',
+        deadline: null,
+        parentAccountId: 'acc-main',
+        savedBuffer: '250',
+      },
+      FIXTURE_NOW,
+    );
+    if (!goal.ok) throw new Error('goal');
+    const caller = await callerFor(session.bearer);
+    const result = await caller.transactions.save({
+      ...expense,
+      accountId: goal.id,
+      buffer: '250',
+      closeGoalId: goal.id,
+    });
+    expect(typeof result.closeUndo?.expectedUpdatedAt).toBe('string');
+    expect(result.closeUndo?.undo.createdTransactionIds).toContain(result.id);
   });
 });

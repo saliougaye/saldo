@@ -5,25 +5,39 @@ import {
   archiveSection,
   detailSection,
   formSection,
+  goalFormSection,
   goalSection,
   overviewSection,
   trendSection,
 } from '../../../features/accounts/accountsSections';
 import { loadRow } from '../../userData/row';
-import { archiveAccount, restoreAccount } from '../../write/accounts';
+import {
+  accountInputSchema,
+  archiveAccount,
+  restoreAccount,
+  saveAccount,
+} from '../../write/accounts';
 import {
   closeGoal,
+  closeGoalUndoSchema,
+  goalInputSchema,
   goalRestoreSnapshotSchema,
   restoreGoal,
+  saveGoal,
+  undoCloseGoal,
   undoGoalRestore,
 } from '../../write/goals';
 import { postedVersion } from '../../write/writeChanges';
+import { closeToken } from '../closeToken';
 import { router, userProcedure } from '../init';
 import { financeScope } from '../scope';
-import { unwrapWrite } from '../writeFailed';
+import { invalidInput, unwrapWrite } from '../writeFailed';
 
 const idInput = z.object({ id: z.string().min(1) });
 const versionedInput = idInput.extend({ expectedUpdatedAt: z.string().min(1).optional() });
+
+/** A link's value: anything that is not a short string is dropped, and the form still opens. */
+const lenient = (max: number) => z.string().max(max).optional().catch(undefined);
 
 /** One procedure for each section of Conti that loads alone (tRPC spec §04), and the writes of 3.4. */
 export const accountsRouter = router({
@@ -46,12 +60,30 @@ export const accountsRouter = router({
   archive: userProcedure.query(async ({ ctx }) =>
     archiveSection(await financeScope(ctx, undefined)),
   ),
-  /** «Nuovo conto» (`id: null`, with an optional type) and «Modifica conto». Null for a missing id. */
+  /** «Nuovo conto» (`id: null`) and «Modifica conto». Null for a missing id. The type step is client state. */
   form: userProcedure
-    .input(z.object({ id: z.string().min(1).nullable(), type: z.string().max(20).optional() }))
+    .input(z.object({ id: z.string().min(1).nullable() }))
+    .query(async ({ ctx, input }) => formSection(await financeScope(ctx, undefined), input.id)),
+  /** «Nuovo obiettivo» (`id: null`, with a preset of the link) and «Modifica obiettivo». Null for a missing id. */
+  goalForm: userProcedure
+    .input(z.object({ id: z.string().min(1).nullable(), preset: lenient(20) }))
     .query(async ({ ctx, input }) =>
-      formSection(await financeScope(ctx, undefined), input.id, input.type),
+      goalFormSection(await financeScope(ctx, undefined), input.id, input.preset),
     ),
+
+  /** «Crea» / «Salva» of the account form (§6.22 v2). */
+  save: userProcedure.input(accountInputSchema).mutation(async ({ ctx, input }) => {
+    const result = await saveAccount(ctx.db, ctx.user.id, input, ctx.now);
+    // The form checks `accountFormMissing` before it sends: a missing field here is a broken client.
+    if (!result.ok && 'missing' in result) throw invalidInput();
+    return unwrapWrite(result);
+  }),
+  /** «Crea» / «Salva» of the goal form (§6.37 v2). An edit keeps the goal's account (D4). */
+  saveGoal: userProcedure.input(goalInputSchema).mutation(async ({ ctx, input }) => {
+    const result = await saveGoal(ctx.db, ctx.user.id, input, ctx.now);
+    if (!result.ok && 'missing' in result) throw invalidInput();
+    return unwrapWrite(result);
+  }),
 
   archiveAccount: userProcedure
     .input(versionedInput)
@@ -115,17 +147,25 @@ export const accountsRouter = router({
         ),
       ),
     ),
-  closeGoal: userProcedure
-    .input(versionedInput)
+  /** «Tornano liberi» and the close of an empty goal. `undo` is what «Annulla» sends back (D7). */
+  closeGoal: userProcedure.input(versionedInput).mutation(async ({ ctx, input }) => {
+    const result = unwrapWrite(
+      await closeGoal(
+        ctx.db,
+        ctx.user.id,
+        input.id,
+        ctx.now,
+        postedVersion(input.expectedUpdatedAt),
+      ),
+    );
+    return { ok: true as const, undo: await closeToken(ctx, result.undo) };
+  }),
+  /** «Annulla» after a close (D7). */
+  undoCloseGoal: userProcedure
+    .input(z.object({ undo: closeGoalUndoSchema, expectedUpdatedAt: z.string().min(1).max(100) }))
     .mutation(async ({ ctx, input }) =>
       unwrapWrite(
-        await closeGoal(
-          ctx.db,
-          ctx.user.id,
-          input.id,
-          ctx.now,
-          postedVersion(input.expectedUpdatedAt),
-        ),
+        await undoCloseGoal(ctx.db, ctx.user.id, input.undo, input.expectedUpdatedAt, ctx.now),
       ),
     ),
 });

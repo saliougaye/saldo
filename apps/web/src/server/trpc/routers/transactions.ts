@@ -1,6 +1,5 @@
 // apps/web/src/server/trpc/routers/transactions.ts
 import { EMPTY_FILTERS, MAX_SEARCH_QUERY } from '@saldo/core';
-import { TRPCError } from '@trpc/server';
 import { z } from 'zod';
 import { composerData } from '../../../features/transactions/composerData';
 import { facetOptions } from '../../../features/transactions/facetOptions';
@@ -15,9 +14,10 @@ import {
   transactionInputSchema,
 } from '../../write/transactions';
 import { postedVersion } from '../../write/writeChanges';
+import { closeToken } from '../closeToken';
 import { router, userProcedure } from '../init';
 import { financeScope, periodInput } from '../scope';
-import { unwrapWrite, WriteFailed } from '../writeFailed';
+import { invalidInput, unwrapWrite } from '../writeFailed';
 
 /** `TransactionFilters` as the island sends it. */
 const filtersInput = z.object({
@@ -128,15 +128,15 @@ export const transactionsRouter = router({
   /** In place of `saveTransactionAction`: the same schema, the same write function. */
   save: userProcedure.input(transactionInputSchema).mutation(async ({ ctx, input }) => {
     const result = await saveTransaction(ctx.db, ctx.user.id, input, ctx.now);
-    if (!result.ok && 'missing' in result) {
-      // The island checks `missingForSave` before it sends: a missing field here is a broken client.
-      throw new TRPCError({
-        code: 'BAD_REQUEST',
-        message: 'invalid',
-        cause: new WriteFailed('invalid'),
-      });
-    }
-    return unwrapWrite(result);
+    // The island checks `missingForSave` before it sends: a missing field here is a broken client.
+    if (!result.ok && 'missing' in result) throw invalidInput();
+    const saved = unwrapWrite(result);
+    return {
+      ok: true as const,
+      id: saved.id,
+      /** «Li ho spesi» (D7): the token of the close that the expense made, else null. */
+      closeUndo: saved.closeUndo === null ? null : await closeToken(ctx, saved.closeUndo),
+    };
   }),
 
   delete: userProcedure

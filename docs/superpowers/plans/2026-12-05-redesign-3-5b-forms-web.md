@@ -1169,7 +1169,7 @@ git commit -m "feat(web): sections of the redesign v2 forms" -- apps/web/src/fea
 - Modify: `apps/web/src/server/trpc/routers/accounts.ts`, `apps/web/src/server/trpc/routers/accounts.test.ts`
 - Modify: `apps/web/src/server/trpc/routers/transactions.ts`, `apps/web/src/server/trpc/routers/transactions.test.ts`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Add to `apps/web/src/server/trpc/routers/accounts.test.ts`:
 
@@ -1273,12 +1273,12 @@ describe('accounts router — the forms of 3.5', () => {
 Add to `apps/web/src/server/trpc/routers/transactions.test.ts` a test that saves an expense with `closeGoalId`
 (as the existing «Registra la spesa» test) and expects `result.closeUndo?.expectedUpdatedAt` to be a string.
 
-- [ ] **Step 2: Run the tests and make sure that they fail**
+- [x] **Step 2: Run the tests and make sure that they fail**
 
 Run: `rtk proxy pnpm --filter web test src/server/trpc/routers/accounts.test.ts src/server/trpc/routers/transactions.test.ts`
 Expected: FAIL: `accounts.save`, `goalForm`, `saveGoal`, `undoCloseGoal` do not exist.
 
-- [ ] **Step 3: Write the procedures**
+- [x] **Step 3: Write the procedures**
 
 In `apps/web/src/server/trpc/routers/accounts.ts`:
 
@@ -1359,13 +1359,13 @@ In `transactions.save`, return the token:
 
 Export `closeToken` from a new file `apps/web/src/server/trpc/closeToken.ts` so that both routers import it.
 
-- [ ] **Step 4: Run the tests and make sure that they pass**
+- [x] **Step 4: Run the tests and make sure that they pass**
 
 Run: `rtk proxy pnpm --filter web test src/server/trpc`
 Expected: PASS. The old test of `accounts.form({ id: null, type })` fails: delete it (the type step is client
 state now) and say so in the report.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/web/src/server/trpc/closeToken.ts

@@ -32,3 +32,12 @@ export function unwrapWrite<R extends { ok: boolean }>(result: R): Extract<R, { 
     cause: new WriteFailed(reason),
   });
 }
+
+/** A form checks its own gaps before it sends: a missing field on the server is a broken client. */
+export function invalidInput(): TRPCError {
+  return new TRPCError({
+    code: 'BAD_REQUEST',
+    message: 'invalid',
+    cause: new WriteFailed('invalid'),
+  });
+}

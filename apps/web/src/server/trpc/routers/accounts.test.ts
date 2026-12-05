@@ -263,3 +263,106 @@ describe('accounts router', () => {
     expect(await after.accounts.goal({ id: restoredGoal })).not.toBeNull();
   });
 });
+
+describe('accounts router — the forms of 3.5', () => {
+  it('creates and edits an account; an edit with a stale version is CONFLICT', async () => {
+    const session = await onboarded();
+    const caller = await callerFor(session.bearer);
+    const { id } = await caller.accounts.save({
+      id: null,
+      name: 'Contanti',
+      institution: '',
+      type: 'cash',
+      buffer: '50',
+      includeInSpendable: true,
+      colorIndex: 12,
+      icon: 'coins',
+      creditCloseDay: null,
+      creditChargeDay: null,
+      creditPaymentAccountId: null,
+    });
+    const form = await caller.accounts.form({ id });
+    if (form === null) throw new Error('form');
+    expect(form.initial).toMatchObject({ name: 'Contanti', type: 'cash', buffer: '50' });
+    const edit = { ...form.initial, id, buffer: null, expectedUpdatedAt: 'stale' };
+    await expect(caller.accounts.save(edit)).rejects.toMatchObject({ code: 'CONFLICT' });
+  });
+
+  it('refuses to edit another user’s account that its owner can edit', async () => {
+    const owner = await onboarded('Owner');
+    const stranger = await onboarded('Stranger');
+    const id = await accountOf(owner.userId, 'Cassetto');
+    const form = await (await callerFor(owner.bearer)).accounts.form({ id });
+    if (form === null) throw new Error('form');
+    const input = {
+      ...form.initial,
+      id,
+      name: 'Preso',
+      buffer: null,
+      expectedUpdatedAt: form.updatedAt ?? '',
+    };
+    await expect((await callerFor(stranger.bearer)).accounts.save(input)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    expect(await (await callerFor(stranger.bearer)).accounts.form({ id })).toBeNull();
+    await expect((await callerFor(owner.bearer)).accounts.save(input)).resolves.toMatchObject({
+      id,
+    });
+  });
+
+  it('opens the goal form with a preset, and ignores a bad one', async () => {
+    const session = await onboarded();
+    const caller = await callerFor(session.bearer);
+    const trip = await caller.accounts.goalForm({ id: null, preset: 'trip' });
+    expect(trip?.initial).toMatchObject({ icon: 'plane', colorIndex: 10 });
+    const bad = await caller.accounts.goalForm({ id: null, preset: 'x'.repeat(500) });
+    expect(bad?.initial.icon).toBe('target');
+  });
+
+  it('closes a goal with a token, and «Annulla» opens it again', async () => {
+    const session = await onboarded();
+    const id = await goalOf(session.userId, 'Viaggio', '200');
+    const caller = await callerFor(session.bearer);
+    const goal = await caller.accounts.goal({ id });
+    const closed = await caller.accounts.closeGoal({ id, expectedUpdatedAt: goal?.updatedAt });
+    if (closed.undo === null) throw new Error('no undo');
+    await caller.accounts.undoCloseGoal(closed.undo);
+    expect(await (await callerFor(session.bearer)).accounts.goal({ id })).toMatchObject({
+      saved: 20000,
+    });
+  });
+
+  it('refuses another user’s close token that works for its owner', async () => {
+    const owner = await onboarded('Owner');
+    const stranger = await onboarded('Stranger');
+    const id = await goalOf(owner.userId, 'Viaggio', '200');
+    const closed = await (await callerFor(owner.bearer)).accounts.closeGoal({ id });
+    if (closed.undo === null) throw new Error('no undo');
+    await expect(
+      (await callerFor(stranger.bearer)).accounts.undoCloseGoal(closed.undo),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(
+      (await callerFor(owner.bearer)).accounts.undoCloseGoal(closed.undo),
+    ).resolves.toEqual({ ok: true });
+  });
+
+  it('refuses another user’s goal edit, and never moves a goal to another account (D4)', async () => {
+    const owner = await onboarded('Owner');
+    const stranger = await onboarded('Stranger');
+    const id = await goalOf(owner.userId, 'Viaggio');
+    const form = await (await callerFor(owner.bearer)).accounts.goalForm({ id });
+    if (form === null) throw new Error('form');
+    const input = {
+      ...form.initial,
+      id,
+      parentAccountId: 'acc-savings',
+      expectedUpdatedAt: form.updatedAt ?? '',
+    };
+    await expect((await callerFor(stranger.bearer)).accounts.saveGoal(input)).rejects.toMatchObject(
+      { code: 'NOT_FOUND' },
+    );
+    await (await callerFor(owner.bearer)).accounts.saveGoal(input);
+    const after = await (await callerFor(owner.bearer)).accounts.goalForm({ id });
+    expect(after?.parent?.id).toBe('acc-main');
+  });
+});
