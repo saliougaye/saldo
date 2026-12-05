@@ -56,7 +56,7 @@
   }
 }
 
-/* The 834 px layout: only the agenda keeps two columns. */
+/* The 834 px layout: only the agenda and the menu keep two columns. */
 @media (max-width: 959px) {
   .agenda {
     grid-template-columns: var(--layout-agenda-aside-sm) minmax(0, 1fr);
@@ -64,13 +64,16 @@
   }
 
   .figures,
-  .menu,
   .listDetail {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  /* Profilo keeps its menu at 834 px, narrower (redesign 3.6). */
+  .menu {
+    grid-template-columns: var(--layout-menu-aside-sm) minmax(0, 1fr);
+  }
+
   .figures .first,
-  .menu .first,
   .listDetail .second {
     position: static;
   }
@@ -98,5 +101,16 @@
   .agenda .first,
   .agenda .second {
     display: contents;
+  }
+}
+
+/* `--layout-shell-breakpoint` (760): Profilo is one column, the frame shows the menu or the page. */
+@media (max-width: 759px) {
+  .menu {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .menu .first {
+    position: static;
   }
 }
