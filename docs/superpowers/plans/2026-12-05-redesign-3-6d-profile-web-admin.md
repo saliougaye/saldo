@@ -1000,7 +1000,7 @@ git commit -m "feat(web): admin.invites procedures" -m "Co-Authored-By: Claude O
 - Modify: `apps/web/src/server/trpc/routers/admin/instance.ts`, `apps/web/src/server/trpc/routers/admin/mcp.ts`
 - Test: `apps/web/src/server/trpc/routers/admin/instanceMcp.test.ts`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts
 // apps/web/src/server/trpc/routers/admin/instanceMcp.test.ts
@@ -1073,12 +1073,12 @@ describe('admin.mcp (redesign 3.6d)', () => {
 });
 ```
 
-- [ ] **Step 2: Run them to see them fail**
+- [x] **Step 2: Run them to see them fail**
 
 Run: `rtk proxy pnpm --filter web test src/server/trpc/routers/admin/instanceMcp`
 Expected: FAIL, `Property 'get' does not exist`.
 
-- [ ] **Step 3: Write `admin.instance`**
+- [x] **Step 3: Write `admin.instance`**
 
 ```ts
 // apps/web/src/server/trpc/routers/admin/instance.ts
@@ -1114,7 +1114,7 @@ export const adminInstanceRouter = router({
 });
 ```
 
-- [ ] **Step 4: Write `admin.mcp`**
+- [x] **Step 4: Write `admin.mcp`**
 
 ```ts
 // apps/web/src/server/trpc/routers/admin/mcp.ts
@@ -1176,12 +1176,12 @@ export const adminMcpRouter = router({
 Check `rtk proxy rg -n "setDatabaseForTests" apps/web/src/server/test/harness.ts` (M7): it must be there, or
 `mcpAdminStats` reads a real database. If it is not there, stop and report.
 
-- [ ] **Step 5: Run the tests to see them pass**
+- [x] **Step 5: Run the tests to see them pass**
 
 Run: `rtk proxy pnpm --filter web test src/server/trpc/routers/admin/instanceMcp`
 Expected: PASS, 3 tests.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add apps/web/src/server/trpc/routers/admin/instanceMcp.test.ts
