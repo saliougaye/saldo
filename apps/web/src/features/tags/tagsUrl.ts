@@ -1,4 +1,4 @@
-import { joinQuery, paramOf, type UrlCodec } from '../categories/useInPlaceUrl';
+import { joinQuery, paramOf, type UrlCodec } from '../categories/urlCodec';
 
 /** What Profilo → Tag shows (C14). */
 export type TagsState = { kind: 'list' } | { kind: 'new' } | { kind: 'edit'; id: string };

@@ -1,4 +1,4 @@
-import { joinQuery, paramOf, type UrlCodec } from '../categories/useInPlaceUrl';
+import { joinQuery, paramOf, type UrlCodec } from '../categories/urlCodec';
 
 /** What Profilo → Ricorrenti shows (A16, C14). */
 export type RecurrencesState = { kind: 'list' } | { kind: 'edit'; id: string };

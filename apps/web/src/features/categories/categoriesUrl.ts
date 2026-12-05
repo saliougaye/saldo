@@ -1,4 +1,4 @@
-import { joinQuery, paramOf, type UrlCodec } from './useInPlaceUrl';
+import { joinQuery, paramOf, type UrlCodec } from './urlCodec';
 
 /** What Profilo → Categorie shows (C13, C14). */
 export type CategoriesState =
