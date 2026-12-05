@@ -9,6 +9,8 @@ export interface BudgetsRepository {
   create(input: BudgetInput): Budget;
   update(id: string, patch: Partial<BudgetInput>): Budget;
   remove(id: string): void;
+  /** Undoes `remove`: «Annulla» after a budget delete (D8) or a goal close (D7). */
+  restore(id: string): void;
   byId(id: string): Budget | null;
   list(): Budget[];
 }
@@ -44,6 +46,12 @@ export function createBudgetsRepository(context: RepositoryContext): BudgetsRepo
     remove(id) {
       db.update(budgets)
         .set({ deletedAt: (context.nowIso ?? isoNow)(), ...updateStamp(context) })
+        .where(eq(budgets.id, id))
+        .run();
+    },
+    restore(id) {
+      db.update(budgets)
+        .set({ deletedAt: null, ...updateStamp(context) })
         .where(eq(budgets.id, id))
         .run();
     },

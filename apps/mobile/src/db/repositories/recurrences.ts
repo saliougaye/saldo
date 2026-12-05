@@ -11,6 +11,8 @@ export interface RecurrencesRepository {
   create(input: RecurrenceInput): Recurrence;
   update(id: string, patch: Partial<RecurrenceInput>): Recurrence;
   remove(id: string): void;
+  /** Undoes `remove`: «Annulla» after a budget delete (D8) or a goal close (D7). */
+  restore(id: string): void;
   byId(id: string): Recurrence | null;
   list(): Recurrence[];
 }
@@ -46,6 +48,12 @@ export function createRecurrencesRepository(context: RepositoryContext): Recurre
     remove(id) {
       db.update(recurrences)
         .set({ deletedAt: (context.nowIso ?? isoNow)(), ...updateStamp(context) })
+        .where(eq(recurrences.id, id))
+        .run();
+    },
+    restore(id) {
+      db.update(recurrences)
+        .set({ deletedAt: null, ...updateStamp(context) })
         .where(eq(recurrences.id, id))
         .run();
     },
