@@ -2371,6 +2371,23 @@ object with one placeholder for each type). Task 1 added 66 keys, not 69.
 
 ---
 
+## Review fixes
+
+Round 1 of the 3.5 review (core only). The app agents adopt these changes after this round.
+
+- [x] **R1. Card days.** `accountFormFrom` gives a credit card stored with null days `CREDIT_CLOSE_DAY_DEFAULT`
+  and `CREDIT_CHARGE_DAY_DEFAULT`. Thus the form saves the days that it shows. Before, an edited card kept null
+  days and had no statement cycle. `save_account` (MCP) keeps the stored days: the tool changes only the fields
+  that the model passes. The apps can drop their own `?? 28` and `?? 15`.
+- [x] **R2. «Il solito» of a set.** New core `budgetUsualChoices(input: { history; categoryIds; categories;
+  minorDigits }) => BudgetLimitChoices | null`. It is `budgetLimitChoices` of `suggestBudgetAmount` for the whole
+  set, children included. The web read the first category only.
+- [x] **R3. Name list.** New `nameList(names: readonly string[], t: Translate) => string` in
+  `@saldo/i18n/formText`: «Spesa, Svago e Casa», with `common.and`. It replaces `namesOf` of the web
+  `BudgetFormCard` and of the phone `BudgetSheet`.
+
+---
+
 ## Cleanup after 3.5b and 3.5c
 
 Run this section only after plans 3.5b and 3.5c are committed. It changes `packages/**` only.
