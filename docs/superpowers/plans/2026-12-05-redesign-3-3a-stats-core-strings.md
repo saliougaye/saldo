@@ -902,7 +902,7 @@ git commit -m "feat(i18n): strings of the redesign v2 Statistics"
 
 ### Task 4: Gates
 
-- [ ] **Step 1: Run the three gates**
+- [x] **Step 1: Run the three gates**
 
 ```bash
 rtk proxy pnpm lint
@@ -913,7 +913,7 @@ rtk proxy pnpm test
 Expected: no `lint/…` line and no `× Some errors were emitted`; no TypeScript error; every test passes. A
 failure that `main` also has is not from this plan: name it in your report and continue.
 
-- [ ] **Step 2: Report**
+- [x] **Step 2: Report**
 
 Report the commits, the gate output, the keys that you reused in place of a new key, and each place where you
 did not follow this plan.
