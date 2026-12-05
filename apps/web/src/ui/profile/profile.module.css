@@ -1,0 +1,467 @@
+/* Profilo (redesign 3.6): the frame, the menu, and the kit of the pages (cards, rows, the crumb). */
+.frame {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* «‹ Profilo»: only below 760 px, on a page. */
+.back {
+  display: none;
+}
+
+/* The menu column: one card with the who card, the groups and «Esci». */
+.menuCard {
+  display: flex;
+  flex-direction: column;
+  padding: 16px 10px 10px;
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+  box-shadow: 0 0 0 1px var(--color-border) inset;
+}
+
+.menuSkeleton {
+  block-size: 420px;
+  border-radius: var(--radius-input);
+  background: var(--color-raised);
+}
+
+.menu {
+  display: flex;
+  flex-direction: column;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  padding: 10px 0 2px;
+  border-top: 1px solid var(--color-border);
+}
+
+.groupTitle {
+  margin: 0;
+  padding: 4px 10px 6px;
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-faint);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.items {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: var(--layout-nav-item-height);
+  padding: 0 10px;
+  border-radius: var(--radius-input);
+  color: var(--color-text);
+  font-size: var(--font-size-control);
+  text-align: start;
+  text-decoration: none;
+  transition-property: scale, background-color;
+  transition-duration: var(--motion-press);
+  transition-timing-function: var(--motion-easing);
+}
+
+.item:hover {
+  background: var(--color-raised);
+}
+
+.item[aria-current="page"] {
+  background: var(--color-raised);
+  font-weight: var(--font-weight-medium);
+}
+
+.item:active {
+  scale: 0.98;
+}
+
+.itemIcon {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.item[aria-current="page"] .itemIcon {
+  color: var(--color-text);
+}
+
+.itemText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.itemLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Only on the list of groups below 760 px (B4). */
+.hint,
+.chevron {
+  display: none;
+}
+
+.hint {
+  overflow: hidden;
+  font-size: var(--font-size-choice-note);
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.count {
+  flex: none;
+  font-size: var(--font-size-figure-note);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* «Esci»: the last row of the menu, under a line, in the muted tone. */
+.signOut {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: var(--layout-nav-item-height);
+  margin-top: 6px;
+  padding: 0 10px;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+  border-radius: 0 0 var(--radius-input) var(--radius-input);
+  background: none;
+  color: var(--color-text-muted);
+  font-family: inherit;
+  font-size: var(--font-size-control);
+  cursor: pointer;
+}
+
+.signOut:hover {
+  background: var(--color-raised);
+  color: var(--color-text);
+}
+
+.signOut:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 0 8px 14px;
+}
+
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--layout-control-height);
+  height: var(--layout-control-height);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: var(--font-size-footnote);
+  font-weight: var(--font-weight-semibold);
+}
+
+.whoText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.whoName {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  margin: 0;
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+}
+
+.whoEmail {
+  overflow: hidden;
+  font-size: var(--font-size-figure-note);
+  color: var(--color-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: var(--radius-icon-box);
+  background: var(--color-raised);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+}
+
+/* The page beside the menu: its cards, 16 px apart. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* A `PanelSwitch` page (B6): its list and its panel take the page's place. 3.6h removes this rule. */
+.page:has(> [data-panel-switch]) {
+  display: contents;
+}
+
+/* A panel in the slot is fixed over the page, so the slot takes no place. 3.6h removes it. */
+.slot {
+  display: contents;
+}
+
+/* The page's title and the line under it: «Preferenze», «Valgono anche sul telefono». */
+.pageTitle {
+  margin: 0;
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--tracking-tighter);
+}
+
+.pageTitle:focus {
+  outline: none;
+}
+
+.pageLead {
+  margin: -8px 0 0;
+  font-size: var(--font-size-footnote);
+  color: var(--color-text-muted);
+  text-wrap: pretty;
+}
+
+/* The block of a page while its query loads. */
+.pageSkeleton {
+  block-size: 320px;
+  border-radius: var(--radius-card);
+  background: var(--color-raised);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 18px 22px 6px;
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+  box-shadow: 0 0 0 1px var(--color-border) inset;
+}
+
+.cardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  min-height: 28px;
+}
+
+.cardTitle {
+  margin: 0;
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--tracking-tight);
+}
+
+.cardTitle:focus {
+  outline: none;
+}
+
+.cardLead {
+  margin: 6px 0 4px;
+  font-size: var(--font-size-footnote);
+  line-height: 1.5;
+  color: var(--color-text-muted);
+  text-wrap: pretty;
+}
+
+/* What a card holds besides its rows (tiles, a preview, a form) keeps the rows' rhythm. */
+.cardBody {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 0;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 60px;
+  padding: 10px 0;
+}
+
+.row + .row {
+  border-top: 1px solid var(--color-border);
+}
+
+.rowText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.rowTitle {
+  font-size: var(--font-size-control);
+  font-weight: var(--font-weight-medium);
+}
+
+.rowValue {
+  overflow-wrap: anywhere;
+  font-size: var(--font-size-figure-note);
+  line-height: 1.4;
+  color: var(--color-text-muted);
+}
+
+.rowControl {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* A quiet action of a row or a card head: «Cambia», «Scarica», «Apri in Conti». */
+.action {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: var(--color-raised);
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: var(--font-size-footnote);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: scale var(--motion-press) var(--motion-easing);
+}
+
+.action:active {
+  scale: 0.96;
+}
+
+.action:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* The note under the cards of a page. */
+.note {
+  margin: 0;
+  font-size: var(--font-size-figure-note);
+  line-height: 1.45;
+  color: var(--color-text-faint);
+  text-wrap: pretty;
+}
+
+/* «‹ Preferenze»: back to the page that opened an editor in place (B8). */
+.crumb {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 2px;
+  height: 30px;
+  padding: 0 8px 0 4px;
+  border-radius: var(--radius-icon-box);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-choice);
+  text-decoration: none;
+}
+
+.crumb:hover {
+  background: var(--color-raised);
+  color: var(--color-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .item:active,
+  .action:active {
+    scale: 1;
+  }
+}
+
+/* `--layout-shell-breakpoint` (760): the list of groups, or a page alone (B3, B4). */
+@media (max-width: 759px) {
+  .frame[data-index] .page,
+  .frame[data-index] .slot {
+    display: none;
+  }
+
+  .frame:not([data-index]) .menuColumn {
+    display: none;
+  }
+
+  .frame:not([data-index]) .back {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: 6px;
+    height: var(--layout-nav-item-height);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-footnote);
+    text-decoration: none;
+  }
+
+  .item {
+    min-height: 52px;
+  }
+
+  /* The list is a way in, not a place: nothing on it is the current one. */
+  .item[aria-current="page"] {
+    background: transparent;
+    font-weight: var(--font-weight-regular);
+  }
+
+  .hint,
+  .chevron {
+    display: block;
+  }
+
+  .chevron {
+    flex: none;
+    color: var(--color-text-faint);
+  }
+
+  .card {
+    padding: 14px 14px 4px;
+  }
+
+  .row {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+}
