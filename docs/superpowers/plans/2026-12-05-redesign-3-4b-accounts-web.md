@@ -904,7 +904,7 @@ height?: number }`. Default size 520 × 130; take the width of the card with `us
   a dot for each month (the last one filled, r 3.5), and the month labels under each point
   (`formatPeriodTick(months[i], 'month', locale)`, the last one bold).
 - Each month has a band (`bands[i]`) with the hover props of `useChartHover`. The tooltip is `ChartTooltip` with
-  `accounts.monthEnd` (the month of `formatMonthLong`), `accounts.balanceShort` and the balance, and from the second
+  `accounts.monthEnd` (the month of `formatMonthLong`), `txForm.balance` and the balance, and from the second
   month on `accounts.vsPreviousMonth` with the signed difference.
 - `role="img"` and `aria-label={label}`, where `label` is `accounts.trendLabel` with `count` = `points.length`.
   Add a `ChartTable` (`src/ui/charts/ChartTable.tsx`) with the month and the balance, as the other charts do.
