@@ -1,4 +1,11 @@
-import { emptyForm, getCurrency, newId, toTransactionInput } from '@saldo/core';
+import {
+  amountBufferToMinor,
+  type CloseGoalUndo,
+  emptyForm,
+  getCurrency,
+  newId,
+  toTransactionInput,
+} from '@saldo/core';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -10,10 +17,13 @@ import { closeGoalWithExpense } from '../../src/db/goalService';
 import { useAccounts, useSettings } from '../../src/db/hooks';
 import { startRecurrence } from '../../src/db/recurrenceService';
 import { accountLinkForm, settlementForm } from '../../src/features/accounts/settlement';
+import { useAccountWrites } from '../../src/features/accounts/useAccountWrites';
 import { goalExpenseForm } from '../../src/features/goals/goalLinks';
+import { useHiddenMoney } from '../../src/features/hidden/hiddenAmounts';
 import { PrivacyOverlay } from '../../src/features/lock/PrivacyOverlay';
 import { usePeriod } from '../../src/features/period/PeriodProvider';
 import { TransactionForm } from '../../src/features/transactions/TransactionForm';
+import { useAppLocale } from '../../src/i18n/useAppLocale';
 
 export default function NewTransaction() {
   const router = useRouter();
@@ -23,7 +33,11 @@ export default function NewTransaction() {
   const settings = useSettings();
   const accounts = useAccounts();
   const { today, def } = usePeriod();
-  const { minorDigits } = getCurrency(settings?.currency ?? 'EUR');
+  const writes = useAccountWrites();
+  const locale = useAppLocale();
+  const { format } = useHiddenMoney();
+  const currency = settings?.currency ?? 'EUR';
+  const { minorDigits } = getCurrency(currency);
   // "Salda carta" (§6.10) opens this same sheet with the transfer filled in. Read once: after the
   // first render the fields are the user's.
   const params = useLocalSearchParams();
@@ -78,8 +92,9 @@ export default function NewTransaction() {
             // The expense and the close in one transaction (§6.38): from the goal, dated today at
             // the latest, never repeating — whatever the sheet was changed to. Its id is the
             // sheet's, so a receipt attached here belongs to it.
+            let token: CloseGoalUndo;
             try {
-              closeGoalWithExpense(db, repos, {
+              token = closeGoalWithExpense(db, repos, {
                 goalId: closing.closeGoalId,
                 expense: {
                   id: transactionId,
@@ -95,7 +110,11 @@ export default function NewTransaction() {
               setSaving(false);
               return;
             }
-            toast.show(t('goals.closed'));
+            // «Annulla» reverts the expense and the close (D7). The amount follows hidden mode.
+            writes.spentClosed(
+              token,
+              format(amountBufferToMinor(values.buffer, minorDigits), currency, locale),
+            );
             // Out of the sheet, then the closed goal's detail gives way to the list.
             router.dismiss();
             router.replace('/goals');

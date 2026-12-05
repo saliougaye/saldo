@@ -1062,7 +1062,7 @@ git commit -m "feat(mobile): the redesign v2 budget sheet with undo of a delete"
 **Files:**
 - Modify: `apps/mobile/app/transaction/new.tsx`
 
-- [ ] **Step 1: Use the token**
+- [x] **Step 1: Use the token**
 
 In the `closing !== null` branch, keep the token and show the toast through the writes:
 
@@ -1082,7 +1082,7 @@ In the `closing !== null` branch, keep the token and show the toast through the 
 After the toast, leave the sheet as today (`router.dismiss()`, then the goals list). Its back label is the goals
 list, which is the screen behind it.
 
-- [ ] **Step 2: Typecheck and commit**
+- [x] **Step 2: Typecheck and commit**
 
 ```bash
 git commit -m "feat(mobile): undo after «Li ho spesi»" -- apps/mobile/app/transaction/new.tsx
