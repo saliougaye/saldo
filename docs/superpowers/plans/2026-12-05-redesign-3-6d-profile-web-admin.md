@@ -4940,7 +4940,7 @@ git commit -m "test(web): admin e2e on the redesign pages" -m "Co-Authored-By: C
 
 Do not delete a key or a file here: 3.6h does that.
 
-- [ ] **Step 1: The i18n keys**
+- [x] **Step 1: The i18n keys**
 
 These keys had readers only in the old admin panels, or in a part of a view model that no page shows now (M11,
 M12). Check each one:
@@ -4963,7 +4963,7 @@ For each key, write one line in «Report»:
 
 `web.form.keyboardHint` stays read by other forms; check it only to confirm that Admin no longer reads it.
 
-- [ ] **Step 2: The files that still read the old helpers**
+- [x] **Step 2: The files that still read the old helpers**
 
 Run each command. Write what it prints in «Report».
 
@@ -4984,7 +4984,7 @@ Expected:
 - `MintActionResult`: only `src/server/admin/invites.ts`. Dead code for 3.6h.
 - The two Admin checks: no output.
 
-- [ ] **Step 3: Commit the plan**
+- [x] **Step 3: Commit the plan**
 
 ```bash
 git commit -m "docs(plans): what 3.6d stops reading" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- docs/superpowers/plans/2026-12-05-redesign-3-6d-profile-web-admin.md
@@ -4994,37 +4994,37 @@ git commit -m "docs(plans): what 3.6d stops reading" -m "Co-Authored-By: Claude 
 
 ### Task 15: Gates
 
-- [ ] **Step 1: Lint**
+- [x] **Step 1: Lint**
 
 Run: `rtk proxy pnpm lint`
 Expected: no `lint/…` lines and no `× Some errors were emitted while running checks.` A line in a file of another
 plan is not yours: write it in «Report».
 
-- [ ] **Step 2: Web**
+- [x] **Step 2: Web**
 
 Run: `rtk proxy pnpm --filter web typecheck` and `rtk proxy pnpm --filter web test`
 Expected: no `error TS`; every test passes. Write the counts in «Report».
 
-- [ ] **Step 3: Playwright**
+- [x] **Step 3: Playwright**
 
 First: `pgrep -f "playwright test"`. Wait until it prints nothing.
 
 Run: `rtk proxy pnpm --filter web e2e -- admin.spec.ts 02-first-invite.spec.ts`
 Expected: every test passes, one `fixme` skipped. Write the counts in «Report».
 
-- [ ] **Step 4: The full suite**
+- [x] **Step 4: The full suite**
 
 Run: `rtk proxy pnpm typecheck --force` and `rtk proxy pnpm test --force`
 Expected: every task successful, every package passes. A failure in a file of another plan is not yours: write it
 in «Report».
 
-- [ ] **Step 5: The screens**
+- [x] **Step 5: The screens**
 
 Open `/admin/accounts`, one account, `/admin/invites`, «Nuovo invito», a minted card, `/admin/instance`,
 `/admin/settings` and `/admin/mcp` at 1440 px and at 500 px, in the light and the dark theme. Make sure that no text
 clips and that the console shows no errors. Write what you saw in «Report».
 
-- [ ] **Step 6: Fill «Report», tick the boxes, commit this plan**
+- [x] **Step 6: Fill «Report», tick the boxes, commit this plan**
 
 ```bash
 git commit -m "docs(plans): tick redesign 3.6d" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- docs/superpowers/plans/2026-12-05-redesign-3-6d-profile-web-admin.md
@@ -5032,15 +5032,76 @@ git commit -m "docs(plans): tick redesign 3.6d" -m "Co-Authored-By: Claude Opus 
 
 ## Report
 
-Fill this in at the end:
-
-- Commits (hash and subject):
-- Test counts (`web` vitest: files and tests; the new admin router files):
-- Playwright results (`admin.spec.ts`, `02-first-invite.spec.ts`: passed, failed, skipped):
+- Commits (hash and subject): `f35e1ade` feat(web): admin scope and the test email limit; `aec81724` feat(web):
+  admin.accounts procedures; `aea6ed4a` feat(web): admin.invites procedures; `48780287` feat(web): admin.instance
+  and admin.mcp procedures; `0d9a8cf5` feat(web): admin.settings procedures with the test email limit; `b4e302bd`
+  test(web): admin guard table and the /api/trpc leak checks; `49e9182c` feat(web): client helpers and styles of
+  the admin pages; `d53ad2f1` feat(web): admin accounts on tRPC in the profile frame; `0cb80eb3` feat(web): admin
+  invites on tRPC, the code shown once; `033f57be` feat(web): admin instance on tRPC; `28474787` feat(web): admin
+  settings on tRPC, registration saves on tap; `379d9114` feat(web): admin mcp on tRPC; `78c97cbe` test(web): admin
+  e2e on the redesign pages; `10e7d446` fix(web): admin buttons take their own width; `7a9e6554` fix(web):
+  ?edit=smtp shows the mail card alone; this commit.
+- Test counts (`web` vitest: files and tests; the new admin router files): `web` 135 files passed, 1 skipped; 733
+  tests passed, 3 skipped. New files: `testThrottle` 4, `accounts` 13, `invites` 5, `instanceMcp` 3, `settings` 10,
+  `guard` 38, `http` 3. Full `pnpm typecheck --force`: 6 of 6 tasks. Full `pnpm test --force`: 8 of 8 tasks.
+- Playwright results (`admin.spec.ts`, `02-first-invite.spec.ts`: passed, failed, skipped): 23 passed (with
+  `setup` and one temporary screen test), 0 failed, 1 skipped (the `fixme`). After `7a9e6554`: `admin.spec.ts`,
+  `02-first-invite.spec.ts`, `auth.spec.ts` and `change-email.spec.ts` 35 passed, 1 skipped. Full suite, first run:
+  109 passed, 4 failed (`auth.spec.ts:234`, `:245`, `change-email.spec.ts:20`, `:84`: see `?edit=smtp` below), 2
+  skipped. Full suite after the fix: 113 passed, 0 failed, 2 skipped.
 - Keys that stop being read (Task 14 Step 1, one line for each key):
+  - `admin.title`: no reader in the app. Read only by `e2e/shell.spec.ts` (it checks that the link is absent).
+  - `admin.headCount_one`, `admin.headCount_other`: unread.
+  - `admin.invites.statusActive`, `admin.invites.statusRevoked`: still read by `features/admin/invitesView.ts`.
+  - `admin.accounts.status`, `admin.accounts.statusActive`, `admin.accounts.statusRevoked`,
+    `admin.accounts.statusRevokedReason`: read only by `accountsView.ts` (`accountFacts` builds the `status` fact;
+    the detail drops it, M11).
+  - `admin.invites.empty`, `admin.invites.created`, `admin.invites.createdBy`, `admin.invites.createdByCli`,
+    `admin.invites.expires`, `admin.invites.usedBy`, `admin.invites.usedByUnknown`, `admin.invites.revokedAt`,
+    `admin.invites.code`, `admin.invites.codeGone`, `admin.invites.lostHint`: unread.
+  - `admin.settings.title`, `admin.settings.trailing`: unread.
+  - `admin.settings.lockedSubtitle`, `admin.settings.name.subtitle`: read only by `settingsView.ts`
+    (`settingsRows`, dead code).
+  - `web.form.keyboardHint`: still read by `transactions/TransactionForm.tsx`. Admin no longer reads it.
 - Files that still read the old helpers (Task 14 Step 2):
-- Dead code that 3.6h can delete (`src/server/page/adminContext.ts`, `settingsRows`, `SETTINGS_PATH`,
-  `SettingsRowView`, `MintActionResult`, and anything else Task 14 found):
-- The screens of Task 15 Step 5:
+  - `adminContext`: `src/server/page/adminContext.ts` and `app/(auth)/oauth/consent/page.tsx` (the consent page
+    reads it for the language and the zone). `src/server/admin/scope.ts` names it in a comment only.
+  - `settingsRows`, `SETTINGS_PATH`, `SettingsRowView`: only `src/features/admin/settingsView.ts` (and its test).
+  - `MintActionResult`: only `src/server/admin/invites.ts`.
+  - The two Admin checks: no output. No file under `app/(app)/admin` reads the old helpers or has `'use server'`.
+- Dead code that 3.6h can delete: `settingsRows`, `SETTINGS_PATH`, `SettingsRowView` and `LOCKED_SUBTITLE`
+  (`settingsView.ts`); `MintActionResult` (`server/admin/invites.ts`); `inviteStatusKey` and `usedByAddress` stay
+  read by `invitesView.ts`. `src/server/page/adminContext.ts` is NOT dead: the consent page reads it.
+  `adminUrl.ts` has its own `SETTINGS_PATH` (`?edit=smtp`, below); the one in `settingsView.ts` is the dead one.
+- The screens of Task 15 Step 5: a temporary Playwright test (not committed) took the eight screens at 1440 and 500
+  px, in the light and the dark theme. No text clips. The console showed no errors. The first screens showed
+  full-width buttons (the `Button` default) in the card heads, the forms and the feet; `10e7d446` fixes it. At 500
+  px the account detail shows two crumbs, «‹ Profilo» (the frame) and «‹ Account».
 - Errors in files of other plans (lint, typecheck, tests, Playwright), not fixed:
-- Anything that differs from this plan, and why (a prop of the 3.6b kit, `_def.procedures`, a token, a key):
+  - `pnpm lint`: `apps/web/e2e/import.spec.ts` (plan 3.6e) is not formatted.
+  - During the Playwright run, the server logged one `admin.accounts.list` failure: «Connection terminated
+    unexpectedly» from the e2e database server, during the delete test. The test passed. It is the test database
+    connection, not the procedure.
+- Anything that differs from this plan, and why:
+  - `admin.accounts.list` test: the test session counts as a sign-in now, so the line is «… · last sign-in <date>»,
+    not «never signed in». `initials('Bob')` is `BO` (two letters for one name). The plan text is fixed. 13 tests,
+    not 12.
+  - `_def.procedures` is the flat record of dotted paths in this tRPC version. No change.
+  - `.stack` uses a gap of 16 px (the gap of the Profile `.page`), not `--layout-section-gap-web` (56 px). The plan
+    text is fixed. `.listRow[data-muted] .rowTitle` moved after `.rowTitle` (Biome `noDescendingSpecificity`).
+  - `Button` is `width: 100%` by default. `admin.module.css` adds `.action`, and sets `width: auto` on the buttons
+    of `.action`, `.inlineForm`, `.foot` and `.buttons`. «Nuovo invito» sits in a `span.action`.
+  - `SettingsCard` names its `section` only with a `headingId`. The settings and MCP cards get one
+    (`admin-settings-name`, `admin-settings-registration`, `admin-settings-smtp`, `admin-mcp-switch`,
+    `admin-mcp-client`), so the e2e helper `card()` finds them as regions.
+  - Content that is not a `SettingsRow` sits in `SettingsCardBody` (the facts, the minted card, the first-invite
+    form, the settings forms, the MCP cards), for the padding of the kit.
+  - Added decision: `?edit=smtp` shows the SMTP card alone, with «‹ Impostazioni» (`settingsCodec` in
+    `adminUrl.ts`). The plan said that the page ignores `?edit=`. But the setup wizard links to
+    `/admin/settings?edit=smtp`, and the e2e helper `configureSmtp` (`e2e/support/auth.ts`, not in this plan) opens
+    that URL and clicks «Salva». With three cards, two buttons have that name, and four tests of `auth.spec.ts` and
+    `change-email.spec.ts` failed. Another `edit` value shows the three cards.
+  - The SMTP clean-up in `admin.spec.ts` waits for the card before it counts «Rimuovi configurazione». `count()` does not wait,
+    and in the first full run the clean-up was skipped: `auth.spec.ts` then found mail turned on.
+  - `admin.spec.ts` (MCP block): the connector revoke test uses the 3.6b Connettori rows («Revoca» and a confirm
+    dialog), not the old side panel. Task 13 says so.
