@@ -738,7 +738,7 @@ git commit -m "feat(core): the 8-month lines of Conti and the flows of one accou
 **Files:**
 - Modify: `packages/core/src/goalPlans.ts`, `packages/core/src/goalPlans.test.ts`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Add to `packages/core/src/goalPlans.test.ts`. Extend the import of `./goalPlans` with `canUndoGoalRestore` and
 `closedGoalSummary`, and import `type LedgerTx` from `./ledger`.
@@ -800,12 +800,12 @@ describe('canUndoGoalRestore', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests and make sure that they fail**
+- [x] **Step 2: Run the tests and make sure that they fail**
 
 Run: `rtk proxy pnpm --filter @saldo/core test goalPlans`
 Expected: FAIL, `closedGoalSummary is not a function`.
 
-- [ ] **Step 3: Write the rules**
+- [x] **Step 3: Write the rules**
 
 Add to `packages/core/src/goalPlans.ts`. Import `accountEffect` from `./accountSeries`, `type LedgerTx` from
 `./ledger` and `type MinorUnits` from `./money`.
@@ -882,12 +882,12 @@ export function canUndoGoalRestore(
 
 `accountSeries.ts` imports `pockets.ts` only, so `goalPlans.ts` can import it without a cycle.
 
-- [ ] **Step 4: Run the tests and make sure that they pass**
+- [x] **Step 4: Run the tests and make sure that they pass**
 
 Run: `rtk proxy pnpm --filter @saldo/core test goalPlans`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git commit -m "feat(core): how a closed goal ended, and the undo of a goal restore" -- packages/core/src/goalPlans.ts packages/core/src/goalPlans.test.ts

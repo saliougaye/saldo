@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { type Account, accountSchema, recurrenceSchema, transactionSchema } from './entities';
-import { planCloseGoal, restoreGoalFields } from './goalPlans';
+import {
+  canUndoGoalRestore,
+  closedGoalSummary,
+  planCloseGoal,
+  restoreGoalFields,
+} from './goalPlans';
+import type { LedgerTx } from './ledger';
 
 const STAMPS = {
   createdAt: '2026-01-01T00:00:00.000Z',
@@ -196,5 +202,84 @@ describe('restore', () => {
       goalDeadline: '2027-01-01',
     });
     expect(restoreGoalFields(future, '2026-09-30').goalDeadline).toBe('2027-01-01');
+  });
+});
+
+const row = (
+  over: Partial<LedgerTx> & Pick<LedgerTx, 'date' | 'amount' | 'kind' | 'accountId'>,
+): LedgerTx => ({
+  id: `${over.date}-${over.kind}-${over.amount}-${over.accountId}`,
+  toAccountId: null,
+  categoryId: null,
+  tagIds: [],
+  excludeFromTotals: false,
+  recurrenceId: null,
+  description: '',
+  ...over,
+});
+const setAside = (date: string, amount: number) =>
+  row({ date, amount, kind: 'transfer', accountId: 'main', toAccountId: 'g1' });
+const back = (date: string, amount: number) =>
+  row({ date, amount, kind: 'transfer', accountId: 'g1', toAccountId: 'main' });
+const spent = (date: string, amount: number) =>
+  row({ date, amount, kind: 'expense', accountId: 'g1', categoryId: 'c1' });
+
+describe('closedGoalSummary', () => {
+  it('reads a goal whose money went back to the account', () => {
+    const txs = [setAside('2026-05-01', 60000), back('2026-09-30', 60000)];
+    expect(closedGoalSummary('g1', txs, '2026-09-30')).toEqual({
+      saved: 60000,
+      spent: 0,
+      returned: 60000,
+    });
+  });
+
+  it('reads a goal closed with «Registra la spesa», the expense dated before the close', () => {
+    const txs = [setAside('2026-05-01', 60000), spent('2026-09-28', 60000)];
+    expect(closedGoalSummary('g1', txs, '2026-09-30')).toEqual({
+      saved: 60000,
+      spent: 60000,
+      returned: 0,
+    });
+  });
+
+  it('names both parts when a part was spent and the rest went back', () => {
+    const txs = [
+      setAside('2026-05-01', 60000),
+      spent('2026-09-30', 45000),
+      back('2026-09-30', 15000),
+    ];
+    expect(closedGoalSummary('g1', txs, '2026-09-30')).toEqual({
+      saved: 60000,
+      spent: 45000,
+      returned: 15000,
+    });
+  });
+
+  it('does not count the top-up of a deficit as saved money', () => {
+    const txs = [
+      setAside('2026-05-01', 60000),
+      spent('2026-09-30', 70000),
+      setAside('2026-09-30', 10000),
+    ];
+    expect(closedGoalSummary('g1', txs, '2026-09-30')).toEqual({
+      saved: 60000,
+      spent: 70000,
+      returned: 0,
+    });
+  });
+});
+
+describe('canUndoGoalRestore', () => {
+  const restored = pocket('g1', 'main');
+
+  it('lets «Annulla» close a restored goal again while it is empty', () => {
+    expect(canUndoGoalRestore(restored, [], '2026-09-30')).toBe(true);
+  });
+
+  it('refuses once money is in it, or when it is closed already', () => {
+    expect(canUndoGoalRestore(restored, [setAside('2026-09-30', 100)], '2026-09-30')).toBe(false);
+    const closed = pocket('g1', 'main', { archivedAt: '2026-09-30T10:00:00.000Z' });
+    expect(canUndoGoalRestore(closed, [], '2026-09-30')).toBe(false);
   });
 });

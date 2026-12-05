@@ -1,6 +1,9 @@
+import { accountEffect } from './accountSeries';
 import { accountBalances } from './accounts';
 import type { LocalDate } from './dates';
 import type { Account, Recurrence, Transaction } from './entities';
+import type { LedgerTx } from './ledger';
+import type { MinorUnits } from './money';
 import { planStopRecurrence } from './recurrence';
 
 /** A row's fields without what the store adds: id, the three stamps. */
@@ -160,4 +163,72 @@ export function restoreGoalFields(
     goalDeadline:
       pocket.goalDeadline != null && pocket.goalDeadline > today ? pocket.goalDeadline : null,
   };
+}
+
+/** How a closed goal ended (redesign 3.4, «Archivio»). */
+export interface ClosedGoalSummary {
+  /** What the goal held when it closed: «{saved} di {target}». */
+  saved: MinorUnits;
+  /** The expenses out of the pocket: «{x} spesi», «Li hai spesi». */
+  spent: MinorUnits;
+  /** What the close moved back to the account: «{x} tornati liberi». */
+  returned: MinorUnits;
+}
+
+/**
+ * Reads the end of a closed goal from the ledger. Closing brings the pocket to exactly zero (§5.14): what is left
+ * goes back to the parent, a deficit is topped up from it, on the close day. Thus
+ * `saved = spent + transfers out on closedOn − transfers in on closedOn`. An expense recorded with «Registra la
+ * spesa» can be dated before the close day; every expense out of the pocket counts as spent.
+ */
+export function closedGoalSummary(
+  pocketId: string,
+  txs: readonly LedgerTx[],
+  closedOn: LocalDate,
+): ClosedGoalSummary {
+  let spent = 0;
+  let out = 0;
+  let into = 0;
+  for (const tx of txs) {
+    if (tx.date > closedOn) continue;
+    if (tx.kind === 'expense' && tx.accountId === pocketId) spent += tx.amount;
+    if (tx.kind !== 'transfer' || tx.date !== closedOn) continue;
+    if (tx.accountId === pocketId) out += tx.amount;
+    if (tx.toAccountId === pocketId) into += tx.amount;
+  }
+  return { saved: Math.max(0, spent + out - into), spent, returned: Math.max(0, out - into) };
+}
+
+/** The fields that a restore rewrites (`restoreGoalFields`): «Annulla» writes them back. */
+export interface GoalRestoreSnapshot {
+  archivedAt: string | null;
+  goalStartDate: LocalDate | null;
+  goalDeadline: LocalDate | null;
+}
+
+export function goalRestoreSnapshot(
+  pocket: Pick<Account, 'archivedAt' | 'goalStartDate' | 'goalDeadline'>,
+): GoalRestoreSnapshot {
+  return {
+    archivedAt: pocket.archivedAt,
+    goalStartDate: pocket.goalStartDate ?? null,
+    goalDeadline: pocket.goalDeadline ?? null,
+  };
+}
+
+/**
+ * «Annulla» after a goal restore closes it again only while it is open and empty: an archived pocket always holds
+ * zero (§5.14), so archiving never hides money from the totals.
+ */
+export function canUndoGoalRestore(
+  pocket: Pick<Account, 'id' | 'type' | 'archivedAt' | 'openingBalance'>,
+  txs: readonly LedgerTx[],
+  today: LocalDate,
+): boolean {
+  if (pocket.type !== 'pocket' || pocket.archivedAt !== null) return false;
+  let balance = pocket.openingBalance;
+  for (const tx of txs) {
+    if (tx.date <= today) balance += accountEffect(tx, pocket.id);
+  }
+  return balance === 0;
 }
