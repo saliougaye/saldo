@@ -1,16 +1,25 @@
+import { catalogs } from '@saldo/i18n';
 import type { ReactNode } from 'react';
+import { profileMessages } from '../../../src/i18n/profileMessages';
+import { userI18n } from '../../../src/i18n/server';
 import { requireWebAdmin } from '../../../src/server/auth/currentUser';
-import { SettingsPage } from '../profile/SettingsPage';
+import { HydrateClient, prefetch, trpc } from '../../../src/server/trpc/server';
+import { ProfileFrame } from '../../../src/ui/profile/ProfileFrame';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /**
- * W10, open item 1: Admin keeps its routes and takes Profile's frame, where it is the last group of
- * the menu. The guard is here, before anything streams, and in every page and Server Action: a
- * layout does not run for an action, and a page can render without it.
+ * Admin keeps its routes and takes Profilo's frame (D13). The guard is here, before anything streams, and in every
+ * admin page, Server Action and procedure: a layout does not run for an action or for a request to `/api/trpc`.
  */
 export default async function AdminLayout({ children }: { children: ReactNode }) {
-  await requireWebAdmin();
-  return <SettingsPage>{children}</SettingsPage>;
+  const admin = await requireWebAdmin();
+  const { locale } = await userI18n(admin.id);
+  prefetch(trpc.profile.menu.queryOptions());
+  return (
+    <HydrateClient>
+      <ProfileFrame messages={profileMessages(catalogs[locale])}>{children}</ProfileFrame>
+    </HydrateClient>
+  );
 }
