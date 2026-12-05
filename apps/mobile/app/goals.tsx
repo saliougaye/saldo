@@ -8,10 +8,10 @@ import { IconBox, ListRow } from '../src/components/ListRow';
 import { Screen } from '../src/components/Screen';
 import { BackButton } from '../src/components/ScreenHeader';
 import { SectionLabel } from '../src/components/SectionLabel';
+import { useAccountWrites } from '../src/features/accounts/useAccountWrites';
 import { GoalCard } from '../src/features/goals/GoalCard';
 import { useGoalText } from '../src/features/goals/useGoalText';
 import { useGoalViews } from '../src/features/goals/useGoalViews';
-import { useRestoreGoal } from '../src/features/goals/useRestoreGoal';
 import { FeaturedTarget } from '../src/features/targets/FeaturedTarget';
 import { Text } from '../src/theme/Text';
 import { useTheme } from '../src/theme/ThemeProvider';
@@ -21,7 +21,7 @@ export default function GoalsScreen() {
   const theme = useTheme();
   const router = useRouter();
   const { views, accounts, loaded } = useGoalViews();
-  const restore = useRestoreGoal();
+  const writes = useAccountWrites();
   const text = useGoalText();
   const { t } = useTranslation();
   const closed = accounts.filter(
@@ -97,7 +97,7 @@ export default function GoalsScreen() {
                     <Pressable
                       accessibilityRole="button"
                       hitSlop={10}
-                      onPress={() => restore(account.id)}
+                      onPress={() => writes.restoreGoal(account)}
                     >
                       <Text color="accent" weight="medium">
                         {t('common.restore')}
