@@ -93,3 +93,19 @@ export function queryOf(state: UrlState, rest: URLSearchParams): string {
   if (others !== '') parts.push(others);
   return parts.join('&');
 }
+
+/**
+ * The input of `transactions.form` for «Nuova transazione» of an account. `from` alone opens a transfer: an expense
+ * names its kind. The page prefetches with it and the card reads with it, so both build the same query key.
+ */
+export function accountTxInput(accountId: string) {
+  return { id: null, prefill: { from: accountId, kind: 'expense' } };
+}
+
+/** The input of `transactions.form` for «Li ho spesi»: the goal's whole balance, from the goal. */
+export function goalSpendInput(goal: { id: string; name: string; saved: number }) {
+  return {
+    id: null,
+    prefill: { closeGoal: goal.id, amount: String(goal.saved), description: goal.name },
+  };
+}

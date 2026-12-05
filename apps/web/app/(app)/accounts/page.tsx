@@ -5,7 +5,7 @@ import { accountMessages } from '../../../src/i18n/accountMessages';
 import { readFrame } from '../../../src/server/page/frame';
 import { getQueryClient, HydrateClient, prefetch, trpc } from '../../../src/server/trpc/server';
 import { AccountsView } from './AccountsView';
-import { stateOf } from './accountsUrlState';
+import { accountTxInput, goalSpendInput, stateOf } from './accountsUrlState';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -45,16 +45,23 @@ export default async function AccountsPage({
       prefetch(trpc.accounts.goal.queryOptions({ id: selection.id }));
       // A closed goal reads its detail from «Archivio».
       prefetch(trpc.accounts.archive.queryOptions());
+    } else {
+      // `spend`: the prefill of the expense comes from the goal, so wait for it.
+      const goal = await getQueryClient().fetchQuery(
+        trpc.accounts.goal.queryOptions({ id: selection.id }),
+      );
+      if (goal !== null) prefetch(trpc.transactions.form.queryOptions(goalSpendInput(goal)));
     }
-    // `spend`: the card builds its prefill from the goal; it reads its own queries.
   } else if (selection?.kind === 'account') {
     if (selection.view === 'edit') {
       prefetch(trpc.accounts.form.queryOptions({ id: selection.id }));
     } else if (selection.view === 'detail') {
       prefetch(trpc.accounts.detail.queryOptions({ id: selection.id }));
       prefetch(trpc.accounts.trend.queryOptions({ id: selection.id }));
+    } else {
+      // `tx`
+      prefetch(trpc.transactions.form.queryOptions(accountTxInput(selection.id)));
     }
-    // `tx`: the card builds its prefill; it reads its own query.
   } else {
     // No selection: the right card shows the first account. Only the overview knows which one, so wait for it
     // (it reads the data that `readFrame` has loaded): a query that the server render did not start fails there.

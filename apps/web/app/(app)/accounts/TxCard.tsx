@@ -9,14 +9,18 @@ import { useToast } from '../../../src/ui/ToastProvider';
 import { TransactionForm } from '../transactions/TransactionForm';
 import styles from './accounts.module.css';
 import { useAccounts, useDetailHeading } from './accountsContext';
+import { accountTxInput, goalSpendInput } from './accountsUrlState';
 
-/** The frame of both cards: the `h2` takes the focus that the way in asked for. */
+/**
+ * The frame of both cards. The form draws its own visible title («Nuova transazione»), so the `h2` that names the
+ * region is for a screen reader only.
+ */
 function TxFrame({ title, children }: { title: string; children: ReactNode }) {
   const heading = useDetailHeading();
   const headingId = useId();
   return (
     <section className={styles.detail} aria-labelledby={headingId}>
-      <h2 className={styles.detailTitle} id={headingId} ref={heading} tabIndex={-1}>
+      <h2 className={styles.hiddenTitle} id={headingId} ref={heading} tabIndex={-1}>
         {title}
       </h2>
       {children}
@@ -33,13 +37,7 @@ export function AccountTxCard({ accountId }: { accountId: string }) {
   const trpc = useTRPC();
   const toast = useToast();
   const invalidate = useFinanceInvalidation();
-  const { data } = useSuspenseQuery(
-    // `from` alone opens a transfer: an expense names its kind, as the old link did.
-    trpc.transactions.form.queryOptions({
-      id: null,
-      prefill: { from: accountId, kind: 'expense' },
-    }),
-  );
+  const { data } = useSuspenseQuery(trpc.transactions.form.queryOptions(accountTxInput(accountId)));
   if (data === null) return <EmptyState title={t('web.accounts.error_notFound')} />;
   const back = () => {
     focus.requestDetail();
@@ -80,10 +78,7 @@ function SpendForm({ goalId, name, saved }: { goalId: string; name: string; save
   const trpc = useTRPC();
   const invalidate = useFinanceInvalidation();
   const { data } = useSuspenseQuery(
-    trpc.transactions.form.queryOptions({
-      id: null,
-      prefill: { closeGoal: goalId, amount: String(saved), description: name },
-    }),
+    trpc.transactions.form.queryOptions(goalSpendInput({ id: goalId, name, saved })),
   );
   if (data === null) return <EmptyState title={t('web.accounts.error_notFound')} />;
   return (
