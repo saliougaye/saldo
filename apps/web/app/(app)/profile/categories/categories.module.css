@@ -1,192 +1,110 @@
-/* Uscite / Entrate: `Segmented`'s look, as two links (the list is the server's, chosen by `?d=`). */
-.switch {
-  display: inline-grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  padding: 3px;
-  border-radius: var(--radius-button);
+/* Profilo → Categorie (redesign 3.6). Values come from the @saldo/ui tokens. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--layout-section-gap-web);
+}
+
+.card,
+.formCard {
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+}
+
+.formCard {
+  padding: 22px 24px 20px;
+}
+
+@media (max-width: 759px) {
+  .formCard {
+    padding: 16px 18px;
+  }
+}
+
+.skeleton {
+  block-size: 320px;
+  border-radius: var(--radius-card);
   background: var(--color-raised);
 }
 
-.switchOption {
-  display: grid;
-  place-items: center;
-  height: 30px;
-  padding: 0 12px;
-  border-radius: var(--radius-input);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-footnote);
-  font-weight: var(--font-weight-medium);
-  white-space: nowrap;
-  transition-property: background-color, color;
-  transition-duration: var(--motion-press);
-  transition-timing-function: var(--motion-easing);
+.actions {
+  display: inline-flex;
+  gap: 8px;
 }
 
-.switchOption:hover {
-  color: var(--color-text);
-}
-
-.switchOption[aria-current="page"] {
-  background: var(--color-surface);
-  color: var(--color-text);
-  box-shadow: 0 1px 2px var(--color-shadow);
-}
-
-.switchOption:focus-visible {
-  outline: 2px solid var(--color-text-muted);
-  outline-offset: -2px;
-}
-
-.newCategory {
+.action,
+.dangerButton {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   height: 36px;
   padding: 0 14px;
-  border-radius: var(--radius-button);
-  background: var(--color-raised);
-  color: var(--color-text);
-  font-size: var(--font-size-footnote);
-  font-weight: var(--font-weight-medium);
-  white-space: nowrap;
-}
-
-.note {
-  margin: 0;
-  font-size: var(--font-size-footnote);
-  color: var(--color-text-faint);
-  text-wrap: pretty;
-}
-
-/* A row: the link to the form, then the two reorder arrows outside it (a button cannot sit in a link). */
-.line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-}
-
-.line > :first-child {
-  flex: 1;
-  min-width: 0;
-}
-
-/* A child is indented under its parent. */
-.child {
-  padding-inline-start: 28px;
-}
-
-.uses {
-  font-size: var(--font-size-footnote);
-  color: var(--color-text-muted);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.reorder {
-  display: flex;
-  gap: 4px;
-}
-
-.arrow {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  inline-size: 36px;
-  block-size: 36px;
-  padding: 0;
   border: 0;
   border-radius: var(--radius-button);
   background: var(--color-raised);
   color: var(--color-text);
+  font-family: inherit;
+  font-size: var(--font-size-footnote);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
   cursor: pointer;
-  transition: scale var(--motion-press) var(--motion-easing);
 }
 
-.arrow:active:not(:disabled) {
-  scale: 0.96;
+.dangerButton {
+  height: 44px;
+  background: transparent;
+  font-weight: var(--font-weight-semibold);
 }
 
-.arrow:disabled {
-  opacity: 0.35;
+.action:disabled {
+  opacity: 0.5;
   cursor: default;
 }
 
-.arrow:focus-visible {
-  outline: 2px solid var(--color-text-muted);
-  outline-offset: 2px;
+.action:hover:not(:disabled),
+.dangerButton:hover {
+  background: var(--color-border);
 }
 
-.up {
-  rotate: 180deg;
-}
-
-.error {
-  flex-basis: 100%;
-  font-size: var(--font-size-footnote);
-  color: var(--color-accent);
-  text-wrap: pretty;
-}
-
-.faded {
-  display: inline-flex;
-  opacity: 0.5;
-}
-
-.restore {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
-  text-align: end;
+/* The children of a parent sit under it, indented (mockup `.subl`). */
+.children {
+  padding-inline-start: 24px;
 }
 
 .count {
   color: var(--color-text-muted);
-  font-variant-numeric: tabular-nums;
+  font-size: var(--font-size-footnote);
 }
 
-/* ---- The form ---- */
-.form {
-  display: flex;
-  flex-direction: column;
-  gap: 28px;
-}
-
-@media (max-width: 1023px) {
-  .form {
-    gap: 20px;
-  }
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
+.hint {
   margin: 0;
-  padding: 0;
-  border: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-footnote);
 }
 
-.archiveButton {
+.arrows {
   display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 44px;
-  padding: 0 14px;
+  gap: 4px;
+}
+
+.arrow {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
   border: 0;
   border-radius: var(--radius-button);
-  background: transparent;
-  font-family: inherit;
-  font-size: var(--font-size-footnote);
-  font-weight: var(--font-weight-semibold);
+  background: var(--color-raised);
   color: var(--color-text);
-  white-space: nowrap;
   cursor: pointer;
 }
 
-.archiveButton:hover {
-  background: var(--color-raised);
+.arrow:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.up svg {
+  transform: rotate(180deg);
 }
