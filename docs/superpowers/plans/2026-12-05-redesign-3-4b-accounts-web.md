@@ -148,7 +148,7 @@ The planner took these decisions on 2026-12-05. The user has not confirmed them 
 «Nuova transazione» needs an expense on the account. Today `from` alone always makes a transfer, and `amount` is
 read only with `closeGoal`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Add to the `prefill` tests of `apps/web/src/features/transactions/formView.test.ts`. Use the fixture and the
 helper that the file already has to call `formView` with a prefill (it has tests for `from` / `to` and for
@@ -163,12 +163,12 @@ helper that the file already has to call `formView` with a prefill (it has tests
 4. `{ from: <checking>, amount: '-5', date: 'tomorrow' }` ignores the amount and the date: `buffer: ''`, `date` =
    today, and `kind: 'transfer'` (no `kind`: the behaviour of today).
 
-- [ ] **Step 2: Run the tests and make sure that they fail**
+- [x] **Step 2: Run the tests and make sure that they fail**
 
 Run: `rtk proxy pnpm --filter web test src/features/transactions/formView.test.ts`
 Expected: FAIL on cases 1 and 3.
 
-- [ ] **Step 3: Extend the prefill**
+- [x] **Step 3: Extend the prefill**
 
 In `formView.ts`, extend `FormPrefill` and the end of `prefillFor`:
 
@@ -224,12 +224,12 @@ Import `isLocalDate` from `@saldo/core` if the file does not import it. Then:
 - `transactions/page.tsx`: `PREFILL_KEYS = ['from', 'to', 'description', 'closeGoal', 'amount', 'date', 'kind']`.
 - `NewTransactionDialog.tsx`: `NEW_PARAMS` gets `'date'` and `'kind'`.
 
-- [ ] **Step 4: Run the tests and make sure that they pass**
+- [x] **Step 4: Run the tests and make sure that they pass**
 
 Run: `rtk proxy pnpm --filter web test src/features/transactions`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git commit -m "feat(web): the new-transaction link takes the kind, the date and the amount" -- apps/web

@@ -20,7 +20,7 @@ export const dynamic = 'force-dynamic';
 const PATH = '/transactions';
 
 /** What a link to `?new` may fill in (goals: «Metti da parte», «Preleva», «Registra la spesa»). */
-const PREFILL_KEYS = ['from', 'to', 'description', 'closeGoal', 'amount'] as const;
+const PREFILL_KEYS = ['from', 'to', 'description', 'closeGoal', 'amount', 'date', 'kind'] as const;
 
 function prefillOf(params: Record<string, string | undefined>): FormPrefill {
   const prefill: FormPrefill = {};

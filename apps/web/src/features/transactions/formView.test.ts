@@ -1,4 +1,4 @@
-import { accountBalances } from '@saldo/core';
+import { accountBalances, minorToAmountBuffer } from '@saldo/core';
 import { describe, expect, it } from 'vitest';
 import { ACCOUNT, ACCOUNT_2, account, dataWith, tx } from '../test/fixtures';
 import { formView } from './formView';
@@ -48,5 +48,54 @@ describe('formView', () => {
     const fresh = formView({ data, today: TODAY, currency: 'EUR', mode: 'new', id: null });
     expect(fresh?.accounts[0]?.balanceNow).toBe(-700);
     expect(fresh?.accounts[0]?.balance).toBe(-700);
+  });
+});
+
+describe('formView prefill', () => {
+  const CARD = account({ id: 'c1', name: 'Carta', type: 'credit_card', sortOrder: 4 });
+  const data = dataWith([], { accounts: [ACCOUNT, ACCOUNT_2, CARD] });
+  const fresh = (prefill: Parameters<typeof formView>[0]['prefill']) =>
+    formView({ data, today: TODAY, currency: 'EUR', mode: 'new', id: null, prefill })?.initial;
+
+  it('opens an expense on the account of «Nuova transazione» (redesign 3.4)', () => {
+    expect(fresh({ from: ACCOUNT.id, kind: 'expense' })).toMatchObject({
+      kind: 'expense',
+      accountId: ACCOUNT.id,
+      toAccountId: null,
+    });
+  });
+
+  it('opens a transfer from the account of «Trasferisci», with no destination', () => {
+    expect(fresh({ from: ACCOUNT.id, kind: 'transfer' })).toMatchObject({
+      kind: 'transfer',
+      accountId: ACCOUNT.id,
+      toAccountId: null,
+    });
+  });
+
+  it('fills the amount and the date of «Salda carta»', () => {
+    expect(
+      fresh({
+        from: ACCOUNT.id,
+        to: CARD.id,
+        kind: 'transfer',
+        amount: '30000',
+        date: '2026-10-05',
+      }),
+    ).toMatchObject({
+      kind: 'transfer',
+      accountId: ACCOUNT.id,
+      toAccountId: CARD.id,
+      buffer: minorToAmountBuffer(30000, 2),
+      date: '2026-10-05',
+    });
+  });
+
+  it('ignores an amount and a date that are not valid, and stays a transfer without a kind', () => {
+    expect(fresh({ from: ACCOUNT.id, amount: '-5', date: 'tomorrow' })).toMatchObject({
+      kind: 'transfer',
+      buffer: '',
+      date: TODAY,
+    });
   });
 });

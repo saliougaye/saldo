@@ -7,6 +7,7 @@ import {
   emptyForm,
   formFromTransaction,
   getCurrency,
+  isLocalDate,
   isPocket,
   type LocalDate,
   type MinorDigits,
@@ -70,8 +71,9 @@ export interface FormView {
 }
 
 /**
- * What a link may fill in a new form: «Metti da parte» / «Preleva» (`from`, `to`, `description`)
- * and «Registra la spesa» (`closeGoal`, `amount` in minor units). Plain strings, as read from the URL.
+ * What a link may fill in a new form: «Metti da parte» / «Preleva» and «Salda carta» (`from`, `to`,
+ * `description`, `amount`, `date`), «Trasferisci» and «Nuova transazione» of Conti (`from`, `kind`),
+ * «Registra la spesa» (`closeGoal`, `amount`). Plain strings, as read from the URL; `amount` is in minor units.
  */
 export interface FormPrefill {
   from?: string;
@@ -79,6 +81,8 @@ export interface FormPrefill {
   description?: string;
   closeGoal?: string;
   amount?: string;
+  date?: string;
+  kind?: string;
 }
 
 /**
@@ -214,15 +218,25 @@ function prefillFor(
   const from = usable(prefill.from);
   const to = usable(prefill.to);
   const fallback = accounts.find((account) => !account.pocket && !account.archived)?.id ?? null;
+  const amount = Number(prefill.amount);
+  const buffer =
+    Number.isInteger(amount) && amount > 0 ? minorToAmountBuffer(amount, minorDigits) : '';
+  const date = prefill.date !== undefined && isLocalDate(prefill.date) ? prefill.date : today;
+  // Without `kind`, a link with an account is a transfer (the goal links of phase 2).
+  const kind: TransactionKind =
+    prefill.kind === 'expense' || prefill.kind === 'income' || prefill.kind === 'transfer'
+      ? prefill.kind
+      : 'transfer';
   if (from === null && to === null) {
     return { closeGoalId: null, values: { ...emptyForm(today, fallback), description } };
   }
   return {
     closeGoalId: null,
     values: {
-      ...emptyForm(today, from ?? fallback),
-      kind: 'transfer',
-      toAccountId: to,
+      ...emptyForm(date, from ?? fallback),
+      kind,
+      toAccountId: kind === 'transfer' ? to : null,
+      buffer,
       description,
     },
   };

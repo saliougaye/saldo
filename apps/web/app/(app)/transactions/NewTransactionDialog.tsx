@@ -12,7 +12,7 @@ import styles from './transactions.module.css';
 import { useTransactions } from './transactionsContext';
 
 /** `?new` and what its links fill in (goals: «Metti da parte», «Preleva», «Registra la spesa»). */
-const NEW_PARAMS = ['new', 'from', 'to', 'description', 'closeGoal', 'amount'];
+const NEW_PARAMS = ['new', 'from', 'to', 'description', 'closeGoal', 'amount', 'date', 'kind'];
 
 /** The current URL without `?new` and its prefill: where the dialog closes to. */
 function closedHref(): string {

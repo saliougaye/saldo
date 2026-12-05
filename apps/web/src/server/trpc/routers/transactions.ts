@@ -37,6 +37,8 @@ const prefillInput = z
     description: z.string().max(120),
     closeGoal: z.string().max(200),
     amount: z.string().max(32),
+    date: z.string().max(10),
+    kind: z.string().max(10),
   })
   .partial();
 
@@ -48,6 +50,8 @@ function prefillOf(input: z.infer<typeof prefillInput>): FormPrefill {
   if (input.description !== undefined) prefill.description = input.description;
   if (input.closeGoal !== undefined) prefill.closeGoal = input.closeGoal;
   if (input.amount !== undefined) prefill.amount = input.amount;
+  if (input.date !== undefined) prefill.date = input.date;
+  if (input.kind !== undefined) prefill.kind = input.kind;
   return prefill;
 }
 
