@@ -76,8 +76,8 @@ describe('listView', () => {
   });
 
   // Bug: a search that matched nothing showed «0 transazioni» in the head and the whole period's
-  // Uscite in the summary. The summary adds up the rows the filters keep (R8).
-  it('adds up the summary over the rows the filters keep', () => {
+  // Uscite in the summary. The totals add up the rows the filters keep (R8).
+  it('adds up the totals over the rows the filters keep', () => {
     const input = {
       data: dataWith([
         tx({ id: 'coffee', amount: 300, date: '2026-09-10', description: 'Caffè' }),
@@ -91,15 +91,15 @@ describe('listView', () => {
         length: 30,
       },
     };
-    expect(listView({ ...input, filters: EMPTY_FILTERS }).summary.spent).toBe(75300);
+    expect(listView({ ...input, filters: EMPTY_FILTERS }).totals.expense).toBe(75300);
     expect(listView({ ...input, filters: EMPTY_FILTERS }).days.map((day) => day.net)).toEqual([
       -300, -75000,
     ]);
     expect(
-      listView({ ...input, filters: { ...EMPTY_FILTERS, query: 'caffè' } }).summary.spent,
+      listView({ ...input, filters: { ...EMPTY_FILTERS, query: 'caffè' } }).totals.expense,
     ).toBe(300);
     expect(
-      listView({ ...input, filters: { ...EMPTY_FILTERS, query: 'nothing' } }).summary.spent,
+      listView({ ...input, filters: { ...EMPTY_FILTERS, query: 'nothing' } }).totals.expense,
     ).toBe(0);
   });
 });

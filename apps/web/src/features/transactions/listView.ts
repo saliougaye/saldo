@@ -3,15 +3,12 @@ import {
   type FilterLookup,
   filterTransactions,
   groupByDay,
-  hasActiveFilters,
   type LedgerTx,
   type ListTotals,
   type LocalDate,
   newestFirst,
-  type PeriodSummary,
   type PeriodView,
   splitUpcoming,
-  summarizePeriod,
   type Transaction,
   type TransactionFilters,
   type TransactionKind,
@@ -56,16 +53,8 @@ export interface ListView {
   /** The rows behind the «In arrivo» fold, grouped the same way. */
   upcomingDays: DayView[];
   upcoming: { count: number; net: number };
-  /**
-   * How many transfers «Solo uscite»/«Solo entrate» are hiding, so the page can say so rather than
-   * look as if it lost them (§5.12). Zero for «all» and for «Solo trasferimenti».
-   */
-  hiddenTransfers: number;
   /** What the rows on screen add up to, excluded ones included (`totalsOf`, §5.12). */
   totals: ListTotals;
-  /** The summary block (W5): the period's figures over the rows the filters keep. */
-  summary: PeriodSummary;
-  filtered: boolean;
 }
 
 export interface ListViewInput {
@@ -116,20 +105,12 @@ export function listView({ data, filters, today, period, kindLabel }: ListViewIn
   };
   // The phone's `useTags` order (name, byte for byte), which is the order a row lists its tags in.
   const tagsByName = [...data.tags].sort((a, b) => binary(a.name, b.name));
-  const tagged = filters.tagIds.length > 0;
-  /** With a tag filter on, a row says which tags it carries instead of its category (§5.12). */
-  const leadOf = (tx: Transaction, fallback: string): string => {
-    if (!tagged) return fallback;
-    const names = tagsByName.filter((tag) => tx.tagIds.includes(tag.id)).map((tag) => tag.name);
-    return names.length === 0 ? fallback : names.join(' · ');
-  };
   /**
    * W5, figure 3: «Category · Account». `transactionRow` gives the category only, as the phone's
    * row wants it, so the web adds the account here. A list filtered to one account leaves it out:
    * every row is on it. A transfer names its accounts in its title already.
    */
-  const subtitleOf = (tx: Transaction, fallback: string): string => {
-    const lead = leadOf(tx, fallback);
+  const subtitleOf = (tx: Transaction, lead: string): string => {
     if (tx.kind === 'transfer' || tx.accountId === filters.accountId) return lead;
     const account = lookup.accountName(tx.accountId);
     return account === '' ? lead : `${lead} · ${account}`;
@@ -154,22 +135,11 @@ export function listView({ data, filters, today, period, kindLabel }: ListViewIn
       }),
     }));
 
-  // The phone counts over the same range with the direction lifted and every other filter kept.
-  const hiddenTransfers =
-    filters.direction === 'all' || filters.direction === 'transfer'
-      ? 0
-      : filterTransactions(inRange, { ...filters, direction: 'all' }, lookup).filter(
-          (tx) => tx.kind === 'transfer',
-        ).length;
-
   return {
     days: toDays(split.settled),
     upcomingDays: toDays(split.upcoming),
     upcoming: { count: split.upcoming.length, net: split.upcomingNet },
-    hiddenTransfers,
     totals: totalsOf(split.settled),
-    summary: summarizePeriod(filtered, period.range, today),
-    filtered: hasActiveFilters(filters),
   };
 }
 
