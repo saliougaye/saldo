@@ -1,6 +1,5 @@
 import { type GoalView, goalPace, goalTone } from '@saldo/core';
 import {
-  formatMoney,
   type GoalTextDeps,
   goalEnds,
   goalLabel,
@@ -15,6 +14,7 @@ import type { TargetTone } from '../../components/TargetRing';
 import { useSettings } from '../../db/hooks';
 import { useAppLocale } from '../../i18n/useAppLocale';
 import { Text } from '../../theme/Text';
+import { useHiddenMoney } from '../hidden/hiddenAmounts';
 import { usePeriod } from '../period/PeriodProvider';
 
 const BOLD = { b: <Text weight="medium" /> };
@@ -30,7 +30,9 @@ export function useGoalText() {
   const settings = useSettings();
   const { today } = usePeriod();
   const currency = settings?.currency ?? 'EUR';
-  const money = (minor: number) => formatMoney(minor, currency, locale);
+  // Hidden mode masks a goal's figures too: «€•••• of €••••» on Conti, the goals list and the detail.
+  const { format } = useHiddenMoney();
+  const money = (minor: number) => format(minor, currency, locale);
   const deps: GoalTextDeps = {
     t,
     locale,

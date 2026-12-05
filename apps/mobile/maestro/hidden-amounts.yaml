@@ -1,5 +1,5 @@
 # Hidden amounts (the eye in the tab headers): totals and balances turn into «••••», on Home, on
-# Statistics and in the period recap. The setting lives in `kv.amountsHidden`
+# Statistics, on the goals of Accounts and in the period recap. The setting lives in `kv.amountsHidden`
 # on the device, so it must survive a relaunch.
 #
 # WHERE IT STARTS
@@ -125,3 +125,52 @@ name: Hide amounts on Home, Statistics and recap
     timeout: 10000
 - assertNotVisible: "Amount hidden"
 - assertNotVisible: "Expenses €••••"
+
+# 6. The goals of Accounts. A regression: the goals card formatted its figures without hidden mode,
+#    so «saved of target» stayed in clear. The seed has no goal: make one from Home, as `goal.yaml`
+#    does. The figures are shown at this point.
+- scrollUntilVisible:
+    element: "Create a goal"
+- tapOn: "Create a goal"
+- inputText: "Maestro hidden goal"
+- pressKey: Enter
+- tapOn: "Continue"
+- tapOn:
+    id: "keypad-key-5"
+- tapOn:
+    id: "keypad-key-0"
+- tapOn:
+    id: "keypad-key-0"
+- tapOn:
+    id: "keypad-action"
+- tapOn: "Continue"
+- tapOn: "Continue"
+- tapOn: "Conto corrente"
+- tapOn: "Create a goal"
+- extendedWaitUntil:
+    visible: "Goal created"
+    timeout: 10000
+
+# 7. On Accounts, the goal row reads «name, saved of target, status». Hide the amounts: both figures
+#    become masks, and no digit is left after the currency symbol.
+- tapOn:
+    id: "back-button"
+- tapOn:
+    id: "tab-accounts"
+- scrollUntilVisible:
+    element: "Maestro hidden goal, €0\\.00 of €500\\.00, .*"
+- tapOn:
+    id: "hide-amounts"
+- extendedWaitUntil:
+    visible: "Show amounts"
+    timeout: 10000
+- assertVisible: "Maestro hidden goal, €•••• of €••••, .*"
+- assertNotVisible: "Maestro hidden goal, €[0-9].*"
+- takeScreenshot: hidden-amounts-goals
+
+# Leave the figures shown for the next flow.
+- tapOn:
+    id: "hide-amounts"
+- extendedWaitUntil:
+    visible: "Hide amounts"
+    timeout: 10000

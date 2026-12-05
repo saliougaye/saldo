@@ -1,4 +1,10 @@
-import type { GoalCardStatus, GoalView, MinorUnits } from '@saldo/core';
+import {
+  type GoalCardStatus,
+  type GoalView,
+  goalPresetParams,
+  goalPresets,
+  type MinorUnits,
+} from '@saldo/core';
 import type { IconName } from '@saldo/ui';
 import { useRouter } from 'expo-router';
 import { Pressable, View } from 'react-native';
@@ -8,8 +14,9 @@ import { TargetRing } from '../../components/TargetRing';
 import { Icon } from '../../theme/Icon';
 import { Text } from '../../theme/Text';
 import { useTheme } from '../../theme/ThemeProvider';
-import { goalPresetParams, goalPresets } from '../goals/goalLinks';
 import { useGoalText } from '../goals/useGoalText';
+import { useHiddenAmounts } from '../hidden/hiddenAmounts';
+import { MASK } from '../hidden/mask';
 import { GroupHead } from './GroupHead';
 
 /** The ring of a goal row (mockup `gring`, 40). */
@@ -34,6 +41,7 @@ export function GoalsGroup({
   const theme = useTheme();
   const router = useRouter();
   const text = useGoalText();
+  const { hidden } = useHiddenAmounts();
   const { t } = text;
   const create = () => router.push('/goal/new');
 
@@ -166,7 +174,9 @@ export function GoalsGroup({
       <View style={{ marginTop: 4 }}>
         {goals.map((view) => {
           const tone = text.tone(view);
-          const percent = t('targets.percent', { value: Math.round(view.progress.ratio * 100) });
+          const percent = hidden
+            ? MASK
+            : t('targets.percent', { value: Math.round(view.progress.ratio * 100) });
           return (
             <Pressable
               key={view.account.id}
