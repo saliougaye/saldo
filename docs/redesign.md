@@ -75,7 +75,8 @@ tRPC, one procedure for each section, so each section loads on its own. The spec
       shows only when the cache has no data.
 - [ ] **1.6 Remove the server-rendered pieces** after each page moves (spec §07): `readPage`, `PanelSwitch`,
       `NavPending`, `refreshAfterWrite` and the Server Actions that nothing uses. The page of each feature moves
-      in its phase 3 pull request. Moved: Home (3.1), Transactions (3.2).
+      in its phase 3 pull request. Moved: Home (3.1), Transactions (3.2),
+      Statistics (3.3).
 
 ## 2. Shared components (web and Expo, in parallel)
 
@@ -112,8 +113,7 @@ gestures and press feedback on the phone.
   (Geometry done: `packages/ui/src/charts/` — `periodBars`, `dailyStack`, `heatGrid`, `sankey`, `donut`, `fold`;
   sparkline and line exist.) Web renderers done: `apps/web/src/ui/charts/` (`PeriodsChart`, `DailyBarsChart`,
   `HeatCalendar`, `SankeyChart`, `DonutChart`, `DeltaBars`, `TagBars`). Expo: `apps/mobile/src/components/charts/` (`PeriodsChart`,
-  `HeatCalendar`, `SankeyChart`, `DonutChart`); «Rispetto al solito» and «Per tag» keep today's phone components
-  until 3.3.
+  `HeatCalendar`, `SankeyChart`, `DonutChart`). The phone shows no «Rispetto al solito» or «Per tag» chart (3.3).
 
 ## 3. Features
 
@@ -159,17 +159,23 @@ Places: `apps/web/app/(app)/transactions/`, `apps/mobile/app/(tabs)/transactions
 
 ### 3.3 Statistics — `statistiche.html`
 
-- [ ] **Core.** The usual at the same day: for each category, the median of the last 6 closed periods summed up
-      to the same day index; the per-category gaps add up to the total gap. End-of-period estimate with a
-      min–max range, and the daily amount that keeps the balance above zero or within the usual.
-- [ ] **Web.** Left sticky column with four figure cards (Uscite finora with the gap and the category that
+- [x] **Core.** The usual at the same day: for each category, the median of the last 6 closed periods summed up
+      to the same day index; the per-category gaps add up to the total gap. A closed period compares whole
+      periods. End-of-period estimate with a min–max range, and the daily amount that keeps the balance above zero
+      or within the usual.
+- [x] **Web.** Left sticky column with four figure cards (Uscite finora with the gap and the category that
       explains it, Entrate, A fine periodo, Spese fisse); right column with Periodi (Uscite / Restano), Giorno per
       giorno (bars), Sankey, donut and «Rispetto al solito» side by side, «Per tag». Sticky category filter bar.
       Left column 260 px at 1024; at 834 the cards go in a 2 × 2 grid on top.
-- [ ] **Expo** (`app/(tabs)/stats.tsx`). Figure cards in a column (Spese fisse compact), Periodi with scroll and
+- [x] **Expo** (`app/(tabs)/stats.tsx`). Figure cards in a column (Spese fisse compact), Periodi with scroll and
       ‹ ›, calendar heat grid, Sankey, donut with list.
-- [ ] **Both.** A tap or click on a day, or «Vedi le spese» with a category, opens the expenses under the chart.
-- [ ] **Tests.** Playwright: filter by category, open a day. Maestro: a new stats flow.
+- [x] **Both.** A tap or click on a day, or «Vedi le spese» with a category, opens the expenses under the chart.
+- [ ] **Tests.** Playwright: filter by category, open a day. Maestro: a new stats flow. (Playwright passes.
+      `stats.yaml` is new and `hidden-amounts.yaml` is updated; run them on a device, then tick this line.)
+
+Places. Core: `packages/core/src/statsFigures.ts`, `forecastOccurrences` in `forecast.ts`. Web:
+`apps/web/app/(app)/stats/`, `src/server/trpc/routers/stats.ts`, `src/features/stats/statsSections.ts`. Expo:
+`apps/mobile/src/features/stats/`. Plans: `docs/superpowers/plans/2026-12-05-redesign-3-3{a,b,c}-*.md`.
 
 ### 3.4 Accounts and archive — `conti.html`
 
