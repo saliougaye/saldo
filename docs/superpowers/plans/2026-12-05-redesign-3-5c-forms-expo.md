@@ -1188,7 +1188,7 @@ git commit -m "test(mobile): Maestro flows of the redesign v2 forms" -- apps/mob
 
 ### Task 12: The site, the unread keys, the gates
 
-- [ ] **Step 1: The site**
+- [x] **Step 1: The site**
 
 AGENTS.md: a change to a screen that the site shows needs the same change in
 `apps/site/src/components/phone/screens/`. The site shows Accounts, Budgets and Goals as lists, and no form and no
@@ -1201,7 +1201,9 @@ grep -rn "archive\|preset\|holiday\|closeGoal\|newBudget\|newGoal\|newAccount" a
 Expected: nothing that this plan changed. If a line matches a changed screen, change it in the same commit
 series, and run `fnm exec --using=22.23.3 rtk proxy pnpm --filter site build`.
 
-- [ ] **Step 2: List the i18n keys that no phone file reads any more**
+(Result: one comment in `Accounts.astro` about the «Archivio» row. No shown screen changed; the site is unchanged.)
+
+- [x] **Step 2: List the i18n keys that no phone file reads any more**
 
 Do not delete keys: plan 3.5a's cleanup does that after 3.5b. For each key, search `apps` and `packages`; write in
 the report the ones that no app reads: `goals.closeTitle`, `goals.closeBody`, `goals.recordExpense`,
@@ -1209,7 +1211,16 @@ the report the ones that no app reads: `goals.closeTitle`, `goals.closeBody`, `g
 `goals.presetCar*`, `budgets.created`, `budgets.deleted`, `budgets.saved`, `budgets.step_*` (if any), the keys of
 `AccountTypeSheet` and `PaymentAccountSheet` if you deleted them.
 
-- [ ] **Step 3: Run the gates, forced and without the filter**
+(Result on 2026-12-05, with plan 3.5b still in progress: no app reads `goals.closeTitle`, `goals.closeBody`,
+`goals.recordExpense`, `goals.returnTo`, `goals.confirmClose`, `goals.created`, `goals.saved`, `goals.step_*`,
+`goals.presetHoliday*`, `goals.presetCar*`, `goals.freeHint`, `goals.target`, `budgets.created`,
+`budgets.deleted`, `budgets.saved`, `budgets.step_*`, `accounts.type`, `accounts.creditCloseDay`,
+`accounts.creditChargeDay`. The phone no longer reads the keys of the old budget form; the web `BudgetForm.tsx`
+still reads them: `budgets.amount`, `medianHint`, `useMedian`, `footnote`, `categories`, `name`, `repeats`,
+`periodCycle`, `periodWeek`, `periodYear`, `alertAt`, `alertNever`, `alertNote`, `rollover`, `create`,
+`missing_*`.)
+
+- [x] **Step 3: Run the gates, forced and without the filter**
 
 ```bash
 eval "$(fnm env)" && fnm use 22
@@ -1223,7 +1234,11 @@ TypeScript error; every test passes. Plan 3.5b may be in progress in the same ch
 not from this plan. Name it in the report and run `rtk proxy pnpm --filter mobile test --force` and
 `rtk proxy pnpm --filter mobile typecheck --force` as the phone gates.
 
-- [ ] **Step 4: Tick the steps of this plan and commit**
+(Result: lint clean. `pnpm test --force`: every package passes, mobile 225 tests. `pnpm typecheck --force` fails
+only in `apps/web` (`profile/goals/page.tsx` imports `../../accounts/GoalForm`, a file of plan 3.5b in progress);
+`pnpm --filter mobile typecheck` passes. `tsc` does not take `--force`, so the phone gates run without it.)
+
+- [x] **Step 4: Tick the steps of this plan and commit**
 
 ```bash
 git commit -m "docs(plans): tick redesign 3.5c" -- docs/superpowers/plans/2026-12-05-redesign-3-5c-forms-expo.md
