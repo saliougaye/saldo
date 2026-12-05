@@ -1486,7 +1486,7 @@ git commit -m "feat(ui): the geometry of the 8-month line of Conti" -- packages/
 **Files:**
 - Modify: `packages/i18n/src/locales/{it,en,fr,de,es,pt,sv}.ts`
 
-- [ ] **Step 1: Know the keys that exist**
+- [x] **Step 1: Know the keys that exist**
 
 Do not add a key for a text that the catalogs already have. Plans 3.4b and 3.4c use these existing keys:
 
@@ -1507,7 +1507,7 @@ Do not add a key for a text that the catalogs already have. Plans 3.4b and 3.4c 
 | Goals empty | `goals.emptyBody`, `goals.preset*`, `goals.somethingElse`, `goals.create` |
 | «{pct}%» | `targets.percent` |
 
-- [ ] **Step 2: Change the value of `accounts.spendableNote`**
+- [x] **Step 2: Change the value of `accounts.spendableNote`**
 
 | Catalog | New value |
 | --- | --- |
@@ -1516,7 +1516,7 @@ Do not add a key for a text that the catalogs already have. Plans 3.4b and 3.4c 
 
 Translate it in `fr`, `de`, `es`, `pt` and `sv`, in the tone of the `accounts` block of each file.
 
-- [ ] **Step 3: Add the new keys**
+- [x] **Step 3: Add the new keys**
 
 Before you add a key, search `it.ts` for its Italian text. If another key has the same text and the same meaning,
 reuse it, do not add the new key, and write the pair in «Reused keys» at the end of this file.
@@ -1573,13 +1573,13 @@ In the `goals` block:
 | `closedMixedSentence` | Hai speso <b>{{spent}}</b>; gli altri <b>{{returned}}</b> sono tornati liberi nel conto. | You spent <b>{{spent}}</b>; the other <b>{{returned}}</b> went back to the account as free money. |
 | `restoreSpentNote` | Ripristinarlo non cancella l’uscita registrata: l’obiettivo riparte da zero. | Restoring it does not delete the recorded expense: the goal starts again from zero. |
 
-That is 32 keys in `accounts` and 10 in `goals`: 42 new keys.
+That is 32 keys in `accounts` and 10 in `goals`: 42 new keys. The agent reused `txForm.balance` for `accounts.balanceShort` (see «Reused keys»), so 41 keys are new.
 
 Translate the keys in `fr`, `de`, `es`, `pt` and `sv`, in the tone of the `accounts` and `goals` blocks of each
 file. Keep `{{…}}` and `<b>…</b>` unchanged. Follow the plural suffixes and the quote style of each file (the
 Italian file uses «», the English one “”).
 
-- [ ] **Step 4: Test and commit**
+- [x] **Step 4: Test and commit**
 
 Run: `rtk proxy pnpm --filter @saldo/i18n test`
 Expected: PASS (the parity test and the key checks).
@@ -1706,3 +1706,4 @@ text. Plans 3.4b and 3.4c read this list.
 
 | Key of Task 7 | Existing key | Text (it / en) |
 | --- | --- | --- |
+| `accounts.balanceShort` | `txForm.balance` | Saldo / Balance |
