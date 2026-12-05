@@ -1240,7 +1240,7 @@ Add `apps/site/src/styles/phone.css` to the pathspec if you changed it.
 The old flow reached the upcoming occurrence through the recurrence detail. The detail is the edit sheet now, with
 no upcoming rows (G5). The flow reaches the occurrence through Transazioni, and then tests the sheet.
 
-- [ ] **Step 1: Rewrite the flow**
+- [x] **Step 1: Rewrite the flow**
 
 Keep the header comments (update «WHERE IT STARTS») and the creation of «Maestro rent» (the first block). Then:
 
@@ -1267,7 +1267,7 @@ apps/mobile/maestro/run.sh <udid> apps/mobile/maestro/edit-recurring-following.y
 Expected: the flow passes. It needs plan 3.6f's modal routes only for the look, not for the steps. If no simulator
 is available, say so in the report and leave this step open.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git commit -m "test(mobile): Maestro flow of the recurrence edit sheet" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- apps/mobile/maestro/edit-recurring-following.yaml

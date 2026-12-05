@@ -1,10 +1,14 @@
 # §16's second end-to-end flow: editing one occurrence of a recurring transaction with "Questa e le
-# successive" replaces the future occurrences and leaves the past ones alone (§5.9 / §6.21).
+# successive" replaces the future occurrences and leaves the past ones alone (§5.9 / §6.21). Then
+# Ricorrenti (redesign 3.6): the back label, «Finite», the edit sheet (D14) and «Smetti di ripetere»
+# with «Annulla» (D4).
 #
 # WHERE IT STARTS
 # ---------------
 # Run it with --seed: `apps/mobile/maestro/run.sh <udid> apps/mobile/maestro/edit-recurring-following.yaml --seed`.
-# The seeded app starts on the tabs, behind the first-run intro. The flow taps the intro away.
+# The seeded app starts on the tabs, behind the first-run intro. The flow taps the intro away. It
+# reaches the upcoming occurrence through Transazioni and the next period: the recurrence detail is
+# the edit sheet now, and it lists no upcoming rows (plan 3.6g, G5).
 # It uses the seeded account «Conto corrente» (demo data, not UI copy). Any account would do: this
 # flow creates the series it edits. The simulator runs in English.
 #
@@ -78,27 +82,25 @@ name: Edit a recurring transaction, this one and the following ones
 - tapOn:
     id: "txform-submit"
 
-# The form closes on the tabs. Home's «Recent transactions» no longer shows today's row without a
-# scroll: the seeded upcoming card is five rows tall. The recurrence detail below shows it instead.
+# The form closes on the tabs.
 - extendedWaitUntil:
     visible:
       id: "tab-transactions"
     timeout: 10000
+- takeScreenshot: edit-recurring-01-created
 
 # 2. The next occurrence is a month out, in the next period. «In arrivo» stops at the end of the
-#    current period (§5.12, §6.15), so it is not on the list. Find it in the recurrence detail:
-#    «Ricorrenti» row under «In arrivo» (§6.33), then the series, then its upcoming occurrence.
+#    current period (§5.12, §6.15), so open the next period on Transazioni.
 - tapOn:
     id: "tab-transactions"
 - tapOn:
-    id: "transactions-recurrences"
-# The seeded series are on this list too, so pick ours by its title. A row is one accessible
-# element labelled "<title>, <subtitle>, <amount>".
+    id: "period-next"
+- extendedWaitUntil:
+    visible: "Maestro rent.*"
+    timeout: 10000
 - tapOn: "Maestro rent.*"
-- tapOn:
-    id: "recurrence-occurrence-upcoming-.*"
 
-# 3. Edit that future occurrence, which step 2 opened, and rename it. The description is what changes, not the amount:
+# 3. Edit that future occurrence and rename it. The description is what changes, not the amount:
 #    it is the one field whose new value can be asserted without knowing the device's locale.
 - tapOn:
     id: "transaction-edit"
@@ -123,15 +125,70 @@ name: Edit a recurring transaction, this one and the following ones
 - tapOn:
     id: "recurrence-scope-this-and-following"
 
-# 5. The sheet closes the screen behind it and leaves the detail of an occurrence that has just been
-#    tombstoned. Back out of it, past the old series, to the list of recurrences.
-- tapOn:
-    id: "back-button"
-- tapOn:
-    id: "back-button"
+# 5. Back on the list. If the detail of the occurrence that was just tombstoned stays open, leave it.
+- runFlow:
+    when:
+      visible:
+        id: "transaction-edit"
+    commands:
+      - tapOn:
+          id: "back-button"
 # The edit starts a new series from this occurrence on, under the new description.
-- assertVisible: "Maestro moved.*"
-
-# 6. The series that already happened is untouched: still on the same list, still called what it
-#    was, now ended (`planRecurrenceEdit`'s tests cover the exact rows).
+- extendedWaitUntil:
+    visible: "Maestro moved.*"
+    timeout: 10000
+- takeScreenshot: edit-recurring-02-next-period
+# The row recorded today is untouched, in the current period.
+- tapOn:
+    id: "period-previous"
 - assertVisible: "Maestro rent.*"
+- takeScreenshot: edit-recurring-03-this-period
+
+# 6. Ricorrenti from the Transazioni card: the back button names the screen behind (G1). The new
+#    series is live; the old one ended the day before the edited date, so it is under «Finite».
+- tapOn:
+    id: "transactions-recurrences"
+- assertVisible:
+    id: "back-button"
+    text: "Transactions"
+- assertVisible: "Maestro moved.*"
+- tapOn:
+    id: "recurrences-ended-toggle"
+- assertVisible: "Maestro rent.*"
+- assertVisible: ".*ended on.*"
+- takeScreenshot: edit-recurring-04-recurrences
+
+# 7. The edit sheet. The new series has no row recorded yet, so a new name asks no scope (G4).
+- tapOn: "Maestro moved.*"
+- assertVisible: "Edit recurrence"
+- assertVisible: "Repeats"
+- tapOn:
+    id: "recurrence-name"
+- eraseText
+- inputText: "Maestro gym"
+- pressKey: Enter
+- assertNotVisible: "The changes apply to"
+- takeScreenshot: edit-recurring-05-sheet
+- tapOn:
+    id: "recurrence-save"
+- assertVisible: "Recurrence updated"
+- extendedWaitUntil:
+    visible: "Maestro gym.*"
+    timeout: 10000
+- takeScreenshot: edit-recurring-06-saved
+
+# 8. «Smetti di ripetere», then «Annulla» in the toast brings the series back (D4). The series has
+#    not started yet, so the stop deletes it and the undo restores it.
+- tapOn: "Maestro gym.*"
+- tapOn:
+    id: "recurrence-stop"
+- tapOn:
+    id: "recurrence-stop-confirm"
+- assertVisible: "Repetition stopped"
+- assertNotVisible: "Maestro gym.*"
+- takeScreenshot: edit-recurring-07-stopped
+- tapOn: "Undo"
+- extendedWaitUntil:
+    visible: "Maestro gym.*"
+    timeout: 10000
+- takeScreenshot: edit-recurring-08-undone
