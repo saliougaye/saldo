@@ -9,8 +9,9 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /**
- * Admin → Impostazioni (§17.1.8, redesign 3.6d): three cards on one page, no panels. `?edit=` of the old page is
- * ignored. The SMTP password never reaches this page: the query gives only whether there is one.
+ * Admin → Impostazioni (§17.1.8, redesign 3.6d): three cards on one page, no panels. `?edit=smtp` shows the mail
+ * card alone (the setup wizard links there); another `?edit=` value is ignored. The query is the same in both
+ * states. The SMTP password never reaches this page: the query gives only whether there is one.
  */
 export default async function AdminSettingsPage() {
   const admin = await requireWebAdmin();

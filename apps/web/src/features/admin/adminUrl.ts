@@ -40,6 +40,24 @@ export const invitesCodec: UrlCodec<InvitesState> = {
   },
 };
 
+export const SETTINGS_PATH = '/admin/settings';
+
+export type SettingsState = { kind: 'all' } | { kind: 'smtp' };
+
+/**
+ * Impostazioni: `?edit=smtp` shows the mail card alone, with «‹ Impostazioni». The setup wizard links there, and so
+ * does the e2e helper `configureSmtp`. Any other `edit` value shows the three cards.
+ */
+export const settingsCodec: UrlCodec<SettingsState> = {
+  own: ['edit'],
+  read(search) {
+    return search.get('edit') === 'smtp' ? { kind: 'smtp' } : { kind: 'all' };
+  },
+  write(state) {
+    return state.kind === 'smtp' ? 'edit=smtp' : '';
+  },
+};
+
 /** A page's `searchParams` as `URLSearchParams`, the first value of a repeated parameter. */
 export function searchOf(params: Record<string, string | string[] | undefined>): URLSearchParams {
   const search = new URLSearchParams();

@@ -594,6 +594,8 @@ test.describe('instance and settings', () => {
       for (const answer of seen) expect(answer.body).not.toContain(password);
     } finally {
       await page.goto('/admin/settings');
+      // The card first: `count()` does not wait, and a card still on its way would skip the clean-up.
+      await expect(smtp().getByLabel(t('admin.settings.smtp.host'))).toBeVisible();
       const remove = smtp().getByRole('button', { name: t('admin.settings.smtp.remove') });
       // Nothing to remove when the save itself failed: the error of the test is the one to read.
       if ((await remove.count()) > 0) {

@@ -6,10 +6,12 @@ import { type FormEvent, useMemo, useState } from 'react';
 import { useProfileInvalidation } from '../../../../src/client/invalidate';
 import { useTRPC } from '../../../../src/client/trpc';
 import { reasonOf, settingsErrorText } from '../../../../src/features/admin/adminErrors';
+import { SETTINGS_PATH, settingsCodec } from '../../../../src/features/admin/adminUrl';
 import {
   DEFAULT_SMTP_PORT,
   MAX_INSTANCE_NAME_LENGTH,
 } from '../../../../src/features/admin/settingsView';
+import { useUrlState } from '../../../../src/features/admin/useUrlState';
 import type { AdminMessages } from '../../../../src/i18n/adminMessages';
 import { Alert } from '../../../../src/ui/Alert';
 import { AsyncSection } from '../../../../src/ui/AsyncSection';
@@ -22,6 +24,7 @@ import { SettingsCard, SettingsCardBody } from '../../../../src/ui/profile/Setti
 import { SettingsRow } from '../../../../src/ui/profile/SettingsRow';
 import { useToast } from '../../../../src/ui/ToastProvider';
 import styles from '../admin.module.css';
+import { InPlaceCrumb } from '../InPlaceCrumb';
 
 /** Admin → Impostazioni, redesign 3.6d (mockup `aSet`): «Nome del server», «Registrazioni», «Email (SMTP)». */
 export function SettingsView({ messages }: { messages: AdminMessages }) {
@@ -39,7 +42,20 @@ export function SettingsView({ messages }: { messages: AdminMessages }) {
 function SettingsCards({ t }: { t: Translate }) {
   const trpc = useTRPC();
   const { data } = useSuspenseQuery(trpc.admin.settings.get.queryOptions());
+  const [state, select] = useUrlState(settingsCodec);
   // Each card starts again from what the server stored after a save: the key changes with it.
+  if (state.kind === 'smtp') {
+    return (
+      <div className={styles.stack}>
+        <InPlaceCrumb
+          href={SETTINGS_PATH}
+          label={t('admin.nav.settings')}
+          onBack={() => select({ kind: 'all' })}
+        />
+        <SmtpCard key={JSON.stringify(data.smtp.value)} t={t} smtp={data.smtp} />
+      </div>
+    );
+  }
   return (
     <div className={styles.stack}>
       <NameCard key={data.name.value} t={t} name={data.name} />
