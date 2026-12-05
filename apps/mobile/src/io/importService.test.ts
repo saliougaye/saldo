@@ -1,4 +1,11 @@
-import { mappingFor, parseCsv, planImport } from '@saldo/core';
+import {
+  type ImportMatchTarget,
+  type ImportValueMatches,
+  mappingFor,
+  normalizeText,
+  parseCsv,
+  planImport,
+} from '@saldo/core';
 import { createRepositories, type Repositories } from '../db/repositories';
 import type { RepositoryDatabase } from '../db/repositories/support';
 import { createTestDatabase } from '../db/testing';
@@ -32,7 +39,7 @@ function setup(): { db: RepositoryDatabase; repos: Repositories } {
   return { db, repos };
 }
 
-function plan(repos: Repositories) {
+function plan(repos: Repositories, matches?: ImportValueMatches) {
   const { rows } = parseCsv(FIXTURE);
   const headers = rows[0] ?? [];
   return planImport(rows.slice(1), mappingFor(headers, 'spendee'), {
@@ -41,10 +48,76 @@ function plan(repos: Repositories) {
     categories: repos.categories.list(),
     tags: repos.tags.list(),
     existingFingerprints: existingFingerprints(repos),
+    matches,
   });
 }
 
+function account(repos: Repositories, name: string) {
+  return repos.accounts.create({
+    name,
+    type: 'checking',
+    institution: null,
+    openingBalance: 0,
+    includeInSpendable: true,
+    colorIndex: 0,
+    icon: 'landmark',
+    creditCloseDay: null,
+    creditChargeDay: null,
+    creditPaymentAccountId: null,
+    archivedAt: null,
+    sortOrder: 0,
+  });
+}
+
+const noMatches = (): ImportValueMatches => ({
+  accounts: new Map(),
+  categories: { expense: new Map(), income: new Map() },
+});
+
 describe('applyImport', () => {
+  it('writes the planned account and category of a value matched to an existing row (D15)', () => {
+    const { db, repos } = setup();
+    const checking = account(repos, 'Conto corrente');
+    const travel = repos.categories.create({
+      name: 'Viaggi',
+      direction: 'expense',
+      parentId: null,
+      colorIndex: 2,
+      icon: 'plane',
+      archivedAt: null,
+      sortOrder: 0,
+    });
+    const matches = noMatches();
+    matches.accounts = new Map<string, ImportMatchTarget>([
+      [normalizeText('My Money'), { kind: 'existing', id: checking.id }],
+    ]);
+    matches.categories.expense = new Map<string, ImportMatchTarget>([
+      [normalizeText('Travel'), { kind: 'existing', id: travel.id }],
+    ]);
+    applyImport(db, repos, plan(repos, matches), { matches });
+
+    expect(repos.accounts.list()).toHaveLength(1);
+    const aperitivo = repos.transactions.list().find((tx) => tx.description === 'aperitivo');
+    expect(aperitivo?.accountId).toBe(checking.id);
+    expect(aperitivo?.categoryId).toBe(travel.id);
+    expect(repos.categories.list().some((row) => row.name === 'Travel')).toBe(false);
+  });
+
+  it('creates a new account for «Crea nuovo» even when one has the name (A8)', () => {
+    const { db, repos } = setup();
+    const existing = account(repos, 'My Money');
+    const matches = noMatches();
+    matches.accounts = new Map<string, ImportMatchTarget>([
+      [normalizeText('My Money'), { kind: 'new' }],
+    ]);
+    applyImport(db, repos, plan(repos, matches), { matches });
+
+    const named = repos.accounts.list().filter((row) => row.name === 'My Money');
+    expect(named).toHaveLength(2);
+    const created = named.find((row) => row.id !== existing.id);
+    expect(repos.transactions.list().every((tx) => tx.accountId === created?.id)).toBe(true);
+  });
+
   it('creates what the file needs and then the transactions', () => {
     const { db, repos } = setup();
     const outcome = applyImport(db, repos, plan(repos));

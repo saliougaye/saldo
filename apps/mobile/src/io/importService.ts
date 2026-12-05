@@ -1,7 +1,10 @@
 import {
   IMPORTED_CATEGORY_COLOR,
   IMPORTED_CATEGORY_ICON,
+  type ImportedKind,
+  type ImportMatchTarget,
   type ImportPlan,
+  type ImportValueMatches,
   type MinorUnits,
   normalizeText,
   transactionFingerprint,
@@ -42,6 +45,11 @@ export function existingFingerprints(repos: Repositories): Set<string> {
 export interface ImportWriteOptions {
   /** Opening balance per new account name; 0 for any name it does not list (§11.3). */
   openingBalances?: ReadonlyMap<string, MinorUnits>;
+  /**
+   * The choices of «Valori nel file» (D15) that the plan was made with. A name with the choice `new` is created even
+   * when a row already has it (A8). Absent (onboarding): a planned name is created only when it is still missing.
+   */
+  matches?: ImportValueMatches;
 }
 
 /**
@@ -61,7 +69,10 @@ export function applyImport(
  * `applyImport` without a transaction of its own, for a caller that writes more in the same one
  * (onboarding, §6.29). Names are created first so every transaction can point at an id, and only
  * when they are still missing: rows written after the plan was made — the hidden seed categories,
- * or a sync — must not gain a twin.
+ * or a sync — must not gain a twin. The exception is a name that `options.matches` sends to «Crea
+ * nuovo» (A8): the user asked for a new row. A transaction uses the account and the category id
+ * that the plan resolved (a value matched to an existing row, D15) while that row is still live;
+ * else the row this import created for its name; else a live row with that name.
  */
 export function writeImport(
   repos: Repositories,
@@ -82,8 +93,15 @@ export function writeImport(
       .map((category) => [`${category.direction}:${normalizeText(category.name)}`, category.id]),
   );
 
+  const forcedNew = (map: ReadonlyMap<string, ImportMatchTarget> | undefined, name: string) =>
+    map?.get(normalizeText(name))?.kind === 'new';
+
+  // The rows this import creates live in their own maps, so a forced new row does not hide the
+  // existing one with the same name.
+  const createdAccounts = new Map<string, string>();
   for (const name of plan.newAccounts) {
-    if (accounts.has(normalizeText(name))) continue;
+    const key = normalizeText(name);
+    if (!forcedNew(options.matches?.accounts, name) && accounts.has(key)) continue;
     const created = repos.accounts.create({
       name,
       type: 'checking',
@@ -96,13 +114,17 @@ export function writeImport(
       creditChargeDay: null,
       creditPaymentAccountId: null,
       archivedAt: null,
-      sortOrder: accounts.size,
+      sortOrder: accounts.size + createdAccounts.size,
     });
-    accounts.set(normalizeText(name), created.id);
+    createdAccounts.set(key, created.id);
   }
 
+  const createdCategories = new Map<string, string>();
+  const categoryKey = (direction: ImportedKind, name: string) =>
+    `${direction}:${normalizeText(name)}`;
   for (const { name, direction } of plan.newCategories) {
-    if (categories.has(`${direction}:${normalizeText(name)}`)) continue;
+    const key = categoryKey(direction, name);
+    if (!forcedNew(options.matches?.categories[direction], name) && categories.has(key)) continue;
     const created = repos.categories.create({
       name,
       direction,
@@ -110,9 +132,9 @@ export function writeImport(
       colorIndex: IMPORTED_CATEGORY_COLOR,
       icon: IMPORTED_CATEGORY_ICON,
       archivedAt: null,
-      sortOrder: categories.size,
+      sortOrder: categories.size + createdCategories.size,
     });
-    categories.set(`${direction}:${normalizeText(name)}`, created.id);
+    createdCategories.set(key, created.id);
   }
 
   for (const name of plan.newTags) {
@@ -123,11 +145,22 @@ export function writeImport(
 
   let imported = 0;
   for (const planned of plan.transactions) {
-    const accountId = accounts.get(normalizeText(planned.accountName));
+    const liveAccount = planned.accountId === null ? null : repos.accounts.byId(planned.accountId);
+    const accountId =
+      liveAccount !== null && liveAccount.deletedAt === null
+        ? liveAccount.id
+        : (createdAccounts.get(normalizeText(planned.accountName)) ??
+          accounts.get(normalizeText(planned.accountName)));
     // Unreachable: the planner registered every name it used. Skipping beats writing a row that
     // points nowhere.
     if (accountId === undefined) continue;
-    const categoryId = categories.get(`${planned.kind}:${normalizeText(planned.categoryName)}`);
+    const liveCategory =
+      planned.categoryId === null ? null : repos.categories.byId(planned.categoryId);
+    const key = categoryKey(planned.kind, planned.categoryName);
+    const categoryId =
+      liveCategory !== null && liveCategory.deletedAt === null
+        ? liveCategory.id
+        : (createdCategories.get(key) ?? categories.get(key));
     // Unreachable for the same reason as the account above.
     if (categoryId === undefined) continue;
     repos.transactions.create({

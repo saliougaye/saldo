@@ -340,7 +340,12 @@ describe('saveRecurrenceForm (redesign 3.6, D3, A5)', () => {
     repos: ReturnType<typeof createRepositories>,
     values: RecurrenceFormValues,
   ) =>
-    saveRecurrenceForm(db, repos, { recurrenceId: 'rec-rent', values, today: TODAY, def: CYCLE_DEF });
+    saveRecurrenceForm(db, repos, {
+      recurrenceId: 'rec-rent',
+      values,
+      today: TODAY,
+      def: CYCLE_DEF,
+    });
 
   it('writes nothing when nothing changed', () => {
     const { db, repos } = rentSeries();

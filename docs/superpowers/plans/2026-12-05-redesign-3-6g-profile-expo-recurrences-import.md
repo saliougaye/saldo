@@ -612,7 +612,7 @@ git commit -m "feat(mobile): recurrence form save, stop with undo, materialiser 
 - Modify: `apps/mobile/src/io/importService.ts`
 - Modify: `apps/mobile/src/io/importService.test.ts`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 In `importService.test.ts`, import `normalizeText`, `type ImportMatchTarget` and `type ImportValueMatches` from
 `@saldo/core`. Give `plan()` an
@@ -703,12 +703,12 @@ Add to `describe('applyImport')`:
 The two tests «reuses an account that already exists under another casing» and «creates a name the plan listed
 only if it is still missing when it writes» stay: without `matches`, the old rules hold (G12).
 
-- [ ] **Step 2: Run the tests and make sure that they fail**
+- [x] **Step 2: Run the tests and make sure that they fail**
 
 Run: `rtk proxy pnpm --filter mobile test -- src/io/importService.test.ts`
 Expected: FAIL: the new account test finds one «My Money»; the option `matches` does not exist.
 
-- [ ] **Step 3: Write the import**
+- [x] **Step 3: Write the import**
 
 In `apps/mobile/src/io/importService.ts`:
 
@@ -798,7 +798,7 @@ planned ids and `matches`.
 `repos.accounts.byId` and `repos.categories.byId` read a row by id. If `accounts.byId` does not exist, stop and
 report.
 
-- [ ] **Step 4: Run the tests, typecheck and commit**
+- [x] **Step 4: Run the tests, typecheck and commit**
 
 Run: `rtk proxy pnpm --filter mobile test -- src/io/importService.test.ts`
 Expected: PASS.
