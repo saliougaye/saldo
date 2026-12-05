@@ -117,6 +117,17 @@ export function formatMinorUnits(minor: MinorUnits, minorDigits: MinorDigits): s
 }
 
 /**
+ * Reads a whole number of minor units from untrusted text: a URL query or a route param (`?amount=`, `?target=`).
+ * Only 1 to 15 plain digits: `Number()` would also take `1e5`, `0x1F`, `+5`, spaces and values past the safe
+ * integers. Null otherwise. Zero passes; a caller that needs a positive amount checks it.
+ */
+export function parseMinorUnits(text: string): MinorUnits | null {
+  if (!/^\d{1,15}$/.test(text)) return null;
+  const value = Number(text);
+  return Number.isSafeInteger(value) ? value : null;
+}
+
+/**
  * Parses a human-entered or CSV amount such as `1.842,60 €`, `-1,234.56` or `¥1,200`.
  * Everything that is not a digit, sign or separator is dropped, so any currency symbol
  * or code may surround the number. Rounds half up to the currency scale.

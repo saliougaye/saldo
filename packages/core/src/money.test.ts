@@ -4,6 +4,7 @@ import {
   formatMinorUnits,
   minorToAmountBuffer,
   parseDecimalAmount,
+  parseMinorUnits,
   sanitizeAmountInput,
 } from './money';
 
@@ -150,5 +151,30 @@ describe('formatMinorUnits', () => {
     expect(formatMinorUnits(0, 2)).toBe('0.00');
     expect(formatMinorUnits(1200, 0)).toBe('1200');
     expect(formatMinorUnits(1234, 3)).toBe('1.234');
+  });
+});
+
+describe('parseMinorUnits', () => {
+  it('reads a whole number of minor units from a URL or route param', () => {
+    expect(parseMinorUnits('150000')).toBe(150000);
+    expect(parseMinorUnits('0')).toBe(0);
+    expect(parseMinorUnits('999999999999999')).toBe(999999999999999);
+  });
+
+  it('refuses what Number() would accept: exponents, hex, signs, decimals, spaces, huge values', () => {
+    for (const text of [
+      '1e5',
+      '0x1F',
+      '-5',
+      '+5',
+      '1.5',
+      '',
+      ' 5',
+      '5 ',
+      'Infinity',
+      '9999999999999999',
+    ]) {
+      expect(parseMinorUnits(text), text).toBeNull();
+    }
   });
 });

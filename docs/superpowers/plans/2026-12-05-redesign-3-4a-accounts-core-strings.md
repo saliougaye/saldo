@@ -1731,3 +1731,5 @@ APIs after this round.
 - [x] **R4. The ticks of the 8-month line.** The tick step is one major unit at least (`10 ** minorDigits`). Each
   tick is an integer multiple of the step, so no float error builds up, and a duplicate is dropped.
   `balanceLineGeometry` takes an optional `minorDigits` (default 2). The apps pass the currency's minor digits.
+- [x] **R6. `parseMinorUnits(text): MinorUnits | null`** in `money.ts`: 1 to 15 plain digits and a safe integer.
+  The prefill of a transaction amount (web `formView.ts`, phone `goalExpenseForm`) and the goal target use it.
