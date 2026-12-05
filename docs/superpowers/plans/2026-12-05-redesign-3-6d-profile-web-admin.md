@@ -2378,7 +2378,7 @@ git commit -m "feat(web): client helpers and styles of the admin pages" -m "Co-A
 
 No unit test: a component (AGENTS.md «Tests»). Task 13 covers it with Playwright.
 
-- [ ] **Step 1: The page**
+- [x] **Step 1: The page**
 
 ```tsx
 // apps/web/app/(app)/admin/accounts/page.tsx
@@ -2417,7 +2417,7 @@ export default async function AdminAccountsPage({
 }
 ```
 
-- [ ] **Step 2: The view**
+- [x] **Step 2: The view**
 
 ```tsx
 // apps/web/app/(app)/admin/accounts/AccountsView.tsx
@@ -2805,7 +2805,7 @@ Check before you go on:
 - `useSuspenseQuery` for `detail` gives `null` for an unknown id. The guard is `if (data === null)`.
 - The keys: `rtk proxy rg -n "promoteConfirm|revokeConfirm|dangerZone|deleteNote|restoredToast|count_one|revokedCount_one" packages/i18n/src/locales/en.ts`.
 
-- [ ] **Step 3: Delete the old pieces**
+- [x] **Step 3: Delete the old pieces**
 
 ```bash
 git rm "apps/web/app/(app)/admin/accounts/AccountActions.tsx" "apps/web/app/(app)/admin/accounts/DeleteAccount.tsx" "apps/web/app/(app)/admin/accounts/actions.ts"
@@ -2814,7 +2814,7 @@ git rm "apps/web/app/(app)/admin/accounts/AccountActions.tsx" "apps/web/app/(app
 Run: `rtk proxy rg -n "AccountActions|DeleteAccount|accounts/actions" apps/web/app apps/web/src`
 Expected: no output.
 
-- [ ] **Step 4: Typecheck, lint and commit**
+- [x] **Step 4: Typecheck, lint and commit**
 
 Run: `rtk proxy pnpm --filter web typecheck`
 Expected: no errors.
