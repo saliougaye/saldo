@@ -3,7 +3,7 @@ import { getCurrency } from '@saldo/core';
 import { catalogs } from '@saldo/i18n';
 import { accountMessages } from '../../../src/i18n/accountMessages';
 import { readFrame } from '../../../src/server/page/frame';
-import { HydrateClient, prefetch, trpc } from '../../../src/server/trpc/server';
+import { getQueryClient, HydrateClient, prefetch, trpc } from '../../../src/server/trpc/server';
 import { AccountsView } from './AccountsView';
 
 export const runtime = 'nodejs';
@@ -42,6 +42,14 @@ export default async function AccountsPage({
     } else {
       prefetch(trpc.accounts.detail.queryOptions({ id: account }));
       prefetch(trpc.accounts.trend.queryOptions({ id: account }));
+    }
+  } else {
+    // No selection: the right card shows the first account. Only the overview knows which one, so wait for it
+    // (it reads the data that `readFrame` has loaded): a query that the server render did not start fails there.
+    const overview = await getQueryClient().fetchQuery(trpc.accounts.overview.queryOptions());
+    if (overview.firstId !== null) {
+      prefetch(trpc.accounts.detail.queryOptions({ id: overview.firstId }));
+      prefetch(trpc.accounts.trend.queryOptions({ id: overview.firstId }));
     }
   }
   if (params.archive !== undefined || params.archived !== undefined) {

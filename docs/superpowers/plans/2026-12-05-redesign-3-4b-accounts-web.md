@@ -1043,7 +1043,7 @@ Wait for a row of the list before you click: the page hydrates after the first p
 (`button` with its name) and the right card by its heading. The seed has «Conto principale», «Contanti» and
 «Risparmi» (savings, with the goals «Viaggio in Giappone» and «Fondo emergenza»).
 
-- [ ] **Step 1: Rewrite and add the tests**
+- [x] **Step 1: Rewrite and add the tests**
 
 Keep the intent of the four tests of today and move them to the new layout. Then add the missing ones:
 
@@ -1072,13 +1072,13 @@ Keep the intent of the four tests of today and move them to the new layout. Then
 In `empty-states.spec.ts`, fix `archiveMainAccount` (l.12–24) to the new confirm. In `command-palette.spec.ts`
 (l.40–45), fix the check of the account that the palette opens: the right card shows its heading.
 
-- [ ] **Step 2: Run the tests**
+- [x] **Step 2: Run the tests**
 
 Run: `rtk proxy pnpm --filter web e2e accounts-goals.spec.ts empty-states.spec.ts command-palette.spec.ts`, then
 the whole suite: `rtk proxy pnpm --filter web e2e`.
 Expected: PASS. A test of another page that fails on `main` too is not yours: name it in your report.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git commit -m "test(web): the redesign v2 Conti end to end" -- apps/web

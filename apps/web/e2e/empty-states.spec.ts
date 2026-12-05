@@ -11,9 +11,10 @@ const MAIN = 'Conto principale';
 /** Archives the account that the default onboarding makes: the member then has none, as W11 expects. */
 async function archiveMainAccount(page: Page, t: (key: string) => string): Promise<void> {
   await page.goto('/accounts');
-  await listRow(page, MAIN).click();
+  // The island answers once it has hydrated; without a selection the right card shows the first account.
+  await page.waitForLoadState('networkidle');
   await page
-    .getByRole('dialog', { name: MAIN })
+    .getByRole('region', { name: MAIN, exact: true })
     .getByRole('button', { name: t('accounts.archive') })
     .click();
   await page
@@ -21,6 +22,8 @@ async function archiveMainAccount(page: Page, t: (key: string) => string): Promi
     .getByRole('button', { name: t('common.archive'), exact: true })
     .click();
   await expect(page).toHaveURL(/\/accounts$/);
+  // The write has landed when the page offers the first account again.
+  await expect(page.getByRole('heading', { name: t('accounts.whichType') })).toBeVisible();
 }
 
 test('Home: a new member sees «Per iniziare» with four steps, and an account moves it forward', async ({
@@ -48,7 +51,7 @@ test('Home: a new member sees «Per iniziare» with four steps, and an account m
   await expect(addAccount).toHaveAttribute('href', '/accounts?new');
 
   await addAccount.click();
-  const form = page.getByRole('dialog', { name: t('accounts.newAccount') });
+  const form = page.getByRole('region', { name: t('accounts.newAccount'), exact: true });
   await form.getByLabel(t('accounts.name'), { exact: true }).fill('Contanti in tasca');
   await form.getByRole('button', { name: t('common.save') }).click();
   await expect(page).toHaveURL(/\/accounts\?a=/);
@@ -251,7 +254,7 @@ test('Accounts: a member with none picks a type, and the form opens with it', as
   const label = (await tile.locator('b').innerText()).trim();
   await tile.click();
 
-  const form = page.getByRole('dialog', { name: t('accounts.newAccount') });
+  const form = page.getByRole('region', { name: t('accounts.newAccount'), exact: true });
   await expect(form.getByRole('combobox', { name: t('accounts.type'), exact: true })).toContainText(
     label,
   );

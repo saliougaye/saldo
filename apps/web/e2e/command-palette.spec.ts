@@ -42,7 +42,7 @@ test.describe('command palette', () => {
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/accounts\?a=/);
     await expect(palette).toBeHidden();
-    await expect(page.getByRole('dialog', { name: MAIN })).toBeVisible();
+    await expect(page.getByRole('region', { name: MAIN, exact: true })).toBeVisible();
 
     await gotoHome(page);
     await page.keyboard.press('ControlOrMeta+k');
