@@ -2781,6 +2781,33 @@ The code differed from this plan in these places. The implementation follows the
   gone, because nothing reads it. `features/accounts/formView.ts` and its test are deleted. The old
   `AppearancePicker`, `FormFoot`, `PanelSwitch`, `actionApplied` and `sharedProps` stay: other pages use them.
 
+## Review fixes
+
+Round 1 of the 3.5 review, after the core fixes `40788782`, `49533724` and `9290221a`.
+
+- [x] **Goal preset chip.** `GoalFormCard` keeps the preset that the card opened with, in `useState`, and builds
+  the query from it. A chip still writes `&preset=` to the URL, but the query key does not change. The e2e test
+  clicks «Un viaggio»: no new `accounts.goalForm` request, and the chip keeps the focus.
+- [x] **Card days.** The day steppers fall back to core `CREDIT_CLOSE_DAY_DEFAULT` and
+  `CREDIT_CHARGE_DAY_DEFAULT`, not to 28 and 15. Core `accountFormFrom` fills the days of a card stored without
+  days. A router test renames such a card, and the stored days are 28 and 15.
+- [x] **Budget of several categories.** `budgets.form` returns `heldLimits`, from core `budgetUsualChoices` for
+  the stored set. The tiles also use `budgetUsualChoices`. The form shows `heldLimits` while it keeps the stored
+  set, and the tile's own choices after a tile is chosen. A router test: «Spesa» 300 and «Svago» 100 → 400.
+- [x] **Names of the taken tiles.** The form uses `nameList` of `@saldo/i18n/formText`. `namesOf` is gone.
+- [x] **Close-goal undo token.** The server signs the token. `closeToken` adds `signature`, an HMAC-SHA256 of the
+  user id, `expectedUpdatedAt` and every field of `undo`, in a fixed order. The key is an HMAC of
+  `JWT_SECRET` with a fixed label, so the signature is valid for this use only. `undoCloseGoal` compares the
+  signature with `timingSafeEqual` before it reads a row. A bad signature is `CONFLICT`. No new env var.
+  A router test changes `endDateBefore`, `deleted`, `tombstonedTransactionIds`, `createdTransactionIds`,
+  `expectedUpdatedAt` and the signature: the server refuses each one, then accepts the real token. A token of
+  another user is now `CONFLICT`, not `NOT_FOUND`.
+- [x] **Undo tests.** The test of the close checks the balances after «Annulla». A new write test runs «Li ho
+  spesi», then «Annulla»: the expense goes, the goal opens with its money, and the main account has its old
+  balance.
+- [x] **Old goal links.** `/profile/goals?new&preset=trip` redirects with `goalPresetHref`. `?g=` of an open goal
+  opens its edit card. `?g=` of a closed goal opens its read-only card. The e2e test opens both links.
+
 ## The 3.4 review, as steps of this plan
 
 | Lesson | Where |
