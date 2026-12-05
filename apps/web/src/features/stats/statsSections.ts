@@ -18,6 +18,7 @@ import {
   nearestPeriodWithData,
   netWorth,
   type PeriodColumn,
+  type PeriodDef,
   periodColumns,
   periodContaining,
   periodDays,
@@ -84,12 +85,9 @@ function categoryMap(data: UserData, t: FinanceScope['t']): Map<string, StatsCat
   return map;
 }
 
-/**
- * The scope of a Statistics procedure. `financeScope` cannot reach a forecast period: here `?p=` may go as
- * far past the current period as the forecast reaches, as the ‹ › of the page do.
- */
-export function statsScopeOf(scope: FinanceScope, period: string | undefined): StatsScope {
-  const { data, def, today } = scope;
+/** The forecast of the periods after the current one, and where its balance chain starts. */
+function forecastAhead(input: { data: UserData; def: PeriodDef; today: LocalDate }) {
+  const { data, def, today } = input;
   const txs = data.transactions;
   const current = periodContaining(def, today);
   const balance = netWorth(data.accounts, accountBalances(data.accounts, txs, today));
@@ -101,6 +99,25 @@ export function statsScopeOf(scope: FinanceScope, period: string | undefined): S
     today,
     balance,
   });
+  return { current, balance, forecast };
+}
+
+/** How many periods past the current one Statistics reaches: the forecast periods (§5.17). */
+export function navigatorReach(input: {
+  data: UserData;
+  def: PeriodDef;
+  today: LocalDate;
+}): number {
+  return forecastAhead(input).forecast?.length ?? 0;
+}
+
+/**
+ * The scope of a Statistics procedure. `financeScope` cannot reach a forecast period: here `?p=` may go as
+ * far past the current period as the forecast reaches, as the ‹ › of the page do.
+ */
+export function statsScopeOf(scope: FinanceScope, period: string | undefined): StatsScope {
+  const { data, def, today } = scope;
+  const { current, balance, forecast } = forecastAhead({ data, def, today });
   return {
     ...scope,
     period: periodFromParam(def, today, period, forecast?.length ?? 0),

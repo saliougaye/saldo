@@ -285,7 +285,7 @@ git commit -m "feat(web): tRPC reads for the redesign v2 Statistics" -- apps/web
 - Create: `StatsView.tsx`, `statsContext.ts`, `FigureCards.tsx`, `CategoryBar.tsx`, `EmptyStats.tsx`,
   `apps/web/src/i18n/statsMessages.ts`
 
-- [ ] **Step 1: The page**
+- [x] **Step 1: The page**
 
 Follow `home/page.tsx`. `readFrame`, then the period with the reach of the forecast (the same calculation as
 `statsScope`), then `prefetch` of each procedure of the period: `figures`, `periods` (with the `cat` of the URL),
@@ -294,7 +294,7 @@ Follow `home/page.tsx`. `readFrame`, then the period with the reach of the forec
 `initialCategory` (`?cat=`, or `?c=` of an old link), the ‹ › steps and the neighbour starts for the intent
 prefetch.
 
-- [ ] **Step 2: The island**
+- [x] **Step 2: The island**
 
 `StatsView` owns the category filter (URL, `replaceState`), the open list (`{ kind: 'day'; date } | { kind:
 'category'; id } | null`), the mode of «Periodi» (`'spent' | 'left'`), the title bar (`PageTitleBar`,
@@ -302,14 +302,17 @@ prefetch.
 
 | Width | Layout |
 | --- | --- |
-| 1100 px and more | Left column 284 px, sticky (`top` under the top bar); right column with the charts. |
-| 1024–1099 px | Left column 260 px. |
-| 760–1023 px | One column. The four cards in a 2 × 2 grid on top, not sticky. |
+| 1200 px and more | Left column 284 px, sticky (`top` under the top bar); right column with the charts. |
+| 960–1199 px | Left column 260 px. |
+| 760–959 px | One column. The four cards in a 2 × 2 grid on top, not sticky. |
 | Below 760 px | One column, the cards one under the other, «Spese fisse» as a compact row. |
+
+These limits are the limits of `SplitLayout kind="figures"`, which phase 2 made for this page. Do not add
+other limits for the same layout.
 
 The DOM order is the order on screen at each width: cards, then the category bar, then the charts.
 
-- [ ] **Step 3: The figure cards** (mockup `kpiCards`)
+- [x] **Step 3: The figure cards** (mockup `kpiCards`)
 
 Running or closed period:
 
@@ -331,7 +334,7 @@ scheduled share (`scheduledExpenses / expenses`).
 
 Use `FigureCard` of `src/ui` if it fits; extend it, do not copy it.
 
-- [ ] **Step 4: The category bar and the empty state**
+- [x] **Step 4: The category bar and the empty state**
 
 `CategoryBar` (mockup `catBar`) shows only with a filter on a period that is not a forecast: `stats.filteredOn`,
 a chip with the icon, the name and a remove button (`transactions.removeFilter`), `stats.amountItems`, and
@@ -341,7 +344,7 @@ a chip with the icon, the name and a remove button (`transactions.removeFilter`)
 buttons `stats.recordExpense` (`NEW_TRANSACTION_HREF`) and `transactions.importCsv` (`/profile/data`), and
 `stats.goToPeriod` when `nearestPeriodWithData` finds a period.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git commit -m "feat(web): the frame and the figure cards of the redesign v2 Statistics" -- apps/web

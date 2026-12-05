@@ -2,16 +2,17 @@
 import type { CurrencyCode } from '@saldo/core';
 import { type AppLocale, formatMoneyParts, type SignDisplay } from '@saldo/i18n/format';
 import type { IconName } from '@saldo/ui';
-import type { ReactNode } from 'react';
+import { type ReactNode, useId } from 'react';
 import styles from './FigureCard.module.css';
 import { Icon } from './Icon';
 
-export type FigureTone = 'ink' | 'positive' | 'muted';
+export type FigureTone = 'ink' | 'positive' | 'muted' | 'accent';
 
 /**
  * The figure card of redesign v2 (docs/redesign.md 2.2): an icon in a circle, a label, a hero amount
  * with small cents, and one or two lines under it. `compact` is the one-row card of «Spese fisse» on
  * the phone: the label on the left, a short value on the right, and its `children` (a bar) under both.
+ * `compact="phone"` keeps the full card on a wider screen. The label names the card (a region).
  */
 export function FigureCard({
   icon,
@@ -27,16 +28,20 @@ export function FigureCard({
   label: string;
   value: ReactNode;
   lines?: readonly ReactNode[];
-  compact?: boolean;
+  compact?: boolean | 'phone';
   children?: ReactNode;
 }) {
+  const labelId = useId();
+  const compactClass = compact === 'phone' ? styles.compactPhone : compact ? styles.compact : '';
   return (
-    <section className={`${styles.card} ${compact ? styles.compact : ''}`}>
+    <section className={`${styles.card} ${compactClass}`} aria-labelledby={labelId}>
       <div className={styles.head}>
         <span className={`${styles.icon} ${styles[tone]}`} aria-hidden="true">
           <Icon name={icon} size={15} />
         </span>
-        <span className={styles.label}>{label}</span>
+        <span className={styles.label} id={labelId}>
+          {label}
+        </span>
       </div>
       <div className={styles.value}>{value}</div>
       {lines.length === 0 ? null : (

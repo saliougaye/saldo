@@ -33,6 +33,11 @@
   background: color-mix(in srgb, var(--color-positive) 12%, transparent);
 }
 
+.accent {
+  color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+}
+
 .muted {
   color: var(--color-text-muted);
   background: color-mix(in srgb, var(--color-text-muted) 12%, transparent);
@@ -94,12 +99,31 @@
   grid-column: 1 / -1;
 }
 
+/* `compact="phone"`: the full card on a wider screen, the one-row card on the phone. */
+@media (max-width: 759px) {
+  .compactPhone {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 10px;
+  }
+
+  .compactPhone .value {
+    font-size: var(--font-size-figure-compact);
+  }
+
+  .compactPhone .extra,
+  .compactPhone .lines {
+    grid-column: 1 / -1;
+  }
+}
+
 @media (max-width: 759px) {
   .card {
     padding: 14px 14px 12px;
   }
 
-  .compact {
+  .compact,
+  .compactPhone {
     padding: 11px 14px;
   }
 
