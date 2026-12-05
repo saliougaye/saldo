@@ -1,100 +1,178 @@
+import type { ArchivedAccountItem, ClosedGoalItem } from '@saldo/core';
+import { formatLongDate } from '@saldo/i18n';
 import type { IconName } from '@saldo/ui';
 import { useRouter } from 'expo-router';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { AmountText } from '../../src/components/AmountText';
 import { Card } from '../../src/components/Card';
-import { IconBox, ListRow } from '../../src/components/ListRow';
+import { IconBox } from '../../src/components/ListRow';
+import { Screen } from '../../src/components/Screen';
+import { BackButton } from '../../src/components/ScreenHeader';
 import { SkeletonList } from '../../src/components/Skeleton';
-import { useToast } from '../../src/components/Toast';
+import { TargetRing } from '../../src/components/TargetRing';
 import { useDelayed } from '../../src/components/useDelayed';
-import { restoreAccount } from '../../src/db/adminService';
-import { useRepositories } from '../../src/db/DatabaseProvider';
-import { useAccountsQuery } from '../../src/db/hooks';
-import { SettingScreen } from '../../src/features/profile/SettingScreen';
+import { useSettings } from '../../src/db/hooks';
+import { DetailHead } from '../../src/features/accounts/DetailHead';
+import { GroupHead } from '../../src/features/accounts/GroupHead';
+import { useArchiveData } from '../../src/features/accounts/useArchiveData';
+import { useHiddenMoney } from '../../src/features/hidden/hiddenAmounts';
+import { useAppLocale } from '../../src/i18n/useAppLocale';
+import { Icon } from '../../src/theme/Icon';
 import { Text } from '../../src/theme/Text';
 import { useTheme } from '../../src/theme/ThemeProvider';
 
+/** The faded ring of a closed goal (mockup `xRow`, 36). */
+const RING = 36;
+
 /**
- * §6.5 / §6.8 "Conti archiviati", as its own screen.
- *
- * The Profile row used to push the Accounts **tab**, which opened at the top with the archived
- * accordion closed — the one thing the row was about was then two scrolls and a tap away, and the
- * jump also swapped the pushed stack for a tab. The accordion on the tab stays; this is the door
- * the Profile row opens.
+ * «Archivio» (redesign 3.4, mockup `archPanel`): the archived accounts and the closed goals, the newest first. A row
+ * opens its read-only detail, where «Ripristina» is. Conti and Profilo both open this page.
  */
-export default function ArchivedAccounts() {
+export default function ArchiveScreen() {
   const theme = useTheme();
   const router = useRouter();
   const { t } = useTranslation();
-  const repos = useRepositories();
-  const toast = useToast();
-  const { accounts, loaded } = useAccountsQuery();
+  const locale = useAppLocale();
+  const settings = useSettings();
+  const { format: money } = useHiddenMoney();
+  const { list, loaded } = useArchiveData();
   const slow = useDelayed(!loaded);
-  // Closed goals live on the goals screen (§6.35).
-  const archived = accounts.filter(
-    (account) => account.archivedAt !== null && account.type !== 'pocket',
-  );
+  const currency = settings?.currency ?? 'EUR';
 
-  if (!loaded) {
-    return (
-      <SettingScreen
-        title={t('profile.archivedAccounts')}
-        subtitle={t('accounts.archivedNote')}
-        card={false}
-      >
-        {slow ? <SkeletonList rows={3} label={t('common.loading')} /> : null}
-      </SettingScreen>
-    );
-  }
+  const row = (key: string, props: RowProps) => <ArchiveItem key={key} {...props} />;
+  const accountRow = (item: ArchivedAccountItem) => {
+    const subtitle = t('accounts.archivedOn', { date: formatLongDate(item.archivedOn, locale) });
+    return row(item.account.id, {
+      leading: <IconBox name={item.account.icon as IconName} colour={theme.palette.textFaint} />,
+      name: item.account.name,
+      subtitle,
+      trailing: (
+        <AmountText
+          align="end"
+          minor={item.balance}
+          currency={currency}
+          locale={locale}
+          color="textMuted"
+        />
+      ),
+      label: `${item.account.name}, ${subtitle}, ${money(item.balance, currency, locale)}`,
+      onPress: () => router.push({ pathname: '/account/[id]', params: { id: item.account.id } }),
+    });
+  };
+  const goalRow = (item: ClosedGoalItem) => {
+    const { spent, returned } = item.summary;
+    const how =
+      spent > 0 && spent >= returned
+        ? t('goals.closedSpent', { amount: money(spent, currency, locale) })
+        : t('goals.closedReturned', { amount: money(returned, currency, locale) });
+    const subtitle = `${t('goals.closedOn', { date: formatLongDate(item.closedOn, locale) })} · ${how}`;
+    const percent = t('targets.percent', { value: Math.round(item.ratio * 100) });
+    return row(item.account.id, {
+      leading: (
+        <TargetRing
+          size={RING}
+          ratio={item.ratio}
+          pace={null}
+          tone="plain"
+          icon={item.account.icon as IconName}
+          colour={theme.palette.textFaint}
+        />
+      ),
+      name: item.account.name,
+      subtitle,
+      trailing: (
+        <Text color="textMuted" tabular>
+          {percent}
+        </Text>
+      ),
+      label: `${item.account.name}, ${subtitle}, ${percent}`,
+      onPress: () => router.push({ pathname: '/goal/[id]', params: { id: item.account.id } }),
+    });
+  };
 
-  if (archived.length === 0) {
-    return (
-      <SettingScreen
-        title={t('profile.archivedAccounts')}
-        subtitle={t('accounts.archivedNote')}
-        card={false}
-      >
+  const body = () => {
+    if (!loaded || list === null) {
+      return slow ? <SkeletonList rows={3} label={t('common.loading')} /> : null;
+    }
+    if (list.count === 0) {
+      return (
         <Card>
-          <Text color="textMuted">{t('accounts.archivedEmpty')}</Text>
+          <Text color="textMuted">{t('accounts.archiveEmpty')}</Text>
         </Card>
-      </SettingScreen>
+      );
+    }
+    return (
+      <>
+        {list.accounts.length === 0 ? null : (
+          <Card style={{ paddingBottom: 6 }}>
+            <GroupHead title={t('accounts.archived')} />
+            <View style={{ marginTop: 4 }}>{list.accounts.map(accountRow)}</View>
+          </Card>
+        )}
+        {list.goals.length === 0 ? null : (
+          <Card style={{ paddingBottom: 6 }}>
+            <GroupHead title={t('goals.closedSection')} />
+            <View style={{ marginTop: 4 }}>{list.goals.map(goalRow)}</View>
+          </Card>
+        )}
+      </>
     );
-  }
+  };
 
   return (
-    <SettingScreen title={t('profile.archivedAccounts')} subtitle={t('accounts.archivedNote')}>
-      {archived.map((account) => (
-        <ListRow
-          key={account.id}
-          title={account.name}
-          subtitle={account.institution ?? undefined}
-          leading={<IconBox name={account.icon as IconName} colour={theme.palette.textFaint} />}
-          onPress={() => router.push({ pathname: '/account/[id]', params: { id: account.id } })}
-          trailing={
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('accounts.restore')}
-              hitSlop={8}
-              onPress={() => {
-                restoreAccount(repos, account.id);
-                toast.show(t('accounts.restored', { name: account.name }));
-              }}
-              style={({ pressed }) => ({
-                paddingHorizontal: 10,
-                height: 30,
-                justifyContent: 'center',
-                borderRadius: theme.radii.chipSmall,
-                backgroundColor: theme.palette.raised,
-                transform: [{ scale: pressed ? 0.96 : 1 }],
-              })}
-            >
-              <Text size="footnote" color="accent">
-                {t('accounts.restore')}
-              </Text>
-            </Pressable>
-          }
-        />
-      ))}
-    </SettingScreen>
+    <Screen refreshable>
+      <BackButton label={t('accounts.title')} />
+      <DetailHead
+        icon={<IconBox name="archive" colour={theme.palette.textMuted} />}
+        name={t('accounts.archiveTitle')}
+        subtitle={list === null ? undefined : t('accounts.archiveCount', { count: list.count })}
+      />
+      <Text size="footnote" color="textMuted">
+        {`${t('accounts.archivedNote')} ${t('accounts.archivedRestoreNote')}`}
+      </Text>
+      {body()}
+    </Screen>
+  );
+}
+
+interface RowProps {
+  leading: ReactNode;
+  name: string;
+  subtitle: string;
+  trailing: ReactNode;
+  /** One element for the screen reader and for Maestro: «name, subtitle, amount». */
+  label: string;
+  onPress: () => void;
+}
+
+/** One row of «Archivio» (mockup `xRow`): faded, with a chevron, opening the read-only detail. */
+function ArchiveItem({ leading, name, subtitle, trailing, label, onPress }: RowProps) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        minHeight: 58,
+        paddingVertical: 8,
+        opacity: pressed ? 0.6 : 1,
+      })}
+    >
+      {leading}
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text numberOfLines={1}>{name}</Text>
+        <Text size="footnote" color="textMuted" numberOfLines={1}>
+          {subtitle}
+        </Text>
+      </View>
+      {trailing}
+      <Icon name="chevR" size={16} color={theme.palette.textFaint} />
+    </Pressable>
   );
 }

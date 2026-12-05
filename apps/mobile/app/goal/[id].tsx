@@ -17,12 +17,12 @@ import { db } from '../../src/db/client';
 import { useRepositories } from '../../src/db/DatabaseProvider';
 import { closeGoal } from '../../src/db/goalService';
 import { useCategories } from '../../src/db/hooks';
+import { ClosedGoalView } from '../../src/features/accounts/ClosedGoalView';
 import { GoalCard } from '../../src/features/goals/GoalCard';
 import { GoalCloseSheet } from '../../src/features/goals/GoalCloseSheet';
 import { goalExpenseParams, goalTransferParams } from '../../src/features/goals/goalLinks';
 import { useGoalText } from '../../src/features/goals/useGoalText';
 import { useGoalViews } from '../../src/features/goals/useGoalViews';
-import { useRestoreGoal } from '../../src/features/goals/useRestoreGoal';
 import { usePeriod } from '../../src/features/period/PeriodProvider';
 import { FeaturedTarget } from '../../src/features/targets/FeaturedTarget';
 import { Text } from '../../src/theme/Text';
@@ -41,7 +41,6 @@ export default function GoalDetail() {
   const text = useGoalText();
   const { t } = text;
   const [closing, setClosing] = useState(false);
-  const restore = useRestoreGoal();
 
   const view = views.find((candidate) => candidate.account.id === id);
   const account = accounts.find((candidate) => candidate.id === id);
@@ -53,15 +52,8 @@ export default function GoalDetail() {
   if (!loaded) return <Screen>{null}</Screen>;
   if (account === undefined || account.type !== 'pocket') return <NotFoundScreen />;
 
-  // A closed goal is history: the only thing left is to reopen it, empty (§5.14).
-  if (view === undefined) {
-    return (
-      <Screen>
-        <ScreenHeader title={account.name} />
-        <PrimaryButton label={t('common.restore')} onPress={() => restore(account.id)} />
-      </Screen>
-    );
-  }
+  // A closed goal is history (§5.14): its read-only detail says how it ended, and reopens it, empty (redesign 3.4).
+  if (view === undefined) return <ClosedGoalView goalId={account.id} />;
 
   const parent = view.parent;
   const balance = view.progress.saved;
