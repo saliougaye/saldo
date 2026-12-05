@@ -30,7 +30,7 @@ import {
   useRecurrenceQuery,
   useSettings,
 } from '../../src/db/hooks';
-import { changeRecurrenceRule, stopRecurrence } from '../../src/db/recurrenceService';
+import { saveRecurrenceForm, stopRecurrence } from '../../src/db/recurrenceService';
 import { useHiddenMoney } from '../../src/features/hidden/hiddenAmounts';
 import { usePeriod } from '../../src/features/period/PeriodProvider';
 import { RecurrenceSheet } from '../../src/features/transactions/RecurrenceSheet';
@@ -95,7 +95,7 @@ export default function RecurrenceDetail() {
   const locked = touchesClosedGoal(recurrence.template, accounts);
 
   const stop = () => {
-    stopRecurrence(db, repos, recurrence, today);
+    stopRecurrence(db, repos, recurrence, today, new Date().toISOString());
     setConfirmingStop(false);
     toast.show(t('recurrence.stopped'));
     router.back();
@@ -125,7 +125,19 @@ export default function RecurrenceDetail() {
     if (unchanged) return;
     const sameCadence =
       draft.frequency === recurrence.frequency && draft.interval === recurrence.interval;
-    const carriedOn = changeRecurrenceRule(db, repos, recurrence, draft, today, def);
+    const result = saveRecurrenceForm(db, repos, {
+      recurrenceId: recurrence.id,
+      values: {
+        amount: template.amount,
+        description: template.description,
+        rule: draft,
+        scope: 'following',
+      },
+      today,
+      def,
+    });
+    if (!result.ok) return;
+    const carriedOn = result.carriedOn;
     toast.show(t(sameCadence ? 'recurrence.endChanged' : 'recurrence.ruleChanged'));
     if (carriedOn === null) router.back();
     else if (carriedOn.id !== recurrence.id) {

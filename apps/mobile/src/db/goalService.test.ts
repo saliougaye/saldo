@@ -8,7 +8,7 @@ import {
   undoCloseGoal,
   undoGoalRestore,
 } from './goalService';
-import { changeRecurrenceRule } from './recurrenceService';
+import { saveRecurrenceForm } from './recurrenceService';
 import { createRepositories } from './repositories';
 import { createTestDatabase } from './testing';
 
@@ -235,17 +235,19 @@ describe('a closed goal’s recurrence', () => {
       },
     });
     closeGoal(db, repos, pocket.id, TODAY, NOW);
-    const ended = repos.recurrences.byId(recurrence.id) ?? recurrence;
-    expect(() =>
-      changeRecurrenceRule(
-        db,
-        repos,
-        ended,
-        { frequency: 'monthly', interval: 1, endDate: null },
-        TODAY,
-        { kind: 'month', startDay: 1 },
-      ),
-    ).toThrow(/closed goal/);
+    expect(
+      saveRecurrenceForm(db, repos, {
+        recurrenceId: recurrence.id,
+        values: {
+          amount: 70_000,
+          description: 'Accantona',
+          rule: { frequency: 'monthly', interval: 1, endDate: null },
+          scope: 'following',
+        },
+        today: TODAY,
+        def: { kind: 'month', startDay: 1 },
+      }),
+    ).toEqual({ ok: false, reason: 'closedGoal' });
   });
 });
 

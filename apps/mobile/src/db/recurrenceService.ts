@@ -1,41 +1,36 @@
-import type { LocalDate } from '@saldo/core';
 import {
-  materializeOccurrences,
-  nextOccurrence,
+  canUndoStopRecurrence,
+  type LocalDate,
+  newId,
   occurrenceId,
   type PeriodDef,
+  pendingOccurrences,
   planRecurrenceEdit,
+  planRecurrenceFormSave,
   planStopRecurrence,
   type Recurrence,
+  type RecurrenceChangePlan,
   type RecurrenceEditScope,
+  type RecurrenceFormValues,
   type RecurrenceRule,
-  recurrenceHorizonEnd,
+  type StopRecurrenceUndo,
+  stopRecurrenceUndo,
   type Transaction,
-  touchesClosedGoal,
 } from '@saldo/core';
-import { eq } from 'drizzle-orm';
+import { isNotNull } from 'drizzle-orm';
 import type { Repositories } from './repositories';
 import type { RepositoryDatabase } from './repositories/support';
 import { transactions } from './schema';
 
-/**
- * Ids of every occurrence row of a recurrence, **including tombstones** — the materialiser needs
- * them so a deleted occurrence is not recreated (§5.9).
- */
-function existingOccurrenceIds(db: RepositoryDatabase, recurrenceId: string): Set<string> {
-  return new Set(
-    db
-      .select({ id: transactions.id })
-      .from(transactions)
-      .where(eq(transactions.recurrenceId, recurrenceId))
-      .all()
-      .map((row) => row.id),
-  );
+function present<T>(row: T | null): row is T {
+  return row !== null;
 }
 
 /**
- * Runs the materialiser for every live recurrence (§5.9): on app start, on foreground, after a
- * sync pull and after any recurrence write. Returns how many occurrences it created.
+ * Runs the materialiser for every live recurrence (§5.9): on app start, on foreground, after a sync pull and after
+ * any recurrence write. Core `pendingOccurrences` decides what must exist: the web server calls the same rule, so
+ * the two apps never make two rows for one date (D2). The ids hold tombstones too, so a deleted occurrence does not
+ * come back. Returns how many occurrences it created.
  */
 export function runMaterialiser(
   db: RepositoryDatabase,
@@ -43,16 +38,22 @@ export function runMaterialiser(
   today: LocalDate,
   def: PeriodDef,
 ): number {
-  const horizonEnd = recurrenceHorizonEnd(def, today);
-  let created = 0;
-  for (const recurrence of repos.recurrences.list()) {
-    const existing = existingOccurrenceIds(db, recurrence.id);
-    for (const occurrence of materializeOccurrences(recurrence, existing, horizonEnd)) {
-      repos.transactions.create(occurrence);
-      created += 1;
-    }
-  }
-  return created;
+  const existingIds = new Set(
+    db
+      .select({ id: transactions.id })
+      .from(transactions)
+      .where(isNotNull(transactions.recurrenceId))
+      .all()
+      .map((row) => row.id),
+  );
+  const pending = pendingOccurrences({
+    recurrences: repos.recurrences.list(),
+    existingIds,
+    def,
+    today,
+  });
+  for (const occurrence of pending) repos.transactions.create(occurrence);
+  return pending.length;
 }
 
 /** Fields the sheet can change on an occurrence or a template. */
@@ -120,7 +121,7 @@ export function applyRecurrenceEdit(
       repos.recurrences.update(recurrence.id, { endDate: plan.endCurrentRecurrenceOn });
     }
     if (plan.startNewRecurrenceOn !== null) {
-      const created = repos.recurrences.create({
+      repos.recurrences.create({
         // The new series keeps the cadence and the end of the one it continues.
         frequency: recurrence.frequency,
         interval: recurrence.interval,
@@ -128,11 +129,9 @@ export function applyRecurrenceEdit(
         endDate: recurrence.endDate,
         template: values,
       });
-      // Materialise the new series immediately so the list does not show a gap.
-      const horizonEnd = recurrenceHorizonEnd(def, today);
-      for (const created2 of materializeOccurrences(created, new Set(), horizonEnd)) {
-        repos.transactions.create(created2);
-      }
+      // Materialise the new series immediately so the list does not show a gap. The same rule as every other
+      // write: core `pendingOccurrences` with the fixed ids (D2).
+      runMaterialiser(db, repos, today, def);
     }
   });
 }
@@ -194,74 +193,107 @@ function occurrencesOf(
     .map((tx) => ({ id: tx.id, date: tx.date }));
 }
 
-/** "Smetti di ripetere" (§5.9): applies `planStopRecurrence` in one transaction. */
+/**
+ * «Interrompi» (§5.9, redesign 3.6): applies `planStopRecurrence` in one transaction and returns the undo token
+ * (D4). `nowIso` is taken before the writes, so every tombstone carries it or a later instant (G10).
+ */
 export function stopRecurrence(
   db: RepositoryDatabase,
   repos: Repositories,
   recurrence: Recurrence,
   today: LocalDate,
-): void {
-  const plan = planStopRecurrence(recurrence, occurrencesOf(repos, recurrence.id), today);
-  db.transaction(() => {
+  nowIso: string,
+): StopRecurrenceUndo {
+  return db.transaction(() => {
+    const plan = planStopRecurrence(recurrence, occurrencesOf(repos, recurrence.id), today);
     for (const id of plan.tombstoneOccurrenceIds) repos.transactions.remove(id);
     if (plan.deleteRecurrence) repos.recurrences.remove(recurrence.id);
     else if (plan.endDate !== null) {
       repos.recurrences.update(recurrence.id, { endDate: plan.endDate });
     }
+    return stopRecurrenceUndo({ recurrence, plan, stoppedAt: nowIso });
   });
 }
 
 /**
- * A new rule for an existing recurrence (§6.34). Same cadence: only `endDate` moves, and the rows
- * past the new end go. New cadence: the old series ends today and a new one, same template, starts
- * on the first date the new rule fires after today, anchored on the old `startDate` so the day of
- * month or the weekday is the one the user already knows. Returns the recurrence that carries on,
- * or null when the new rule has already ended.
+ * «Annulla» after «Interrompi» (D4). Reads the series and the removed rows, asks core `canUndoStopRecurrence`, then
+ * writes back only what the token holds. Returns false when refused.
  */
-export function changeRecurrenceRule(
+export function undoStopRecurrence(
   db: RepositoryDatabase,
   repos: Repositories,
-  recurrence: Recurrence,
-  rule: RecurrenceRule,
-  today: LocalDate,
-  def: PeriodDef,
-): Recurrence | null {
-  // A contribution to a closed goal stays stopped: restarting it would move money into an
-  // archived pocket, which the totals no longer show (§5.14).
-  if (touchesClosedGoal(recurrence.template, repos.accounts.list())) {
-    throw new Error(`Recurrence ${recurrence.id} belongs to a closed goal`);
-  }
-  const occurrences = occurrencesOf(repos, recurrence.id);
-  const sameCadence =
-    rule.frequency === recurrence.frequency && rule.interval === recurrence.interval;
-
+  undo: StopRecurrenceUndo,
+  nowMs: number,
+): boolean {
   return db.transaction(() => {
-    if (sameCadence) {
-      for (const row of occurrences) {
-        if (row.date > today && rule.endDate !== null && row.date > rule.endDate) {
-          repos.transactions.remove(row.id);
-        }
-      }
-      const updated = repos.recurrences.update(recurrence.id, { endDate: rule.endDate });
-      runMaterialiser(db, repos, today, def);
-      return updated;
-    }
+    const state = {
+      recurrence: repos.recurrences.byId(undo.recurrenceId),
+      occurrences: undo.tombstonedOccurrenceIds
+        .map((id) => repos.transactions.byId(id))
+        .filter(present),
+    };
+    if (!canUndoStopRecurrence(undo, state, nowMs)) return false;
+    if (undo.deleted) repos.recurrences.restore(undo.recurrenceId);
+    else repos.recurrences.update(undo.recurrenceId, { endDate: undo.endDateBefore });
+    for (const id of undo.tombstonedOccurrenceIds) repos.transactions.restore(id);
+    return true;
+  });
+}
 
-    for (const row of occurrences) if (row.date > today) repos.transactions.remove(row.id);
-    const hasPast = occurrences.some((row) => row.date <= today);
-    if (hasPast) repos.recurrences.update(recurrence.id, { endDate: today });
-    else repos.recurrences.remove(recurrence.id);
-
-    const startDate = nextOccurrence({ ...rule, startDate: recurrence.startDate }, today);
-    if (startDate === null) return null;
-    const created = repos.recurrences.create({
-      frequency: rule.frequency,
-      interval: rule.interval,
-      startDate,
-      endDate: rule.endDate,
-      template: recurrence.template,
+/** Writes a core change plan. Returns the series that carries on, or null when none does. */
+function applyChangePlan(
+  repos: Repositories,
+  recurrence: Recurrence,
+  plan: RecurrenceChangePlan,
+): Recurrence | null {
+  const { amount, description } = plan.current.template;
+  for (const id of plan.updateOccurrenceIds) {
+    repos.transactions.update(id, { amount, description });
+  }
+  for (const id of plan.tombstoneOccurrenceIds) repos.transactions.remove(id);
+  if (plan.current.delete) repos.recurrences.remove(recurrence.id);
+  else {
+    repos.recurrences.update(recurrence.id, {
+      endDate: plan.current.endDate,
+      template: plan.current.template,
     });
-    runMaterialiser(db, repos, today, def);
-    return created;
+  }
+  if (plan.create !== null) return repos.recurrences.create(plan.create);
+  return plan.current.delete ? null : repos.recurrences.byId(recurrence.id);
+}
+
+export type RecurrenceSaveResult =
+  | { ok: true; changed: boolean; carriedOn: Recurrence | null }
+  | { ok: false; reason: 'notFound' | 'closedGoal' | 'ended' | 'invalid' };
+
+/**
+ * «Salva» of «Modifica ricorrenza» (redesign 3.6, D3, A5): core `planRecurrenceFormSave` on the stored rows, in one
+ * transaction, then the materialiser. `carriedOn` is the series that goes on: the same one, a new one after a
+ * split, or null when the new rule never fires again.
+ */
+export function saveRecurrenceForm(
+  db: RepositoryDatabase,
+  repos: Repositories,
+  input: { recurrenceId: string; values: RecurrenceFormValues; today: LocalDate; def: PeriodDef },
+): RecurrenceSaveResult {
+  return db.transaction((): RecurrenceSaveResult => {
+    const recurrence = repos.recurrences.byId(input.recurrenceId);
+    if (recurrence === null || recurrence.deletedAt !== null) {
+      return { ok: false, reason: 'notFound' };
+    }
+    const result = planRecurrenceFormSave({
+      recurrence,
+      occurrences: occurrencesOf(repos, recurrence.id),
+      // Archived accounts included: the closed-goal rule looks for archived pockets (§5.14).
+      accounts: repos.accounts.list(),
+      today: input.today,
+      newId: newId(),
+      values: input.values,
+    });
+    if (!result.ok) return result;
+    if (!result.plan.changed) return { ok: true, changed: false, carriedOn: recurrence };
+    const carriedOn = applyChangePlan(repos, recurrence, result.plan);
+    runMaterialiser(db, repos, input.today, input.def);
+    return { ok: true, changed: true, carriedOn };
   });
 }

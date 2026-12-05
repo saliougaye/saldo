@@ -43,6 +43,8 @@ Profilo, Preferenze, Categorie, Tag) run at the same time in the same checkout. 
   - `apps/mobile/src/features/recurrences/**`, `apps/mobile/src/features/import/**`
   - `apps/mobile/src/features/transactions/RecurrenceSheet*`, `apps/mobile/src/features/transactions/recurrenceCopy.ts`
   - `apps/mobile/src/db/recurrenceService.ts`, `apps/mobile/src/db/recurrenceService.test.ts`
+  - `apps/mobile/src/db/goalService.test.ts` (only its closed-goal recurrence test: it called `changeRecurrenceRule`,
+    G9)
   - `apps/mobile/src/io/importService.ts`, `apps/mobile/src/io/importService.test.ts`
   - `apps/mobile/maestro/edit-recurring-following.yaml`
   - `apps/site/**` (the Recurring screen and its sample helper only)
@@ -194,7 +196,7 @@ These are the planner's decisions too. **The user has not confirmed them.**
 - Modify: `apps/mobile/src/db/recurrenceService.ts`
 - Modify: `apps/mobile/src/db/recurrenceService.test.ts`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 In `recurrenceService.test.ts`, change the import:
 
@@ -384,12 +386,12 @@ describe('undoStopRecurrence (redesign 3.6, D4)', () => {
 Keep the `runMaterialiser`, `startRecurrence` and `applyRecurrenceEdit` tests as they are: the new materialiser must
 give the same rows.
 
-- [ ] **Step 2: Run the tests and make sure that they fail**
+- [x] **Step 2: Run the tests and make sure that they fail**
 
 Run: `rtk proxy pnpm --filter mobile test -- src/db/recurrenceService.test.ts`
 Expected: FAIL: `saveRecurrenceForm` and `undoStopRecurrence` are not exported.
 
-- [ ] **Step 3: Write the services**
+- [x] **Step 3: Write the services**
 
 In `apps/mobile/src/db/recurrenceService.ts`:
 
@@ -578,14 +580,17 @@ in the report.
 5. Remove the imports that no line reads any more (`materializeOccurrences`, `nextOccurrence`,
    `recurrenceHorizonEnd`, `touchesClosedGoal`, `eq`), and keep `occurrenceId` for `startRecurrence`.
 
-- [ ] **Step 4: Fix the caller**
+- [x] **Step 4: Fix the callers**
 
 `app/recurrence/[id].tsx` calls `stopRecurrence` and `changeRecurrenceRule`. Task 4 rewrites it. For now, make it
 compile with the smallest change: pass `new Date().toISOString()` to `stopRecurrence`, and replace the
 `changeRecurrenceRule` call with `saveRecurrenceForm`, with the template's amount and description and
 `scope: 'following'`.
 
-- [ ] **Step 5: Run the tests and make sure that they pass**
+`src/db/goalService.test.ts` («a closed goal's recurrence») calls `changeRecurrenceRule` and expects a throw. Call
+`saveRecurrenceForm` with the template's values and expect `{ ok: false, reason: 'closedGoal' }`.
+
+- [x] **Step 5: Run the tests and make sure that they pass**
 
 Run: `rtk proxy pnpm --filter mobile test -- src/db/recurrenceService.test.ts`
 Expected: PASS, the old `runMaterialiser`, `startRecurrence` and `applyRecurrenceEdit` tests included.
@@ -593,10 +598,10 @@ Expected: PASS, the old `runMaterialiser`, `startRecurrence` and `applyRecurrenc
 Run: `rtk proxy pnpm --filter mobile typecheck`
 Expected: no errors.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
-git commit -m "feat(mobile): recurrence form save, stop with undo, materialiser on pendingOccurrences" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- apps/mobile/src/db/recurrenceService.ts apps/mobile/src/db/recurrenceService.test.ts "apps/mobile/app/recurrence/[id].tsx"
+git commit -m "feat(mobile): recurrence form save, stop with undo, materialiser on pendingOccurrences" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- apps/mobile/src/db/recurrenceService.ts apps/mobile/src/db/recurrenceService.test.ts apps/mobile/src/db/goalService.test.ts "apps/mobile/app/recurrence/[id].tsx"
 ```
 
 ---
