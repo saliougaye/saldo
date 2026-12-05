@@ -1448,8 +1448,17 @@ export interface CategorySheetProps {
   category: Category | null;
   /** The direction of a new category (F12); ignored on an edit. */
   direction: Category['direction'];
+  /** Every stored category: the candidates, the look of a parent, the targets of a move. */
+  categories: readonly Category[];
+  /** The row of `categoryListView` for an edit. The route waits until the list is loaded. */
+  row: CategoryListRow | null;
+  /** «Archivia» of an edit (F9). */
+  onArchived?: (undo: ArchiveCategoryUndo | null) => void;
 }
 ```
+
+(Changed while implementing: a live query in the sheet starts empty when the sheet mounts, so the sheet cannot
+start its budget field from its own `useCategoryList()`. The edit route waits for the list and passes the row.)
 
 It renders `SheetRoute`:
 
@@ -1838,7 +1847,7 @@ git commit -m "test(mobile): Maestro flows of the redesign v2 profile" -m "Co-Au
 
 ### Task 11: The site, the unread keys, the gates
 
-- [ ] **Step 1: The site**
+- [x] **Step 1: The site**
 
 AGENTS.md: a change to a screen that the site shows needs the same change in
 `apps/site/src/components/phone/screens/`. Spec 0.8a §04 lists the shown screens. Run:
@@ -1851,7 +1860,7 @@ grep -rln "profile\.\|categories\.\|tags\.\|settings\." apps/site/src/components
 Expected: no Profilo, Preferenze, Categorie or Tag screen. Plan 3.6g changes `Recurring.astro`. This plan does not
 change `apps/site/**`. If a shown screen of this plan exists, stop and report.
 
-- [ ] **Step 2: List the i18n keys that no app reads any more**
+- [x] **Step 2: List the i18n keys that no app reads any more**
 
 Do not delete keys: plan 3.6h does that (A11). For each key below, search `apps` and `packages` (the catalogs
 excluded). Write in «Report» the ones that no app reads:
@@ -1868,7 +1877,7 @@ Also list the phone exports that no file reads any more: `useCategoryUsage` and 
 `src/db/hooks.ts` (not this plan's file: do not change it), and core `tagUsage`, `rollUpCategoryUsage`,
 `categoryFormFrom`, `emptyCategoryForm`, `categoryMissingForSave`, if nothing else reads them.
 
-- [ ] **Step 3: Run the gates, unfiltered**
+- [x] **Step 3: Run the gates, unfiltered**
 
 ```bash
 eval "$(fnm env)" && fnm use 22
@@ -1881,7 +1890,7 @@ Expected: no `lint/…` line and no `× Some errors were emitted while running c
 TypeScript error; every phone test passes. The other 3.6 plans run in the same checkout: a lint or test failure in
 `apps/web/**`, `apps/site/**` or a file of plan 3.6g is not from this plan. Name it in the report.
 
-- [ ] **Step 4: Tick the steps of this plan, fill «Report» and commit**
+- [x] **Step 4: Tick the steps of this plan, fill «Report» and commit**
 
 ```bash
 git commit -m "docs: tick redesign 3.6f" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- docs/superpowers/plans/2026-12-05-redesign-3-6f-profile-expo-settings.md
@@ -1916,3 +1925,64 @@ Fill this in at the end. Plan 3.6h reads it.
 5. The tests and flows that you changed because the behaviour changed, and why.
 6. Each place where you did not follow this plan, and why.
 7. The decisions to confirm: D1–D21 and A1–A16 of plan 3.6a, and F1–F12 above.
+
+### Report (filled on 2026-12-05)
+
+**1. Commits.** `f76c3695` modal routes · `aedaada1` restore a tag · `809a8998` category services · `d3fc164e` tag
+services · `620d7f96` Preferenze · `42610e30` Profilo · `9dc1618d` Categorie · `98d19b5e` category sheet · `5d7a0ee5`
+tag list and sheet · `334822af` Maestro flows · this commit (ticks and report).
+
+**2. Gates.**
+
+- `rtk proxy pnpm lint`: fails, only in `apps/web/src/server/trpc/routers/profile/goals.ts` (format), a file of the
+  web plans in progress. `rtk proxy pnpm exec biome check apps/mobile`: «Checked 397 files … No fixes applied.», no
+  `lint/…` line, no error summary.
+- `rtk proxy pnpm --filter mobile typecheck`: no error.
+- `rtk proxy pnpm --filter mobile test`: «Test Suites: 39 passed, 39 total. Tests: 260 passed, 260 total».
+- Maestro: not run: no simulator. Task 10 Step 5 stays open.
+
+**3. Site.** `apps/site/src/components/phone/screens` has no Profilo, Preferenze, Categorie or Tag screen. The one
+match of the grep (`Home.astro`) reads `cell.categories`, not an i18n key.
+
+**4. Keys and exports without a reader.**
+
+- No app reads these keys any more: `settings.manageTags`, `settings.budgets`, `categories.subtitle`,
+  `timeZone.phoneIsIn`, `profile.cycleDay` (only `apps/web/e2e/profile.spec.ts` names it), `settings.categories`
+  (only a test names the route `settings/categories`).
+- Still read, so off the list: `settings.cycleValue` (`@saldo/i18n` `periodText`), `categories.lead`,
+  `categories.archivedSection`, `categories.parent`, `categories.noParent`, `categories.moveTo`,
+  `categories.monthlyBudget`, `categories.archiveBody`, `categories.emptyNote`, `tags.add` (the web pages),
+  `categories.iconSearch` (`AppearanceSheet`), `tags.allDates` (the tag detail), `period.title`, `timeZone.subtitle`.
+- Phone exports: `useCategoryUsage` (`src/db/hooks.ts`) has no reader. `useTagUsage` is still read by
+  `app/(tabs)/transactions.tsx`. Core `tagUsage`, `rollUpCategoryUsage`, `categoryFormFrom`, `emptyCategoryForm`
+  and `categoryMissingForSave` are still read (the web, the assistant, or `CategorySheet` for the default look).
+
+**5. Tests and flows changed.** `adminService.test.ts`: the archive tests take `moveToId`; the old merge and delete
+blocks became the undo blocks of Task 4; two tests added for the shared archive instant (one `archivedAt` on the
+category and every child, the undo succeeds; a later «Ripristina» refuses the undo and writes nothing). Maestro
+`settings`, `guide`, `categories`, `tags`: the rows moved into Preferenze and into the sheets (unrun).
+
+**6. Deviations.**
+
+- `CategorySheet` takes `categories`, `row` and `onArchived` (see Task 8 Step 1). The archive confirm lives in the
+  sheet; the edit route owns the toast and the undo.
+- The reorder arrows are a local `Pressable`: `HeaderIconButton` has no `testID` and no disabled state, and
+  `src/components/**` is not in the allowlist. `@saldo/ui` has no `chevU`: the up arrow is `chevD` turned.
+- The «Modifica» button of the tag detail has no `tag-edit` testID, for the same reason.
+- «Riordina» shows when a sibling group has two rows or more, not when the card has two rows in all.
+- The edit routes read the row once (`useState` for a category, a ref for a tag), so the sheet does not turn into
+  `NotFoundScreen` while it leaves after an archive, a merge or a delete. An archived category id shows
+  `NotFoundScreen`. The modal routes add `PrivacyOverlay` and wait with `LoadingScreen`, as the 3.5 routes do.
+- Preferenze does not show `profile.cycleDay`: the `DayStepper` shows the day.
+- The Maestro step of the reorder taps the arrow by its label: the id of a new category is random.
+- `src/components/AppearanceSheet.tsx` still names `CategoryForm` in a comment (not this plan's file).
+
+**7. Decisions to confirm.** D1–D21, A1–A16 and F1–F12 as written. To look at:
+
+- F9: the count of the archive body is `row.uses` minus the live children's counts. An archived child with
+  transactions still folds into `row.uses`, so the body can name more rows than the move takes. The toast reads
+  the real count of the undo.
+- F9: a category without transactions archives with no move, so its recurrence templates and budgets keep pointing
+  at the archived category.
+- F2: the Obiettivi count is the open goals (`useGoalViews().views`), as the Obiettivi page lists them above
+  «Chiusi».
