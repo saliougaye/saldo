@@ -75,18 +75,25 @@ export function GoalsGroup({
   ) : null;
 
   if (goals.length === 0) {
+    // «Altro» is the «Qualcos’altro?» row below the presets (redesign 3.5).
     const presets = goalPresets({
-      names: [t('goals.presetEmergency'), t('goals.presetHoliday'), t('goals.presetCar')],
+      text: {
+        emergency: t('goals.presetEmergency'),
+        trip: t('goals.presetTrip'),
+        tripName: t('goals.presetTripName'),
+        purchase: t('goals.presetPurchase'),
+        other: t('goals.presetOther'),
+      },
       emergency,
-    });
+    }).filter((preset) => preset.key !== 'other');
     const hint = (key: (typeof presets)[number]['key'], amount: number | null) =>
       key === 'emergency'
         ? amount === null
           ? t('goals.presetEmergencyHintNone')
           : t('goals.presetEmergencyHint', { amount: text.money(amount) })
-        : key === 'holiday'
-          ? t('goals.presetHolidayHint')
-          : t('goals.presetCarHint');
+        : key === 'trip'
+          ? t('goals.presetTripHint')
+          : t('goals.presetPurchaseHint');
     return (
       <Card>
         <GroupHead title={t('goals.title')} />
@@ -118,7 +125,7 @@ export function GoalsGroup({
                   <IconBox name={preset.icon} colour={theme.categoryColor(preset.colorIndex)} />
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Text weight="medium" numberOfLines={1}>
-                      {preset.name}
+                      {preset.label}
                     </Text>
                     <Text size="footnote" color="textMuted" numberOfLines={1}>
                       {hint(preset.key, preset.amount)}

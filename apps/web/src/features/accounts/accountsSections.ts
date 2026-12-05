@@ -257,23 +257,31 @@ export function overviewSection(scope: FinanceScope): OverviewSection {
     };
   };
   const presets = goalPresets({
-    names: [t('goals.presetEmergency'), t('goals.presetHoliday'), t('goals.presetCar')],
+    text: {
+      emergency: t('goals.presetEmergency'),
+      trip: t('goals.presetTrip'),
+      tripName: t('goals.presetTripName'),
+      purchase: t('goals.presetPurchase'),
+      other: t('goals.presetOther'),
+    },
     emergency: emergencyFundTarget({ txs: data.transactions, def: scope.def, today: scope.today }),
-  }).map((preset) => ({
-    key: preset.key,
-    name: preset.name,
-    href: goalPresetHref(preset),
-    icon: preset.icon,
-    colorIndex: preset.colorIndex,
-    hint:
-      preset.key === 'emergency'
-        ? preset.amount === null
-          ? t('goals.presetEmergencyHintNone')
-          : t('goals.presetEmergencyHint', { amount: money(preset.amount) })
-        : preset.key === 'holiday'
-          ? t('goals.presetHolidayHint')
-          : t('goals.presetCarHint'),
-  }));
+  })
+    .filter((preset) => preset.key !== 'other')
+    .map((preset) => ({
+      key: preset.key,
+      name: preset.label,
+      href: goalPresetHref(preset),
+      icon: preset.icon,
+      colorIndex: preset.colorIndex,
+      hint:
+        preset.key === 'emergency'
+          ? preset.amount === null
+            ? t('goals.presetEmergencyHintNone')
+            : t('goals.presetEmergencyHint', { amount: money(preset.amount) })
+          : preset.key === 'trip'
+            ? t('goals.presetTripHint')
+            : t('goals.presetPurchaseHint'),
+    }));
   const spending = overview.spending.map(row);
   const savings = overview.savings.map(row);
   return {

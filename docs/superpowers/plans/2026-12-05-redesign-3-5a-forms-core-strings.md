@@ -646,7 +646,7 @@ git commit -m "feat(core): the goal draft of the redesign v2 form" -- packages/c
 - Modify: `apps/web/src/features/accounts/accountsSections.ts`, `apps/web/app/(app)/profile/goals/page.tsx`,
   `apps/mobile/src/features/accounts/GoalsGroup.tsx` (the call sites only)
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 In `goalPresets.test.ts`, replace the test «reads back what a preset puts in its link» and add a `describe` for the
 set and for `applyGoalPreset`. Keep the other `goalPrefill` tests as they are.
@@ -736,12 +736,12 @@ Move the remaining `goalPrefill` tests into the `describe('goalPrefill', …)` a
 repeated param, an unknown preset and other keys» only if it fails because `preset` is now read: it must still
 pass, because `goalPrefill` does not read `preset`.
 
-- [ ] **Step 2: Run the tests and make sure that they fail**
+- [x] **Step 2: Run the tests and make sure that they fail**
 
 Run: `rtk proxy pnpm --filter @saldo/core test goalPresets`
 Expected: FAIL, `applyGoalPreset` is not exported.
 
-- [ ] **Step 3: Write the set v2**
+- [x] **Step 3: Write the set v2**
 
 Replace the top of `packages/core/src/views/goalPresets.ts` (the type, `GoalPreset`, `goalPresets` and
 `goalPresetParams`) with this. Keep `cutName` and `goalPrefill` as they are.
@@ -890,7 +890,7 @@ export function applyGoalPreset(
 
 `goalDraft.ts` must not import from `goalPresets.ts`: the import goes one way only.
 
-- [ ] **Step 4: Adapt the three call sites**
+- [x] **Step 4: Adapt the three call sites**
 
 The old keys `holiday` and `car` are gone. Each call site shows the presets as tiles, without «Altro» (the tile
 «Qualcos’altro?» stays after them). Change only these lines:
@@ -936,13 +936,13 @@ In `apps/mobile/src/features/accounts/GoalsGroup.tsx` (around line 78): the same
 
 The `name` in the link stays the preset's `name` (`goalPresetParams`), so today's forms still prefill it.
 
-- [ ] **Step 5: Run the tests and make sure that they pass**
+- [x] **Step 5: Run the tests and make sure that they pass**
 
 Run: `rtk proxy pnpm --filter @saldo/core test goalPresets`, then
 `rtk proxy pnpm --filter web typecheck` and `rtk proxy pnpm --filter mobile typecheck`.
 Expected: PASS, no TypeScript error.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git commit -m "feat(core): goal presets v2: emergency, trip, purchase, other" -- packages/core/src/views/goalPresets.ts packages/core/src/views/goalPresets.test.ts apps/web/src/features/accounts/accountsSections.ts "apps/web/app/(app)/profile/goals/page.tsx" apps/mobile/src/features/accounts/GoalsGroup.tsx

@@ -147,11 +147,18 @@ export default async function ProfileGoalsPage({
     };
   }
 
-  // W11: the emergency fund is 3 times the median monthly spend; holiday and car have no figure.
+  // W11: the emergency fund is 3 times the median monthly spend; trip and purchase have no figure.
+  // «Altro» is the «Qualcos’altro?» row below the tiles (redesign 3.5).
   const presets = goalPresets({
-    names: [t('goals.presetEmergency'), t('goals.presetHoliday'), t('goals.presetCar')],
+    text: {
+      emergency: t('goals.presetEmergency'),
+      trip: t('goals.presetTrip'),
+      tripName: t('goals.presetTripName'),
+      purchase: t('goals.presetPurchase'),
+      other: t('goals.presetOther'),
+    },
     emergency: emergencyFundTarget({ txs: page.data.transactions, def, today }),
-  });
+  }).filter((preset) => preset.key !== 'other');
 
   const tone = (item: GoalView): 'normal' | 'over' | 'done' => {
     const value = goalTone(item.progress);
@@ -193,15 +200,15 @@ export default async function ProfileGoalsPage({
                       icon={preset.icon}
                       colorIndex={preset.colorIndex}
                       round
-                      title={preset.name}
+                      title={preset.label}
                       hint={
                         preset.key === 'emergency'
                           ? preset.amount === null
                             ? t('goals.presetEmergencyHintNone')
                             : t('goals.presetEmergencyHint', { amount: money(preset.amount) })
-                          : preset.key === 'holiday'
-                            ? t('goals.presetHolidayHint')
-                            : t('goals.presetCarHint')
+                          : preset.key === 'trip'
+                            ? t('goals.presetTripHint')
+                            : t('goals.presetPurchaseHint')
                       }
                     />
                   </Link>
