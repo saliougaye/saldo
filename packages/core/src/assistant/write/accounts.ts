@@ -5,6 +5,7 @@ import {
   ACCOUNT_TYPES,
   type AccountFormValues,
   accountFormFrom,
+  accountTypeChangeAllowed,
   emptyAccountForm,
 } from '../../views/accountForm';
 import type { WriteToolSpec } from '../types';
@@ -93,6 +94,16 @@ export function resolveAccountInput(
 ): ResolveResult<AccountWriteValues> {
   const pairing = versionPairing(input);
   if (pairing !== null) return { ok: false, message: pairing };
+  if (
+    existing !== null &&
+    input.type !== undefined &&
+    !accountTypeChangeAllowed(existing.type, input.type)
+  ) {
+    return {
+      ok: false,
+      message: 'The type of an account cannot change. Leave type out when you change an account.',
+    };
+  }
   if (existing === null && input.name === undefined) {
     return { ok: false, message: 'To create an account, pass name.' };
   }
@@ -122,7 +133,7 @@ export const saveAccountTool: WriteToolSpec<SaveAccountInput, SavedOutput> = {
   name: 'save_account',
   title: 'Save an account',
   description:
-    "Create an account, or change one. To create: omit id and updatedAt and pass name; type defaults to checking and balanceMinor to 0. To change one: pass its id and updatedAt exactly as list_accounts returned them, plus only the fields to change. balanceMinor is the account's balance today, an integer in minor units of the user's currency (negative for a card in debt): when changing an account, Saldo adjusts its opening balance so that today's balance becomes that number, and no transaction changes; leave it out to keep the balance as it is. Goals are not changed here (use save_goal), and an archived account must be restored with archive_account first. The credit-card fields are kept only for type credit_card. Returns the id and the new updatedAt.",
+    "Create an account, or change one. To create: omit id and updatedAt and pass name; type defaults to checking and balanceMinor to 0. To change one: pass its id and updatedAt exactly as list_accounts returned them, plus only the fields to change; the type of an account cannot change. balanceMinor is the account's balance today, an integer in minor units of the user's currency (negative for a card in debt): when changing an account, Saldo adjusts its opening balance so that today's balance becomes that number, and no transaction changes; leave it out to keep the balance as it is. Goals are not changed here (use save_goal), and an archived account must be restored with archive_account first. The credit-card fields are kept only for type credit_card. Returns the id and the new updatedAt.",
   scope: 'write',
   input: saveAccountInput,
   output: savedOutput,

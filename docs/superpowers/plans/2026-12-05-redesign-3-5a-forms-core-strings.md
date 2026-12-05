@@ -957,7 +957,7 @@ git commit -m "feat(core): goal presets v2: emergency, trip, purchase, other" --
 - Modify: `packages/ui/src/accountTypeIcons.ts`, `packages/ui/src/icons.ts`
 - Modify: `packages/core/src/assistant/write/accounts.ts`, `packages/core/src/assistant/write/accounts.test.ts`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Add to the import of `./accountForm` in `accountForm.test.ts`: `accountDraftTotals`, `accountFormForType`,
 `accountFormMissing`, `accountTypeChangeAllowed`, `balanceEntryOf`, `bufferOfDebt`, `debtOfBuffer`. Import
@@ -1081,12 +1081,12 @@ Add to `packages/core/src/assistant/write/accounts.test.ts`:
   });
 ```
 
-- [ ] **Step 2: Run the tests and make sure that they fail**
+- [x] **Step 2: Run the tests and make sure that they fail**
 
 Run: `rtk proxy pnpm --filter @saldo/core test accountForm assistant/write/accounts`
 Expected: FAIL, `accountFormForType is not a function`; the MCP test returns `ok: true`.
 
-- [ ] **Step 3: Write the rules**
+- [x] **Step 3: Write the rules**
 
 Add to `packages/core/src/views/accountForm.ts`. Extend the imports: `amountBufferToMinor` is already there; add
 `type AccountRef, netWorth, paymentAccountCandidates, SAVINGS_TYPES, spendableTotal` from `'../accounts'`.
@@ -1247,7 +1247,7 @@ In the description of `saveAccountTool`, change «To change one: pass its id and
 list_accounts returned them, plus only the fields to change.» to «To change one: pass its id and updatedAt exactly
 as list_accounts returned them, plus only the fields to change; the type of an account cannot change.».
 
-- [ ] **Step 4: Add the `@saldo/ui` constants**
+- [x] **Step 4: Add the `@saldo/ui` constants**
 
 In `packages/ui/src/icons.ts`, append `'wallet'` to the end of `accountIconOptions` (never reorder it).
 
@@ -1294,12 +1294,12 @@ export function withCurrent<T>(options: readonly T[], current: T): T[] {
 }
 ```
 
-- [ ] **Step 5: Run the tests and make sure that they pass**
+- [x] **Step 5: Run the tests and make sure that they pass**
 
 Run: `rtk proxy pnpm --filter @saldo/core test`, then `rtk proxy pnpm --filter @saldo/ui test`.
 Expected: PASS.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git commit -m "feat(core): account form type defaults, card debt, type lock and live totals" -- packages/core/src/views/accountForm.ts packages/core/src/views/accountForm.test.ts packages/core/src/assistant/write/accounts.ts packages/core/src/assistant/write/accounts.test.ts packages/ui/src/accountTypeIcons.ts packages/ui/src/icons.ts

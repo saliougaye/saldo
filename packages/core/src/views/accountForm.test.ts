@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest';
+import type { AccountRef } from '../accounts';
 import { accountSchema } from '../entities';
-import { accountFormFrom, emptyAccountForm, openingBalanceFrom } from './accountForm';
+import {
+  accountDraftTotals,
+  accountFormForType,
+  accountFormFrom,
+  accountFormMissing,
+  accountTypeChangeAllowed,
+  balanceEntryOf,
+  bufferOfDebt,
+  debtOfBuffer,
+  emptyAccountForm,
+  openingBalanceFrom,
+} from './accountForm';
 
 const account = (patch: Record<string, unknown> = {}) =>
   accountSchema.parse({
@@ -60,5 +72,113 @@ describe('account form', () => {
     // current 42.00 = opening + 5.00 income  ->  opening 37.00
     expect(openingBalanceFrom(values, 2, { accountId: 'a1', txs, today: '2026-03-01' })).toBe(3700);
     expect(openingBalanceFrom(values, 2, { accountId: null, txs, today: '2026-03-01' })).toBe(4200);
+  });
+});
+
+describe('accountFormForType', () => {
+  const look = { icon: 'card', colorIndex: 7 };
+  const accounts = [
+    account({ id: 'dep', type: 'savings', includeInSpendable: false }),
+    account({ id: 'main', type: 'checking' }),
+  ];
+
+  it('gives a card the default days and the first spending account (D13)', () => {
+    expect(
+      accountFormForType(emptyAccountForm(), 'credit_card', look, accounts, null),
+    ).toMatchObject({
+      type: 'credit_card',
+      icon: 'card',
+      colorIndex: 7,
+      includeInSpendable: true,
+      creditCloseDay: 28,
+      creditChargeDay: 15,
+      creditPaymentAccountId: 'main',
+    });
+  });
+
+  it('keeps savings and investments out of the spendable total (§4.1)', () => {
+    const savings = accountFormForType(emptyAccountForm(), 'savings', look, accounts, null);
+    expect(savings.includeInSpendable).toBe(false);
+    expect(savings.creditPaymentAccountId).toBeNull();
+  });
+
+  it('empties the balance when the card changes to another type, or back', () => {
+    const typed = { ...emptyAccountForm(), buffer: '500' };
+    expect(accountFormForType(typed, 'credit_card', look, accounts, null).buffer).toBe('');
+    expect(accountFormForType(typed, 'cash', look, accounts, null).buffer).toBe('500');
+  });
+});
+
+describe('the credit card debt (D12)', () => {
+  it('is typed as a positive amount and stored below zero', () => {
+    expect(debtOfBuffer('-120.5')).toBe('120.5');
+    expect(bufferOfDebt('120.5')).toBe('-120.5');
+    expect(bufferOfDebt('')).toBe('');
+    expect(bufferOfDebt('0')).toBe('0');
+  });
+
+  it('keeps the sign tile for a card in credit', () => {
+    expect(balanceEntryOf({ type: 'credit_card', buffer: '-50' }, 2)).toBe('debt');
+    expect(balanceEntryOf({ type: 'credit_card', buffer: '' }, 2)).toBe('debt');
+    expect(balanceEntryOf({ type: 'credit_card', buffer: '20' }, 2)).toBe('signed');
+    expect(balanceEntryOf({ type: 'checking', buffer: '-20' }, 2)).toBe('signed');
+  });
+});
+
+describe('accountTypeChangeAllowed (D10)', () => {
+  it('lets a new account take any type, and an edit keep its own only', () => {
+    expect(accountTypeChangeAllowed(null, 'credit_card')).toBe(true);
+    expect(accountTypeChangeAllowed('checking', 'checking')).toBe(true);
+    expect(accountTypeChangeAllowed('checking', 'savings')).toBe(false);
+  });
+});
+
+describe('accountFormMissing', () => {
+  it('asks for a name, then for the paying account of a card while one exists', () => {
+    expect(accountFormMissing({ ...emptyAccountForm(), name: ' ' }, 1)).toBe('name');
+    const card = { ...emptyAccountForm(), name: 'Visa', type: 'credit_card' as const };
+    expect(accountFormMissing(card, 1)).toBe('payment');
+    expect(accountFormMissing(card, 0)).toBeNull();
+    expect(accountFormMissing({ ...card, creditPaymentAccountId: 'main' }, 1)).toBeNull();
+  });
+});
+
+describe('accountDraftTotals', () => {
+  const ref = (id: string, includeInSpendable: boolean): AccountRef => ({
+    id,
+    type: includeInSpendable ? 'checking' : 'savings',
+    openingBalance: 0,
+    includeInSpendable,
+    archivedAt: null,
+    creditCloseDay: null,
+    creditChargeDay: null,
+  });
+  const accounts = [ref('main', true), ref('dep', false)];
+  const balances = new Map([
+    ['main', 100000],
+    ['dep', 50000],
+  ]);
+  const totals = (id: string | null, buffer: string, includeInSpendable: boolean) =>
+    accountDraftTotals({
+      accounts,
+      balances,
+      id,
+      values: { buffer, includeInSpendable },
+      minorDigits: 2,
+    });
+
+  it('adds a new account to the totals it counts in', () => {
+    expect(totals(null, '200', true)).toEqual({
+      included: true,
+      spendable: { before: 100000, after: 120000 },
+      netWorth: { before: 150000, after: 170000 },
+    });
+    expect(totals(null, '200', false).spendable).toEqual({ before: 100000, after: 100000 });
+  });
+
+  it('replaces the edited account, it does not add it twice', () => {
+    expect(totals('main', '800', true).spendable).toEqual({ before: 100000, after: 80000 });
+    expect(totals('main', '800', false).spendable).toEqual({ before: 100000, after: 0 });
+    expect(totals('main', '800', true).netWorth).toEqual({ before: 150000, after: 130000 });
   });
 });

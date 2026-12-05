@@ -55,4 +55,17 @@ describe('resolveAccountInput', () => {
     );
     expect(result.ok && result.value.buffer).toBe('-120.5');
   });
+
+  it('refuses to change the type of an account (redesign 3.5, D10)', () => {
+    const result = resolveAccountInput(
+      { id: 'acc-card', updatedAt: 'hlc-card', type: 'checking' },
+      card,
+      2,
+    );
+    expect(result.ok).toBe(false);
+    expect(
+      resolveAccountInput({ id: 'acc-card', updatedAt: 'hlc-card', type: 'credit_card' }, card, 2)
+        .ok,
+    ).toBe(true);
+  });
 });

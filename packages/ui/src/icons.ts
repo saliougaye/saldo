@@ -395,4 +395,5 @@ export const accountIconOptions = [
   'handCoins',
   'circleDollarSign',
   'bitcoin',
+  'wallet',
 ] as const satisfies readonly IconName[];
