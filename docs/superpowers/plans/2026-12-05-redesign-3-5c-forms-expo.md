@@ -998,7 +998,7 @@ git commit -m "feat(mobile): the redesign v2 goal sheet and close confirm" -- ap
 - Modify: `apps/mobile/app/budget/new.tsx`, `apps/mobile/app/budget/[id].tsx`
 - Delete: `apps/mobile/src/features/budgets/BudgetForm.tsx` (after you move what other files import from it)
 
-- [ ] **Step 1: The sheet**
+- [x] **Step 1: The sheet**
 
 `BudgetSheet` takes `{ budget: Budget | null; startCategory: string | null; onDone }` and reads the categories,
 the budgets, the ledger of the history window and of the budget's range, `today`, `def` and the current period.
@@ -1032,14 +1032,22 @@ the budgets, the ledger of the history window and of the budget's range, `today`
 Give the tiles `testID={\`budget-category-${id}\`}` only if `CategoryGrid` does not already set one, and the
 submit `submitTestID="budget-save"`.
 
-- [ ] **Step 2: The routes**
+(Changed while running the plan: the routes pass the categories and the budgets to the sheet and render it once
+both are loaded, so `?category=` is checked against the real list. The pace and «Il solito» use the period that
+holds today (`periodContaining`), not the period the screens behind show. The grid selects one category; an edit of
+an old budget with more categories keeps them all until a tile is tapped. `budgets.takenNote` and the live box name
+the categories with `autoBudgetName` («Spesa e Svago»). A refused «Annulla» for `taken` toasts `budgets.taken` with
+the budget's name. A thrown save shows `ErrorNote` with `common.retry`. TestIDs: `budget-save`, `budget-limit`,
+`budget-category-<id>`, `budget-delete`, `budget-delete-confirm`.)
+
+- [x] **Step 2: The routes**
 
 `app/budget/new.tsx` reads `category` (a string, else null) and renders `BudgetSheet`. `app/budget/[id].tsx` reads
 the budget with `byId` once, shows `NotFoundScreen` for a missing or deleted one, and renders `BudgetSheet`.
 Move `budgetFormFrom` / `emptyBudgetForm` users off `BudgetForm.tsx` (they are core exports: import them from
 `@saldo/core`), then delete the file.
 
-- [ ] **Step 3: Typecheck and commit**
+- [x] **Step 3: Typecheck and commit**
 
 ```bash
 git add apps/mobile/src/features/budgets/BudgetSheet.tsx

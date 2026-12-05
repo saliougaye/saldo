@@ -1,71 +1,41 @@
-import { amountBufferToMinor, getCurrency } from '@saldo/core';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { ConfirmDialog } from '../../src/components/ConfirmDialog';
+import { LoadingScreen } from '../../src/components/LoadingScreen';
 import { NotFoundScreen } from '../../src/components/NotFoundScreen';
-import { useToast } from '../../src/components/Toast';
 import { useRepositories } from '../../src/db/DatabaseProvider';
-import { useSettings } from '../../src/db/hooks';
-import { BudgetForm, budgetFormFrom } from '../../src/features/budgets/BudgetForm';
-import { useLeaveGone } from '../../src/navigation/leave';
+import { useBudgetsQuery, useCategoriesQuery } from '../../src/db/hooks';
+import { BudgetSheet } from '../../src/features/budgets/BudgetSheet';
+import { PrivacyOverlay } from '../../src/features/lock/PrivacyOverlay';
 
+/** «Modifica budget» (redesign 3.5): the budget sheet on the stored budget, with «Elimina budget». */
 export default function EditBudget() {
   const router = useRouter();
-  const leaveGone = useLeaveGone();
-  const { t } = useTranslation();
-  const toast = useToast();
   const { id } = useLocalSearchParams<{ id: string }>();
   const repos = useRepositories();
-  const settings = useSettings();
-  const { minorDigits } = getCurrency(settings?.currency ?? 'EUR');
+  const { rows: categories, loaded: categoriesLoaded } = useCategoriesQuery();
+  const { rows: budgets, loaded: budgetsLoaded } = useBudgetsQuery();
+  // Read once: the sheet edits the budget as it opened.
+  const [budget] = useState(() => (typeof id === 'string' ? repos.budgets.byId(id) : null));
 
-  const [budget] = useState(() => (id === undefined ? null : repos.budgets.byId(id)));
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const [values, setValues] = useState(() =>
-    budget === null ? null : budgetFormFrom(budget, minorDigits),
-  );
-
-  if (budget === null || values === null) {
-    return <NotFoundScreen />;
-  }
+  const body = () => {
+    if (!categoriesLoaded || !budgetsLoaded) return <LoadingScreen />;
+    if (budget === null || budget.deletedAt !== null) return <NotFoundScreen />;
+    return (
+      <BudgetSheet
+        budget={budget}
+        categories={categories}
+        budgets={budgets}
+        startCategory={null}
+        onDone={() => router.back()}
+      />
+    );
+  };
 
   return (
     <>
-      <BudgetForm
-        values={values}
-        onChange={setValues}
-        mode="edit"
-        editingBudgetId={budget.id}
-        onSubmit={(name) => {
-          repos.budgets.update(budget.id, {
-            name,
-            categoryIds: values.categoryIds,
-            amount: amountBufferToMinor(values.buffer, minorDigits),
-            period: values.period,
-            alertThreshold: values.alertThreshold,
-            rollover: values.period === 'period' ? values.rollover : false,
-            icon: values.icon ?? budget.icon,
-          });
-          toast.show(t('budgets.saved'));
-          router.back();
-        }}
-        onDelete={() => setConfirmingDelete(true)}
-      />
-      <ConfirmDialog
-        visible={confirmingDelete}
-        title={t('budgets.deleteTitle', { name: budget.name })}
-        body={t('budgets.deleteBody')}
-        confirmLabel={t('common.delete')}
-        cancelLabel={t('common.cancel')}
-        onConfirm={() => {
-          repos.budgets.remove(budget.id);
-          setConfirmingDelete(false);
-          toast.show(t('budgets.deleted'));
-          leaveGone({ kind: 'budget', ids: [budget.id] });
-        }}
-        onCancel={() => setConfirmingDelete(false)}
-      />
+      {body()}
+      {/* A modal route is its own native window, which the root layout's cover cannot reach. */}
+      <PrivacyOverlay />
     </>
   );
 }
