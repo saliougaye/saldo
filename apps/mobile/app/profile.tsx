@@ -1,11 +1,3 @@
-import { getCurrency } from '@saldo/core';
-import {
-  canonicalTimeZone,
-  LANGUAGE_NAMES,
-  periodSummary,
-  systemTimeZone,
-  timeZoneCity,
-} from '@saldo/i18n';
 import type { IconName } from '@saldo/ui';
 import * as Application from 'expo-application';
 import { useRouter } from 'expo-router';
@@ -19,23 +11,25 @@ import { ConfirmDialog } from '../src/components/ConfirmDialog';
 import { IconBox, ListRow } from '../src/components/ListRow';
 import { Screen } from '../src/components/Screen';
 import { BackButton } from '../src/components/ScreenHeader';
+import { SectionLabel } from '../src/components/SectionLabel';
 import { useToast } from '../src/components/Toast';
 import { Toggle } from '../src/components/Toggle';
 import { db } from '../src/db/client';
 import { useDatabase } from '../src/db/DatabaseProvider';
 import { seedDemoData } from '../src/db/demo';
-import { useAccounts, useSettings } from '../src/db/hooks';
+import { useAccounts } from '../src/db/hooks';
 import { runMaterialiser } from '../src/db/recurrenceService';
 import { wipeDevice } from '../src/db/wipe';
 import { usePeriod } from '../src/features/period/PeriodProvider';
-import { useAppLocale } from '../src/i18n/useAppLocale';
+import { initialsFrom } from '../src/features/profile/initials';
+import { useProfileMenu } from '../src/features/profile/useProfileMenu';
 import { startOver } from '../src/navigation/history';
 import { Text } from '../src/theme/Text';
 import { useTheme } from '../src/theme/ThemeProvider';
 
 /**
- * §6.8. Every setting here opens its own screen rather than a bottom sheet: the same place
- * Categorie and Tag already went, and the only place a footnote or a confirmation has room.
+ * §6.8, redesign 3.6 (F2): one grouped list, with a hint under an item and a count on the trailing
+ * edge. Each item opens its own screen. The phone leaves out Passkey, Connettori and Admin (D7).
  */
 export default function ProfileScreen() {
   const { user, disconnect } = useServer();
@@ -44,169 +38,89 @@ export default function ProfileScreen() {
   const { t } = useTranslation();
   const { repos, kv } = useDatabase();
   const toast = useToast();
-  const settings = useSettings();
   const accounts = useAccounts();
   const { today, def } = usePeriod();
   const [lockEnabled, setLockEnabled] = useState(kv.get('appLockEnabled') === 'true');
   const [resetOpen, setResetOpen] = useState(false);
-  const locale = useAppLocale();
 
-  const currency = settings?.currency ?? 'EUR';
   const archived = accounts.filter((account) => account.archivedAt !== null).length;
+  const menu = useProfileMenu();
 
   // Every list elsewhere in the app leads with an icon box; the profile was the one screen of
   // plain text rows, which is what made it read as a different app (§13).
   const lead = (name: IconName) => <IconBox name={name} colour={theme.palette.textMuted} small />;
-
-  const language = settings?.language ?? 'system';
-  const languageLabel = language === 'system' ? t('profile.system') : LANGUAGE_NAMES[language];
-  const themeLabel = {
-    system: t('profile.system'),
-    dark: t('profile.dark'),
-    light: t('profile.light'),
-  }[settings?.theme ?? 'system'];
-  const device = systemTimeZone();
-  const zone = canonicalTimeZone(settings?.timeZone ?? device);
+  const count = (value: number) => (
+    <Text color="textMuted" tabular>
+      {String(value)}
+    </Text>
+  );
+  const rows = { paddingHorizontal: theme.layout.cardPadding, paddingVertical: 8 };
 
   return (
     <Screen refreshable>
+      {/* Plain disc (F3): Home, Transazioni and Statistiche all open Profilo. */}
       <BackButton />
       <Text size="display" weight="semibold" tracking="tighter">
         {t('profile.title')}
       </Text>
 
-      <Card padded={false}>
-        <View style={{ paddingHorizontal: theme.layout.cardPadding, paddingVertical: 8 }}>
-          <ListRow
-            title={t('period.title')}
-            leading={lead('cal')}
-            trailing={<Text color="textMuted">{periodSummary(def, t)}</Text>}
-            onPress={() => router.push('/profile/preferences')}
-            chevron
-          />
-          <ListRow
-            title={t('profile.currency')}
-            leading={lead('coins')}
-            trailing={
-              <Text color="textMuted">{`${getCurrency(currency).symbol}  ${currency}`}</Text>
-            }
-            onPress={() => router.push('/profile/currency')}
-            chevron
-          />
-          <ListRow
-            title={t('profile.language')}
-            leading={lead('book')}
-            trailing={<Text color="textMuted">{languageLabel}</Text>}
-            onPress={() => router.push('/profile/language')}
-            chevron
-          />
-          <ListRow
-            title={t('profile.theme')}
-            leading={lead('bulb')}
-            trailing={<Text color="textMuted">{themeLabel}</Text>}
-            onPress={() => router.push('/profile/preferences')}
-            chevron
-          />
-          <ListRow
-            title={t('profile.timeZone')}
-            subtitle={
-              zone === device
-                ? undefined
-                : t('timeZone.phoneIsIn', { city: timeZoneCity(device, locale) })
-            }
-            leading={lead('clock')}
-            trailing={<Text color="textMuted">{timeZoneCity(zone, locale)}</Text>}
-            onPress={() => router.push('/profile/timezone')}
-            chevron
-          />
-        </View>
-      </Card>
+      {user === null ? null : (
+        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }} testID="profile-who">
+          <View
+            style={{
+              width: theme.layout.iconBoxLarge,
+              height: theme.layout.iconBoxLarge,
+              borderRadius: theme.layout.iconBoxLarge / 2,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: theme.palette.raised,
+            }}
+          >
+            <Text size="title" weight="semibold">
+              {initialsFrom(user.displayName)}
+            </Text>
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text weight="semibold" numberOfLines={1}>
+              {user.displayName}
+            </Text>
+            <Text color="textMuted" numberOfLines={1}>
+              {user.email}
+            </Text>
+          </View>
+        </Card>
+      )}
 
+      <SectionLabel>{t('profile.groupAccount')}</SectionLabel>
       <Card padded={false}>
-        <View style={{ paddingHorizontal: theme.layout.cardPadding, paddingVertical: 8 }}>
-          <ListRow
-            title={t('settings.budgets')}
-            leading={lead('target')}
-            onPress={() => router.push('/budgets')}
-            chevron
-          />
-          <ListRow
-            title={t('goals.title')}
-            leading={lead('piggy')}
-            onPress={() => router.push('/goals')}
-            chevron
-          />
-          <ListRow
-            title={t('settings.categories')}
-            leading={lead('grip')}
-            onPress={() => router.push('/settings/categories')}
-            chevron
-          />
-          <ListRow
-            title={t('settings.manageTags')}
-            leading={lead('tag')}
-            onPress={() => router.push('/settings/tags')}
-            chevron
-          />
-          <ListRow
-            title={t('profile.archivedAccounts')}
-            leading={lead('archive')}
-            trailing={<Text color="textMuted">{String(archived)}</Text>}
-            onPress={() => router.push('/settings/archived-accounts')}
-            chevron
-          />
-          <ListRow
-            title={t('settings.reviewOnboarding')}
-            leading={lead('wrench')}
-            onPress={() => router.push('/period')}
-            chevron
-          />
-          <ListRow
-            title={t('guide.title')}
-            leading={lead('info')}
-            onPress={() => router.push('/guide')}
-            testID="profile-guide"
-            chevron
-          />
-        </View>
-      </Card>
-
-      <Card padded={false}>
-        <View style={{ paddingHorizontal: theme.layout.cardPadding, paddingVertical: 8 }}>
+        <View style={rows}>
           <ListRow
             title={t('profile.server')}
+            subtitle={user?.displayName ?? t('sync.notConnected')}
             leading={lead('wifi')}
             onPress={() => router.push('/profile/server')}
-            chevron
-            trailing={<Text color="textMuted">{user?.displayName ?? t('sync.notConnected')}</Text>}
-          />
-          <ListRow
-            title={t('profile.importCsv')}
-            leading={lead('arrowDL')}
-            onPress={() => router.push('/profile/import')}
+            testID="profile-server"
             chevron
           />
           <ListRow
-            title={t('profile.exportData')}
-            leading={lead('arrowUR')}
-            onPress={() => router.push('/profile/export')}
-            chevron
-          />
-          <ListRow
-            title={t('profile.restoreBackup')}
-            leading={lead('inbox')}
-            onPress={() => router.push('/profile/restore')}
+            title={t('settings.preferences')}
+            subtitle={menu.preferencesHint}
+            leading={lead('cal')}
+            onPress={() => router.push('/profile/preferences')}
+            testID="profile-preferences"
             chevron
           />
           <ListRow
             title={t('profile.permissions')}
             leading={lead('bell')}
             onPress={() => router.push('/profile/permissions')}
+            testID="profile-permissions"
             chevron
           />
           <ListRow
             title={t('profile.appLock')}
             leading={lead('key')}
+            testID="profile-app-lock"
             trailing={
               <Toggle
                 value={lockEnabled}
@@ -221,12 +135,110 @@ export default function ProfileScreen() {
         </View>
       </Card>
 
+      <SectionLabel>{t('profile.groupOrganise')}</SectionLabel>
       <Card padded={false}>
-        <View style={{ paddingHorizontal: theme.layout.cardPadding, paddingVertical: 8 }}>
+        <View style={rows}>
+          <ListRow
+            title={t('categories.title')}
+            leading={lead('grip')}
+            trailing={count(menu.categories)}
+            onPress={() => router.push('/settings/categories')}
+            testID="profile-categories"
+            chevron
+          />
+          <ListRow
+            title={t('tags.title')}
+            leading={lead('tag')}
+            trailing={count(menu.tags)}
+            onPress={() => router.push('/settings/tags')}
+            testID="profile-tags"
+            chevron
+          />
+          <ListRow
+            title={t('budgets.title')}
+            leading={lead('target')}
+            trailing={count(menu.budgets)}
+            onPress={() => router.push('/budgets')}
+            testID="profile-budgets"
+            chevron
+          />
+          <ListRow
+            title={t('recurrence.title')}
+            subtitle={t('profile.hintRecurrences', { count: menu.recurrences })}
+            leading={lead('repeat')}
+            trailing={count(menu.recurrences)}
+            onPress={() => router.push({ pathname: '/recurrences', params: { back: 'profile' } })}
+            testID="profile-recurrences"
+            chevron
+          />
+          <ListRow
+            title={t('goals.title')}
+            leading={lead('piggy')}
+            trailing={count(menu.goals)}
+            onPress={() => router.push('/goals')}
+            testID="profile-goals"
+            chevron
+          />
+          <ListRow
+            title={t('profile.archivedAccounts')}
+            leading={lead('archive')}
+            trailing={count(archived)}
+            onPress={() => router.push('/settings/archived-accounts')}
+            testID="profile-archived-accounts"
+            chevron
+          />
+        </View>
+      </Card>
+
+      <SectionLabel>{t('profile.groupConnections')}</SectionLabel>
+      <Card padded={false}>
+        <View style={rows}>
+          <ListRow
+            title={t('profile.importCsv')}
+            leading={lead('arrowDL')}
+            onPress={() => router.push('/profile/import')}
+            testID="profile-import"
+            chevron
+          />
+          <ListRow
+            title={t('profile.exportData')}
+            leading={lead('arrowUR')}
+            onPress={() => router.push('/profile/export')}
+            testID="profile-export"
+            chevron
+          />
+          <ListRow
+            title={t('profile.restoreBackup')}
+            subtitle={t('io.restoreHint')}
+            leading={lead('inbox')}
+            onPress={() => router.push('/profile/restore')}
+            testID="profile-restore"
+            chevron
+          />
           <ListRow
             title={t('profile.deleteAllData')}
             leading={lead('trash')}
             onPress={() => router.push('/profile/delete-data')}
+            testID="profile-delete-data"
+            chevron
+          />
+        </View>
+      </Card>
+
+      <Card padded={false}>
+        <View style={rows}>
+          <ListRow
+            title={t('guide.title')}
+            leading={lead('info')}
+            onPress={() => router.push('/guide')}
+            testID="profile-guide"
+            chevron
+          />
+          <ListRow
+            title={t('settings.reviewOnboarding')}
+            leading={lead('wrench')}
+            onPress={() => router.push('/period')}
+            testID="profile-review-setup"
             chevron
           />
         </View>

@@ -1205,7 +1205,7 @@ git commit -m "feat(mobile): one Preferenze page" -m "Co-Authored-By: Claude Opu
 - Create: `apps/mobile/src/features/profile/useProfileMenu.ts`
 - Modify: `apps/mobile/app/profile.tsx`
 
-- [ ] **Step 1: The shared date range**
+- [x] **Step 1: The shared date range**
 
 Create `apps/mobile/src/features/profile/allDates.ts`:
 
@@ -1218,7 +1218,7 @@ export const ALL_DATES_START = '1970-01-01';
 export const ALL_DATES_END = '2999-12-31';
 ```
 
-- [ ] **Step 2: The counts and hints**
+- [x] **Step 2: The counts and hints**
 
 Create `apps/mobile/src/features/profile/useProfileMenu.ts`. It returns the trailing counts of «Organizza» and the
 hint of «Preferenze». Every count is a core call (lesson «no rule in an app», F6):
@@ -1284,7 +1284,7 @@ export function useProfileMenu(): ProfileMenu {
 Check that `useGoalViews().views` holds the open goals that the Obiettivi page lists. If it holds closed goals too,
 count what `app/goals.tsx` lists, and say so in the report. Check that `LANGUAGE_NAMES` takes an `AppLocale` key.
 
-- [ ] **Step 3: The grouped list**
+- [x] **Step 3: The grouped list**
 
 Rewrite the body of `app/profile.tsx` (F2):
 
@@ -1324,7 +1324,7 @@ not change it here. Until 3.6g lands, the param is ignored.
 Remove the rows «Periodo», «Valuta», «Lingua», «Tema» and «Fuso orario» and their helpers: they live in Preferenze
 now. Remove the imports that no line reads any more.
 
-- [ ] **Step 4: Typecheck, test and commit**
+- [x] **Step 4: Typecheck, test and commit**
 
 Run: `rtk proxy pnpm --filter mobile typecheck`
 Expected: no errors.
