@@ -15,6 +15,11 @@ export interface BackButtonProps {
    * gestures deserve two different icons.
    */
   icon?: 'chevL' | 'x';
+  /**
+   * Where the button goes back to, written beside the chevron (redesign v2: «‹ Conti», «‹ Archivio»). Without
+   * it the button is the round icon disc.
+   */
+  label?: string;
 }
 
 /**
@@ -22,12 +27,35 @@ export interface BackButtonProps {
  * the root Stack) because §6 draws its own chrome, so without this a pushed screen has no way back
  * other than the platform swipe gesture.
  */
-export function BackButton({ onPress, icon = 'chevL' }: BackButtonProps) {
+export function BackButton({ onPress, icon = 'chevL', label }: BackButtonProps) {
   const theme = useTheme();
   const router = useRouter();
   const { t } = useTranslation();
   // A deep link can open a screen with nothing behind it; there is then nothing to go back to.
   if (onPress === undefined && !router.canGoBack()) return null;
+  if (label !== undefined) {
+    return (
+      <Pressable
+        testID="back-button"
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityHint={t('common.back')}
+        hitSlop={10}
+        onPress={onPress ?? (() => router.back())}
+        style={({ pressed }) => ({
+          flexDirection: 'row',
+          alignItems: 'center',
+          alignSelf: 'flex-start',
+          gap: 2,
+          height: theme.layout.headerButton,
+          opacity: pressed ? 0.6 : 1,
+        })}
+      >
+        <Icon name={icon} size={18} color={theme.palette.text} />
+        <Text weight="medium">{label}</Text>
+      </Pressable>
+    );
+  }
   return (
     <Pressable
       testID="back-button"

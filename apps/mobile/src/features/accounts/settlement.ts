@@ -91,3 +91,20 @@ export function settlementForm(
         : [],
   };
 }
+
+/**
+ * «Trasferisci» and «Nuova transazione» of an account detail (redesign 3.4): the new-transaction form on that
+ * account, as a transfer or an expense. Null without a `from` param, and for «Salda carta» (`settleTo`), which
+ * `settlementForm` reads.
+ */
+export function accountLinkForm(
+  params: Partial<Record<string, string | string[]>>,
+  today: LocalDate,
+): TransactionFormValues | null {
+  const from = params.from;
+  if (typeof from !== 'string' || from.length === 0 || typeof params.settleTo === 'string') {
+    return null;
+  }
+  const kind = params.kind === 'transfer' || params.kind === 'income' ? params.kind : 'expense';
+  return { ...emptyForm(today, from), kind };
+}

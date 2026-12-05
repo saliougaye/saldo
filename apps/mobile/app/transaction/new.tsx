@@ -9,7 +9,7 @@ import { useDatabase } from '../../src/db/DatabaseProvider';
 import { closeGoalWithExpense } from '../../src/db/goalService';
 import { useAccounts, useSettings } from '../../src/db/hooks';
 import { startRecurrence } from '../../src/db/recurrenceService';
-import { settlementForm } from '../../src/features/accounts/settlement';
+import { accountLinkForm, settlementForm } from '../../src/features/accounts/settlement';
 import { goalExpenseForm } from '../../src/features/goals/goalLinks';
 import { PrivacyOverlay } from '../../src/features/lock/PrivacyOverlay';
 import { usePeriod } from '../../src/features/period/PeriodProvider';
@@ -30,8 +30,11 @@ export default function NewTransaction() {
   const [settlement] = useState(() => settlementForm(params, today, minorDigits));
   // «Registra la spesa» (§5.14): saving this expense closes the goal; leaving does not.
   const [closing] = useState(() => goalExpenseForm(params, today, minorDigits));
+  // «Trasferisci» and «Nuova transazione» of an account detail (redesign 3.4): the form on that account.
+  const [linked] = useState(() => accountLinkForm(params, today));
   const [values, setValues] = useState(
-    () => settlement?.values ?? closing?.values ?? emptyForm(today, accounts[0]?.id ?? null),
+    () =>
+      settlement?.values ?? closing?.values ?? linked ?? emptyForm(today, accounts[0]?.id ?? null),
   );
   const [saving, setSaving] = useState(false);
   const savedRef = useRef(false);
