@@ -5,6 +5,7 @@ import {
   budgetDraftView,
   budgetLimitChoices,
   budgetSaveFields,
+  budgetUsualChoices,
 } from './budgetDraft';
 
 const NOVEMBER = { start: '2026-11-01', end: '2026-11-30' };
@@ -143,5 +144,41 @@ describe('budgetSaveFields (D1)', () => {
         conjunction: 'e',
       }),
     ).toMatchObject({ name: 'Svago', icon: 'ticket', rollover: true });
+  });
+});
+
+describe('budgetUsualChoices (review 3.5)', () => {
+  // Three past periods. Spesa (with its child Mercato) spends 300, Svago 100.
+  const history = [
+    new Map([
+      ['food', 25000],
+      ['market', 5000],
+      ['fun', 10000],
+    ]),
+    new Map([
+      ['food', 30000],
+      ['fun', 10000],
+    ]),
+    new Map([
+      ['food', 30000],
+      ['fun', 10000],
+    ]),
+  ];
+
+  it('is the usual spend of the whole set, children included (regression: only the first category)', () => {
+    expect(
+      budgetUsualChoices({
+        history,
+        categoryIds: ['food', 'fun'],
+        categories: CATEGORIES,
+        minorDigits: 2,
+      }),
+    ).toEqual({ usual: 40000, less: 36000 });
+  });
+
+  it('is null with no category or no history', () => {
+    const base = { history, categories: CATEGORIES, minorDigits: 2 as const };
+    expect(budgetUsualChoices({ ...base, categoryIds: [] })).toBeNull();
+    expect(budgetUsualChoices({ ...base, history: [], categoryIds: ['food'] })).toBeNull();
   });
 });

@@ -1,4 +1,4 @@
-import { autoBudgetName, budgetProgress } from '../budgets';
+import { autoBudgetName, budgetProgress, suggestBudgetAmount } from '../budgets';
 import { cycleLength, type DateRange, elapsedDays } from '../cycle';
 import type { LocalDate } from '../dates';
 import type { Budget, Category } from '../entities';
@@ -100,6 +100,23 @@ export function budgetLimitChoices(
   const ten = 10 * unit;
   const less = Math.round((usual * 0.9) / ten) * ten;
   return { usual: whole, less: less > 0 && less < whole ? less : null };
+}
+
+/**
+ * «Il solito» and «Un po’ meno» for the categories that the form holds (review of redesign 3.5): the median of what
+ * the whole set spent in each past period, children included (`suggestBudgetAmount`), then `budgetLimitChoices`.
+ * `history` is `spendingByCategory` of each past period. Null with no category, no history or no usual spend.
+ */
+export function budgetUsualChoices(input: {
+  history: readonly ReadonlyMap<string, MinorUnits>[];
+  categoryIds: readonly string[];
+  categories: readonly CategoryRef[];
+  minorDigits: MinorDigits;
+}): BudgetLimitChoices | null {
+  return budgetLimitChoices(
+    suggestBudgetAmount(input.history, input.categoryIds, input.categories),
+    input.minorDigits,
+  );
 }
 
 type SavedFields = Pick<
