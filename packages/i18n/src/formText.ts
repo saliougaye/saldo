@@ -126,3 +126,15 @@ export function budgetPaceCaption(
 ): string {
   return t('budgets.paceCaption', { day: view.day, days: view.days });
 }
+
+/**
+ * «Spesa, Svago e Casa»: names joined with commas, and `common.and` before the last (`budgets.takenNote`, a budget
+ * of several categories). Hand-built from the catalog's own «e», so the phone and the web read the same words; no
+ * code of either app uses `Intl.ListFormat`.
+ */
+export function nameList(names: readonly string[], t: Translate): string {
+  const last = names[names.length - 1];
+  if (last === undefined) return '';
+  if (names.length === 1) return last;
+  return `${names.slice(0, -1).join(', ')} ${t('common.and')} ${last}`;
+}
