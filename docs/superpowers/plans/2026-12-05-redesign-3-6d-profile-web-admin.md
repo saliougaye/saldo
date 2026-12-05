@@ -808,7 +808,7 @@ git commit -m "feat(web): admin.accounts procedures" -m "Co-Authored-By: Claude 
 - Modify: `apps/web/src/server/trpc/routers/admin/invites.ts` (the 3.6b stub)
 - Test: `apps/web/src/server/trpc/routers/admin/invites.test.ts`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts
 // apps/web/src/server/trpc/routers/admin/invites.test.ts
@@ -904,12 +904,12 @@ describe('admin.invites (redesign 3.6d)', () => {
 If `expiresOn` differs only in the format of the date (the formatter of `@saldo/i18n` decides it), use the value
 that `formatLongDate('2026-10-06', 'en')` gives. Do not change the formatter.
 
-- [ ] **Step 2: Run them to see them fail**
+- [x] **Step 2: Run them to see them fail**
 
 Run: `rtk proxy pnpm --filter web test src/server/trpc/routers/admin/invites`
 Expected: FAIL, `Property 'mint' does not exist`.
 
-- [ ] **Step 3: Write the router**
+- [x] **Step 3: Write the router**
 
 ```ts
 // apps/web/src/server/trpc/routers/admin/invites.ts
@@ -980,12 +980,12 @@ export const adminInvitesRouter = router({
 Check `rtk proxy rg -n "export const DEFAULT_INVITE_TTL_DAYS" apps/web/src/server/auth/invites.ts` — it is there
 (value 7).
 
-- [ ] **Step 4: Run the tests to see them pass**
+- [x] **Step 4: Run the tests to see them pass**
 
 Run: `rtk proxy pnpm --filter web test src/server/trpc/routers/admin/invites`
 Expected: PASS, 5 tests.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/web/src/server/trpc/routers/admin/invites.test.ts
