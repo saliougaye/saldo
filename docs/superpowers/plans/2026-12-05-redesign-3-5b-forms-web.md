@@ -2565,13 +2565,13 @@ git commit -m "feat(web): the budgets page as a tRPC island with the redesign v2
 - Modify: `apps/web/e2e/accounts-goals.spec.ts`, `apps/web/e2e/budgets-categories-tags.spec.ts`,
   `apps/web/e2e/empty-states.spec.ts`, `apps/web/e2e/command-palette.spec.ts`, `apps/web/e2e/home-stats.spec.ts`
 
-- [ ] **Step 1: Update the tests that use the old forms**
+- [x] **Step 1: Update the tests that use the old forms**
 
 Search the five files for `/profile/goals?`, `accounts.newAccount`, `goals.newGoal`, `budgets.newBudget`,
 `goals.recordExpense`, `goals.returnTo`. Change each flow to the new forms: «Nuovo conto» shows the tiles first;
 the goal forms open in Conti; the budget form replaces the list.
 
-- [ ] **Step 2: Add the flows of 3.5**
+- [x] **Step 2: Add the flows of 3.5**
 
 In `accounts-goals.spec.ts`:
 
@@ -2659,12 +2659,12 @@ test('creates a budget with «Il solito», deletes it, and «Annulla» brings it
 
 Use the name of a seeded expense category that the e2e user has.
 
-- [ ] **Step 3: Run Playwright**
+- [x] **Step 3: Run Playwright**
 
 Run: `rtk proxy pnpm --filter web e2e accounts-goals.spec.ts budgets-categories-tags.spec.ts empty-states.spec.ts command-palette.spec.ts home-stats.spec.ts`
 Expected: PASS. See the memory note «Web manual run recipe» for the database and the `.env` of a fresh run.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git commit -m "test(web): e2e of the redesign v2 forms" -- apps/web/e2e
@@ -2678,7 +2678,7 @@ git commit -m "test(web): e2e of the redesign v2 forms" -- apps/web/e2e
 - Modify / delete: the files that Tasks 10–14 left unused
 - Modify: `docs/redesign.md` (the sentence «Moved: …» of §1.6 only)
 
-- [ ] **Step 1: Find the unused files and exports**
+- [x] **Step 1: Find the unused files and exports**
 
 Run: `rtk proxy pnpm --filter web typecheck` and search for each of these; delete each one that nothing reads,
 with its test and its CSS module:
@@ -2690,7 +2690,7 @@ with its test and its CSS module:
 - `src/ui/AppearancePicker.tsx` (the old one, not `src/ui/form/AppearancePicker.tsx`), `src/ui/FormFoot.tsx`,
   `src/ui/PanelSwitch.tsx`, `src/ui/actionApplied.ts`, `src/ui/sharedProps.tsx`: only if nothing reads them.
 
-- [ ] **Step 2: List the i18n keys that no web file reads any more**
+- [x] **Step 2: List the i18n keys that no web file reads any more**
 
 Do not delete keys: plan 3.5a's cleanup does that after 3.5c. For each key of this list, run
 `grep -rn "'<key>'\|\"<key>\"\|<last segment>" apps packages --include='*.ts' --include='*.tsx'` and write in the
@@ -2700,13 +2700,13 @@ report the keys that no app reads: `goals.closeTitle`, `goals.closeBody`, `goals
 `budgets.saved`, `web.budgets.*`, `web.accounts.*` of the old forms, `accounts.noPaymentAccount` (if the chips
 replaced it).
 
-- [ ] **Step 3: §1.6**
+- [x] **Step 3: §1.6**
 
 In `docs/redesign.md` §1.6, change «Moved: Home (3.1), Transactions (3.2), Statistics (3.3), Accounts (3.4).» to
 «Moved: Home (3.1), Transactions (3.2), Statistics (3.3), Accounts (3.4), Budgets (3.5).». Change nothing else
 in the file: plan 3.5c does not touch it.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git commit -m "chore(web): remove the server-rendered forms" -- apps/web docs/redesign.md
@@ -2716,7 +2716,7 @@ git commit -m "chore(web): remove the server-rendered forms" -- apps/web docs/re
 
 ### Task 17: Gates
 
-- [ ] **Step 1: Run the gates, forced and without the filter**
+- [x] **Step 1: Run the gates, forced and without the filter**
 
 ```bash
 eval "$(fnm env)" && fnm use 22
@@ -2731,20 +2731,55 @@ TypeScript error; every test passes; every Playwright test passes. Plan 3.5c may
 checkout: a failure in `apps/mobile` is not from this plan. Name it in the report and run
 `rtk proxy pnpm --filter web test --force` and `rtk proxy pnpm --filter web typecheck --force` as the web gates.
 
-- [ ] **Step 2: Look at the screens**
+- [x] **Step 2: Look at the screens**
 
 Open in the dev server, at 1440 px and at 834 px, in the light and the dark theme: `/accounts?new`,
 `/accounts?new&type=credit_card`, `/accounts?a=<id>&edit`, `/accounts?newGoal`, `/accounts?g=<id>&edit`, the close
 confirm, `/accounts?a=<id>&tx`, `/profile/budgets?new`. Make sure that no text clips and that the console shows no
 error.
 
-- [ ] **Step 3: Tick the steps of this plan and commit**
+- [x] **Step 3: Tick the steps of this plan and commit**
 
 ```bash
 git commit -m "docs(plans): tick redesign 3.5b" -- docs/superpowers/plans/2026-12-05-redesign-3-5b-forms-web.md
 ```
 
 ---
+
+## Deviations (as built)
+
+The code differed from this plan in these places. The implementation follows the code.
+
+- **Tasks 3 and 6.** The test fixture seeds one top-level expense category. The budget tests add `cat-fun`.
+- **Task 4.** The overview sends `types: [...ACCOUNT_TYPES]`. The web no longer reads `accountTypesFor`.
+- **Task 5.** `closeToken` takes `{ db, user }`, not the full tRPC context.
+- **Task 8.** `formText` does not export its message type. `messageText.ts` gets `RichMessage` from
+  `accountDraftMessage`.
+- **Task 10.** The name field has no `autoFocus`. The heading of the form takes the focus (3.4 review).
+- **Task 11.** The goal form shows its missing line after the first change, because «Crea» stays off until the
+  form is complete. `goalFormSection` gives a pocket without `goalStartDate` the date of today, because core
+  `GoalAccount` needs a date.
+- **Task 12.** `GoalSpendCard` reads the goal, then `SpendForm` reads the transaction form: two components, one
+  query each. `DetailSection.links.newTransaction` is gone, because the detail uses a button.
+- **Task 13.** «Nuovo obiettivo» and the preset tiles of Conti are links with an `onClick` that selects the
+  form. A modified click keeps the link. `FirstAccount` also asks for the focus.
+- **Task 14.** The URL functions are in `budgetsUrlState.ts`, without `'use client'`, so the server page can
+  import them. The context is in `budgetsContext.ts`. `CategoryGrid` has a `note`, read after the name by a
+  screen reader: the cell has no room to show it. An edit of a budget with several categories selects no tile.
+  `features/budgets/formView.ts`, `name.ts` and their test are deleted.
+- **Task 15.** `FormFrame` names its `<form>` with its title, so a screen reader lists it and the tests find
+  `role=form`. `fillTransaction` and `saveTransaction` take the form as an optional locator. The new flows are
+  in the existing tests where they fit: the credit card from the tiles, «Li ho spesi» and the budget «Annulla».
+  The budget test uses the monthly period (the form has no period) and skips the last day of the month.
+- **Task 15, fixes that the e2e run found.** The budget island's translator lacked the `targets` keys of the
+  rows. A new budget's row takes the focus after the refetch of the list. `transactions.form` needs
+  `kind: 'expense'` with `from`, or it opens a transfer. The server prefetches the forms of `&tx` and `&spend`,
+  so the card does not fall back to the client. The form of a transaction card shows its own title, so the
+  `h2` of the card is for a screen reader only, and the new form puts the focus on the amount.
+- **Task 16.** `RestoreButton.tsx`, `accounts/actions.ts` and `accountForms.module.css` are gone. The closed
+  goals of Profilo use `profile/goals/RestoreGoal.tsx` and `profile/goals/actions.ts`. `goalExpenseHref` is
+  gone, because nothing reads it. `features/accounts/formView.ts` and its test are deleted. The old
+  `AppearancePicker`, `FormFoot`, `PanelSwitch`, `actionApplied` and `sharedProps` stay: other pages use them.
 
 ## The 3.4 review, as steps of this plan
 
