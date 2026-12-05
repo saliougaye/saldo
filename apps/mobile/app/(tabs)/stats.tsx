@@ -58,7 +58,7 @@ export default function StatsTab() {
   );
 
   const forecast = data.kind === 'forecast';
-  const category = categoryId === null ? undefined : data.categories.get(categoryId);
+  const category = categoryId === null ? undefined : data.look(categoryId);
   const toggleCategory = (id: string) => setCategoryId((current) => (current === id ? null : id));
   const openCategory = (id: string) =>
     setOpenList(

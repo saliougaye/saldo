@@ -1,4 +1,4 @@
-import type { Category, PeriodColumn, PeriodDef } from '@saldo/core';
+import type { PeriodColumn, PeriodDef } from '@saldo/core';
 import { formatPeriodTick } from '@saldo/i18n';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -14,7 +14,7 @@ import { Text } from '../../theme/Text';
 import { useTheme } from '../../theme/ThemeProvider';
 import { useHiddenMoney } from '../hidden/hiddenAmounts';
 import { ChartCard } from './ChartCard';
-import type { StatsData } from './useStatsData';
+import type { StatsCategory, StatsData } from './useStatsData';
 
 export type PeriodsMode = 'spent' | 'left';
 
@@ -31,7 +31,7 @@ export interface PeriodsCardProps {
   mode: PeriodsMode;
   onMode: (mode: PeriodsMode) => void;
   /** The category filter: «{name} per periodo» in its colour. */
-  category: Category | undefined;
+  category: StatsCategory | undefined;
 }
 
 /**

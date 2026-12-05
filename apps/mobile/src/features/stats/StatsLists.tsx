@@ -3,6 +3,7 @@ import {
   expenseList,
   type LocalDate,
   type MinorUnits,
+  NEUTRAL_COLOR_INDEX,
   type Transaction,
 } from '@saldo/core';
 import { formatDayMonth, formatMoneyParts, formatWeekday, upperFirst } from '@saldo/i18n';
@@ -27,7 +28,7 @@ export function categoryRows(data: StatsData, id: string, today: LocalDate): Tra
     range: data.range,
     today,
     categoryId: id,
-    categories: [...data.categories.values()],
+    categories: data.categoryList,
   });
 }
 
@@ -47,7 +48,7 @@ export function CategoryList({
   const { t } = useTranslation();
   const locale = useAppLocale();
   const { format: money } = useHiddenMoney();
-  const category = data.categories.get(id);
+  const category = data.look(id);
   const row = data.gap.rows.find((entry) => entry.categoryId === id);
   const note =
     row === undefined || row.usual === null
@@ -59,9 +60,9 @@ export function CategoryList({
   return (
     <ExpenseList
       kind="category"
-      title={category?.name ?? t('stats.others')}
+      title={category?.name ?? t('common.missing')}
       icon={(category?.icon ?? 'tag') as IconName}
-      colour={theme.categoryColor(category?.colorIndex ?? 9)}
+      colour={theme.categoryColor(category?.colorIndex ?? NEUTRAL_COLOR_INDEX)}
       total={categoryAmount(data, id)}
       rows={categoryRows(data, id, today)}
       note={note}
@@ -106,7 +107,7 @@ export function DayList({
     range: { start: date, end: date },
     today,
     categoryId,
-    categories: [...data.categories.values()],
+    categories: data.categoryList,
   });
   return (
     <ExpenseList

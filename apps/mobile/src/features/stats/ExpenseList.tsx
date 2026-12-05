@@ -1,4 +1,10 @@
-import type { LocalDate, MinorUnits, Transaction } from '@saldo/core';
+import {
+  type LocalDate,
+  type MinorUnits,
+  NEUTRAL_COLOR_INDEX,
+  type Transaction,
+  UNCATEGORIZED,
+} from '@saldo/core';
 import { formatMoney } from '@saldo/i18n';
 import type { IconName } from '@saldo/ui';
 import { useRouter } from 'expo-router';
@@ -30,7 +36,7 @@ export interface ExpenseListProps {
   rows: readonly Transaction[];
   /** «2,3 volte la media del periodo» or «+40 € sul solito · il solito 120 €». */
   note: ReactNode | null;
-  data: Pick<StatsData, 'categories' | 'accounts' | 'currency'>;
+  data: Pick<StatsData, 'look' | 'accounts' | 'currency'>;
   today: LocalDate;
   onClose: () => void;
 }
@@ -103,8 +109,7 @@ export function ExpenseList({
           </Text>
         ) : (
           rows.map((tx) => {
-            const category =
-              tx.categoryId === null ? undefined : data.categories.get(tx.categoryId);
+            const category = data.look(tx.categoryId ?? UNCATEGORIZED);
             const categoryName = category?.name ?? t('kinds.expense');
             const account = data.accounts.get(tx.accountId)?.name ?? '';
             const name = tx.description.length > 0 ? tx.description : categoryName;
@@ -133,7 +138,7 @@ export function ExpenseList({
                 <IconBox
                   small
                   name={(category?.icon ?? 'tag') as IconName}
-                  colour={theme.categoryColor(category?.colorIndex ?? 9)}
+                  colour={theme.categoryColor(category?.colorIndex ?? NEUTRAL_COLOR_INDEX)}
                 />
                 <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>

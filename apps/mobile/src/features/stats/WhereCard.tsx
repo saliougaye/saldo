@@ -25,19 +25,19 @@ export function WhereCard({ data, categoryId, onToggleCategory, onClearCategory 
   const { t } = useTranslation();
   const locale = useAppLocale();
   const { format: money } = useHiddenMoney();
-  const { flow, gap, noise } = data;
+  const { flow, gap } = data;
   if (flow.categories.length === 0) return null;
 
   const gapOf = new Map(gap.rows.map((row) => [row.categoryId, row]));
   const items: DonutItem[] = flow.categories.map((entry) => {
-    const category = data.categories.get(entry.categoryId);
+    const category = data.look(entry.categoryId);
     const row = gapOf.get(entry.categoryId);
     const note =
       !gap.hasHistory || row === undefined
         ? undefined
         : row.usual === null
           ? { text: t('stats.newLabel'), tone: 'muted' as const }
-          : Math.abs(row.gap) < noise
+          : row.asUsual
             ? { text: t('stats.asUsual'), tone: 'muted' as const }
             : {
                 text: money(row.gap, data.currency, locale, 'always'),
@@ -45,7 +45,7 @@ export function WhereCard({ data, categoryId, onToggleCategory, onClearCategory 
               };
     return {
       key: entry.categoryId,
-      label: category?.name ?? t('kinds.expense'),
+      label: category?.name ?? t('common.missing'),
       value: entry.amount,
       colour:
         category === undefined
@@ -56,7 +56,7 @@ export function WhereCard({ data, categoryId, onToggleCategory, onClearCategory 
       selectable: category !== undefined,
     };
   });
-  const chosen = categoryId === null ? undefined : data.categories.get(categoryId);
+  const chosen = categoryId === null ? undefined : data.look(categoryId);
   const chosenAmount =
     categoryId === null
       ? undefined

@@ -14,6 +14,7 @@ import {
   type MinorUnits,
   type MoneyFlow,
   moneyFlow,
+  NEUTRAL_COLOR_INDEX,
   netWorth,
   type PeriodColumn,
   type PeriodDay,
@@ -23,14 +24,18 @@ import {
   periodContaining,
   periodDays,
   periodEnd,
+  periodIsEmpty,
   type Recurrence,
+  sharePercent,
   shiftPeriod,
   summarizePeriod,
   type Transaction,
+  UNCATEGORIZED,
   type UsualGap,
   usualGap,
 } from '@saldo/core';
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   useAccountsQuery,
   useCategoriesQuery,
@@ -45,6 +50,14 @@ const EVERYTHING = '1970-01-01';
 
 export type StatsKind = 'running' | 'closed' | 'forecast';
 
+/** How a category reads in Statistics: a category of the user, or «Senza categoria» (`UNCATEGORIZED`). */
+export interface StatsCategory {
+  id: string;
+  name: string;
+  icon: string;
+  colorIndex: number;
+}
+
 export interface StatsData {
   loaded: boolean;
   /** No row in the period up to today: the empty state. Never on a forecast period. */
@@ -53,8 +66,6 @@ export interface StatsData {
   /** The period on screen. */
   range: DateRange;
   currency: CurrencyCode;
-  /** A gap under this reads «come al solito» (`gapNoise`). */
-  noise: MinorUnits;
   gap: UsualGap;
   end: PeriodEnd | null;
   summary: PeriodSummary;
@@ -68,6 +79,13 @@ export interface StatsData {
   /** The forecast period on screen, when `kind` is `forecast`. */
   forecast: ForecastPeriod | null;
   categories: Map<string, Category>;
+  /** The live categories, for the `@saldo/core` calls that roll a category up to its parent. */
+  categoryList: readonly Category[];
+  /**
+   * A category of the user, or «Senza categoria» for `UNCATEGORIZED`. Undefined for a category the user
+   * deleted: its rows still count, but it neither has a name nor filters the charts.
+   */
+  look: (id: string) => StatsCategory | undefined;
   accounts: Map<string, Account>;
   /** The live recurrences: «Ricorrenze attese» lists their occurrences in a forecast period. */
   recurrences: Recurrence[];
@@ -75,14 +93,13 @@ export interface StatsData {
   rows: Transaction[];
 }
 
-const share = (part: number, whole: number) => (whole === 0 ? 0 : Math.round((part / whole) * 100));
-
 /**
  * The queries of Statistics and the `@saldo/core` calls over them (docs/redesign.md 3.3). One query from the
  * first row to the end of the last forecast period: the net worth of today needs every row, and the history of
  * any period on screen is inside it, so a change of period reads nothing new.
  */
 export function useStatsData(categoryId: string | null): StatsData {
+  const { t } = useTranslation();
   const settings = useSettings();
   const currency = settings?.currency ?? 'EUR';
   const { today, def, period } = usePeriod();
@@ -107,22 +124,22 @@ export function useStatsData(categoryId: string | null): StatsData {
   const noise = gapNoise(getCurrency(currency).minorDigits);
 
   const balance = useMemo(() => balanceToday(accounts, allRows, today), [accounts, allRows, today]);
-  const forecasts = useMemo(
+  // `periodColumns` runs `forecastPeriods` itself and does not return the `ForecastPeriod`s. Only a forecast
+  // period on screen needs one of them (its scheduled part), so only then does it run a second time.
+  const forecast = useMemo(
     () =>
-      forecastPeriods({
-        txs: allRows,
-        recurrences,
-        def,
-        period: current,
-        today,
-        balance,
-      }) ?? [],
-    [allRows, recurrences, def, current, today, balance],
+      kind !== 'forecast'
+        ? null
+        : (forecastPeriods({
+            txs: allRows,
+            recurrences,
+            def,
+            period: current,
+            today,
+            balance,
+          })?.find((candidate) => candidate.range.start === range.start) ?? null),
+    [kind, allRows, recurrences, def, current, today, balance, range],
   );
-  const forecast =
-    kind === 'forecast'
-      ? (forecasts.find((candidate) => candidate.range.start === range.start) ?? null)
-      : null;
 
   const rows = useMemo(() => allRows.filter((tx) => isWithin(range, tx.date)), [allRows, range]);
   const summary = useMemo(() => summarizePeriod(rows, range, today), [rows, range, today]);
@@ -165,11 +182,21 @@ export function useStatsData(categoryId: string | null): StatsData {
     () => new Map(categoryRows.map((category) => [category.id, category])),
     [categoryRows],
   );
+  const look = useMemo(() => {
+    const uncategorized: StatsCategory = {
+      id: UNCATEGORIZED,
+      name: t('recap.uncategorized'),
+      icon: 'tag',
+      colorIndex: NEUTRAL_COLOR_INDEX,
+    };
+    return (id: string): StatsCategory | undefined =>
+      id === UNCATEGORIZED ? uncategorized : categories.get(id);
+  }, [categories, t]);
   const accountById = useMemo(
     () => new Map(accounts.map((account) => [account.id, account])),
     [accounts],
   );
-  const empty = kind !== 'forecast' && !rows.some((tx) => tx.date <= today);
+  const empty = kind !== 'forecast' && periodIsEmpty({ txs: rows, range, today });
 
   return {
     loaded: rowsLoaded && recurrencesLoaded && accountsLoaded && categoriesLoaded,
@@ -177,17 +204,22 @@ export function useStatsData(categoryId: string | null): StatsData {
     kind,
     range,
     currency,
-    noise,
     gap,
     end: periodEndValue,
     summary,
     incomeExcluded,
-    fixed: { amount: flow.fixed, variable: flow.variable, share: share(flow.fixed, flow.spent) },
+    fixed: {
+      amount: flow.fixed,
+      variable: flow.variable,
+      share: sharePercent(flow.fixed, flow.spent),
+    },
     periods,
     days,
     flow,
     forecast,
     categories,
+    categoryList: categoryRows,
+    look,
     accounts: accountById,
     recurrences,
     rows,

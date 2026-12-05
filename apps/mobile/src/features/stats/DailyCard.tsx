@@ -54,11 +54,11 @@ export function DailyCard({ data, today, elapsed, categoryId, openDay, onDay }: 
           : day.byCategory.filter((part) => part.categoryId === categoryId);
       totals[day.date] = categoryId === null ? day.spent : (parts[0]?.amount ?? 0);
       const top = parts[0];
-      const category = top === undefined ? undefined : data.categories.get(top.categoryId);
+      const category = top === undefined ? undefined : data.look(top.categoryId);
       if (category !== undefined) topCategory[day.date] = theme.categoryColor(category.colorIndex);
     }
     return { totals, topCategory };
-  }, [days, categoryId, data.categories, theme]);
+  }, [days, categoryId, data.look, theme]);
 
   if (start === undefined || end === undefined) return null;
   const dayText = (date: LocalDate) =>

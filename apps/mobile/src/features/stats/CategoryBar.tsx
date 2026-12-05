@@ -1,4 +1,4 @@
-import type { Category, CurrencyCode, MinorUnits } from '@saldo/core';
+import type { CurrencyCode, MinorUnits } from '@saldo/core';
 import type { IconName } from '@saldo/ui';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
@@ -9,9 +9,10 @@ import { appearing, leaving } from '../../theme/motion';
 import { Text } from '../../theme/Text';
 import { useTheme } from '../../theme/ThemeProvider';
 import { useHiddenMoney } from '../hidden/hiddenAmounts';
+import type { StatsCategory } from './useStatsData';
 
 export interface CategoryBarProps {
-  category: Category;
+  category: StatsCategory;
   /** The counted expenses of the category in the period, and how many rows they are. */
   amount: MinorUnits;
   count: number;

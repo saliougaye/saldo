@@ -1,4 +1,4 @@
-import type { CurrencyCode, MinorUnits } from '@saldo/core';
+import { type CurrencyCode, type MinorUnits, sharePercent } from '@saldo/core';
 import { formatDayMonth } from '@saldo/i18n';
 import type { ReactNode } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
@@ -13,11 +13,9 @@ import { MASK } from '../hidden/mask';
 import { withAmount } from './statsText';
 import type { StatsData } from './useStatsData';
 
-const share = (part: number, whole: number) => (whole === 0 ? 0 : Math.round((part / whole) * 100));
-
 export interface FigureCardsProps {
   data: StatsData;
-  /** A category of «Soprattutto …»: opens its expense list. */
+  /** A category of «Soprattutto …» (or «Senza categoria»): opens its expense list. */
   onOpenCategory: (categoryId: string) => void;
 }
 
@@ -75,7 +73,7 @@ export function FigureCards({ data, onOpenCategory }: FigureCardsProps) {
           label={t('stats.fixedCostsForecast')}
           fixed={forecast.scheduledExpenses}
           variable={forecast.expenses - forecast.scheduledExpenses}
-          share={share(forecast.scheduledExpenses, forecast.expenses)}
+          share={sharePercent(forecast.scheduledExpenses, forecast.expenses)}
           currency={currency}
         />
       </View>
@@ -140,7 +138,7 @@ export function FigureCards({ data, onOpenCategory }: FigureCardsProps) {
             ? []
             : [
                 t('stats.shareOfIncome', {
-                  pct: hidden ? MASK : share(summary.remaining, summary.income),
+                  pct: hidden ? MASK : sharePercent(summary.remaining, summary.income),
                 }),
               ]
         }
@@ -164,7 +162,9 @@ export function FigureCards({ data, onOpenCategory }: FigureCardsProps) {
               {t('stats.mostly')}
             </Text>
             {gap.explains.map((row) => {
-              const name = data.categories.get(row.categoryId)?.name ?? t('stats.others');
+              // A parent the user deleted still counts, but has no list to open.
+              const category = data.look(row.categoryId);
+              const name = category?.name ?? t('common.missing');
               const amount = money(row.gap, currency, locale, 'always');
               return (
                 <Pressable
@@ -172,6 +172,8 @@ export function FigureCards({ data, onOpenCategory }: FigureCardsProps) {
                   testID={`stats-mostly-${row.categoryId}`}
                   accessibilityRole="button"
                   accessibilityLabel={`${name}, ${amount}`}
+                  accessibilityState={{ disabled: category === undefined }}
+                  disabled={category === undefined}
                   hitSlop={{ top: 12, bottom: 12, left: 4, right: 4 }}
                   onPress={() => onOpenCategory(row.categoryId)}
                   style={({ pressed }) => ({
@@ -182,10 +184,14 @@ export function FigureCards({ data, onOpenCategory }: FigureCardsProps) {
                 >
                   <Text
                     size="figureNote"
-                    style={{
-                      textDecorationLine: 'underline',
-                      textDecorationColor: theme.palette.borderStrong,
-                    }}
+                    style={
+                      category === undefined
+                        ? undefined
+                        : {
+                            textDecorationLine: 'underline',
+                            textDecorationColor: theme.palette.borderStrong,
+                          }
+                    }
                   >
                     {name}
                   </Text>

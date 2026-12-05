@@ -1,4 +1,4 @@
-import { foldOthers } from '@saldo/ui';
+import { foldFlowCategories } from '@saldo/core';
 import { useTranslation } from 'react-i18next';
 import { type SankeyCategory, SankeyChart } from '../../components/charts';
 import { useAppLocale } from '../../i18n/useAppLocale';
@@ -34,57 +34,44 @@ export function FlowCard({ data, categoryId, onToggleCategory }: FlowCardProps) 
   const { flow } = data;
   if (flow.income === 0 && flow.spent === 0) return null;
 
-  const folded = foldOthers(
-    flow.categories.map((entry) => ({ ...entry, key: entry.categoryId, value: entry.amount })),
-    TOP_CATEGORIES,
-  );
-  const kept: SankeyCategory[] = [...folded.kept]
-    .sort((a, b) => b.fixed - a.fixed || b.amount - a.amount)
-    .map((entry) => {
-      const category = data.categories.get(entry.categoryId);
-      return {
-        key: entry.categoryId,
-        label: category?.name ?? t('kinds.expense'),
-        value: entry.amount,
-        colour:
-          category === undefined
-            ? theme.palette.segmentOther
-            : theme.categoryColor(category.colorIndex),
-        split: { fixed: entry.fixed, variable: entry.variable },
-        selectable: category !== undefined,
-      };
-    });
-  const rest = folded.other;
-  const restKeys = new Set(rest?.keys ?? []);
-  const restEntries = flow.categories.filter((entry) => restKeys.has(entry.categoryId));
-  // The two parts of «Altre», folded the same way as its total.
-  const restFixed =
-    foldOthers(
-      restEntries.map((entry) => ({ key: entry.categoryId, value: entry.fixed })),
-      0,
-    ).other?.value ?? 0;
+  const folded = foldFlowCategories(flow.categories, TOP_CATEGORIES);
+  const kept: SankeyCategory[] = folded.kept.map((entry) => {
+    // A parent the user deleted still counts, but does not filter.
+    const category = data.look(entry.categoryId);
+    return {
+      key: entry.categoryId,
+      label: category?.name ?? t('common.missing'),
+      value: entry.amount,
+      colour:
+        category === undefined
+          ? theme.palette.segmentOther
+          : theme.categoryColor(category.colorIndex),
+      split: { fixed: entry.fixed, variable: entry.variable },
+      selectable: category !== undefined,
+    };
+  });
+  const { others } = folded;
   const categories: SankeyCategory[] =
-    rest === null
+    others === null
       ? kept
       : [
           ...kept,
           {
             key: OTHERS,
-            label: t('stats.othersCount', { count: rest.count }),
-            value: rest.value,
+            label: t('stats.othersCount', { count: others.count }),
+            value: others.amount,
             colour: theme.palette.segmentOther,
-            split: { fixed: restFixed, variable: rest.value - restFixed },
+            split: { fixed: others.fixed, variable: others.variable },
             selectable: false,
           },
         ];
-  const fixedShare = flow.spent === 0 ? 0 : Math.round((flow.fixed / flow.spent) * 100);
 
   return (
     <ChartCard
       title={t('stats.flowTitle')}
       aside={
         <Text size="footnote" weight="semibold" tabular>
-          {t('stats.fixedShare', { pct: hidden ? MASK : fixedShare })}
+          {t('stats.fixedShare', { pct: hidden ? MASK : data.fixed.share })}
         </Text>
       }
     >

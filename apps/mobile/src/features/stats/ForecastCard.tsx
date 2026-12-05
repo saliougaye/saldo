@@ -1,4 +1,4 @@
-import { type LocalDate, occurrenceDates } from '@saldo/core';
+import { type LocalDate, NEUTRAL_COLOR_INDEX, occurrenceDates } from '@saldo/core';
 import { formatCycleRange, formatMoney } from '@saldo/i18n';
 import type { IconName } from '@saldo/ui';
 import { useMemo } from 'react';
@@ -91,7 +91,7 @@ export function ForecastCard({ data, today }: ForecastCardProps) {
                 <IconBox
                   small
                   name={(category?.icon ?? 'repeat') as IconName}
-                  colour={theme.categoryColor(category?.colorIndex ?? 9)}
+                  colour={theme.categoryColor(category?.colorIndex ?? NEUTRAL_COLOR_INDEX)}
                 />
                 <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                   <Text size="footnote" numberOfLines={1}>
