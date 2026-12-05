@@ -1123,7 +1123,7 @@ git commit -m "feat(mobile): import limits and the matching of categories and ac
 **Files:**
 - Modify: `apps/mobile/app/profile/import.tsx`
 
-- [ ] **Step 1: The sheet and its result**
+- [x] **Step 1: The sheet and its result**
 
 In `app/profile/import.tsx`:
 
@@ -1138,7 +1138,7 @@ In `app/profile/import.tsx`:
 
 `app/(tabs)/stats.tsx` and Profilo push `/profile/import`: they open this sheet. Do not change them.
 
-- [ ] **Step 2: Typecheck and commit**
+- [x] **Step 2: Typecheck and commit**
 
 Run: `rtk proxy pnpm --filter mobile typecheck`
 Expected: no errors.
