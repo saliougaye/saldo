@@ -1321,7 +1321,7 @@ git commit -m "feat(core): the Ricorrenti view" -m "Co-Authored-By: Claude Opus 
 `planArchiveCategory` follows the web's `archiveCategory` (`apps/web/src/server/write/categories.ts`): the children
 follow the parent, and only the category's own rows move. Plans 3.6c (web) and 3.6f (phone) make both apps call it.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```ts
 import { describe, expect, it } from 'vitest';
@@ -1613,12 +1613,12 @@ describe('canUndoArchiveCategory (D4)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the test to see it fail**
+- [x] **Step 2: Run the test to see it fail**
 
 Run: `rtk proxy pnpm --filter @saldo/core test -- categoryPlans`
 Expected: FAIL, `Cannot find module './categoryPlans'`.
 
-- [ ] **Step 3: Write the module**
+- [x] **Step 3: Write the module**
 
 ```ts
 import { singleCategoryBudget } from './assistant/write/categories';
@@ -1927,16 +1927,16 @@ export function canUndoArchiveCategory(
 }
 ```
 
-- [ ] **Step 4: Export it**
+- [x] **Step 4: Export it**
 
 In `packages/core/src/index.ts`, add `export * from './categoryPlans';` after `export * from './categories';`.
 
-- [ ] **Step 5: Run the test to see it pass**
+- [x] **Step 5: Run the test to see it pass**
 
 Run: `rtk proxy pnpm --filter @saldo/core test -- categoryPlans`
 Expected: PASS, 10 tests.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git commit -m "feat(core): category list, look, budget and archive with undo" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- packages/core/src/categoryPlans.ts packages/core/src/categoryPlans.test.ts packages/core/src/index.ts

@@ -7,6 +7,7 @@ export * from './budgets';
 export * from './budgetTargets';
 export * from './calendar';
 export * from './categories';
+export * from './categoryPlans';
 export * from './currencyPicker';
 export * from './cycle';
 export * from './dates';
