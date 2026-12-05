@@ -8,8 +8,8 @@ import { NewTransactionLink } from '../../../src/ui/NewTransactionLink';
 import styles from './stats.module.css';
 import { useStats } from './statsContext';
 
-/** Where the web imports a CSV (Profilo → Dati): the web has no import of its own. */
-const IMPORT_HREF = '/profile/data';
+/** The CSV import of the web (Profilo → Dati → Importa, redesign 3.6e). */
+const IMPORT_HREF = '/profile/import';
 
 /**
  * A period without a row (mockup `emptyCard`): what fills the page, the two ways to the first row, and the

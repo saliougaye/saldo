@@ -5,8 +5,8 @@ import { Icon } from '../../../src/ui/Icon';
 import styles from './transactions.module.css';
 import { useTransactions } from './transactionsContext';
 
-/** Where the web says where a CSV import lives (Profilo → Dati): the web has no import of its own. */
-const IMPORT_HREF = '/profile/data';
+/** The CSV import of the web (Profilo → Dati → Importa, redesign 3.6e). */
+const IMPORT_HREF = '/profile/import';
 
 /**
  * The period has no row at all (mockup `emptyBlock`, W11): what the list is for, the button that opens the

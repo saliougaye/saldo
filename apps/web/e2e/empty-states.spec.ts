@@ -112,7 +112,7 @@ test('Transactions: with none, the empty state opens the composer for the first 
   await expect(page.getByTestId('facet-kind-all')).toHaveCount(0);
   await expect(page.getByRole('link', { name: t('transactions.importCsv') })).toHaveAttribute(
     'href',
-    '/profile/data',
+    '/profile/import',
   );
 
   await page.getByRole('button', { name: t('transactions.quickAddTitle') }).click();
@@ -221,7 +221,7 @@ test('Statistics: an empty period offers the first row and points to the nearest
   await expect(main.getByRole('link', { name: t('stats.recordExpense') })).toBeVisible();
   await expect(main.getByRole('link', { name: t('transactions.importCsv') })).toHaveAttribute(
     'href',
-    '/profile/data',
+    '/profile/import',
   );
   const link = main.getByRole('link', {
     name: literal(t('stats.goToPeriod', { period: '' }).trim()),
