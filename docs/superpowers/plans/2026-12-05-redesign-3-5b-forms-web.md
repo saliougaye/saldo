@@ -1380,7 +1380,7 @@ git commit -m "feat(web): account and goal form procedures, undo of a close" -- 
 - Create: `apps/web/src/server/trpc/routers/budgets.ts`, `apps/web/src/server/trpc/routers/budgets.test.ts`
 - Modify: `apps/web/src/server/trpc/router.ts`, `apps/web/src/client/invalidate.ts`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts
 // apps/web/src/server/trpc/routers/budgets.test.ts
@@ -1493,12 +1493,12 @@ describe('budgets router', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests and make sure that they fail**
+- [x] **Step 2: Run the tests and make sure that they fail**
 
 Run: `rtk proxy pnpm --filter web test src/server/trpc/routers/budgets.test.ts`
 Expected: FAIL: `budgets` is not a router.
 
-- [ ] **Step 3: Write the router**
+- [x] **Step 3: Write the router**
 
 ```ts
 // apps/web/src/server/trpc/routers/budgets.ts
@@ -1548,12 +1548,12 @@ Add `budgets: budgetsRouter` to `appRouter` (alphabetical). Add
 
 A `taken` refusal: `unwrapWrite` gives `BAD_REQUEST` with `message: 'taken'`; the test checks the message.
 
-- [ ] **Step 4: Run the tests and make sure that they pass**
+- [x] **Step 4: Run the tests and make sure that they pass**
 
 Run: `rtk proxy pnpm --filter web test src/server/trpc`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/web/src/server/trpc/routers/budgets.ts apps/web/src/server/trpc/routers/budgets.test.ts

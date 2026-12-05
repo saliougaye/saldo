@@ -16,6 +16,7 @@ export function useFinanceInvalidation(): () => Promise<void> {
   return useCallback(async () => {
     await Promise.all([
       queryClient.invalidateQueries(trpc.accounts.pathFilter()),
+      queryClient.invalidateQueries(trpc.budgets.pathFilter()),
       queryClient.invalidateQueries(trpc.home.pathFilter()),
       queryClient.invalidateQueries(trpc.transactions.pathFilter()),
       queryClient.invalidateQueries(trpc.stats.pathFilter()),
