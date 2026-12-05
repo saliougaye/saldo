@@ -121,8 +121,15 @@ export function resolveAccountInput(
       includeInSpendable: input.includeInSpendable ?? base.includeInSpendable,
       colorIndex: base.colorIndex,
       icon: base.icon,
-      creditCloseDay: provided(input.creditCloseDay, base.creditCloseDay),
-      creditChargeDay: provided(input.creditChargeDay, base.creditChargeDay),
+      // The stored days, not the form's defaults: the tool changes only the fields that the model passed.
+      creditCloseDay: provided(
+        input.creditCloseDay,
+        existing === null ? base.creditCloseDay : existing.creditCloseDay,
+      ),
+      creditChargeDay: provided(
+        input.creditChargeDay,
+        existing === null ? base.creditChargeDay : existing.creditChargeDay,
+      ),
       creditPaymentAccountId: provided(input.creditPaymentAccountId, base.creditPaymentAccountId),
       expectedUpdatedAt: input.updatedAt,
     },

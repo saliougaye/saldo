@@ -182,3 +182,19 @@ describe('accountDraftTotals', () => {
     expect(totals('main', '800', true).netWorth).toEqual({ before: 150000, after: 130000 });
   });
 });
+
+describe('accountFormFrom of a card with no days (review 3.5, regression)', () => {
+  it('shows and saves the default days, so the card gets a statement cycle', () => {
+    const card = account({ type: 'credit_card', creditCloseDay: null, creditChargeDay: null });
+    expect(accountFormFrom(card, 0, 2)).toMatchObject({ creditCloseDay: 28, creditChargeDay: 15 });
+  });
+
+  it('keeps the stored days, and no days on another type', () => {
+    const card = account({ type: 'credit_card', creditCloseDay: 20, creditChargeDay: 5 });
+    expect(accountFormFrom(card, 0, 2)).toMatchObject({ creditCloseDay: 20, creditChargeDay: 5 });
+    expect(accountFormFrom(account(), 0, 2)).toMatchObject({
+      creditCloseDay: null,
+      creditChargeDay: null,
+    });
+  });
+});

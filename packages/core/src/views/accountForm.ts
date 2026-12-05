@@ -33,6 +33,13 @@ export interface AccountFormValues {
   creditPaymentAccountId: string | null;
 }
 
+/**
+ * The close and charge days of a new credit card (D13), and of a stored card that has none. The mockup has 15 for
+ * the charge; its close day 30 is outside the 1–28 range of §4.1, so the close day is the last day of the range.
+ */
+export const CREDIT_CLOSE_DAY_DEFAULT = 28;
+export const CREDIT_CHARGE_DAY_DEFAULT = 15;
+
 export function emptyAccountForm(): AccountFormValues {
   return {
     name: '',
@@ -61,8 +68,16 @@ export function accountFormFrom(
     includeInSpendable: account.includeInSpendable,
     colorIndex: account.colorIndex,
     icon: account.icon,
-    creditCloseDay: account.creditCloseDay,
-    creditChargeDay: account.creditChargeDay,
+    // A card saved without days (the old form, the MCP tool, an import) has no statement cycle. The form shows
+    // the default days, so it saves them too (review of redesign 3.5).
+    creditCloseDay:
+      account.type === 'credit_card'
+        ? (account.creditCloseDay ?? CREDIT_CLOSE_DAY_DEFAULT)
+        : account.creditCloseDay,
+    creditChargeDay:
+      account.type === 'credit_card'
+        ? (account.creditChargeDay ?? CREDIT_CHARGE_DAY_DEFAULT)
+        : account.creditChargeDay,
     creditPaymentAccountId: account.creditPaymentAccountId,
   };
 }
@@ -112,13 +127,6 @@ export function accountTypesFor(
 
 /** A type the account form offers (§4.1): every type but `pocket`. */
 export type AccountFormType = (typeof ACCOUNT_TYPES)[number];
-
-/**
- * The close and charge days of a new credit card (D13). The mockup has 15 for the charge; its close day 30 is
- * outside the 1–28 range of §4.1, so the close day is the last day of the range.
- */
-export const CREDIT_CLOSE_DAY_DEFAULT = 28;
-export const CREDIT_CHARGE_DAY_DEFAULT = 15;
 
 /**
  * The form after a type tile of «Che conto vuoi aggiungere?» or «Cambia» (redesign 3.5, mockup `f-type`): the type,

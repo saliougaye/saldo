@@ -56,6 +56,18 @@ describe('resolveAccountInput', () => {
     expect(result.ok && result.value.buffer).toBe('-120.5');
   });
 
+  it('does not give days to a card that has none, when the change is about something else', () => {
+    const result = resolveAccountInput(
+      { id: 'acc-card', updatedAt: 'hlc-card', name: 'Amex' },
+      { ...card, creditCloseDay: null, creditChargeDay: null },
+      2,
+    );
+    expect(result.ok && [result.value.creditCloseDay, result.value.creditChargeDay]).toEqual([
+      null,
+      null,
+    ]);
+  });
+
   it('refuses to change the type of an account (redesign 3.5, D10)', () => {
     const result = resolveAccountInput(
       { id: 'acc-card', updatedAt: 'hlc-card', type: 'checking' },
