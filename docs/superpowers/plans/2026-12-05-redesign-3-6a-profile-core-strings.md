@@ -3243,22 +3243,22 @@ git commit -m "docs: spec amendments of redesign 3.6" -m "Co-Authored-By: Claude
 
 ### Task 10: Gates
 
-- [ ] **Step 1: Lint**
+- [x] **Step 1: Lint**
 
 Run: `rtk proxy pnpm lint`
 Expected: no `lint/…` lines and no `× Some errors were emitted while running checks.`
 
-- [ ] **Step 2: Typecheck**
+- [x] **Step 2: Typecheck**
 
 Run: `rtk proxy pnpm typecheck --force`
 Expected: every task successful, no `error TS`.
 
-- [ ] **Step 3: Tests**
+- [x] **Step 3: Tests**
 
 Run: `rtk proxy pnpm test --force`
 Expected: every package passes. Write the counts of `@saldo/core`, `@saldo/i18n` and `web` in «Report».
 
-- [ ] **Step 4: Fill «Report» and «Reused keys», tick the boxes, commit this plan**
+- [x] **Step 4: Fill «Report» and «Reused keys», tick the boxes, commit this plan**
 
 ```bash
 git commit -m "docs(plans): tick redesign 3.6a" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- docs/superpowers/plans/2026-12-05-redesign-3-6a-profile-core-strings.md
@@ -3268,11 +3268,29 @@ git commit -m "docs(plans): tick redesign 3.6a" -m "Co-Authored-By: Claude Opus 
 
 Fill this in at the end:
 
-- Commits (hash and subject):
-- Test counts (`@saldo/core`, `@saldo/i18n`, `web`):
-- Keys reused instead of added (see «Reused keys»):
-- The file that makes the `--layout-*` variables, and the change there:
+- Commits (hash and subject): `18fcbaa5` feat(i18n): strings of the redesign v2 profile; `92eea88d` feat(core): the
+  cycle day limit and the profile menu token; `d3196def` feat(core): recurrence presets, form save, rule change and
+  stop undo; `3bf122ad` feat(core): the Ricorrenti view; `dc1f6d62` feat(core): category list, look, budget and
+  archive with undo; `4bae5b94` feat(core): tag list, merge and delete with undo; `371e7219` feat(core): import value
+  matching and limits; `9d82b588` feat(web): signed undo tokens for the profile writes; `b03ec543` docs: spec
+  amendments of redesign 3.6; then the commit of this file.
+- Test counts (`@saldo/core`, `@saldo/i18n`, `web`): core 573 passed (64 files); i18n 43 passed; web 611 passed and
+  3 skipped. Also `@saldo/ui` 34 passed and `mobile` 226 passed. Lint clean (1465 files, no `lint/…` line).
+  Typecheck 6 of 6 tasks.
+- Keys reused instead of added (see «Reused keys»): `profile.appearanceSection` → `common.appearance`,
+  `web.data.csvImport` → `transactions.importCsv`. Task 1 adds 94 keys and changes 7 values.
+- The file that makes the `--layout-*` variables, and the change there: `packages/ui/src/css.ts`, no change
+  (`Object.entries(layout)` makes `--layout-menu-aside-sm: 232px`).
 - Anything that differs from this plan, and why:
+  - Plan 3.6b reads `profile.appearanceSection` and `web.data.csvImport`. These keys do not exist (reused keys above).
+  - The commit commands of new files fail with a pathspec alone. Run `git add -- <new paths>` first.
+  - `pnpm --filter @saldo/core test -- <name>` runs the whole suite. To run one file, use
+    `pnpm --filter @saldo/core exec vitest run <path>`.
+  - The other five catalogs keep `recurrence.ended` and `recurrence.endedSection`: they already say «ended».
+  - §5.10 had no sentence that said that a merge cannot be undone. The paragraph is at the end of §5.10.
+  - §17.1.8: the SMTP sentence is a sub-item of «Server settings».
+  - The phone keeps `changeRecurrenceRule` unchanged. It does not clash with the core name, so no phone edit was
+    necessary. Plan 3.6g replaces it.
 
 ## New core exports (for plans 3.6b–3.6g)
 
