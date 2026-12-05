@@ -55,5 +55,6 @@ export * from './views/goalDraft';
 export * from './views/goalForm';
 export * from './views/goalPresets';
 export * from './views/goalViews';
+export * from './views/recurrenceList';
 export * from './views/transactionForm';
 export * from './views/transactionRow';

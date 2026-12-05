@@ -1081,7 +1081,7 @@ git commit -m "feat(core): recurrence presets, form save, rule change and stop u
 - Test: `packages/core/src/views/recurrenceList.test.ts`
 - Modify: `packages/core/src/index.ts`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```ts
 import { describe, expect, it } from 'vitest';
@@ -1179,12 +1179,12 @@ describe('recurrenceListView (redesign 3.6)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the test to see it fail**
+- [x] **Step 2: Run the test to see it fail**
 
 Run: `rtk proxy pnpm --filter @saldo/core test -- recurrenceList`
 Expected: FAIL, `Cannot find module './recurrenceList'`.
 
-- [ ] **Step 3: Write the view**
+- [x] **Step 3: Write the view**
 
 ```ts
 import type { LocalDate } from '../dates';
@@ -1293,17 +1293,17 @@ export function recurrenceListView(
 }
 ```
 
-- [ ] **Step 4: Export it**
+- [x] **Step 4: Export it**
 
 In `packages/core/src/index.ts`, add `export * from './views/recurrenceList';` after
 `export * from './views/goalViews';`.
 
-- [ ] **Step 5: Run the test to see it pass**
+- [x] **Step 5: Run the test to see it pass**
 
 Run: `rtk proxy pnpm --filter @saldo/core test -- recurrenceList`
 Expected: PASS, 4 tests.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git commit -m "feat(core): the Ricorrenti view" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- packages/core/src/views/recurrenceList.ts packages/core/src/views/recurrenceList.test.ts packages/core/src/index.ts
