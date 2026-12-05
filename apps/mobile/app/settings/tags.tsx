@@ -1,69 +1,62 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
+import { SmallButton } from '../../src/components/Button';
 import { Card } from '../../src/components/Card';
 import { EmptyState } from '../../src/components/EmptyState';
-import { IconBox, ListRow } from '../../src/components/ListRow';
-import { Screen } from '../../src/components/Screen';
-import { BackButton } from '../../src/components/ScreenHeader';
+import { ListRow } from '../../src/components/ListRow';
 import { SkeletonList } from '../../src/components/Skeleton';
 import { useDelayed } from '../../src/components/useDelayed';
-import { useTagsQuery, useTagUsage } from '../../src/db/hooks';
-import { NewTagSheet } from '../../src/features/tags/NewTagSheet';
+import { SettingScreen } from '../../src/features/profile/SettingScreen';
+import { useTagList } from '../../src/features/tags/useTagList';
 import { Text } from '../../src/theme/Text';
 import { useTheme } from '../../src/theme/ThemeProvider';
 
-/** §6.13 / §5.10. */
+/**
+ * Tag (§6.13, §5.10, redesign 3.6). The names as typed, the most used first, each with its count over all dates
+ * (D10). A tap opens the tag sheet (F5), where the rename, the merge and the delete live.
+ */
 export default function TagsAdmin() {
   const theme = useTheme();
   const router = useRouter();
   const { t } = useTranslation();
-  const { rows: tags, loaded } = useTagsQuery();
+  const { rows, loaded } = useTagList();
   const slow = useDelayed(!loaded);
-  const usage = useTagUsage();
-  const [creating, setCreating] = useState(false);
+  const create = () => router.push('/tag/new');
 
   return (
-    <Screen refreshable>
-      <BackButton />
-      {/* "+" on the title row, where Categorie keeps its own (§6.9). */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Text size="display" weight="semibold" tracking="tighter" style={{ flex: 1 }}>
-          {t('tags.title')}
-        </Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('tags.newTag')}
-          hitSlop={10}
-          onPress={() => setCreating(true)}
-        >
-          <IconBox name="plus" colour={theme.palette.textMuted} small />
-        </Pressable>
-      </View>
-      <Text color="textMuted">{t('tags.footnote')}</Text>
-
+    <SettingScreen
+      title={t('tags.title')}
+      backLabel={t('profile.title')}
+      card={false}
+      trailing={
+        <SmallButton label={t('tags.newTag')} icon="plus" onPress={create} testID="tags-new" />
+      }
+    >
       {!loaded ? (
         slow ? (
           <SkeletonList rows={4} label={t('common.loading')} />
         ) : null
-      ) : tags.length === 0 ? (
+      ) : rows.length === 0 ? (
         <EmptyState
           kind="yet"
           ghost="chips"
           title={t('tags.empty')}
           body={t('tags.emptyBody')}
-          action={{ label: t('tags.newTag'), onPress: () => setCreating(true) }}
+          action={{ label: t('tags.newTag'), onPress: create }}
         />
       ) : (
         <Card padded={false}>
           <View style={{ paddingHorizontal: theme.layout.cardPadding, paddingVertical: 8 }}>
-            {tags.map((tag) => (
+            {rows.map((row) => (
               <ListRow
-                key={tag.id}
-                title={tag.name}
-                subtitle={t('tags.uses', { count: usage.get(tag.id) ?? 0 })}
-                onPress={() => router.push({ pathname: '/tag/[id]', params: { id: tag.id } })}
+                key={row.tag.id}
+                title={row.tag.name}
+                subtitle={t('tags.uses', { count: row.uses })}
+                onPress={() =>
+                  router.push({ pathname: '/tag/edit/[id]', params: { id: row.tag.id } })
+                }
+                testID={`tag-row-${row.tag.id}`}
                 chevron
               />
             ))}
@@ -71,7 +64,9 @@ export default function TagsAdmin() {
         </Card>
       )}
 
-      <NewTagSheet visible={creating} onClose={() => setCreating(false)} />
-    </Screen>
+      <Text size="footnote" color="textMuted">
+        {t('tags.footnote')}
+      </Text>
+    </SettingScreen>
   );
 }

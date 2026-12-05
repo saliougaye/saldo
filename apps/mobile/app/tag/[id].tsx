@@ -8,7 +8,7 @@ import {
 import { formatDayMonth } from '@saldo/i18n';
 import type { IconName } from '@saldo/ui';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { AmountText } from '../../src/components/AmountText';
@@ -28,28 +28,16 @@ import {
 } from '../../src/db/hooks';
 import { useHiddenMoney } from '../../src/features/hidden/hiddenAmounts';
 import { usePeriod } from '../../src/features/period/PeriodProvider';
+import { ALL_DATES_END, ALL_DATES_START } from '../../src/features/profile/allDates';
 import { SplitBar } from '../../src/features/stats/SplitBar';
-import { DeleteTagSheet } from '../../src/features/tags/DeleteTagSheet';
-import { MergeTagSheet } from '../../src/features/tags/MergeTagSheet';
-import { TagEditSheet } from '../../src/features/tags/TagEditSheet';
 import { useAppLocale } from '../../src/i18n/useAppLocale';
-import { useLeaveGone } from '../../src/navigation/leave';
 import { Text } from '../../src/theme/Text';
 import { useTheme } from '../../src/theme/ThemeProvider';
-
-/**
- * Where the tag view's rows start and end: a tag spans every date, scheduled ones included. The
- * list, the count and the Merge and Delete sheets read the same rows as the tags list does
- * (`tagUsage`); the totals and the split still keep only the counted ones.
- */
-const ALL_DATES_START = '1970-01-01';
-const ALL_DATES_END = '2999-12-31';
 
 /** §6.11 / §5.10. A tag spans every date, so the period selector does not apply here. */
 export default function TagView() {
   const theme = useTheme();
   const router = useRouter();
-  const leaveGone = useLeaveGone();
   const { t } = useTranslation();
   const { format: money } = useHiddenMoney();
   const locale = useAppLocale();
@@ -60,10 +48,6 @@ export default function TagView() {
   const accounts = useAccounts();
   const { today } = usePeriod();
   const currency = settings?.currency ?? 'EUR';
-  const [sheet, setSheet] = useState<'edit' | 'merge' | 'delete' | null>(null);
-  // "Elimina tag" in the edit sheet: its confirmation opens once the edit sheet is gone, since iOS
-  // drops a modal presented while another is still dismissing.
-  const [deletePending, setDeletePending] = useState(false);
 
   const { rows, loaded: rowsLoaded } = useTransactionsInRangeQuery(ALL_DATES_START, ALL_DATES_END);
   // The figures sum these rows: before they land, a total would paint as 0.
@@ -111,23 +95,12 @@ export default function TagView() {
       <ScreenHeader
         title={tag.name}
         trailing={
-          // In the header, not in the body: a card of controls above the total pushed the figures
-          // the screen is for halfway down, for actions taken a handful of times in a tag's life.
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            {/* Merging needs somewhere to go: with one tag there is nothing to merge into. */}
-            {tags.length < 2 ? null : (
-              <HeaderIconButton
-                icon="merge"
-                label={t('tags.mergeInto')}
-                onPress={() => setSheet('merge')}
-              />
-            )}
-            <HeaderIconButton
-              icon="pencil"
-              label={t('tags.editTag')}
-              onPress={() => setSheet('edit')}
-            />
-          </View>
+          // One «Modifica»: the rename, the merge and the delete live in the tag sheet (F5).
+          <HeaderIconButton
+            icon="pencil"
+            label={t('common.edit')}
+            onPress={() => router.push({ pathname: '/tag/edit/[id]', params: { id: tag.id } })}
+          />
         }
       />
       <View style={{ flexDirection: 'row', gap: 16 }}>
@@ -239,35 +212,6 @@ export default function TagView() {
           income: money(totals.income, currency, locale),
         })}
       </Text>
-
-      <TagEditSheet
-        visible={sheet === 'edit'}
-        tag={tag}
-        onClose={() => setSheet(null)}
-        onDelete={() => {
-          setDeletePending(true);
-          setSheet(null);
-        }}
-        onDismissed={() => {
-          if (!deletePending) return;
-          setDeletePending(false);
-          setSheet('delete');
-        }}
-      />
-      <DeleteTagSheet
-        visible={sheet === 'delete'}
-        tag={tag}
-        uses={tagged.length}
-        onClose={() => setSheet(null)}
-        onDeleted={() => leaveGone({ kind: 'tag', ids: [tag.id] })}
-      />
-      <MergeTagSheet
-        visible={sheet === 'merge'}
-        tag={tag}
-        uses={tagged.length}
-        onClose={() => setSheet(null)}
-        onMerged={() => leaveGone({ kind: 'tag', ids: [tag.id] })}
-      />
     </Screen>
   );
 }

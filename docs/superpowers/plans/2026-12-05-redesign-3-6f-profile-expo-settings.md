@@ -1611,7 +1611,7 @@ git commit -m "feat(mobile): the category sheet and the archive with undo" -m "C
 - Modify: `apps/mobile/app/settings/tags.tsx`, `apps/mobile/app/tag/[id].tsx`
 - Delete: `apps/mobile/src/features/tags/{NewTagSheet,TagEditSheet,MergeTagSheet,DeleteTagSheet}.tsx`, `tagName.ts`
 
-- [ ] **Step 1: The list hook**
+- [x] **Step 1: The list hook**
 
 Create `apps/mobile/src/features/tags/useTagList.ts`:
 
@@ -1633,7 +1633,7 @@ export function useTagList(): { rows: TagListRow[]; loaded: boolean } {
 }
 ```
 
-- [ ] **Step 2: The list screen**
+- [x] **Step 2: The list screen**
 
 Rewrite `app/settings/tags.tsx`: `SettingScreen` with `title={t('tags.title')}`, `backLabel={t('profile.title')}`.
 One `ListRow` for each row: the name as typed (D10, no «#»), subtitle `tags.uses` (`count`), chevron, testID
@@ -1642,7 +1642,7 @@ One `ListRow` for each row: the name as typed (D10, no «#»), subtitle `tags.us
 Under the list, the caption `tags.footnote`. The empty state: `tags.empty` and `tags.emptyBody`. No amount on a row
 (D10: the count only).
 
-- [ ] **Step 3: `TagSheet`**
+- [x] **Step 3: `TagSheet`**
 
 Create `TagSheet.tsx`. Props: `tag: Tag | null`, `uses: number`. It renders `SheetRoute`:
 
@@ -1700,21 +1700,21 @@ toast.show(t('tags.deletedToast', { name: tag.name }), {
 `leaveGone` with `kind: 'tag'` removes `tag/[id]` and `tag/edit/[id]` from the history. If a service throws (a
 race), show the error with `ErrorNote` and keep the sheet open.
 
-- [ ] **Step 4: The routes**
+- [x] **Step 4: The routes**
 
 Create `app/tag/new.tsx`: `<TagSheet tag={null} uses={0} />`.
 
 Create `app/tag/edit/[id].tsx`: read `id` leniently, find the tag in `useTagList().rows` (it carries `uses`), render
 `NotFoundScreen` when it is missing, else `<TagSheet tag={row.tag} uses={row.uses} />`.
 
-- [ ] **Step 5: The tag detail**
+- [x] **Step 5: The tag detail**
 
 In `app/tag/[id].tsx`: replace the two header buttons (merge and pencil) and the three sheets with one
 `HeaderIconButton` «Modifica» (`common.edit`, icon `pencil`, testID `tag-edit`). It pushes
 `{ pathname: '/tag/edit/[id]', params: { id } }`. Replace the local `ALL_DATES_START` and `ALL_DATES_END` with the
 import from `src/features/profile/allDates.ts`.
 
-- [ ] **Step 6: Delete the old sheets**
+- [x] **Step 6: Delete the old sheets**
 
 Search `apps/mobile` for `NewTagSheet`, `TagEditSheet`, `MergeTagSheet`, `DeleteTagSheet` and `tagMissingForSave`.
 The memory notes say that `NewTagSheet` was also reachable from the transaction form on an older branch: if a file
@@ -1726,7 +1726,7 @@ git rm apps/mobile/src/features/tags/NewTagSheet.tsx apps/mobile/src/features/ta
 
 Delete their test files too, if any exist (`*.test.tsx` next to them).
 
-- [ ] **Step 7: Regenerate the typed routes, typecheck, test and commit**
+- [x] **Step 7: Regenerate the typed routes, typecheck, test and commit**
 
 Regenerate `.expo/types/router.d.ts` («Typed routes» above; check for `tag/new` and `tag/edit`).
 
