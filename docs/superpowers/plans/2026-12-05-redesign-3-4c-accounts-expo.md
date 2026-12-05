@@ -55,7 +55,7 @@ Jest with the SQLite test database, Maestro, Astro for the site screens.
 
 ## Decisions
 
-The user took these decisions on 2026-12-05. They go to the user again for a last confirmation with the report.
+The planner took these decisions on 2026-12-05. The user has not confirmed them yet. They go to the user for a last confirmation with the report.
 
 - **Q5.** The sub-amount of an account row is the period net with `accounts.periodDelta`. A credit card in debt
   shows `accounts.toRepay` in its place.

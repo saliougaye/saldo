@@ -28,7 +28,7 @@ in the same checkout.
 
 ## Decisions
 
-The user took these decisions on 2026-12-05. They go to the user again for a last confirmation with the report.
+The planner took these decisions on 2026-12-05. The user has not confirmed them yet. They go to the user for a last confirmation with the report.
 
 - **Q1/Q2. Archived accounts count in the net worth everywhere.** `netWorth` itself changes (one rule).
   `spendableTotal` stays on the live accounts. The 8-month net-worth series includes the archived accounts.

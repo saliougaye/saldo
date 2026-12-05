@@ -55,7 +55,7 @@ are tRPC mutations with a toast and «Annulla».
 
 ## Decisions
 
-The user took these decisions on 2026-12-05. They go to the user again for a last confirmation with the report.
+The planner took these decisions on 2026-12-05. The user has not confirmed them yet. They go to the user for a last confirmation with the report.
 
 - **Q5.** The trailing sub-line of an account row is the period net with `accounts.periodDelta`
   (`OverviewRow.periodNet`). A credit card in debt shows «Da rimborsare» (`accounts.toRepay`) in its place.
