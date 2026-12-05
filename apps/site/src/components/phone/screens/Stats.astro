@@ -1,56 +1,240 @@
 ---
-import { formatSignedPercent } from '@saldo/i18n';
+import { median } from '@saldo/core';
+import { formatMajor, formatPeriodTick } from '@saldo/i18n';
+import { type IconName, periodBarsGeometry, roundedTop } from '@saldo/ui';
 import type { SiteContent } from '../../../content/index';
-import { appCount, appText } from '../../../lib/appText';
-import { longDateText, moneyText } from '../../../lib/format';
+import { appText } from '../../../lib/appText';
+import { moneyText } from '../../../lib/format';
+import { expensesTotal, incomeTotal, leftToSpend } from '../../../lib/sample';
 import Amount from '../../Amount.astro';
 import Icon from '../../Icon.astro';
-import Cashflow from '../Cashflow.astro';
-import Mib from '../Mib.astro';
 import PeriodHead from '../PeriodHead.astro';
-import Row from '../Row.astro';
 
+/**
+ * The phone Statistics of redesign v2 (docs/redesign.md 3.3): the four figure cards, «Spese fisse» as a compact
+ * row, then «Periodi» with the closed periods, the current one and the forecast.
+ */
 interface Props {
   content: SiteContent;
 }
 
 const { content } = Astro.props;
 const { sample, locale, currency } = content;
-const rows = Object.entries(sample.spent) as [keyof typeof sample.categories, number][];
-const total = rows.reduce((sum, [, amount]) => sum + amount, 0);
-const excluded = sample.days.flatMap((day) => day.entries).filter((entry) => entry.excluded === true);
-const excludedAmount = excluded.reduce((sum, entry) => sum - entry.amount, 0);
-const change = sample.spentChange as Partial<Record<string, number>>;
+const spent = expensesTotal(sample);
+const income = incomeTotal(sample);
+const left = leftToSpend(sample);
+// The monthly recurring expenses that already ran this period (`committedThisPeriod` of lib/sample.ts):
+// the fixed part of the spend.
+const fixed = sample.recurring
+  .filter((entry) => entry.cadence === 'monthly' && entry.amount < 0 && entry.next > sample.period.end)
+  .reduce((total, entry) => total - entry.amount, 0);
+const fixedShare = spent === 0 ? 0 : Math.round((fixed / spent) * 100);
+
+const figures: { icon: IconName; tone: string; label: string; minor: number; sign?: 'always'; tint?: string; line?: string }[] = [
+  { icon: 'arrowDL', tone: 'var(--color-text)', label: appText(locale, 'stats.spentSoFar'), minor: spent },
+  { icon: 'arrowUR', tone: 'var(--color-positive)', label: appText(locale, 'stats.income'), minor: income },
+  {
+    icon: 'wallet',
+    tone: left < 0 ? 'var(--color-text)' : 'var(--color-positive)',
+    label: appText(locale, 'stats.leftToday'),
+    minor: left,
+    sign: 'always',
+    tint: left < 0 ? 'ovr' : 'pos',
+    line: appText(locale, 'stats.shareOfIncome', { pct: Math.round((left / income) * 100) }),
+  },
+];
+
+/* «Periodi»: the same geometry as the app (`periodBarsGeometry`), the usual line the median of the closed periods. */
+const width = 290;
+const axis = 36;
+const plotTop = 22;
+const plotHeight = 100;
+const height = plotTop + plotHeight + 22;
+const closed = sample.cashflow.filter((bar) => bar.current !== true && bar.forecast === undefined);
+const usual = median(closed.map((bar) => bar.expenses));
+const geometry = periodBarsGeometry({
+  periods: sample.cashflow.map((bar) => ({
+    key: bar.start,
+    value: bar.forecast === undefined ? bar.expenses : null,
+    tick: bar.income > 0 ? bar.income : null,
+    forecast:
+      bar.forecast === undefined ? null : { value: bar.expenses, low: bar.forecast.min, high: bar.forecast.max },
+  })),
+  usual,
+  width: width - axis,
+  height: plotHeight,
+});
+const y = (value: number) => plotTop + value;
+const slot = (width - axis) / sample.cashflow.length;
 const legend = [
-  { swatch: 'var(--color-positive)', text: appText(locale, 'stats.legendIncome') },
-  { swatch: 'var(--color-accent)', text: appText(locale, 'stats.legendExpenses') },
-  { swatch: 'repeating-linear-gradient(135deg,var(--color-text-muted) 0 1.5px,transparent 1.5px 3.5px)', text: appText(locale, 'stats.legendCurrent') },
-  { swatch: 'repeating-linear-gradient(135deg,var(--color-text-faint) 0 1.5px,transparent 1.5px 3.5px)', text: appText(locale, 'stats.legendForecast') },
-  { swatch: 'var(--color-track);box-shadow:inset 0 0 0 1px var(--color-text-muted)', text: appText(locale, 'stats.legendRange') },
+  { mark: 'bar', text: appText(locale, 'stats.expenses') },
+  { mark: 'tick', text: appText(locale, 'stats.income') },
+  ...(usual === null ? [] : [{ mark: 'usual', text: appText(locale, 'stats.usualIs', { amount: moneyText(content, Math.round(usual)) }) }]),
+  { mark: 'forecast', text: appText(locale, 'period.forecast') },
 ];
 ---
 
 <div class="pc">
   <PeriodHead content={content} />
-  <div class="mc">
-    <div class="mh" style="margin:0"><span class="t cf-title">{appText(locale, 'stats.cashflow')}</span><span class="mf">{appText(locale, 'stats.lastAndForecast')}</span></div>
-    <div style="margin-top:14px"><Cashflow bars={sample.cashflow} locale={locale} id="cf-stats" /></div>
-    <div class="mh" style="margin:8px 0 10px;align-items:center"><span class="ml">{appText(locale, 'stats.forecastEndLabel', { date: longDateText(content, sample.forecastEnd.date) })} <b class="strong">{moneyText(content, sample.forecastEnd.balance)}</b></span><Icon name="chevR" class="ch" /></div>
-    <div class="leg2">{legend.map((item) => <span><i style={`background:${item.swatch}`}></i>{item.text}</span>)}</div>
+  {figures.map((figure) => (
+    <div class="fc" style={`--tone:${figure.tone}`}>
+      <div class="fh"><span class="fi"><Icon name={figure.icon} /></span><span class="ml">{figure.label}</span></div>
+      <div class:list={['fv', figure.tint]}><Amount class="ma" minor={figure.minor} currency={currency} locale={locale} sign={figure.sign} /></div>
+      {figure.line !== undefined && <div class="fl">{figure.line}</div>}
+    </div>
+  ))}
+  <div class="fc fx" style="--tone:var(--color-text-muted)">
+    <div class="fh">
+      <span class="fi"><Icon name="lock" /></span><span class="ml">{appText(locale, 'stats.fixedCosts')}</span>
+      <span class="fs">{fixedShare}% <span class="ml">{appText(locale, 'stats.ofSpending')}</span></span>
+    </div>
+    <div class="fb"><i style={`flex:${fixed};background:var(--color-text-muted)`}></i><i style={`flex:${spent - fixed};background:var(--color-track)`}></i></div>
+    <div class="fl">{appText(locale, 'stats.fixedAmount', { amount: moneyText(content, fixed) })} · {appText(locale, 'stats.variableAmount', { amount: moneyText(content, spent - fixed) })}</div>
   </div>
   <div class="mc">
-    <div class="seg2"><span class="on">{appText(locale, 'stats.expenses')}</span><span>{appText(locale, 'stats.income')}</span></div>
-    <div class="lg" style="margin:14px 0 10px"><Amount class="ma" minor={total} currency={currency} locale={locale} /></div>
-    <div class="split">{rows.map(([key, amount]) => <i style={`flex:${amount};background:var(--category-${sample.categories[key].color})`}></i>)}</div>
-    <div style="margin-top:6px">
-      {rows.slice(0, 3).map(([key, amount]) => (
-        <Row title={sample.categories[key].name} subtitle={`${formatSignedPercent(change[key] ?? 0)} · ${appText(locale, 'stats.ofTotal', { pct: Math.round((amount / total) * 100) })}`}>
-          <Mib slot="leading" icon={sample.categories[key].icon} color={sample.categories[key].color} />
-          <Amount slot="trailing" class="ma" minor={amount} currency={currency} locale={locale} />
-        </Row>
-      ))}
+    <div class="mh" style="align-items:center">
+      <span class="t">{appText(locale, 'stats.periods')}</span>
+      <span class="seg3"><span class="on">{appText(locale, 'stats.expenses')}</span><span>{appText(locale, 'stats.left')}</span></span>
     </div>
-    <div class="mh" style="padding:10px 0 2px;align-items:center"><span>{appCount(locale, 'stats.seeAll', rows.length)}</span><Icon name="chevR" class="ch" /></div>
-    <div class="mf excl">{appCount(locale, 'stats.excludedRow', excluded.length, { amount: moneyText(content, excludedAmount) })}</div>
+    <div class="leg2" style="margin:12px 0 10px">
+      {legend.map((item) => <span><i class:list={['lm', item.mark]}></i>{item.text}</span>)}
+    </div>
+    <svg class="mchart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={appText(locale, 'stats.periods')}>
+      <text class="ax" x={axis - 6} y={y(geometry.tick.y) + 3.5} text-anchor="end">{formatMajor(geometry.tick.value, currency, locale, 'never')}</text>
+      <g transform={`translate(${axis} 0)`}>
+        {sample.cashflow.map((bar, index) => bar.current === true && <rect x={slot * index + 2} y="0" width={slot - 4} height={height} rx="8" fill="var(--color-track)" />)}
+        <line x1="0" x2={width - axis} y1={y(geometry.tick.y)} y2={y(geometry.tick.y)} stroke="var(--color-border)" />
+        <line x1="0" x2={width - axis} y1={y(plotHeight)} y2={y(plotHeight)} stroke="var(--color-border)" />
+        {geometry.usualY !== null && <line x1="0" x2={width - axis} y1={y(geometry.usualY)} y2={y(geometry.usualY)} stroke="var(--color-text-muted)" stroke-width="1.5" stroke-dasharray="4 3" />}
+        {geometry.columns.map((column, index) => {
+          const bar = sample.cashflow[index];
+          return (
+            <g>
+              {column.forecast !== null && (
+                <>
+                  <rect x={column.x} y={y(column.forecast.y)} width={column.width} height={column.forecast.height} rx="4" fill="var(--color-raised)" stroke="var(--color-text-muted)" stroke-dasharray="3 3" />
+                  <line x1={column.center} x2={column.center} y1={y(column.forecast.highY)} y2={y(column.forecast.lowY)} stroke="var(--color-text-muted)" stroke-width="1.5" />
+                </>
+              )}
+              {column.bar !== null && column.bar.height > 0 && <path d={roundedTop(column.x, y(column.bar.y), column.width, column.bar.height, 4)} fill="var(--color-text)" />}
+              {column.tickY !== null && <line x1={column.x - 4} x2={column.x + column.width + 4} y1={y(column.tickY)} y2={y(column.tickY)} stroke="var(--color-positive)" stroke-width="2" stroke-linecap="round" stroke-dasharray={bar?.current === true || column.bar === null ? '4 3' : undefined} />}
+              <text class:list={['tk', { on: bar?.current === true }]} x={column.center} y={height - 4} text-anchor="middle">{bar === undefined ? '' : formatPeriodTick(bar.start, 'month', locale)}</text>
+            </g>
+          );
+        })}
+      </g>
+    </svg>
+    <div class="mf" style="margin-top:8px">{appText(locale, 'stats.incomeTickHint')}</div>
   </div>
 </div>
+
+<style>
+  .fc {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px 14px 12px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+  }
+  .fc.fx {
+    gap: 6px;
+    padding: 11px 14px;
+  }
+  .fh {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .fi {
+    display: grid;
+    place-items: center;
+    width: var(--layout-figure-icon-small);
+    height: var(--layout-figure-icon-small);
+    border-radius: var(--radius-pill);
+    color: var(--tone);
+    background: color-mix(in srgb, var(--tone) 12%, transparent);
+    --ico: 15px;
+  }
+  .fv {
+    font-size: var(--font-size-figure);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: var(--tracking-tighter);
+    line-height: 1.1;
+  }
+  .fv.pos {
+    color: var(--color-positive);
+  }
+  .fv.ovr {
+    color: var(--color-accent);
+  }
+  .fl {
+    font-size: var(--font-size-figure-note);
+    color: var(--color-text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .fs {
+    margin-left: auto;
+    font-size: var(--font-size-figure-compact);
+    font-weight: var(--font-weight-semibold);
+    font-variant-numeric: tabular-nums;
+  }
+  .fs .ml {
+    font-weight: var(--font-weight-regular);
+  }
+  .fb {
+    display: flex;
+    gap: 2px;
+    height: var(--layout-progress-height-thick);
+    border-radius: calc(var(--radius-chart-mark) * 2);
+    overflow: hidden;
+  }
+  .seg3 {
+    display: flex;
+    padding: 3px;
+    gap: 3px;
+    border-radius: var(--radius-input);
+    background: var(--color-raised);
+    font-size: var(--font-size-footnote);
+    color: var(--color-text-muted);
+  }
+  .seg3 span {
+    padding: 4px 10px;
+    border-radius: var(--radius-chip-small);
+  }
+  .seg3 span.on {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+  .lm.bar {
+    background: var(--color-text);
+  }
+  .lm.tick {
+    height: 2px;
+    border-radius: var(--radius-pill);
+    background: var(--color-positive);
+  }
+  .lm.usual {
+    height: 0;
+    border-top: 1.5px dashed var(--color-text-muted);
+    border-radius: 0;
+  }
+  .lm.forecast {
+    background: var(--color-raised);
+    box-shadow: inset 0 0 0 1px var(--color-text-muted);
+  }
+  .ax,
+  .tk {
+    font-size: var(--font-size-caption);
+    fill: var(--color-text-faint);
+    font-variant-numeric: tabular-nums;
+  }
+  .tk {
+    fill: var(--color-text-muted);
+  }
+  .tk.on {
+    fill: var(--color-text);
+    font-weight: var(--font-weight-medium);
+  }
+</style>

@@ -1,5 +1,5 @@
 # Hidden amounts (the eye in the tab headers): totals and balances turn into «••••», on Home, on
-# Statistics, in the forecast sheet and in the period recap. The setting lives in `kv.amountsHidden`
+# Statistics and in the period recap. The setting lives in `kv.amountsHidden`
 # on the device, so it must survive a relaunch.
 #
 # WHERE IT STARTS
@@ -26,7 +26,7 @@
 #
 # `appId` is the `SALDO_BUNDLE_ID` fallback in `apps/mobile/app.config.ts`.
 appId: io.github.saldo.app
-name: Hide amounts on Home, Statistics, forecast and recap
+name: Hide amounts on Home, Statistics and recap
 ---
 - launchApp
 
@@ -88,31 +88,21 @@ name: Hide amounts on Home, Statistics, forecast and recap
 - assertVisible: "Expenses €••••"
 
 # 2. Statistics. The eye is in this header too, and the state is shared: the figures are already masked.
+#    The first figure card («Spent so far») shows a mask in place of its amount.
 - tapOn:
     id: "tab-stats"
 - extendedWaitUntil:
-    visible: "Cashflow"
+    visible: "Spent so far"
     timeout: 10000
 - assertVisible: "Show amounts"
 - assertVisible: "Amount hidden"
+- takeScreenshot: hidden-amounts-stats
 
-# 3. The forecast. The line under the chart opens its sheet; its label holds the amount, so the sheet
-#    is found by the words around it. In hidden mode the amount in that line is a mask too.
-- scrollUntilVisible:
-    element: "By .*, about.*••••.*"
-    direction: DOWN
-- tapOn: "By .*, about.*••••.*"
-- extendedWaitUntil:
-    visible: "Forecast"
-    timeout: 10000
-- assertVisible: "Amount hidden"
-- assertVisible: "Spending ~€••••"
-- takeScreenshot: hidden-amounts-forecast
-# Tap the dimmed screen above the sheet to close it.
+# 3. Leave Statistics for Home.
 - tapOn:
-    point: 50%, 15%
+    id: "tab-index"
 - extendedWaitUntil:
-    visible: "Cashflow"
+    visible: "Expenses €••••"
     timeout: 10000
 
 # 4. The setting is stored on the device. Stop the app and start it again without clearing its

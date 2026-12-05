@@ -1,0 +1,116 @@
+# Statistics of redesign v2 (docs/redesign.md 3.3): the day list and the category filter.
+#
+# WHAT IT COVERS
+# --------------
+#  * A tap on a day of «Day by day» opens the list of its expenses inside the card. The close button
+#    closes it.
+#  * A tap on a row of «Where it went» sets the category filter. The category bar then shows under
+#    the figure cards.
+#  * «See the expenses» on the category bar opens the list of the category. The remove button on the
+#    chip clears the filter, and the bar goes away.
+#
+# WHERE IT STARTS
+# ---------------
+# Run it with --seed, so the app starts on the tabs with the demo data:
+#
+#   apps/mobile/maestro/run.sh <simulator-udid> apps/mobile/maestro/stats.yaml --seed
+#
+# The first-run intro still shows once.
+#
+# WHY THE FLOW HAS NO MONEY FIGURES
+# ---------------------------------
+# The demo data moves with today's date, so the days and the amounts change every day. The flow finds
+# a day, a category and a list by their test ids, not by their text.
+#
+# `appId` is the `SALDO_BUNDLE_ID` fallback in `apps/mobile/app.config.ts`. A fork that builds with
+# that variable set has a different one.
+appId: io.github.saldo.app
+name: Statistics, the day list and the category filter
+---
+- launchApp
+# The first-run intro (§6.40) shows once after onboarding, over the tabs, and it covers the tab bar.
+# The wait is optional: on a later run the intro is gone.
+- extendedWaitUntil:
+    visible:
+      id: "intro-continue"
+    timeout: 30000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: "intro-continue"
+    commands:
+      - tapOn:
+          id: "intro-continue"
+      - extendedWaitUntil:
+          notVisible:
+            id: "intro-continue"
+          timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: "tab-fab"
+    timeout: 30000
+
+# 1. Open Statistics. The first figure card reads «Spent so far» on the current period.
+- tapOn:
+    id: "tab-stats"
+- extendedWaitUntil:
+    visible: "Spent so far"
+    timeout: 20000
+
+# 2. The day list. A day after today, or without expenses, is disabled: the flow taps the first day
+#    that is enabled.
+- scrollUntilVisible:
+    element:
+      id: "stats-day-.*"
+      enabled: true
+    direction: DOWN
+- tapOn:
+    id: "stats-day-.*"
+    enabled: true
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "stats-list"
+    timeout: 10000
+- takeScreenshot: stats-day-list
+- tapOn:
+    id: "stats-list-close"
+- extendedWaitUntil:
+    notVisible:
+      id: "stats-list"
+    timeout: 10000
+
+# 3. The category filter. A row of «Where it went» sets it.
+- scrollUntilVisible:
+    element:
+      id: "stats-where-.*"
+      enabled: true
+    direction: DOWN
+- tapOn:
+    id: "stats-where-.*"
+    enabled: true
+    index: 0
+- scrollUntilVisible:
+    element:
+      id: "stats-category-bar"
+    direction: UP
+- assertVisible:
+    id: "stats-category-bar"
+
+# 4. «See the expenses» opens the list of the category under the bar.
+- tapOn:
+    id: "stats-see-expenses"
+- extendedWaitUntil:
+    visible:
+      id: "stats-list"
+    timeout: 10000
+- takeScreenshot: stats-category-list
+
+# 5. The remove button on the chip clears the filter. The bar goes away.
+- tapOn:
+    id: "stats-category-clear"
+- extendedWaitUntil:
+    notVisible:
+      id: "stats-category-bar"
+    timeout: 10000

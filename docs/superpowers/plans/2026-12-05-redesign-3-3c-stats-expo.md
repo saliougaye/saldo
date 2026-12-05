@@ -219,7 +219,7 @@ git commit -m "feat(mobile): the charts of the redesign v2 Statistics" -- apps/m
 
 ### Task 4: Maestro and the site
 
-- [ ] **Step 1: A new flow `apps/mobile/maestro/stats.yaml`**
+- [x] **Step 1: A new flow `apps/mobile/maestro/stats.yaml`**
 
 Copy the head of `transfer-and-settlement.yaml` (the comment block, `appId`, the intro and the wait for the
 tabs). Run with `--seed`. The steps: tap `tab-stats`; wait for «Spent so far»; tap the first `stats-day-.*` that
@@ -227,21 +227,22 @@ is enabled; make sure that `stats-list` shows; tap `stats-list-close`; tap the f
 that `stats-category-bar` shows; tap `stats-see-expenses` and make sure that `stats-list` shows; tap
 `stats-category-clear`; make sure that `stats-category-bar` is gone. Write the comment block in STE.
 
-- [ ] **Step 2: Update `hidden-amounts.yaml`**
+- [x] **Step 2: Update `hidden-amounts.yaml`**
 
 Its Statistics part waits for «Cashflow» and opens the forecast sheet. Change it to wait for «Spent so far»,
 check that the figure of the first card is hidden, and leave the screen.
 
 Run the flows only when a simulator is booted with a Release build (`apps/mobile/maestro/run.sh`). If not, say in
-your report that the flows are written and not run.
+your report that the flows are written and not run. (2026-12-05: no simulator was booted. The flows are written and
+not run.)
 
-- [ ] **Step 3: The site screen**
+- [x] **Step 3: The site screen**
 
 `apps/site/src/components/phone/screens/Stats.astro` draws the tab for the marketing site. Draw the new screen:
 the four cards (Spese fisse compact) and «Periodi» with sample data; keep the strings on `appText` / `appCount`.
 Run `fnm exec --using=22.23.3 rtk proxy pnpm --filter site typecheck` and the site build.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git commit -m "test(mobile): Maestro flows and the site screen for the redesign v2 Statistics" -- apps/mobile apps/site/src/components/phone
