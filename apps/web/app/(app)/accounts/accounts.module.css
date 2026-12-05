@@ -805,3 +805,57 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--layout-form-gap);
 }
+
+/* «In quale conto» of an edit: the account, read-only (D4). */
+.lockedRow {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-control);
+}
+
+/* The muted second line of the goal live box. */
+.liveNote {
+  display: block;
+  margin-top: 4px;
+  color: var(--color-text-muted);
+}
+
+/* «Tornano liberi» and «Li ho spesi» of the close confirm (§6.38 v2). */
+.closeChoices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+}
+
+.closeChoice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+  cursor: pointer;
+}
+
+.closeChoice:has(input:checked) {
+  border-color: var(--color-border-strong);
+  background: var(--color-raised);
+}
+
+.closeChoice input {
+  margin-top: 3px;
+  accent-color: var(--color-text);
+}
+
+.closeChoiceText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}

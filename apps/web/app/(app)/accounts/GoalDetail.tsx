@@ -2,7 +2,7 @@
 
 import type { IconName } from '@saldo/ui';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { useTRPC } from '../../../src/client/trpc';
 import type { GoalSection } from '../../../src/features/accounts/accountsSections';
 import { AmountText } from '../../../src/ui/AmountText';
@@ -15,7 +15,7 @@ import { DetailHead } from './AccountDetail';
 import styles from './accounts.module.css';
 import { useAccounts } from './accountsContext';
 import { ClosedGoalDetail } from './ClosedGoalDetail';
-import { CloseGoal } from './CloseGoal';
+import { CloseGoalDialog } from './CloseGoalDialog';
 import { RecentRows } from './RecentRows';
 
 /** The ring of the goal card. */
@@ -43,8 +43,9 @@ function ClosedOrMissing({ id, missing }: { id: string; missing: string }) {
  * «Accantona» and «Preleva» while its account is live, «Chiudi obiettivo», «Modifica» and its movements.
  */
 function GoalDetail({ goal }: { goal: GoalSection }) {
-  const { t, currency, locale } = useAccounts();
+  const { t, currency, locale, url, focus } = useAccounts();
   const headingId = useId();
+  const [closing, setClosing] = useState(false);
   return (
     <section className={styles.detail} aria-labelledby={headingId}>
       <DetailHead
@@ -90,19 +91,32 @@ function GoalDetail({ goal }: { goal: GoalSection }) {
             {t('goals.withdraw')}
           </Link>
         )}
-        <Link className={styles.ghostButton} href={goal.links.edit}>
+        <button
+          type="button"
+          className={styles.ghostButton}
+          onClick={() => {
+            focus.requestDetail();
+            url.select({ kind: 'goal', id: goal.id, view: 'edit' });
+          }}
+        >
           <Icon name="pencil" size={15} />
           {t('common.edit')}
-        </Link>
+        </button>
       </div>
       <RecentRows title={t('goals.movements')} rows={goal.recent} empty={t('goals.noMovements')} />
       <div className={styles.foot}>
-        <CloseGoal
+        <button type="button" className={styles.footAction} onClick={() => setClosing(true)}>
+          <Icon name="check" size={15} />
+          {t('goals.close')}
+        </button>
+        <CloseGoalDialog
+          open={closing}
+          onOpenChange={setClosing}
           id={goal.id}
+          name={goal.name}
           updatedAt={goal.updatedAt}
-          expenseHref={goal.close.expenseHref}
-          body={goal.close.body}
-          returnTo={goal.close.returnTo}
+          saved={goal.saved}
+          parentName={goal.parentName}
         />
       </div>
     </section>

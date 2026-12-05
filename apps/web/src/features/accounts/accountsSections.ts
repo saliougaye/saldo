@@ -62,7 +62,7 @@ import { env } from '../../server/env';
 import type { FinanceScope } from '../../server/trpc/scope';
 import { todayFor } from '../../server/userData/today';
 import { rowHref } from '../transactions/listParams';
-import { goalEditHref, goalExpenseHref, goalPresetHref, goalTransferHref } from './goalLinks';
+import { goalEditHref, goalPresetHref, goalTransferHref } from './goalLinks';
 
 /** How many movements a detail lists (as the page before 3.4). */
 const RECENT = 6;
@@ -574,8 +574,6 @@ export interface GoalSection extends GoalRowView {
     withdraw: string | null;
     edit: string;
   };
-  /** The question of «Chiudi obiettivo» (§6.38). */
-  close: { expenseHref: string | null; body: string; returnTo: string };
 }
 
 export function goalSection(scope: FinanceScope, id: string): GoalSection | null {
@@ -611,15 +609,6 @@ export function goalSection(scope: FinanceScope, id: string): GoalSection | null
           ? goalTransferHref(account.id, parent.id, account.name)
           : null,
       edit: goalEditHref(account.id),
-    },
-    close: {
-      expenseHref:
-        progress.saved > 0 ? goalExpenseHref(account.id, progress.saved, account.name) : null,
-      body:
-        progress.saved > 0
-          ? t('goals.closeBody', { amount: deps.money(progress.saved) })
-          : t('goals.closeEmpty'),
-      returnTo: t('goals.returnTo', { name: parent?.name ?? '' }),
     },
   };
 }
@@ -806,7 +795,7 @@ export interface GoalFormSection {
   saved: number;
   /** An edit: the goal and its ledger, for `goalDraftPreview`. */
   pocket: {
-    goal: { id: string; openingBalance: number; goalStartDate: string | null };
+    goal: { id: string; openingBalance: number; goalStartDate: LocalDate };
     txs: LedgerTx[];
   } | null;
   /** «Chiudi obiettivo» of the edit form. */
@@ -914,7 +903,8 @@ export function goalFormSection(
       goal: {
         id: goal.id,
         openingBalance: goal.openingBalance,
-        goalStartDate: goal.goalStartDate ?? null,
+        // The schema requires it on a pocket; today only answers a row that lacks it.
+        goalStartDate: goal.goalStartDate ?? today,
       },
       txs: data.transactions
         .filter((row) => row.accountId === goal.id || row.toAccountId === goal.id)

@@ -2153,7 +2153,7 @@ git commit -m "feat(web): the redesign v2 account form in Conti" -- "apps/web/ap
 - Modify: `apps/web/app/(app)/accounts/GoalDetail.tsx`
 - Delete: `apps/web/app/(app)/accounts/GoalForm.tsx`, `apps/web/app/(app)/accounts/CloseGoal.tsx`
 
-- [ ] **Step 1: The goal form**
+- [x] **Step 1: The goal form**
 
 `GoalFormCard({ id, preset })` reads `trpc.accounts.goalForm.queryOptions(preset === null ? { id } : { id, preset })`
 and draws a `FormFrame` (title `goals.newGoal` / `goals.editGoal`, submit `common.create` / `common.save`):
@@ -2198,7 +2198,7 @@ and draws a `FormFrame` (title `goals.newGoal` / `goals.editGoal`, submit `commo
     savedBuffer, expectedUpdatedAt }, name)`. An edit sends the stored `parentAccountId` (the server keeps it
     anyway).
 
-- [ ] **Step 2: The close confirm**
+- [x] **Step 2: The close confirm**
 
 ```tsx
 // apps/web/app/(app)/accounts/CloseGoalDialog.tsx
@@ -2282,7 +2282,7 @@ The goal detail (`GoalDetail.tsx`) opens the same dialog for its «Chiudi obiett
 `/profile/goals`). A reached goal shows the mascot above the question (§13), as `CloseGoal.tsx` did; copy that
 part.
 
-- [ ] **Step 3: Delete the old pieces, typecheck, commit**
+- [x] **Step 3: Delete the old pieces, typecheck, commit**
 
 Delete `GoalForm.tsx` and `CloseGoal.tsx`; remove `saveGoalAction` and `restoreGoalAction` from `actions.ts`, and
 delete `actions.ts` when it is empty. `useNavTransition` is no longer used in Conti.
