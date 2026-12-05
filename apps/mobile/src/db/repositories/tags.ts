@@ -9,6 +9,8 @@ export interface TagsRepository {
   create(input: TagInput): Tag;
   rename(id: string, name: string): Tag;
   remove(id: string): void;
+  /** Undoes `remove`: «Annulla» after a merge or a delete (redesign 3.6, D4). */
+  restore(id: string): void;
   byId(id: string): Tag | null;
   list(): Tag[];
   /** §5.10: names are unique case-insensitively among live tags. */
@@ -48,6 +50,12 @@ export function createTagsRepository(context: RepositoryContext): TagsRepository
     remove(id) {
       db.update(tags)
         .set({ deletedAt: (context.nowIso ?? isoNow)(), ...updateStamp(context) })
+        .where(eq(tags.id, id))
+        .run();
+    },
+    restore(id) {
+      db.update(tags)
+        .set({ deletedAt: null, ...updateStamp(context) })
         .where(eq(tags.id, id))
         .run();
     },

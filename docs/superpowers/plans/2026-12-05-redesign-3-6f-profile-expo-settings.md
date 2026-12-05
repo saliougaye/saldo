@@ -248,7 +248,7 @@ git commit -m "feat(mobile): the modal routes of redesign 3.6" -m "Co-Authored-B
 The services of Task 4 test it through the real database. A repository method alone gets no test (AGENTS.md
 «Tests»).
 
-- [ ] **Step 1: Add `restore`**
+- [x] **Step 1: Add `restore`**
 
 In `TagsRepository`, under `remove`, add:
 
@@ -271,7 +271,7 @@ In `createTagsRepository`, under `remove`, add:
 Search `apps/mobile` for other implementations of `TagsRepository` (test fakes). Add `restore` there too, and name
 those files in the commit.
 
-- [ ] **Step 2: Typecheck and commit**
+- [x] **Step 2: Typecheck and commit**
 
 Run: `rtk proxy pnpm --filter mobile typecheck`
 Expected: no errors.
