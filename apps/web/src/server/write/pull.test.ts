@@ -106,7 +106,7 @@ describe('a web write, through the sync endpoints', () => {
       { ...expense, id: created.id, buffer: '60', description: 'Dal web' },
       FIXTURE_NOW,
     );
-    expect(edited).toEqual({ ok: true, id: created.id });
+    expect(edited).toEqual({ ok: true, id: created.id, closeUndo: null });
     expect((await readUserData(harness.db, userId)).transactions).toEqual([
       expect.objectContaining({ id: created.id, amount: 6000, description: 'Dal web' }),
     ]);
@@ -278,7 +278,7 @@ describe('the accounts, goals and budgets the web wrote, through the pull', () =
       FIXTURE_NOW,
     );
     expect(editedBudget).toEqual({ ok: true, id: budget.id });
-    expect(await closeGoal(harness.db, userId, goal.id, FIXTURE_NOW)).toEqual({ ok: true });
+    expect(await closeGoal(harness.db, userId, goal.id, FIXTURE_NOW)).toMatchObject({ ok: true });
 
     const second = await readPull(harness.db, userId, { since: first.nextSince, limit: 500 });
     for (const change of second.changes) {

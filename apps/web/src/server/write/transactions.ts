@@ -1,6 +1,7 @@
 import {
   accountBalances,
   amountBufferToMinor,
+  type CloseGoalUndo,
   getCurrency,
   isLocalDate,
   isPocket,
@@ -28,9 +29,9 @@ import { env } from '../env';
 import { readUserData } from '../userData/read';
 import { loadRow } from '../userData/row';
 import { todayFor } from '../userData/today';
-import { closeGoalWrites } from './goals';
+import { type CloseGoalWrites, closeGoalWrites } from './goals';
 import { tombstoned, unstamped } from './rows';
-import { type EntityWrite, movedSince, WriteRefused, writeInTransaction } from './writeChanges';
+import { movedSince, WriteRefused, writeInTransaction } from './writeChanges';
 
 /** What the form sends. Parsed here, because a Server Action's argument is whatever a client posts. */
 export const transactionInputSchema = z.object({
@@ -70,7 +71,7 @@ export type TransactionInput = z.infer<typeof transactionInputSchema>;
 export type WriteError = 'invalid' | 'notFound' | 'closedGoal' | 'conflict';
 
 export type SaveResult =
-  | { ok: true; id: string }
+  | { ok: true; id: string; closeUndo: CloseGoalUndo | null }
   | { ok: false; missing: MissingField }
   | { ok: false; error: WriteError };
 
@@ -250,22 +251,21 @@ export async function saveTransaction(
               note: sentNote === undefined ? existing.note : sentNote,
               recurrenceId: existing.recurrenceId,
             });
-      let closing: EntityWrite[] = [];
+      let closing: CloseGoalWrites | null = null;
       if (closeGoalId !== null) {
         // The expense is written in this same batch, so the close plan must see it in the ledger.
         const booked = transactionSchema.safeParse({ ...row, updatedAt: now.toISOString() });
-        const plan = booked.success
+        closing = booked.success
           ? closeGoalWrites(data, closeGoalId, today, now, [booked.data])
           : null;
-        if (plan === null) return { writes: [], result: { ok: false, error: 'invalid' } };
-        closing = plan;
+        if (closing === null) return { writes: [], result: { ok: false, error: 'invalid' } };
       }
       return {
         writes: [
           { entity: 'transaction', id, data: row, basis: existing?.updatedAt ?? null },
-          ...closing,
+          ...(closing?.writes ?? []),
         ],
-        result: { ok: true, id },
+        result: { ok: true, id, closeUndo: closing?.undo ?? null },
       };
     });
   } catch (error) {

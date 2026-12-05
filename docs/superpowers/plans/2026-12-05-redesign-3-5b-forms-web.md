@@ -119,7 +119,7 @@ file.
 - Modify: `apps/web/src/server/write/accounts.ts`, `apps/web/src/server/write/accounts.test.ts`
 - Modify: `apps/web/src/server/write/transactions.ts`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Add to `apps/web/src/server/write/accounts.test.ts` (use its `onboarded` helper and the shape of its existing
 `saveAccount` calls):
@@ -159,12 +159,12 @@ describe('saveAccount — the type does not change (redesign 3.5, D10)', () => {
 
 Import `readUserData` from `'../userData/read'` if the file does not have it.
 
-- [ ] **Step 2: Run the test and make sure that it fails**
+- [x] **Step 2: Run the test and make sure that it fails**
 
 Run: `rtk proxy pnpm --filter web test src/server/write/accounts.test.ts`
 Expected: FAIL: today `accountTypesFor` lets a checking account without goals become savings.
 
-- [ ] **Step 3: Change the check**
+- [x] **Step 3: Change the check**
 
 In `apps/web/src/server/write/accounts.ts`, replace `accountTypesFor` with `accountTypeChangeAllowed` in the
 import, and replace the check:
@@ -183,13 +183,13 @@ In `apps/web/src/server/write/transactions.ts`, delete `RESTORE_WINDOW_MS` and i
       }
 ```
 
-- [ ] **Step 4: Run the tests and make sure that they pass**
+- [x] **Step 4: Run the tests and make sure that they pass**
 
 Run: `rtk proxy pnpm --filter web test src/server/write/accounts.test.ts src/server/write/transactions.test.ts`
 Expected: PASS. A test that changed the type of an account (search `type:` in `accounts.test.ts`) now fails:
 change it to keep the type, and say so in the report.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git commit -m "feat(web): the type of an account does not change" -- apps/web/src/server/write/accounts.ts apps/web/src/server/write/accounts.test.ts apps/web/src/server/write/transactions.ts
@@ -203,7 +203,7 @@ git commit -m "feat(web): the type of an account does not change" -- apps/web/sr
 - Modify: `apps/web/src/server/write/goals.ts`, `apps/web/src/server/write/goals.test.ts`
 - Modify: `apps/web/src/server/write/transactions.ts`, `apps/web/src/server/write/transactions.test.ts`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Add to `apps/web/src/server/write/goals.test.ts` (import `undoCloseGoal`; `saveTransaction` is already imported).
 `FIXTURE_NOW` is `2026-09-29T10:00:00Z`.
@@ -319,12 +319,12 @@ Add to `apps/web/src/server/write/transactions.test.ts`, in the block that tests
 Name `expenseThatCloses` after the input of the existing test of `closeGoalId` (search `closeGoalId:` in the
 file); reuse its setup.
 
-- [ ] **Step 2: Run the tests and make sure that they fail**
+- [x] **Step 2: Run the tests and make sure that they fail**
 
 Run: `rtk proxy pnpm --filter web test src/server/write/goals.test.ts src/server/write/transactions.test.ts`
 Expected: FAIL: `undoCloseGoal` is not exported, `closed.undo` and `closeUndo` are undefined.
 
-- [ ] **Step 3: Return the token from the close**
+- [x] **Step 3: Return the token from the close**
 
 In `apps/web/src/server/write/goals.ts`, import `type CloseGoalUndo`, `canUndoCloseGoal`, `closeGoalUndo` from
 `@saldo/core`, and `loadRow` from `'../userData/row'`. Change `closeGoalWrites`:
@@ -409,7 +409,7 @@ batch and return `closeUndo: closing?.undo ?? null`:
 Search `apps/web` for other readers of `SaveResult` or of `closeGoal(`; adapt each one (the MCP write tools use
 their own core path; check with `grep -rn "saveTransaction\|closeGoal(" apps/web/src`).
 
-- [ ] **Step 4: Write `undoCloseGoal`**
+- [x] **Step 4: Write `undoCloseGoal`**
 
 Add to `apps/web/src/server/write/goals.ts`:
 
@@ -525,12 +525,12 @@ export async function undoCloseGoal(
 Import `type Recurrence` from `@saldo/core`. `loadRow` takes a `ServerDatabase`; the `tx` of
 `writeInTransaction` is one (`restoreTransaction` already calls `loadRow(tx, …)`).
 
-- [ ] **Step 5: Run the tests and make sure that they pass**
+- [x] **Step 5: Run the tests and make sure that they pass**
 
 Run: `rtk proxy pnpm --filter web test src/server/write`
 Expected: PASS.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git commit -m "feat(web): undo of a goal close on the server" -- apps/web/src/server/write/goals.ts apps/web/src/server/write/goals.test.ts apps/web/src/server/write/transactions.ts apps/web/src/server/write/transactions.test.ts

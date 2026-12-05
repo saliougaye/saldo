@@ -1,8 +1,11 @@
 import {
   type Account,
   amountBufferToMinor,
+  type CloseGoalUndo,
   canRestoreGoal,
+  canUndoCloseGoal,
   canUndoGoalRestore,
+  closeGoalUndo,
   type GoalMissing,
   getCurrency,
   goalStepMissing,
@@ -16,6 +19,7 @@ import {
   parseHlc,
   planCloseGoal,
   pocketParentCandidates,
+  type Recurrence,
   readSettings,
   restoreGoalFields,
   sanitizeAmountInput,
@@ -26,6 +30,7 @@ import { z } from 'zod';
 import type { ServerDatabase } from '../db/types';
 import { env } from '../env';
 import { readUserData } from '../userData/read';
+import { loadRow } from '../userData/row';
 import { todayFor } from '../userData/today';
 import type { AccountResult, AccountWriteError } from './accounts';
 import { tombstoned, unstamped } from './rows';
@@ -60,9 +65,15 @@ export type GoalSaveResult =
   | { ok: false; missing: GoalMissing }
   | { ok: false; error: AccountWriteError };
 
+/** The writes of a close, and the token that «Annulla» sends back (D7). */
+export interface CloseGoalWrites {
+  writes: EntityWrite[];
+  undo: CloseGoalUndo;
+}
+
 /**
  * The writes that close `goalId` (§5.14): its future rows and recurrences stop, the pocket is
- * brought to zero and archived. Shared by «Chiudi» and by «Registra la spesa», whose expense
+ * brought to zero and archived. Shared by «Chiudi» and by «Li ho spesi», whose expense
  * `saveTransaction` writes beside them. `null` when there is no open goal by that id.
  */
 export function closeGoalWrites(
@@ -70,9 +81,9 @@ export function closeGoalWrites(
   goalId: string,
   today: string,
   now: Date,
-  /** Rows written in the same batch, not yet stored: the plan reads them as part of the ledger. */
+  /** Rows written in the same batch, not yet stored: the plan reads them, and «Annulla» removes them. */
   extra: readonly Transaction[] = [],
-): EntityWrite[] | null {
+): CloseGoalWrites | null {
   const pocket = data.accounts.find((row) => row.id === goalId);
   if (pocket === undefined || !isPocket(pocket) || pocket.archivedAt !== null) return null;
   const plan = planCloseGoal({
@@ -98,12 +109,13 @@ export function closeGoalWrites(
       basis: row.updatedAt,
     });
   }
+  let settlementId: string | null = null;
   if (plan.settlement !== null) {
-    const id = newId();
+    settlementId = newId();
     writes.push({
       entity: 'transaction',
-      id,
-      data: { ...plan.settlement, id, createdAt: at, deletedAt: null },
+      id: settlementId,
+      data: { ...plan.settlement, id: settlementId, createdAt: at, deletedAt: null },
       basis: null,
     });
   }
@@ -113,7 +125,18 @@ export function closeGoalWrites(
     data: { ...unstamped(pocket), archivedAt: at },
     basis: pocket.updatedAt,
   });
-  return writes;
+  return {
+    writes,
+    undo: closeGoalUndo({
+      goalId,
+      closedAt: at,
+      plan,
+      createdTransactionIds: [
+        ...extra.map((row) => row.id),
+        ...(settlementId === null ? [] : [settlementId]),
+      ],
+    }),
+  };
 }
 
 export async function saveGoal(
@@ -228,7 +251,11 @@ export async function saveGoal(
   }
 }
 
-/** «Riporta in {conto}» and the close of an empty goal (§6.38). */
+export type CloseGoalResult =
+  | { ok: true; undo: CloseGoalUndo }
+  | { ok: false; error: AccountWriteError };
+
+/** «Tornano liberi» and the close of an empty goal (§6.38). Returns the token of «Annulla» (D7). */
 export async function closeGoal(
   db: ServerDatabase,
   userId: string,
@@ -236,9 +263,9 @@ export async function closeGoal(
   now: Date,
   /** §17.4.2: the version the caller read; none checks nothing. */
   expectedUpdatedAt?: string,
-): Promise<AccountResult> {
+): Promise<CloseGoalResult> {
   try {
-    return await writeInTransaction<AccountResult>(db, userId, now, async (tx) => {
+    return await writeInTransaction<CloseGoalResult>(db, userId, now, async (tx) => {
       const data = await readUserData(tx, userId);
       // Only an open goal's version is compared: any other id is `notFound` below, not `conflict`.
       const pocket = data.accounts.find(
@@ -248,9 +275,9 @@ export async function closeGoal(
         return { writes: [], result: { ok: false, error: 'conflict' } };
       }
       const { today } = todayFor(readSettings(data.settings), env().defaultTimeZone, now);
-      const writes = closeGoalWrites(data, goalId, today, now);
-      if (writes === null) return { writes: [], result: { ok: false, error: 'notFound' } };
-      return { writes, result: { ok: true } };
+      const closing = closeGoalWrites(data, goalId, today, now);
+      if (closing === null) return { writes: [], result: { ok: false, error: 'notFound' } };
+      return { writes: closing.writes, result: { ok: true, undo: closing.undo } };
     });
   } catch (error) {
     if (error instanceof WriteRefused) return { ok: false, error: error.reason };
@@ -364,6 +391,118 @@ export async function undoGoalRestore(
         ],
         result: { ok: true },
       };
+    });
+  } catch (error) {
+    if (error instanceof WriteRefused) return { ok: false, error: error.reason };
+    throw error;
+  }
+}
+
+const localDate = z.string().refine(isLocalDate, 'Expected YYYY-MM-DD date');
+const rowId = z.string().min(1).max(100);
+
+/** The token as the client sends it back. `canUndoCloseGoal` bounds each field against the stored rows. */
+export const closeGoalUndoSchema = z.object({
+  goalId: rowId,
+  closedAt: z.iso.datetime(),
+  createdTransactionIds: z.array(rowId).max(2),
+  tombstonedTransactionIds: z.array(rowId).max(500),
+  recurrences: z
+    .array(
+      z.object({
+        id: rowId,
+        deleted: z.boolean(),
+        endDateBefore: localDate.nullable(),
+        endDateAfter: localDate.nullable(),
+      }),
+    )
+    .max(100),
+}) satisfies z.ZodType<CloseGoalUndo>;
+
+/**
+ * «Annulla» after a close (D7): the goal opens again, the rows that the close made go, the rows that it removed
+ * come back, each recurrence gets its old end date. The client sends the token, so the server bounds it:
+ * - `expectedUpdatedAt` is required: the version that the close wrote. Any other version is `conflict`.
+ * - every row is read for this user only (`loadRow`), tombstones included; a row of another user is missing;
+ * - `canUndoCloseGoal` checks each row against the token, and the 10 minutes. A failure is `conflict`.
+ */
+export async function undoCloseGoal(
+  db: ServerDatabase,
+  userId: string,
+  undo: CloseGoalUndo,
+  expectedUpdatedAt: string,
+  now: Date,
+): Promise<AccountResult> {
+  try {
+    return await writeInTransaction<AccountResult>(db, userId, now, async (tx) => {
+      const data = await readUserData(tx, userId);
+      const pocket = data.accounts.find((row) => row.id === undo.goalId);
+      if (pocket === undefined || !isPocket(pocket)) {
+        return { writes: [], result: { ok: false, error: 'notFound' } };
+      }
+      const conflict = { writes: [], result: { ok: false, error: 'conflict' } } as const;
+      if (movedSince(pocket, expectedUpdatedAt)) return conflict;
+
+      const transactions: Transaction[] = [];
+      for (const id of [...undo.createdTransactionIds, ...undo.tombstonedTransactionIds]) {
+        const found = await loadRow(tx, userId, 'transaction', id);
+        if (found.status !== 'found') return conflict;
+        transactions.push(found.row);
+      }
+      const recurrences: Recurrence[] = [];
+      for (const edit of undo.recurrences) {
+        const found = await loadRow(tx, userId, 'recurrence', edit.id);
+        if (found.status !== 'found') return conflict;
+        recurrences.push(found.row);
+      }
+      const state = { pocket, accounts: data.accounts, transactions, recurrences };
+      if (!canUndoCloseGoal(undo, state, now.getTime())) return conflict;
+
+      const at = now.toISOString();
+      const byId = new Map(transactions.map((row) => [row.id, row]));
+      const writes: EntityWrite[] = [
+        {
+          entity: 'account',
+          id: pocket.id,
+          data: { ...unstamped(pocket), archivedAt: null },
+          basis: pocket.updatedAt,
+        },
+      ];
+      for (const id of undo.createdTransactionIds) {
+        const row = byId.get(id);
+        if (row !== undefined) {
+          writes.push({
+            entity: 'transaction',
+            id,
+            data: tombstoned(row, at),
+            basis: row.updatedAt,
+          });
+        }
+      }
+      for (const id of undo.tombstonedTransactionIds) {
+        const row = byId.get(id);
+        if (row !== undefined) {
+          writes.push({
+            entity: 'transaction',
+            id,
+            data: { ...unstamped(row), deletedAt: null },
+            basis: row.updatedAt,
+          });
+        }
+      }
+      for (const edit of undo.recurrences) {
+        const row = recurrences.find((rec) => rec.id === edit.id);
+        if (row === undefined) continue;
+        writes.push({
+          entity: 'recurrence',
+          id: row.id,
+          data: edit.deleted
+            ? { ...unstamped(row), deletedAt: null }
+            : { ...unstamped(row), endDate: edit.endDateBefore },
+          basis: row.updatedAt,
+        });
+      }
+      return { writes, result: { ok: true } };
     });
   } catch (error) {
     if (error instanceof WriteRefused) return { ok: false, error: error.reason };

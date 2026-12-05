@@ -4,7 +4,7 @@ import { createTestSession } from '../test/session';
 import { readUserData } from '../userData/read';
 import { archiveAccount, saveAccount } from './accounts';
 import { FIXTURE_NOW, seedOnboarded } from './fixtures';
-import { closeGoal, restoreGoal, saveGoal } from './goals';
+import { closeGoal, restoreGoal, saveGoal, undoCloseGoal } from './goals';
 import { saveTransaction } from './transactions';
 import { writeChanges } from './writeChanges';
 
@@ -145,7 +145,7 @@ describe('closeGoal', () => {
 
   it('returns the money to the parent and archives the pocket', async () => {
     const id = await fundedGoal();
-    expect(await closeGoal(harness.db, userId, id, FIXTURE_NOW)).toEqual({ ok: true });
+    expect(await closeGoal(harness.db, userId, id, FIXTURE_NOW)).toMatchObject({ ok: true });
     const data = await readUserData(harness.db, userId);
     expect(data.accounts.find((a) => a.id === id)?.archivedAt).toBe(FIXTURE_NOW.toISOString());
     const back = data.transactions.find((t) => t.accountId === id);
@@ -269,5 +269,102 @@ describe('closeGoal — parity with the phone’s closeGoalIn', () => {
     expect(
       data.transactions.find((t) => t.toAccountId === created.id && t.amount === 10000),
     ).toMatchObject({ kind: 'transfer', accountId: 'acc-main' });
+  });
+});
+
+describe('undoCloseGoal (redesign 3.5, D7)', () => {
+  async function closedGoal() {
+    await onboarded();
+    const saved = await saveGoal(
+      harness.db,
+      userId,
+      {
+        id: null,
+        name: 'Viaggio',
+        icon: 'plane',
+        colorIndex: 3,
+        buffer: '1000',
+        deadline: null,
+        parentAccountId: 'acc-main',
+        savedBuffer: '200',
+      },
+      FIXTURE_NOW,
+    );
+    if (!saved.ok) throw new Error('goal');
+    const closed = await closeGoal(harness.db, userId, saved.id, FIXTURE_NOW);
+    if (!closed.ok) throw new Error('close');
+    const pocket = (await accounts()).find((row) => row.id === saved.id);
+    if (pocket === undefined) throw new Error('pocket');
+    return { id: saved.id, undo: closed.undo, version: pocket.updatedAt };
+  }
+
+  it('reverts the whole close: the goal opens with its money, the settlement goes', async () => {
+    const { id, undo, version } = await closedGoal();
+    expect(undo.createdTransactionIds).toHaveLength(1);
+    const later = new Date(FIXTURE_NOW.getTime() + 60_000);
+    expect(await undoCloseGoal(harness.db, userId, undo, version, later)).toEqual({ ok: true });
+    const data = await readUserData(harness.db, userId);
+    expect(data.accounts.find((row) => row.id === id)?.archivedAt).toBeNull();
+    expect(data.transactions.some((row) => undo.createdTransactionIds.includes(row.id))).toBe(
+      false,
+    );
+  });
+
+  it('refuses after 10 minutes, and after a later edit of the goal', async () => {
+    const { undo, version } = await closedGoal();
+    const late = new Date(FIXTURE_NOW.getTime() + 11 * 60_000);
+    expect(await undoCloseGoal(harness.db, userId, undo, version, late)).toEqual({
+      ok: false,
+      error: 'conflict',
+    });
+    const soon = new Date(FIXTURE_NOW.getTime() + 60_000);
+    expect(await undoCloseGoal(harness.db, userId, undo, 'stale-version', soon)).toEqual({
+      ok: false,
+      error: 'conflict',
+    });
+  });
+
+  it('refuses a token that names a row outside the goal', async () => {
+    const { undo, version } = await closedGoal();
+    const other = await saveTransaction(
+      harness.db,
+      userId,
+      {
+        id: null,
+        kind: 'transfer',
+        buffer: '5',
+        date: '2026-09-28',
+        accountId: 'acc-main',
+        toAccountId: 'acc-savings',
+        categoryId: null,
+        description: '',
+        tagIds: [],
+        excludeFromTotals: false,
+      },
+      FIXTURE_NOW,
+    );
+    if (!other.ok) throw new Error('transfer');
+    const crafted = { ...undo, createdTransactionIds: [other.id] };
+    const soon = new Date(FIXTURE_NOW.getTime() + 60_000);
+    expect(await undoCloseGoal(harness.db, userId, crafted, version, soon)).toEqual({
+      ok: false,
+      error: 'conflict',
+    });
+    expect(
+      (await readUserData(harness.db, userId)).transactions.some((row) => row.id === other.id),
+    ).toBe(true);
+  });
+
+  it('refuses the token of another user, which works for its owner', async () => {
+    const { undo, version } = await closedGoal();
+    const owner = userId;
+    const stranger = (await createTestSession(harness.db, 'Altro')).userId;
+    await seedOnboarded(harness.db, stranger);
+    const soon = new Date(FIXTURE_NOW.getTime() + 60_000);
+    expect(await undoCloseGoal(harness.db, stranger, undo, version, soon)).toEqual({
+      ok: false,
+      error: 'notFound',
+    });
+    expect(await undoCloseGoal(harness.db, owner, undo, version, soon)).toEqual({ ok: true });
   });
 });

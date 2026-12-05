@@ -98,7 +98,7 @@ describe('saveTransaction', () => {
       { ...expense, id: created.id, buffer: '50' },
       FIXTURE_NOW,
     );
-    expect(edited).toEqual({ ok: true, id: created.id });
+    expect(edited).toEqual({ ok: true, id: created.id, closeUndo: null });
     const [after] = (await readUserData(harness.db, userId)).transactions;
     expect(after).toMatchObject({ amount: 5000, createdAt: before?.createdAt, note: before?.note });
   });
@@ -217,7 +217,7 @@ describe('pockets (§5.14): money enters or leaves a goal by transfer only', () 
         { ...expense, id, accountId: 'acc-goal', description: 'Divano' },
         FIXTURE_NOW,
       ),
-    ).toEqual({ ok: true, id });
+    ).toEqual({ ok: true, id, closeUndo: null });
   });
 });
 
@@ -234,7 +234,7 @@ describe('editing a row whose account or category was archived since (§5.4)', (
         { ...expense, id: created.id, buffer: '50' },
         FIXTURE_NOW,
       ),
-    ).toEqual({ ok: true, id: created.id });
+    ).toEqual({ ok: true, id: created.id, closeUndo: null });
   });
 
   it('refuses an archived account or category the row did not use', async () => {
@@ -274,7 +274,7 @@ describe('amounts the keypad cannot type', () => {
         { ...expense, id: created.id, buffer: '1234567.89', description: 'Casa' },
         FIXTURE_NOW,
       ),
-    ).toEqual({ ok: true, id: created.id });
+    ).toEqual({ ok: true, id: created.id, closeUndo: null });
     expect(
       await saveTransaction(
         harness.db,
@@ -445,6 +445,14 @@ describe('saveTransaction — closeGoalId (§6.38)', () => {
     const data = await readUserData(harness.db, userId);
     const booked = data.transactions.find((t) => t.kind === 'expense' && t.accountId === goalId);
     expect((booked?.date ?? '9999') < '2099-01-01').toBe(true);
+  });
+
+  it('returns the close token with the expense in it («Li ho spesi», D7)', async () => {
+    const goalId = await fundedGoal();
+    const expenseThatCloses = { ...expense, accountId: goalId, buffer: '250', closeGoalId: goalId };
+    const result = await saveTransaction(harness.db, userId, expenseThatCloses, FIXTURE_NOW);
+    if (!result.ok || !('id' in result)) throw new Error('save');
+    expect(result.closeUndo?.createdTransactionIds).toContain(result.id);
   });
 
   it('refuses a goal that is not open, and writes nothing', async () => {
