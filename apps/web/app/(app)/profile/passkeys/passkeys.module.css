@@ -1,141 +1,108 @@
-/* Passkeys as summary rows (§17.1.7): a row is a link that selects the key, its panel opens beside. */
+/* Profilo → Passkey (redesign 3.6, mockup `.plist`): one row for each passkey, its actions at the end. */
 .rows {
   display: flex;
   flex-direction: column;
-  width: 100%;
+  margin: 0 -10px;
+  padding: 6px 0 10px;
+  list-style: none;
 }
 
 .row {
   display: flex;
   align-items: center;
-  gap: 14px;
-  min-height: var(--layout-min-hit-target);
-  padding: 14px 12px;
-  margin: 0 -12px;
+  gap: 12px;
+  min-height: 60px;
+  padding: 6px 10px;
   border-radius: var(--radius-input);
-  color: var(--color-text);
-  text-decoration: none;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .row:hover {
-    background: color-mix(in srgb, var(--color-raised) 60%, transparent);
-  }
-}
-
-.selected,
-.selected:hover {
-  background: var(--color-raised);
 }
 
 .tile {
   display: grid;
-  place-items: center;
   flex: none;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-input);
+  place-items: center;
+  width: var(--layout-icon-box);
+  height: var(--layout-icon-box);
+  border-radius: var(--radius-icon-box);
   background: var(--color-raised);
   color: var(--color-text-muted);
 }
 
-.selected .tile {
-  background: var(--color-surface);
-}
-
-.tileLarge {
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-button);
-}
-
 .text {
-  flex: 1;
-  min-width: 0;
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
+  min-width: 0;
 }
 
 .name {
-  font-size: var(--font-size-body);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  font-size: var(--font-size-control);
+  font-weight: var(--font-weight-medium);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: var(--radius-icon-box);
+  background: var(--color-raised);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
 }
 
 .meta {
-  font-size: var(--font-size-footnote);
-  color: var(--color-text-faint);
+  font-size: var(--font-size-figure-note);
+  color: var(--color-text-muted);
 }
 
-.chevron {
+.iconButton {
+  display: grid;
   flex: none;
-  color: var(--color-text-faint);
+  place-items: center;
+  width: var(--layout-header-button);
+  height: var(--layout-header-button);
+  border: 0;
+  border-radius: var(--radius-input);
+  background: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
 }
 
-.add {
-  align-self: flex-start;
+.iconButton:hover:not(:disabled) {
+  background: var(--color-raised);
+  color: var(--color-text);
 }
 
-.add button {
-  width: auto;
+.iconButton:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.renameForm {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  padding: 6px 0;
+}
+
+.renameButtons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
 .note {
+  margin: 0 0 12px;
   font-size: var(--font-size-footnote);
+  line-height: 1.45;
   color: var(--color-text-muted);
   text-wrap: pretty;
-  line-height: 1.45;
-}
-
-/* The panel's body: the key, its name, what is known about it, then the one destructive action. */
-.panelHead {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 8px;
-}
-
-.panelName {
-  font-size: var(--font-size-headline);
-  font-weight: var(--font-weight-semibold);
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.facts {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  margin: 8px 0 0;
-}
-
-.fact {
-  display: grid;
-  grid-template-columns: 120px minmax(0, 1fr);
-  gap: 16px;
-  align-items: baseline;
-}
-
-.factLabel {
-  font-size: var(--font-size-footnote);
-  color: var(--color-text-faint);
-}
-
-.factValue {
-  margin: 0;
-  font-size: var(--font-size-body);
-  text-wrap: pretty;
-}
-
-.panelActions {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 16px;
-}
-
-.panelActions button {
-  width: auto;
 }

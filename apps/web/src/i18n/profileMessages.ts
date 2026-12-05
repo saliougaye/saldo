@@ -20,6 +20,8 @@ export type ProfileMessages = Pick<
   | 'sync'
 > & {
   accounts: Pick<Messages['accounts'], 'dayDecrease' | 'dayIncrease'>;
+  /** «Modifiche salvate»: the toast after a write. */
+  transactions: Pick<Messages['transactions'], 'changesSaved'>;
   admin: Pick<Messages['admin'], 'roleAdmin' | 'noEmail' | 'nav' | 'mcp'>;
   web: Pick<
     Messages['web'],
@@ -48,6 +50,7 @@ export function profileMessages(catalog: Messages): ProfileMessages {
       dayDecrease: catalog.accounts.dayDecrease,
       dayIncrease: catalog.accounts.dayIncrease,
     },
+    transactions: { changesSaved: catalog.transactions.changesSaved },
     admin: {
       roleAdmin: catalog.admin.roleAdmin,
       noEmail: catalog.admin.noEmail,

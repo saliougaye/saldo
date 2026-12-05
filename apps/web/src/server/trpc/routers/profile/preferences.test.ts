@@ -52,7 +52,8 @@ describe('profile.preferences (redesign 3.6)', () => {
     const bob = await createTestSession(harness.db, 'Bob');
     await seedOnboarded(harness.db, ada.userId);
     await seedOnboarded(harness.db, bob.userId);
-    const before = (await (await callerFor(bob.bearer)).profile.preferences.get()).settings.currency;
+    const before = (await (await callerFor(bob.bearer)).profile.preferences.get()).settings
+      .currency;
     const other = before === 'USD' ? 'GBP' : 'USD';
     await (await callerFor(ada.bearer)).profile.preferences.save({ key: 'currency', value: other });
     const bobRead = await (await callerFor(bob.bearer)).profile.preferences.get();

@@ -61,7 +61,7 @@ export function ProfileFrame({
         second={
           <>
             <div className={styles.page}>{children}</div>
-            {/* `PasskeyList` and the old `PanelSwitch` pages open their panel here (B6). 3.6h removes it. */}
+            {/* The old `PanelSwitch` pages open their panel here (B6). 3.6h removes it. */}
             <div id={PANEL_SLOT} className={styles.slot} />
           </>
         }
