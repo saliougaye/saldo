@@ -141,7 +141,7 @@ and only for Task 4 the three preset call sites `apps/web/src/features/accounts/
 **Files:**
 - Modify: `packages/i18n/src/locales/{it,en,fr,de,es,pt,sv}.ts`
 
-- [ ] **Step 1: Know the keys that exist**
+- [x] **Step 1: Know the keys that exist**
 
 Do not add a key for a text that the catalogs already have. Plans 3.5b and 3.5c use these existing keys:
 
@@ -158,7 +158,7 @@ Do not add a key for a text that the catalogs already have. Plans 3.5b and 3.5c 
 | Budgets | `budgets.newBudget`, `budgets.editBudget`, `budgets.deleteBudget`, `budgets.deleteTitle`, `budgets.deleteBody`, `budgets.missing_categories`, `budgets.missing_amount`, `budgets.taken`, `targets.inLine` |
 | «Nuova transazione» | `transactions.newTransaction` |
 
-- [ ] **Step 2: Change these values**
+- [x] **Step 2: Change these values**
 
 | Key | it | en |
 | --- | --- | --- |
@@ -174,7 +174,7 @@ Do not add a key for a text that the catalogs already have. Plans 3.5b and 3.5c 
 
 Translate the new values in `fr`, `de`, `es`, `pt` and `sv`, in the tone of each block.
 
-- [ ] **Step 3: Add the new keys**
+- [x] **Step 3: Add the new keys**
 
 Before you add a key, search `it.ts` for its Italian text. If another key has the same text and the same meaning,
 reuse it, do not add the new key, and write the pair in «Reused keys» at the end of this file.
@@ -279,7 +279,7 @@ Translate the keys in `fr`, `de`, `es`, `pt` and `sv`, in the tone of each block
 unchanged. Follow the plural suffixes and the quote style of each file (the Italian file uses «», the English one
 “”).
 
-- [ ] **Step 4: Test and commit**
+- [x] **Step 4: Test and commit**
 
 Run: `rtk proxy pnpm --filter @saldo/i18n test`
 Expected: PASS (the parity test and the key checks).
@@ -2359,6 +2359,15 @@ text. Plans 3.5b and 3.5c read this list.
 
 | Key of Task 1 | Existing key | Text (it / en) |
 | --- | --- | --- |
+| `common.change` | `recurrence.change` | Cambia / Change |
+| `common.changesSaved` | `transactions.changesSaved` | Modifiche salvate / Changes saved |
+| `budgets.category` | `txForm.category` | Categoria / Category |
+
+These keys have the same Italian text but another meaning, so Task 1 added the new key:
+`home.stepGoalAction` («Crea», the action of a Home first step) for `common.create`; `transactions.dayBefore`
+(«Day before», a date) for `accounts.dayDecrease`; `recurrence.other` and `txForm.otherCategory` («Altro») for
+`goals.presetOther`; `seed.firstAccount` and `accountTypes.*` for some values of `accounts.namePlaceholder` (an
+object with one placeholder for each type). Task 1 added 66 keys, not 69.
 
 ---
 

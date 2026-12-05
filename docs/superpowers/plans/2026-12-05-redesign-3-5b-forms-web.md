@@ -1886,7 +1886,7 @@ Write them in the style of the existing writes:
       await invalidate();
       select({ kind: 'account', id, view: 'detail' });
       // D9: no «Annulla» after a create or an edit.
-      toast.show({ message: input.id === null ? t('accounts.created', { name }) : t('common.changesSaved') });
+      toast.show({ message: input.id === null ? t('accounts.created', { name }) : t('transactions.changesSaved') });
       return { id };
     },
     [saveAccountMutation.mutateAsync, invalidate, select, toast, t, failed],
@@ -1894,7 +1894,7 @@ Write them in the style of the existing writes:
 ```
 
 `saveGoal` is the same with `saveGoalMutation`, `{ kind: 'goal', id, view: 'detail' }` and the toast
-`goals.createdToast` or `common.changesSaved`. `undoCloseMutation` is
+`goals.createdToast` or `transactions.changesSaved`. `undoCloseMutation` is
 `useMutation(trpc.accounts.undoCloseGoal.mutationOptions())`. A refused «Annulla» shows `common.undoFailed` for
 `CONFLICT` (map it in `failed` only for the undo path: pass a flag to `undo`, or wrap the error in the undo
 callback).
@@ -2015,7 +2015,7 @@ Write `AccountFormBody` with these parts. Each string comes from the keys of pla
    the `h2` that `FormFrame` draws: if `FormFrame` has no prop for it, add `headingRef?: Ref<HTMLHeadingElement>`
    to `FormFrame` (with `tabIndex={-1}` on its title) in this task.
 4. **Type chip.** `TypeChip` with the type's icon, colour and name. A new account passes `changeLabel`
-   `common.change` and `onChange` to the type step. An edit passes neither, and shows the hint
+   `recurrence.change` and `onChange` to the type step. An edit passes neither, and shows the hint
    `accounts.typeLockedHint` under it (D10).
 5. **Name.** `Field` `accounts.name` with `TextInput`, `placeholder` `accounts.namePlaceholder.<type>`,
    `maxLength` 60, `autoFocus` on a new account.
@@ -2513,7 +2513,7 @@ characters is ignored.
 `BudgetFormCard` reads `trpc.budgets.form` and draws a `FormFrame` (title `budgets.newBudget` /
 `budgets.editBudget`, submit `common.create` / `common.save`):
 
-1. **Categoria.** `CategoryGrid` labelled `budgets.category`, the tiles of `data.tiles` (`disabled` when
+1. **Categoria.** `CategoryGrid` labelled `txForm.category`, the tiles of `data.tiles` (`disabled` when
    `taken`, with `budgets.hasBudget` as the tile note), one selected. A tap sets `categoryIds` to `[id]`. Under
    the grid, when some tiles are taken: `plural(t, locale, 'budgets.takenNote', count, { names })`, with the names
    joined by `, ` and `common.and`.
@@ -2541,7 +2541,7 @@ characters is ignored.
    budget again. A refused «Annulla» shows `budgets.taken` for `taken`, else `common.undoFailed`.
 5. **Submit.** `budgets.save({ id, categoryIds, buffer, expectedUpdatedAt })`. A new budget toasts
    `budgets.createdToast` with `name` (the name of the category) and `amount`; an edit toasts
-   `common.changesSaved`. No «Annulla» (D9). `taken` shows `budgets.taken` under the grid; other refusals use
+   `transactions.changesSaved`. No «Annulla» (D9). `taken` shows `budgets.taken` under the grid; other refusals use
    `budgetWriteErrors`.
 
 Delete `actions.ts`, `BudgetForm.tsx` and `DeleteBudget.tsx`; remove `PanelSwitch` from the page. Keep
@@ -2591,7 +2591,7 @@ test('creates a credit card from the type tiles; the debt is stored below zero',
 test('locks the type of an account on edit', async ({ page, t }) => {
   await openAccounts(page, '?a=acc-main&edit');
   await expect(page.getByText(t('accounts.typeLockedHint'))).toBeVisible();
-  await expect(page.getByRole('button', { name: t('common.change') })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: t('recurrence.change') })).toHaveCount(0);
 });
 
 test('creates a goal from a preset, closes it, and «Annulla» brings it back', async ({ page, t }) => {

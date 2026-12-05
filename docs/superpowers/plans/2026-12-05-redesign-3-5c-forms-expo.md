@@ -800,7 +800,7 @@ AccountFormType | null; onDone: () => void }` and draws `SheetRoute`:
    `accountTypeIcons[type]`, colour `theme.categoryColor(accountTypeColorIndex[type])`), two columns. A tile calls
    `setValues(accountFormForType(values, type, look(type), accounts, null))` and goes to the form step. The submit
    of the header is off in this step.
-2. **Form step.** `TypeChip` with `common.change` (new only) back to the type step; on edit no change, and the hint
+2. **Form step.** `TypeChip` with `recurrence.change` (new only) back to the type step; on edit no change, and the hint
    `accounts.typeLockedHint`. `TextField` `accounts.name` with `accounts.namePlaceholder.<type>`. The balance:
    `AmountInput` with the label `accounts.toRepayToday` and `debtOfBuffer` / `bufferOfDebt` when
    `balanceEntryOf(values, minorDigits) === 'debt'`, else `accounts.balanceToday` with the sign tile. A card:
@@ -824,7 +824,7 @@ AccountFormType | null; onDone: () => void }` and draws `SheetRoute`:
 5. **Submit.** Disabled while `accountFormMissing(values, candidates.length) !== null`. It calls
    `saveAccount(db, repos, { id, values, initialBuffer, minorDigits, today })` (Task 4). A thrown error shows
    `ErrorNote` with `web.accounts.error_invalid`'s phone twin if there is one, else `common.retry`. A create toasts
-   `accounts.created` with the name; an edit toasts `common.changesSaved`. Then `onDone()` (`router.back()`).
+   `accounts.created` with the name; an edit toasts `transactions.changesSaved`. Then `onDone()` (`router.back()`).
 
 Give the submit `submitTestID="account-save"` and the type tiles `testID={\`account-type-${type}\`}` for Maestro.
 
@@ -883,7 +883,7 @@ ledger, `today` and `def` (`usePeriod`), and draws `SheetRoute` (title `goals.ne
 10. **Submit.** Disabled while `goalStepMissing(mode === 'new' ? 'account' : 'edit', values, today, minorDigits)`
     is not null. New: `createGoal(db, repos, …)` as today, toast `goals.createdToast` with the name, `onDone()`.
     Edit: `repos.accounts.update(goal.id, { name, icon, colorIndex, goalTarget, goalDeadline })` (never the
-    parent), toast `common.changesSaved`, `onDone()`.
+    parent), toast `transactions.changesSaved`, `onDone()`.
 
 `app/goal/new.tsx` builds `initial` with `newGoalForm(today, candidates)`, then `applyGoalPreset` of
 `goalPresetOf(params)` when the route has a known preset. `goalPrefill(params, minorDigits)` stays for an old
@@ -973,7 +973,7 @@ git commit -m "feat(mobile): the redesign v2 goal sheet and close confirm" -- ap
 `BudgetSheet` takes `{ budget: Budget | null; startCategory: string | null; onDone }` and reads the categories,
 the budgets, the ledger of the history window and of the budget's range, `today`, `def` and the current period.
 
-1. **Categoria.** `CategoryGrid` `budgets.category` of the top-level expense categories (live, plus the archived
+1. **Categoria.** `CategoryGrid` `txForm.category` of the top-level expense categories (live, plus the archived
    ones the budget holds). A taken one (`takenCategoryIds(budgets, categories, budget?.id ?? null)`) is
    disabled, with `budgets.hasBudget`. Under the grid, `budgets.takenNote` (plural) with the taken names.
    `startCategory` is used only when it is a free live tile.
@@ -997,7 +997,7 @@ the budgets, the ledger of the history window and of the budget's range, `today`
    `budgets.taken` for `taken`, else `common.undoFailed`. Then `leaveGone({ kind: 'budget', ids: [id] })`.
 6. **Submit.** Disabled with no category or a limit of zero. `saveBudgetForm(db, repos, { id, categoryIds, limit,
    conjunction: t('common.and') })`. A create toasts `budgets.createdToast` (`name`, `amount`); an edit
-   `common.changesSaved`. Then `onDone()`.
+   `transactions.changesSaved`. Then `onDone()`.
 
 Give the tiles `testID={\`budget-category-${id}\`}` only if `CategoryGrid` does not already set one, and the
 submit `submitTestID="budget-save"`.
