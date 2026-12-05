@@ -1,0 +1,154 @@
+/* Profilo → Ricorrenti (redesign 3.6). Values come from the @saldo/ui tokens. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--layout-section-gap-web);
+}
+
+.formCard {
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+  padding: 22px 24px 20px;
+}
+
+@media (max-width: 759px) {
+  .formCard {
+    padding: 16px 18px;
+  }
+}
+
+.skeleton {
+  block-size: 320px;
+  border-radius: var(--radius-card);
+  background: var(--color-raised);
+}
+
+.action,
+.dangerButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: var(--color-raised);
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: var(--font-size-footnote);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.dangerButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: var(--color-raised);
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: var(--font-size-footnote);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.action:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.action:hover:not(:disabled),
+.dangerButton:hover {
+  background: var(--color-border);
+}
+
+.hint {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-footnote);
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.figure {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.figureLabel,
+.perMonth,
+.preview,
+.note {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-footnote);
+}
+
+.figureValue {
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.amounts {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.amount {
+  font-variant-numeric: tabular-nums;
+}
+
+.ended {
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+  padding: 8px 12px;
+}
+
+.endedSummary {
+  cursor: pointer;
+  font-weight: var(--font-weight-semibold);
+}
+
+.custom {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 12px;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--font-size-title);
+}
+
+.recent {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.recentTitle {
+  margin: 0;
+  font-size: var(--font-size-footnote);
+  color: var(--color-text-muted);
+}
+
+.recentRow {
+  display: flex;
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+}
