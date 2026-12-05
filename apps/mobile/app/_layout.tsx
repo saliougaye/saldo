@@ -151,6 +151,17 @@ export default function RootLayout() {
                       <Stack.Screen name="goal/edit/[id]" options={{ presentation: 'modal' }} />
                       <Stack.Screen name="budget/new" options={{ presentation: 'modal' }} />
                       <Stack.Screen name="budget/[id]" options={{ presentation: 'modal' }} />
+                      {/*
+                      Redesign 3.6 (F1): the category and tag forms, the recurrence edit sheet (D14)
+                      and the CSV import are sheets. Plan 3.6g owns `recurrence/[id]` and
+                      `profile/import`; this file registers them for it.
+                    */}
+                      <Stack.Screen name="category/new" options={{ presentation: 'modal' }} />
+                      <Stack.Screen name="category/edit/[id]" options={{ presentation: 'modal' }} />
+                      <Stack.Screen name="tag/new" options={{ presentation: 'modal' }} />
+                      <Stack.Screen name="tag/edit/[id]" options={{ presentation: 'modal' }} />
+                      <Stack.Screen name="recurrence/[id]" options={{ presentation: 'modal' }} />
+                      <Stack.Screen name="profile/import" options={{ presentation: 'modal' }} />
                     </Stack>
                     {/* Last child of `Ready`, so the cover draws over every screen (§18). */}
                     <PrivacyOverlay />

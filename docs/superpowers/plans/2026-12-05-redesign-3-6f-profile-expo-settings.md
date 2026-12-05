@@ -210,7 +210,7 @@ These are the planner's decisions too. **The user has not confirmed them.**
 **Files:**
 - Modify: `apps/mobile/app/_layout.tsx`
 
-- [ ] **Step 1: Register the six routes**
+- [x] **Step 1: Register the six routes**
 
 In `apps/mobile/app/_layout.tsx`, after the `budget/[id]` screen, add:
 
@@ -229,7 +229,7 @@ Copy the exact `options` of the 3.5 routes above them if they set more than `pre
 `headerShown`). `tag/new` and `tag/edit/[id]` do not exist until Task 9: Expo Router logs a warning for them in
 development until then. That is expected.
 
-- [ ] **Step 2: Typecheck and commit**
+- [x] **Step 2: Typecheck and commit**
 
 Run: `rtk proxy pnpm --filter mobile typecheck`
 Expected: no errors.
