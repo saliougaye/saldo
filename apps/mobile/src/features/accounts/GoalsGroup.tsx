@@ -14,6 +14,7 @@ import { TargetRing } from '../../components/TargetRing';
 import { Icon } from '../../theme/Icon';
 import { Text } from '../../theme/Text';
 import { useTheme } from '../../theme/ThemeProvider';
+import { goalPresetText } from '../goals/goalPresetText';
 import { useGoalText } from '../goals/useGoalText';
 import { useHiddenAmounts } from '../hidden/hiddenAmounts';
 import { MASK } from '../hidden/mask';
@@ -76,16 +77,9 @@ export function GoalsGroup({
 
   if (goals.length === 0) {
     // «Altro» is the «Qualcos’altro?» row below the presets (redesign 3.5).
-    const presets = goalPresets({
-      text: {
-        emergency: t('goals.presetEmergency'),
-        trip: t('goals.presetTrip'),
-        tripName: t('goals.presetTripName'),
-        purchase: t('goals.presetPurchase'),
-        other: t('goals.presetOther'),
-      },
-      emergency,
-    }).filter((preset) => preset.key !== 'other');
+    const presets = goalPresets({ text: goalPresetText(t), emergency }).filter(
+      (preset) => preset.key !== 'other',
+    );
     const hint = (key: (typeof presets)[number]['key'], amount: number | null) =>
       key === 'emergency'
         ? amount === null

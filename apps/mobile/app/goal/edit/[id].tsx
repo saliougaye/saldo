@@ -1,46 +1,46 @@
-import { amountBufferToMinor, type GoalFormValues, getCurrency, goalFormFrom } from '@saldo/core';
+import { getCurrency, goalFormFrom } from '@saldo/core';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { LoadingScreen } from '../../../src/components/LoadingScreen';
 import { NotFoundScreen } from '../../../src/components/NotFoundScreen';
-import { useToast } from '../../../src/components/Toast';
-import { useRepositories } from '../../../src/db/DatabaseProvider';
-import { useAccounts, useSettings } from '../../../src/db/hooks';
-import { GoalForm } from '../../../src/features/goals/GoalForm';
+import { useSettings } from '../../../src/db/hooks';
+import { GoalSheet } from '../../../src/features/goals/GoalSheet';
+import { useGoalViews } from '../../../src/features/goals/useGoalViews';
+import { PrivacyOverlay } from '../../../src/features/lock/PrivacyOverlay';
 
-/** §6.37, edit: one page; the parent never changes (§5.14). */
+/** «Modifica obiettivo» (redesign 3.5, §6.37): one page; the account never changes (D4, §5.14). */
 export default function EditGoal() {
   const router = useRouter();
-  const { t } = useTranslation();
-  const toast = useToast();
-  const repos = useRepositories();
   const settings = useSettings();
-  const accounts = useAccounts();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { minorDigits } = getCurrency(settings?.currency ?? 'EUR');
-  const account = accounts.find((candidate) => candidate.id === id && candidate.type === 'pocket');
-  const [values, setValues] = useState<GoalFormValues | null>(() =>
-    account === undefined ? null : goalFormFrom(account, minorDigits),
-  );
-  const current = values ?? (account === undefined ? null : goalFormFrom(account, minorDigits));
-  if (account === undefined || current === null) return <NotFoundScreen />;
+  const { views, accounts, rows, loaded } = useGoalViews();
+  // Open goals only: a closed one is history, reopened from its detail.
+  const view = views.find((candidate) => candidate.account.id === id);
+
+  const body = () => {
+    if (!loaded) return <LoadingScreen />;
+    if (view === undefined) return <NotFoundScreen />;
+    return (
+      <GoalSheet
+        mode="edit"
+        view={view}
+        accounts={accounts}
+        rows={rows.filter(
+          (tx) => tx.accountId === view.account.id || tx.toAccountId === view.account.id,
+        )}
+        initial={goalFormFrom(view.account, minorDigits)}
+        startPreset={null}
+        emergency={null}
+        onDone={() => router.back()}
+      />
+    );
+  };
 
   return (
-    <GoalForm
-      values={current}
-      onChange={setValues}
-      mode="edit"
-      onSubmit={() => {
-        repos.accounts.update(account.id, {
-          name: current.name.trim(),
-          icon: current.icon,
-          colorIndex: current.colorIndex,
-          goalTarget: amountBufferToMinor(current.buffer, minorDigits),
-          goalDeadline: current.deadline,
-        });
-        toast.show(t('goals.saved'));
-        router.back();
-      }}
-    />
+    <>
+      {body()}
+      {/* A modal route is its own native window, which the root layout's cover cannot reach. */}
+      <PrivacyOverlay />
+    </>
   );
 }

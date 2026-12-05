@@ -12,20 +12,18 @@ import { NotFoundScreen } from '../../src/components/NotFoundScreen';
 import { Screen } from '../../src/components/Screen';
 import { BackButton, HeaderIconButton, ScreenHeader } from '../../src/components/ScreenHeader';
 import { SectionLabel } from '../../src/components/SectionLabel';
-import { useToast } from '../../src/components/Toast';
-import { db } from '../../src/db/client';
-import { useRepositories } from '../../src/db/DatabaseProvider';
-import { closeGoal } from '../../src/db/goalService';
 import { useCategories } from '../../src/db/hooks';
 import { useBackLabel } from '../../src/features/accounts/backTo';
 import { ClosedGoalView } from '../../src/features/accounts/ClosedGoalView';
+import { useAccountWrites } from '../../src/features/accounts/useAccountWrites';
+import { CloseGoalConfirm } from '../../src/features/goals/CloseGoalConfirm';
 import { GoalCard } from '../../src/features/goals/GoalCard';
-import { GoalCloseSheet } from '../../src/features/goals/GoalCloseSheet';
 import { goalExpenseParams, goalTransferParams } from '../../src/features/goals/goalLinks';
 import { useGoalText } from '../../src/features/goals/useGoalText';
 import { useGoalViews } from '../../src/features/goals/useGoalViews';
 import { usePeriod } from '../../src/features/period/PeriodProvider';
 import { FeaturedTarget } from '../../src/features/targets/FeaturedTarget';
+import { useLeaveGone } from '../../src/navigation/leave';
 import { Text } from '../../src/theme/Text';
 import { useTheme } from '../../src/theme/ThemeProvider';
 
@@ -33,8 +31,8 @@ import { useTheme } from '../../src/theme/ThemeProvider';
 export default function GoalDetail() {
   const theme = useTheme();
   const router = useRouter();
-  const toast = useToast();
-  const repos = useRepositories();
+  const leaveGone = useLeaveGone();
+  const writes = useAccountWrites();
   const categories = useCategories();
   const { today } = usePeriod();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -65,12 +63,6 @@ export default function GoalDetail() {
 
   const parent = view.parent;
   const balance = view.progress.saved;
-  const finish = () => {
-    closeGoal(db, repos, account.id, today, new Date().toISOString());
-    setClosing(false);
-    toast.show(t('goals.closed'));
-    router.back();
-  };
 
   return (
     <Screen>
@@ -205,22 +197,30 @@ export default function GoalDetail() {
         </View>
       </Card>
 
-      <SecondaryButton label={t('goals.close')} onPress={() => setClosing(true)} />
+      <SecondaryButton
+        testID="goal-close"
+        label={t('goals.close')}
+        onPress={() => setClosing(true)}
+      />
 
-      <GoalCloseSheet
+      <CloseGoalConfirm
         visible={closing}
-        onClose={() => setClosing(false)}
-        reached={view.progress.state === 'reached'}
-        balanceLabel={balance > 0 ? text.money(balance) : null}
-        parentName={parent?.name ?? ''}
-        onRecordExpense={() => {
+        view={view}
+        onCancel={() => setClosing(false)}
+        onFree={() => {
+          setClosing(false);
+          // «Tornano liberi»: the toast has «Annulla» (D7); the closed goal's detail gives way to the list.
+          if (writes.closeGoal(account, balance > 0 ? text.money(balance) : null)) {
+            leaveGone({ kind: 'goal', ids: [account.id] });
+          }
+        }}
+        onSpent={() => {
           setClosing(false);
           router.push({
             pathname: '/transaction/new',
             params: goalExpenseParams(account.id, balance, account.name),
           });
         }}
-        onReturn={finish}
       />
     </Screen>
   );

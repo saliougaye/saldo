@@ -1,9 +1,10 @@
-import { type Account, goalRestoreSnapshot } from '@saldo/core';
+import { type Account, type CloseGoalUndo, goalRestoreSnapshot } from '@saldo/core';
 import { useTranslation } from 'react-i18next';
 import { useToast } from '../../components/Toast';
 import { archiveAccount, restoreAccount } from '../../db/adminService';
+import { db } from '../../db/client';
 import { useRepositories } from '../../db/DatabaseProvider';
-import { restoreGoal, undoGoalRestore } from '../../db/goalService';
+import { closeGoal, restoreGoal, undoCloseGoal, undoGoalRestore } from '../../db/goalService';
 import { usePeriod } from '../period/PeriodProvider';
 
 export interface AccountWrites {
@@ -13,6 +14,13 @@ export interface AccountWrites {
   restoreAccount(account: Account): boolean;
   /** «Ripristina obiettivo». False when its account is archived: the toast says so. */
   restoreGoal(goal: Account): boolean;
+  /**
+   * «Tornano liberi» and the close of an empty goal (redesign 3.5, D6): the toast has «Annulla», a full revert (D7).
+   * `amount` is the formatted balance (hidden mode), null for an empty goal. False when the close was refused.
+   */
+  closeGoal(goal: Account, amount: string | null): boolean;
+  /** The toast after «Li ho spesi»: `closeGoalWithExpense` wrote the expense and the close. */
+  spentClosed(undo: CloseGoalUndo, amount: string): void;
 }
 
 /**
@@ -31,6 +39,18 @@ export function useAccountWrites(): AccountWrites {
         onPress();
       } catch {
         // The state changed under the toast (a goal is not empty any more): nothing to write back.
+      }
+    },
+  });
+
+  // «Annulla» of a close checks the token against the stored rows (`canUndoCloseGoal`): a refusal says so.
+  const undoClose = (token: CloseGoalUndo) => ({
+    label: t('common.undo'),
+    onPress: () => {
+      try {
+        undoCloseGoal(db, repos, token, Date.now());
+      } catch {
+        toast.show(t('common.undoFailed'));
       }
     },
   });
@@ -74,6 +94,23 @@ export function useAccountWrites(): AccountWrites {
         undo(() => undoGoalRestore(repos, goal.id, snapshot, today)),
       );
       return true;
+    },
+    closeGoal(goal, amount) {
+      let token: CloseGoalUndo;
+      try {
+        // Read before the close: every row it writes is stamped at this instant or later (`canUndoCloseGoal`).
+        token = closeGoal(db, repos, goal.id, today, new Date().toISOString());
+      } catch {
+        return false;
+      }
+      toast.show(
+        amount === null ? t('goals.closed') : t('goals.closedFreeToast', { amount }),
+        undoClose(token),
+      );
+      return true;
+    },
+    spentClosed(undo, amount) {
+      toast.show(t('goals.closedSpentToast', { amount }), undoClose(undo));
     },
   };
 }

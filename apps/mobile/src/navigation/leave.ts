@@ -1,9 +1,12 @@
 import { useNavigation, useRouter } from 'expo-router';
 import { useCallback } from 'react';
 
-/** Something that has just been deleted or archived, and whose screens must not be gone back to. */
+/**
+ * Something that has just been deleted or archived, and whose screens must not be gone back to. A `goal` is a closed
+ * goal (redesign 3.5): its detail and its edit sheet go, whichever of the two closed it.
+ */
 export interface Gone {
-  kind: 'account' | 'budget' | 'category' | 'tag' | 'transaction';
+  kind: 'account' | 'budget' | 'category' | 'goal' | 'tag' | 'transaction';
   ids: readonly string[];
 }
 

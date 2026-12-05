@@ -875,7 +875,7 @@ git commit -m "feat(mobile): the redesign v2 account sheet" -- apps/mobile/src/f
   `apps/mobile/src/features/accounts/useAccountWrites.ts`
 - Delete: `apps/mobile/src/features/goals/GoalForm.tsx`, `apps/mobile/src/features/goals/GoalCloseSheet.tsx`
 
-- [ ] **Step 1: The sheet**
+- [x] **Step 1: The sheet**
 
 `GoalSheet` takes `{ mode; goal: Account | null; initial: GoalFormValues; onDone }`, reads the accounts, the
 ledger, `today` and `def` (`usePeriod`), and draws `SheetRoute` (title `goals.newGoal` / `goals.editGoal`, submit
@@ -909,7 +909,7 @@ ledger, `today` and `def` (`usePeriod`), and draws `SheetRoute` (title `goals.ne
 `goalPresetOf(params)` when the route has a known preset. `goalPrefill(params, minorDigits)` stays for an old
 link that has `name` and `target`.
 
-- [ ] **Step 2: The close confirm**
+- [x] **Step 2: The close confirm**
 
 `CloseGoalConfirm` is a `ConfirmDialog` (`title` `goals.closeConfirmTitle`, `body` `goals.closeQuestion` with the
 balance, or `goals.closeEmpty` for an empty goal; `confirmLabel` `goals.close`; `cancelLabel` `common.cancel`).
@@ -923,7 +923,7 @@ the question (§13), as `GoalCloseSheet` did.
 
 `app/goal/[id].tsx` replaces `GoalCloseSheet` with `CloseGoalConfirm`; its «Modifica» pushes `goal/edit/[id]`.
 
-- [ ] **Step 3: The writes**
+- [x] **Step 3: The writes**
 
 Add to `useAccountWrites.ts`:
 
@@ -971,7 +971,17 @@ with
 `db` is the database of `src/db/client` (as `app/goal/[id].tsx` imports it). The `amount` strings come from
 `useHiddenMoney().format` (hidden mode).
 
-- [ ] **Step 4: Typecheck and commit**
+(Changed while running the plan: `Gone` of `src/navigation/leave.ts` gets the kind `goal`. After «Tornano liberi»,
+the detail and the edit sheet call `leaveGone({ kind: 'goal', ids })`: one reset takes the goal's detail and its
+sheet out of the stack, as `router.back()` did for the detail. «Li ho spesi» from the edit sheet uses
+`router.replace` to the expense form, so the sheet does not stay under it. `GoalSheet` takes the `GoalView` of an
+edit (account, parent, progress) from `useGoalViews`, and `goalPresetText(t)` in `src/features/goals/` builds the
+`text` of `goalPresets` for Conti and the sheet. `CloseGoalConfirm` draws the question in its children, under the
+mascot, and uses the new `confirmDisabled` of `ConfirmDialog`. A muted line says `goals.missing_<…>` while «Crea»
+is off. TestIDs: `goal-save`, `goal-name`, `goal-target`, `goal-saved`, `goal-close`, `goal-close-free`,
+`goal-close-spent`, `goal-close-confirm`.)
+
+- [x] **Step 4: Typecheck and commit**
 
 ```bash
 git add apps/mobile/src/features/goals/GoalSheet.tsx apps/mobile/src/features/goals/CloseGoalConfirm.tsx
