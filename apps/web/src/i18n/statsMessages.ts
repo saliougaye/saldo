@@ -14,8 +14,6 @@ export type StatsMessages = Pick<Messages, 'stats' | 'period' | 'common' | 'tabs
   home: Pick<Messages['home'], 'heatLess' | 'heatMore'>;
   /** «{{count}} voci»: the rows of a category (plan 3.3a, «Reused keys»). */
   categories: Pick<Messages['categories'], 'uses_one' | 'uses_other'>;
-  /** «Periodi precedenti». */
-  budgets: Pick<Messages['budgets'], 'previousPeriods'>;
 };
 
 export function statsMessages(catalog: Messages): StatsMessages {
@@ -35,6 +33,5 @@ export function statsMessages(catalog: Messages): StatsMessages {
       uses_one: catalog.categories.uses_one,
       uses_other: catalog.categories.uses_other,
     },
-    budgets: { previousPeriods: catalog.budgets.previousPeriods },
   };
 }

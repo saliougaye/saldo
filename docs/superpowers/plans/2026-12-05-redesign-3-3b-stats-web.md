@@ -463,7 +463,7 @@ your report.
 
 ### Task 8: Remove the server-rendered Statistics
 
-- [ ] **Step 1: Delete what nothing imports**
+- [x] **Step 1: Delete what nothing imports**
 
 Candidates: `CashflowChart.tsx`, `CategorySplitRows.tsx`, `ForecastSheet.tsx`, `SpendHistoryChart.tsx`,
 `SplitBar.tsx`, `StatsSkeleton.tsx`, `TagSpendCard.tsx` and `loading.tsx` in `app/(app)/stats/`;
@@ -472,10 +472,16 @@ and their tests; `ExpensesChart`, `HistoryBars` in `src/ui/charts/`; the CSS of 
 `apps/web` (the MCP tools and the dev preview too) before you delete a file. `PanelSwitch`, `NavPending`,
 `readPage` and `refreshAfterWrite` stay while another page uses them.
 
+What the branch found: the old components of `app/(app)/stats/` were already gone with Task 3. Delete
+`loading.tsx` too: Home and Transactions, the other tRPC pages, have none. `src/features/assistant/parity.test.ts`
+read `statsView` and `navigatorForecast`: rewrite it against `statsSections` first. The redesign v2 page shows no
+income split, so the parity test of `spending_by_category` checks the expenses only. The slice
+`src/i18n/statsMessages.ts` drops `budgets.previousPeriods`, which only the old page read.
+
 List in your report the i18n keys that the web no longer reads. Do not delete them: plan 3.3c also reads the
 `stats` block, and the last plan of the feature deletes them.
 
-- [ ] **Step 2: Gates**
+- [x] **Step 2: Gates**
 
 ```bash
 rtk proxy pnpm lint
@@ -487,7 +493,7 @@ rtk proxy pnpm --filter web e2e
 Expected: no `lint/…` line and no `× Some errors were emitted`; no TypeScript error; every test passes. A failure
 in `apps/mobile` (plan 3.3c, same checkout) is not yours: name it and continue.
 
-- [ ] **Step 3: Commit and report**
+- [x] **Step 3: Commit and report**
 
 ```bash
 git commit -m "chore(web): remove the server-rendered Statistics" -- apps/web docs/superpowers/plans/2026-12-05-redesign-3-3b-stats-web.md

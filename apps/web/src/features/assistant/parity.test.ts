@@ -11,17 +11,24 @@ import {
   listGoalsTool,
   listTransactionsTool,
   type PeriodDef,
+  readSettings,
   settingsSchema,
   spendingByCategoryTool,
   type ToolContext,
   type UserData,
 } from '@saldo/core';
+import { catalogs, makeTranslator } from '@saldo/i18n';
 import { describe, expect, it } from 'vitest';
 import { accountsView } from '../accounts/accountsView';
 import { budgetsView } from '../budgets/budgetsView';
 import { periodFromParam } from '../period/periodParams';
-import { navigatorForecast } from '../stats/navigatorView';
-import { statsView } from '../stats/statsView';
+import {
+  type StatsScope,
+  statsFigures,
+  statsPeriods,
+  statsScopeOf,
+  statsWhere,
+} from '../stats/statsSections';
 import {
   ACCOUNT,
   ACCOUNT_2,
@@ -149,37 +156,46 @@ function data(): UserData {
 /** What `pageState` derives from the settings row, for the view functions that take it. */
 const DEF: PeriodDef = { kind: SETTINGS.periodKind, startDay: SETTINGS.cycleStartDay };
 
+/** What a procedure of `stats` starts from (`financeScope`, then `statsScopeOf`), without the database. */
+function statsScope(param: string | undefined): StatsScope {
+  const userData = data();
+  return statsScopeOf(
+    {
+      data: userData,
+      settings: readSettings(userData.settings),
+      today: CTX.today,
+      def: DEF,
+      currency: 'EUR',
+      locale: 'it',
+      t: makeTranslator(catalogs.it),
+      period: periodFromParam(DEF, CTX.today, param),
+    },
+    param,
+  );
+}
+
 describe('the read tools say what the pages say', () => {
   it.each([undefined, '2026-08-10'])('get_period_summary matches Statistiche (?p=%s)', (param) => {
-    const period = periodFromParam(DEF, CTX.today, param);
-    const stats = statsView({
-      data: data(),
-      def: DEF,
-      today: CTX.today,
-      period,
-      direction: 'expense',
-    });
+    const figures = statsFigures(statsScope(param));
     const tool = getPeriodSummaryTool.run(data(), CTX, { period: param });
-    expect(tool.income.minor).toBe(stats.figures.income);
-    expect(tool.expenses.minor).toBe(stats.figures.spent);
-    expect(tool.balance.minor).toBe(stats.figures.net);
-    expect(tool.committed.amount.minor).toBe(stats.committed.amount);
-    expect(tool.committed.sharePercent).toBe(stats.committed.share);
-    expect(tool.committed.discretionary.minor).toBe(stats.committed.discretionary);
+    expect(figures.kind).not.toBe('forecast');
+    expect(tool.income.minor).toBe(figures.income);
+    expect(tool.expenses.minor).toBe(figures.spent);
+    expect(tool.balance.minor).toBe(figures.net);
+    expect(tool.committed.amount.minor).toBe(figures.fixed.amount);
+    expect(tool.committed.sharePercent).toBe(figures.fixed.share);
+    expect(tool.committed.discretionary.minor).toBe(figures.fixed.variable);
   });
 
-  it.each(['expense', 'income'] as const)(
-    'spending_by_category matches the split of Statistiche (%s)',
-    (direction) => {
-      const period = periodFromParam(DEF, CTX.today, undefined);
-      const stats = statsView({ data: data(), def: DEF, today: CTX.today, period, direction });
-      const tool = spendingByCategoryTool.run(data(), CTX, { direction });
-      expect(tool.total.minor).toBe(stats.split.total);
-      expect(
-        tool.categories.map((row) => [row.categoryId, row.amount.minor, row.sharePercent]),
-      ).toEqual(stats.split.rows.map((row) => [row.categoryId, row.amount, row.share]));
-    },
-  );
+  it('spending_by_category matches «Dove sono andati» of Statistiche', () => {
+    // The redesign v2 page shows the expenses by category only: the income split is gone from the web.
+    const where = statsWhere(statsScope(undefined));
+    const tool = spendingByCategoryTool.run(data(), CTX, { direction: 'expense' });
+    expect(tool.total.minor).toBe(where.total);
+    expect(
+      tool.categories.map((row) => [row.categoryId, row.amount.minor, row.sharePercent]),
+    ).toEqual(where.rows.map((row) => [row.category.id, row.amount, row.share]));
+  });
 
   it('list_accounts matches Conti', () => {
     const page = accountsView({ data: data(), today: CTX.today, def: DEF });
@@ -222,9 +238,10 @@ describe('the read tools say what the pages say', () => {
   });
 
   it('get_forecast matches the forecast columns of Statistiche', () => {
-    const page = navigatorForecast({ data: data(), def: DEF, today: CTX.today });
+    const scope = statsScope(undefined);
+    const columns = statsPeriods(scope).columns.filter((column) => column.kind === 'forecast');
     const tool = getForecastTool.run(data(), CTX, {});
-    expect(page).not.toBeNull();
+    expect(columns.length).toBeGreaterThan(0);
     expect(tool.available).toBe(true);
     expect(
       tool.periods.map((period) => [
@@ -237,16 +254,23 @@ describe('the read tools say what the pages say', () => {
         period.balance.minor,
       ]),
     ).toEqual(
-      (page ?? []).map((period) => [
-        period.range.start,
-        period.range.end,
-        period.income,
-        period.expenses,
-        period.expensesMin,
-        period.expensesMax,
-        period.balance,
+      columns.map((column, index) => [
+        column.range.start,
+        column.range.end,
+        column.income,
+        column.spent,
+        column.spread?.min,
+        column.spread?.max,
+        // The page draws no balance: it is the chain that `statsScopeOf` forecasts from.
+        scope.forecast?.[index]?.balance,
       ]),
     );
+    // A forecast period reads the same numbers in its figure cards.
+    for (const column of columns) {
+      const figures = statsFigures(statsScope(column.range.start));
+      expect(figures.kind).toBe('forecast');
+      expect([figures.spent, figures.income]).toEqual([column.spent, column.income]);
+    }
   });
 
   it('list_transactions matches Transazioni on a closed period', () => {
