@@ -1733,3 +1733,7 @@ APIs after this round.
   `balanceLineGeometry` takes an optional `minorDigits` (default 2). The apps pass the currency's minor digits.
 - [x] **R6. `parseMinorUnits(text): MinorUnits | null`** in `money.ts`: 1 to 15 plain digits and a safe integer.
   The prefill of a transaction amount (web `formView.ts`, phone `goalExpenseForm`) and the goal target use it.
+- [x] **R5. The goal presets live in core** (`views/goalPresets.ts`): `goalPresets`, `goalPresetParams`,
+  `goalPrefill` and `ACCOUNT_NAME_MAX` (in `entities.ts`, used by `accountSchema`). `goalPrefill` reads untrusted
+  params. It cuts the name without splitting a character, and it keeps a target the keypad can hold. The apps
+  still have their copies; the app agents switch to core.

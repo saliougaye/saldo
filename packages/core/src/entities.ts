@@ -130,10 +130,13 @@ function refineAccountShape(account: AccountShape, ctx: z.RefinementCtx): void {
   }
 }
 
+/** The longest account or goal name: what a prefilled link may put in the form. */
+export const ACCOUNT_NAME_MAX = 60;
+
 export const accountSchema = z
   .object({
     ...syncMeta,
-    name: z.string().min(1).max(60),
+    name: z.string().min(1).max(ACCOUNT_NAME_MAX),
     type: accountTypeSchema,
     institution: z.string().max(60).nullable(),
     openingBalance: minorUnits,
