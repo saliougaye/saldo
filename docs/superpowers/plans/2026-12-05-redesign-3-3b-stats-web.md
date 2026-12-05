@@ -204,8 +204,8 @@ Rules for the functions (`statsFigures`, `statsPeriods`, `statsDaily`, `statsFlo
 Do not write unit tests for these functions with mocked data: Task 2 tests them through the router with a real
 database.
 
-- [ ] **Step 1: Write the functions**
-- [ ] **Step 2: Typecheck and commit**
+- [x] **Step 1: Write the functions**
+- [x] **Step 2: Typecheck and commit**
 
 ```bash
 git commit -m "feat(web): the view models of the redesign v2 Statistics" -- apps/web
@@ -219,14 +219,14 @@ git commit -m "feat(web): the view models of the redesign v2 Statistics" -- apps
 - Create: `apps/web/src/server/trpc/routers/stats.ts`, `stats.test.ts`
 - Modify: `apps/web/src/server/trpc/router.ts`, `apps/web/src/client/invalidate.ts`
 
-- [ ] **Step 1: The scope of a Statistics procedure**
+- [x] **Step 1: The scope of a Statistics procedure**
 
 `financeScope` cannot reach a forecast period. Write `statsScope(ctx, period)` in `stats.ts`: it calls
 `financeScope(ctx, undefined)`, calculates `navigatorForecast` (or `forecastPeriods` with the net worth of
 today), and then `periodFromParam(def, today, period, reach)` with `reach` = the number of forecast periods.
 Return the scope with `period`, `forecast` and `categories` (`StatsCategory` for each category).
 
-- [ ] **Step 2: Write the failing tests**
+- [x] **Step 2: Write the failing tests**
 
 Use the helpers of `transactions.test.ts` (`createTestDatabase`, `createTestSession`, `seedOnboarded`,
 `callerFor`) and save rows with `caller.transactions.save`. The tests:
@@ -238,7 +238,7 @@ Use the helpers of `transactions.test.ts` (`createTestDatabase`, `createTestSess
 4. User B asks `stats.expenses({ categoryId })` of a category of user A: the answer has no row of user A.
 5. `stats.periods({ period, categoryId })` gives that category's spend in the current column.
 
-- [ ] **Step 3: Write the router**
+- [x] **Step 3: Write the router**
 
 ```ts
 // apps/web/src/server/trpc/routers/stats.ts — the procedures
@@ -267,7 +267,7 @@ A `day` outside the period, or a `categoryId` that the user does not have, gives
 Add `stats: statsRouter` to `router.ts`. Add `trpc.stats.pathFilter()` to `useFinanceInvalidation` and change
 its comment («Plan 3.4 adds `accounts`»).
 
-- [ ] **Step 4: Run the tests and commit**
+- [x] **Step 4: Run the tests and commit**
 
 Run: `rtk proxy pnpm --filter web test src/server/trpc/routers/stats.test.ts`
 Expected: PASS.

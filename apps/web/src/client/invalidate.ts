@@ -8,7 +8,7 @@ import { useTRPC } from './trpc';
  * tRPC spec §05: every finance view comes from the same `UserData`, so a finance write refreshes every
  * router that reads it. Only the queries on screen fetch again; the others refresh when they are opened.
  *
- * The list of the finance routers is here and nowhere else. Plan 3.3 adds `stats`, plan 3.4 adds `accounts`.
+ * The list of the finance routers is here and nowhere else. Plan 3.4 adds `accounts`.
  */
 export function useFinanceInvalidation(): () => Promise<void> {
   const trpc = useTRPC();
@@ -17,6 +17,7 @@ export function useFinanceInvalidation(): () => Promise<void> {
     await Promise.all([
       queryClient.invalidateQueries(trpc.home.pathFilter()),
       queryClient.invalidateQueries(trpc.transactions.pathFilter()),
+      queryClient.invalidateQueries(trpc.stats.pathFilter()),
     ]);
   }, [queryClient, trpc]);
 }
