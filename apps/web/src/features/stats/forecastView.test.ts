@@ -6,7 +6,16 @@ import { forecastView } from './forecastView';
 const SELECTED_RANGE: DateRange = { start: '2026-10-01', end: '2026-10-31' };
 
 function period(range: DateRange, over: Partial<ForecastPeriod> = {}): ForecastPeriod {
-  return { range, income: 0, expenses: 0, expensesMin: 0, expensesMax: 0, balance: 0, ...over };
+  return {
+    range,
+    income: 0,
+    expenses: 0,
+    scheduledExpenses: 0,
+    expensesMin: 0,
+    expensesMax: 0,
+    balance: 0,
+    ...over,
+  };
 }
 
 const SELECTED = period(SELECTED_RANGE, { expensesMax: 90000 });
