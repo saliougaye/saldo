@@ -834,7 +834,7 @@ git commit -m "feat(mobile): category form, archive with undo and reorder servic
 - Modify: `apps/mobile/src/db/adminService.ts`
 - Modify: `apps/mobile/src/db/adminService.test.ts`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Add `createTag`, `renameTag`, `mergeTags`, `undoMergeTags`, `deleteTag` and `undoDeleteTag` to the import. Replace
 the blocks `describe('mergeTags')` and `describe('deleteTag')` with:
@@ -939,12 +939,12 @@ describe('deleteTag with «Annulla» (redesign 3.6, D4, F11)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests and make sure that they fail**
+- [x] **Step 2: Run the tests and make sure that they fail**
 
 Run: `rtk proxy pnpm --filter mobile test -- src/db/adminService.test.ts`
 Expected: FAIL: `createTag`, `undoMergeTags` and `undoDeleteTag` are not exported; `mergeTags` returns `undefined`.
 
-- [ ] **Step 3: Write the services**
+- [x] **Step 3: Write the services**
 
 Add to the `@saldo/core` import: `canUndoDeleteTag`, `canUndoMergeTags`, `type DeleteTagUndo`, `deleteTagUndo`,
 `type MergeTagsUndo`, `mergeTagsUndo`, `planDeleteTag`, `planMergeTags`, `type RetagPlan`, `type RetagUndoRow`,
@@ -1100,7 +1100,7 @@ export function undoDeleteTag(
 
 Update the header comment of the file: it describes category and tag maintenance with undo (D4).
 
-- [ ] **Step 4: Run the tests, typecheck and commit**
+- [x] **Step 4: Run the tests, typecheck and commit**
 
 Run: `rtk proxy pnpm --filter mobile test -- src/db/adminService.test.ts`
 Expected: PASS.

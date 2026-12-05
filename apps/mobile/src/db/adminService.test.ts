@@ -1,11 +1,15 @@
 import {
   archiveCategory,
+  createTag,
   deleteTag,
   mergeTags,
+  renameTag,
   reorderCategory,
   restoreCategory,
   saveCategoryForm,
   undoArchiveCategory,
+  undoDeleteTag,
+  undoMergeTags,
 } from './adminService';
 import { createRepositories } from './repositories';
 import { createTestDatabase } from './testing';
@@ -387,45 +391,100 @@ describe('reorderCategory (F8)', () => {
   });
 });
 
-describe('mergeTags', () => {
-  it('replaces the source with the target and tombstones the source', () => {
-    const { db, repos } = setup();
-    const source = repos.tags.create({ id: 'tag-a', name: 'Vacanza' });
-    const target = repos.tags.create({ id: 'tag-b', name: 'Viaggi' });
-    expense(repos, 't1', 'cat-food', [source.id]);
-    mergeTags(db, repos, source.id, target.id);
-    expect(repos.transactions.byId('t1')?.tagIds).toEqual([target.id]);
-    expect(repos.tags.byId(source.id)?.deletedAt).toBe(NOW);
-    expect(repos.tags.list().map((tag) => tag.id)).toEqual([target.id]);
+describe('createTag and renameTag (F10)', () => {
+  it('keeps the name as typed, without the spaces at the ends', () => {
+    const { repos } = setup();
+    expect(createTag(repos, '  Vacanza Grecia ').name).toBe('Vacanza Grecia');
   });
 
-  it('de-duplicates when a transaction already carries both', () => {
-    const { db, repos } = setup();
-    repos.tags.create({ id: 'tag-a', name: 'A' });
-    repos.tags.create({ id: 'tag-b', name: 'B' });
-    expense(repos, 't1', 'cat-food', ['tag-a', 'tag-b']);
-    mergeTags(db, repos, 'tag-a', 'tag-b');
-    expect(repos.transactions.byId('t1')?.tagIds).toEqual(['tag-b']);
+  it('refuses a name that another live tag has, ignoring case', () => {
+    const { repos } = setup();
+    createTag(repos, 'Regalo');
+    const other = createTag(repos, 'Lavoro');
+    expect(() => createTag(repos, 'regalo')).toThrow();
+    expect(() => renameTag(repos, other.id, 'REGALO')).toThrow();
+    expect(() => createTag(repos, '  ')).toThrow();
   });
 
-  it('does nothing when the source is the target', () => {
-    const { db, repos } = setup();
-    repos.tags.create({ id: 'tag-a', name: 'A' });
-    expense(repos, 't1', 'cat-food', ['tag-a']);
-    mergeTags(db, repos, 'tag-a', 'tag-a');
-    expect(repos.tags.byId('tag-a')?.deletedAt).toBeNull();
+  it('lets a tag change the case of its own name', () => {
+    const { repos } = setup();
+    const tag = createTag(repos, 'regalo');
+    expect(renameTag(repos, tag.id, 'Regalo').name).toBe('Regalo');
   });
 });
 
-describe('deleteTag', () => {
-  it('removes the tag from every transaction but keeps the transactions', () => {
+describe('mergeTags with «Annulla» (redesign 3.6, D4, F11)', () => {
+  it('replaces the source on transactions and recurrence templates, once', () => {
+    const { db, repos } = setup();
+    repos.tags.create({ id: 'tag-a', name: 'Vacanza' });
+    repos.tags.create({ id: 'tag-b', name: 'Viaggi' });
+    expense(repos, 't1', 'cat-food', ['tag-a', 'tag-b']);
+    recurrence(repos, 'rec-1', 'cat-food', ['tag-a']);
+    const undo = mergeTags(db, repos, 'tag-a', 'tag-b');
+    expect(repos.transactions.byId('t1')?.tagIds).toEqual(['tag-b']);
+    expect(repos.recurrences.byId('rec-1')?.template.tagIds).toEqual(['tag-b']);
+    expect(repos.tags.byId('tag-a')?.deletedAt).toBe(NOW);
+    expect(undo.mergedAt).toBe(NOW);
+  });
+
+  it('refuses to merge a tag into itself', () => {
+    const { db, repos } = setup();
+    repos.tags.create({ id: 'tag-a', name: 'A' });
+    expect(() => mergeTags(db, repos, 'tag-a', 'tag-a')).toThrow();
+    expect(repos.tags.byId('tag-a')?.deletedAt).toBeNull();
+  });
+
+  it('reverts the whole merge', () => {
+    const { db, repos, clock } = setup();
+    repos.tags.create({ id: 'tag-a', name: 'Vacanza' });
+    repos.tags.create({ id: 'tag-b', name: 'Viaggi' });
+    expense(repos, 't1', 'cat-food', ['tag-a', 'tag-b']);
+    recurrence(repos, 'rec-1', 'cat-food', ['tag-a']);
+    const undo = mergeTags(db, repos, 'tag-a', 'tag-b');
+    clock.now = '2026-04-18T10:01:00.000Z';
+    expect(undoMergeTags(db, repos, undo, NOW_MS + 60_000)).toBe(true);
+    expect(repos.tags.byId('tag-a')?.deletedAt).toBeNull();
+    expect(repos.transactions.byId('t1')?.tagIds).toEqual(['tag-a', 'tag-b']);
+    expect(repos.recurrences.byId('rec-1')?.template.tagIds).toEqual(['tag-a']);
+  });
+
+  it('is refused when a live tag took the name since, or a row changed', () => {
+    const { db, repos } = setup();
+    repos.tags.create({ id: 'tag-a', name: 'Vacanza' });
+    repos.tags.create({ id: 'tag-b', name: 'Viaggi' });
+    expense(repos, 't1', 'cat-food', ['tag-a']);
+    const undo = mergeTags(db, repos, 'tag-a', 'tag-b');
+    repos.tags.create({ id: 'tag-c', name: 'vacanza' });
+    expect(undoMergeTags(db, repos, undo, NOW_MS + 60_000)).toBe(false);
+    repos.tags.remove('tag-c');
+    repos.transactions.update('t1', { tagIds: [] });
+    expect(undoMergeTags(db, repos, undo, NOW_MS + 60_000)).toBe(false);
+    expect(repos.tags.byId('tag-a')?.deletedAt).not.toBeNull();
+  });
+});
+
+describe('deleteTag with «Annulla» (redesign 3.6, D4, F11)', () => {
+  it('removes the tag from every row and keeps the rows', () => {
     const { db, repos } = setup();
     repos.tags.create({ id: 'tag-a', name: 'A' });
     repos.tags.create({ id: 'tag-b', name: 'B' });
     expense(repos, 't1', 'cat-food', ['tag-a', 'tag-b']);
+    recurrence(repos, 'rec-1', 'cat-food', ['tag-a']);
     deleteTag(db, repos, 'tag-a');
     expect(repos.transactions.byId('t1')?.tagIds).toEqual(['tag-b']);
     expect(repos.transactions.byId('t1')?.deletedAt).toBeNull();
+    expect(repos.recurrences.byId('rec-1')?.template.tagIds).toEqual([]);
     expect(repos.tags.byId('tag-a')?.deletedAt).toBe(NOW);
+  });
+
+  it('reverts the whole delete, and refuses it after the window', () => {
+    const { db, repos } = setup();
+    repos.tags.create({ id: 'tag-a', name: 'A' });
+    expense(repos, 't1', 'cat-food', ['tag-a']);
+    const undo = deleteTag(db, repos, 'tag-a');
+    expect(undoDeleteTag(db, repos, undo, NOW_MS + 11 * 60_000)).toBe(false);
+    expect(undoDeleteTag(db, repos, undo, NOW_MS + 60_000)).toBe(true);
+    expect(repos.tags.byId('tag-a')?.deletedAt).toBeNull();
+    expect(repos.transactions.byId('t1')?.tagIds).toEqual(['tag-a']);
   });
 });

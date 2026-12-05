@@ -6,24 +6,38 @@ import {
   canArchiveAccount,
   canRestoreCategory,
   canUndoArchiveCategory,
+  canUndoDeleteTag,
+  canUndoMergeTags,
   categoryBudgetPlan,
   categoryLook,
   categoryParentCandidates,
   childCategories,
+  type DeleteTagUndo,
+  deleteTagUndo,
+  type MergeTagsUndo,
   type MinorUnits,
+  mergeTagsUndo,
   newId,
   planArchiveCategory,
+  planDeleteTag,
+  planMergeTags,
+  type RetagPlan,
+  type RetagUndoRow,
+  type RetagUndoState,
   reorderSiblings,
   type Tag,
+  tagNameTaken,
   topLevelCategories,
 } from '@saldo/core';
 import type { Repositories } from './repositories';
 import type { RepositoryDatabase } from './repositories/support';
 
 /**
- * Category and tag maintenance (§5.10, §5.11). Each operation rewrites several tables, so it runs
- * inside one transaction: a half-applied merge would leave transactions pointing at a tombstoned
- * row.
+ * Category and tag maintenance (§5.10, §5.11, redesign 3.6). Each operation rewrites several tables,
+ * so it runs inside one transaction: a half-applied merge would leave transactions pointing at a
+ * tombstoned row. The category archive, the tag merge and the tag delete return an undo token for
+ * «Annulla» (D4). Each undo reads the stored rows again and asks the core `canUndo…` rule before it
+ * writes: it never trusts the token alone.
  */
 
 function present<T>(row: T | null): row is T {
@@ -257,40 +271,150 @@ export function reorderCategory(
   });
 }
 
+/** «Crea» of the tag sheet (§5.10): the name as typed (F10), unique among live tags ignoring case. */
+export function createTag(repos: Repositories, name: string): Tag {
+  const trimmed = name.trim();
+  if (trimmed === '') throw new Error('A tag needs a name');
+  if (tagNameTaken(repos.tags.list(), trimmed, null)) {
+    throw new Error(`Tag "${trimmed}" already exists`);
+  }
+  return repos.tags.create({ name: trimmed });
+}
+
+/** «Salva» of the tag sheet: every row that carries the tag shows the new name. */
+export function renameTag(repos: Repositories, tagId: string, name: string): Tag {
+  const trimmed = name.trim();
+  if (trimmed === '') throw new Error('A tag needs a name');
+  if (tagNameTaken(repos.tags.list(), trimmed, tagId)) {
+    throw new Error(`Tag "${trimmed}" already exists`);
+  }
+  return repos.tags.rename(tagId, trimmed);
+}
+
+function applyRetag(repos: Repositories, plan: RetagPlan): void {
+  for (const edit of plan.transactions) {
+    repos.transactions.update(edit.id, { tagIds: edit.tagIds });
+  }
+  for (const edit of plan.recurrences) {
+    const row = repos.recurrences.byId(edit.id);
+    if (row === null) continue;
+    repos.recurrences.update(edit.id, { template: { ...row.template, tagIds: edit.tagIds } });
+  }
+}
+
+/** The instant of the tombstone that this change wrote: the undo compares it (A1). */
+function tombstoneOf(repos: Repositories, tagId: string): string {
+  const deletedAt = repos.tags.byId(tagId)?.deletedAt ?? null;
+  if (deletedAt === null) throw new Error(`Tag ${tagId} was not removed`);
+  return deletedAt;
+}
+
+interface RetagUndo {
+  transactions: readonly RetagUndoRow[];
+  recurrences: readonly RetagUndoRow[];
+}
+
+/** The rows that the undo reads: the live tags, the tombstone of `tagId`, the rows of the token by id. */
+function retagState(repos: Repositories, tagId: string, undo: RetagUndo): RetagUndoState {
+  const tombstone = repos.tags.byId(tagId);
+  const live = repos.tags.list();
+  return {
+    tags: tombstone === null || tombstone.deletedAt === null ? live : [...live, tombstone],
+    transactions: undo.transactions.map((row) => repos.transactions.byId(row.id)).filter(present),
+    recurrences: undo.recurrences.map((row) => repos.recurrences.byId(row.id)).filter(present),
+  };
+}
+
+function revertRetag(repos: Repositories, tagId: string, undo: RetagUndo): void {
+  repos.tags.restore(tagId);
+  for (const row of undo.transactions) {
+    repos.transactions.update(row.id, { tagIds: row.tagIdsBefore });
+  }
+  for (const row of undo.recurrences) {
+    const current = repos.recurrences.byId(row.id);
+    if (current === null) continue;
+    repos.recurrences.update(row.id, {
+      template: { ...current.template, tagIds: row.tagIdsBefore },
+    });
+  }
+}
+
 /**
- * Merges `sourceId` into `targetId` (§5.10): every transaction carrying the source gets the target
- * instead, de-duplicated, and the source is tombstoned.
+ * «Unisci» (§5.10): core `planMergeTags` on the transactions and the recurrence templates (F11), then the source
+ * becomes a tombstone. Returns the undo token (D4). Throws when the plan is refused.
  */
 export function mergeTags(
   db: RepositoryDatabase,
   repos: Repositories,
   sourceId: string,
   targetId: string,
-): void {
-  if (sourceId === targetId) return;
-  db.transaction(() => {
-    for (const tx of repos.transactions.list()) {
-      if (!tx.tagIds.includes(sourceId)) continue;
-      const next = [...new Set(tx.tagIds.map((id) => (id === sourceId ? targetId : id)))];
-      repos.transactions.update(tx.id, { tagIds: next });
-    }
+): MergeTagsUndo {
+  return db.transaction(() => {
+    const result = planMergeTags({
+      sourceId,
+      targetId,
+      tags: repos.tags.list(),
+      transactions: repos.transactions.list(),
+      recurrences: repos.recurrences.list(),
+    });
+    if (!result.ok) throw new Error(`Cannot merge ${sourceId} into ${targetId}: ${result.reason}`);
+    applyRetag(repos, result.plan);
     repos.tags.remove(sourceId);
+    return mergeTagsUndo({
+      sourceId,
+      targetId,
+      plan: result.plan,
+      mergedAt: tombstoneOf(repos, sourceId),
+    });
   });
 }
 
-/** Deletes a tag (§5.10): the id leaves every transaction, then the tag is tombstoned. */
-export function deleteTag(db: RepositoryDatabase, repos: Repositories, tagId: string): void {
-  db.transaction(() => {
-    for (const tx of repos.transactions.list()) {
-      if (!tx.tagIds.includes(tagId)) continue;
-      repos.transactions.update(tx.id, { tagIds: tx.tagIds.filter((id) => id !== tagId) });
-    }
+/** «Annulla» after «Unisci» (D4): core `canUndoMergeTags` on the stored rows, then a full revert. */
+export function undoMergeTags(
+  db: RepositoryDatabase,
+  repos: Repositories,
+  undo: MergeTagsUndo,
+  nowMs: number,
+): boolean {
+  return db.transaction(() => {
+    if (!canUndoMergeTags(undo, retagState(repos, undo.sourceId, undo), nowMs)) return false;
+    revertRetag(repos, undo.sourceId, undo);
+    return true;
+  });
+}
+
+/** «Elimina» (§5.10): the tag leaves every row, then it becomes a tombstone. Returns the undo token (D4). */
+export function deleteTag(
+  db: RepositoryDatabase,
+  repos: Repositories,
+  tagId: string,
+): DeleteTagUndo {
+  return db.transaction(() => {
+    const result = planDeleteTag({
+      tagId,
+      tags: repos.tags.list(),
+      transactions: repos.transactions.list(),
+      recurrences: repos.recurrences.list(),
+    });
+    if (!result.ok) throw new Error(`Cannot delete ${tagId}: ${result.reason}`);
+    applyRetag(repos, result.plan);
     repos.tags.remove(tagId);
+    return deleteTagUndo({ tagId, plan: result.plan, deletedAt: tombstoneOf(repos, tagId) });
   });
 }
 
-export function renameTag(repos: Repositories, tagId: string, name: string): Tag {
-  return repos.tags.rename(tagId, name);
+/** «Annulla» after «Elimina» (D4). */
+export function undoDeleteTag(
+  db: RepositoryDatabase,
+  repos: Repositories,
+  undo: DeleteTagUndo,
+  nowMs: number,
+): boolean {
+  return db.transaction(() => {
+    if (!canUndoDeleteTag(undo, retagState(repos, undo.tagId, undo), nowMs)) return false;
+    revertRetag(repos, undo.tagId, undo);
+    return true;
+  });
 }
 
 /**
