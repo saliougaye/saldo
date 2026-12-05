@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { CYCLE_START_DAY_MAX, getCurrency } from '@saldo/core';
 import { catalogs, formatMoney, LANGUAGE_NAMES, makeTranslator, timeZoneCity } from '@saldo/i18n';
 import { expect, test } from './fixtures';
@@ -22,6 +22,17 @@ function savedSetting(page: Page, key: string) {
       (response.request().postData() ?? '').includes(`"${key}"`) &&
       response.ok(),
   );
+}
+
+/**
+ * Types in a search field until the page shows `effect`. A fill before hydration is lost when React takes the
+ * field over, so the fill repeats until the page reacts to it.
+ */
+async function search(field: Locator, text: string, effect: Locator) {
+  await expect(async () => {
+    await field.fill(text);
+    await expect(effect).toBeVisible({ timeout: 1000 });
+  }).toPass();
 }
 
 /** Opens one preference's editor in place of the page, the way its «Modifica» does. */
@@ -248,16 +259,15 @@ test('the currency search narrows the list and says when nothing matches', async
   const { page } = member;
   await openEditor(page, 'currency');
   const list = page.getByRole('radiogroup', { name: t('profile.currency') });
-  const search = page.getByLabel(t('currencyPicker.search'));
+  const field = page.getByLabel(t('currencyPicker.search'));
 
   await expect(list.getByRole('radio', { name: /^CHF/ })).toBeVisible();
-  await search.fill('CHF');
+  await search(field, 'zzzzzz', page.getByText(t('currencyPicker.noResults')));
+  await expect(list.getByRole('radio')).toHaveCount(0);
+
+  await field.fill('CHF');
   await expect(list.getByRole('radio')).toHaveCount(1);
   await expect(list.getByRole('radio', { name: /^CHF/ })).toBeVisible();
-
-  await search.fill('zzzzzz');
-  await expect(page.getByText(t('currencyPicker.noResults'))).toBeVisible();
-  await expect(list.getByRole('radio')).toHaveCount(0);
   await member.context.close();
 });
 
@@ -274,18 +284,20 @@ test('the time zone is searched by city, saved as chosen and survives a reload',
   const list = page.getByRole('radiogroup', { name: t('profile.timeZone') });
   const tokyo = timeZoneCity('Asia/Tokyo', 'it');
 
-  await page.getByLabel(t('timeZone.search')).fill('zzzzzz');
-  await expect(page.getByText(t('timeZone.noResults'))).toBeVisible();
+  const field = page.getByLabel(t('timeZone.search'));
+  await search(field, 'zzzzzz', page.getByText(t('timeZone.noResults')));
 
-  await page.getByLabel(t('timeZone.search')).fill(tokyo);
+  await field.fill(tokyo);
   const saved = savedSetting(page, 'timeZone');
   await list.getByRole('radio', { name: new RegExp(`^${tokyo}`) }).click();
   await expect(list.getByRole('radio', { name: new RegExp(`^${tokyo}`) })).toBeChecked();
   await saved;
 
   await page.reload();
-  await expect(page.getByLabel(t('timeZone.search'))).toHaveValue('');
-  await page.getByLabel(t('timeZone.search')).fill(tokyo);
+  await expect(field).toHaveValue('');
+  // The empty result proves that React holds the field; then the city.
+  await search(field, 'zzzzzz', page.getByText(t('timeZone.noResults')));
+  await field.fill(tokyo);
   await expect(list.getByRole('radio', { name: new RegExp(`^${tokyo}`) })).toBeChecked();
 
   await page

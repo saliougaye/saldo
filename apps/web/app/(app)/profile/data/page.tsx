@@ -47,7 +47,8 @@ export default async function ProfileDataPage({
       </SettingsCard>
       <SettingsCard title={t('io.importSection')}>
         <SettingsRow title={t('transactions.importCsv')} value={t('web.data.csvImportHint')}>
-          <Link className={profileCss.action} href="/profile/import">
+          {/* Plan 3.6e makes this page; it removes `prefetch={false}`. */}
+          <Link className={profileCss.action} href="/profile/import" prefetch={false}>
             {t('web.data.chooseFile')}
           </Link>
         </SettingsRow>
