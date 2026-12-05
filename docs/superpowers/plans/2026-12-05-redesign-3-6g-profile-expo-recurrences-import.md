@@ -930,7 +930,7 @@ git commit -m "feat(mobile): Ricorrenti on recurrenceListView" -m "Co-Authored-B
 No unit test: the rules are core calls and the writes are the services of Task 1. Task 8 covers the sheet with
 Maestro.
 
-- [ ] **Step 1: The route**
+- [x] **Step 1: The route**
 
 Rewrite `app/recurrence/[id].tsx`. Read `id` leniently. Read `useRecurrenceQuery(id ?? '')`. While it loads, show the
 `DetailSkeleton` after `useDelayed`, as today. A missing series shows `NotFoundScreen`. Else render
@@ -939,7 +939,7 @@ Rewrite `app/recurrence/[id].tsx`. Read `id` leniently. Read `useRecurrenceQuery
 The pushes from `app/transaction/[id].tsx` and `TransactionForm.tsx` keep the route name: they open the sheet now
 (F1 of plan 3.6f). Do not change those files.
 
-- [ ] **Step 2: `RecurrenceEditSheet`, the read-only case (G6)**
+- [x] **Step 2: `RecurrenceEditSheet`, the read-only case (G6)**
 
 `const ended = nextOccurrence(recurrence, today) === null || touchesClosedGoal(recurrence.template, accounts);`
 
@@ -947,7 +947,7 @@ When `ended`: `SheetRoute` with `title` = the series title (`recurrenceTitle`), 
 `submitLabel` `common.done`, both `router.back()`. The body: the preview row (Step 3, item 1), the note
 `recurrence.endedNote`, and «Ultime registrate» (Step 3, item 8).
 
-- [ ] **Step 3: `RecurrenceEditSheet`, the form**
+- [x] **Step 3: `RecurrenceEditSheet`, the form**
 
 State: `amountBuffer` (from `minorToAmountBuffer(template.amount, minorDigits)`), `description`, `rule`
 (`{ frequency, interval, endDate }` of the series), `scope` (`'following'`), `ruleOpen`, `stopOpen`, `error`.
@@ -1006,7 +1006,7 @@ if (result.ok && result.changed) toast.show(t('recurrence.updatedToast'));
 
 (G7: the other refusals close the sheet.)
 
-- [ ] **Step 4: «Interrompi» with «Annulla» (D4)**
+- [x] **Step 4: «Interrompi» with «Annulla» (D4)**
 
 A `ConfirmDialog`: `title` `recurrence.stopTitle` (`name` = the title), `body` `recurrence.stopBody` (`count` = the
 upcoming rows) or `recurrence.stopBodyNone`, `confirmLabel` `recurrence.stopShort`, `cancelLabel` `common.cancel`,
@@ -1024,7 +1024,7 @@ toast.show(t('recurrence.stopped'), {
 });
 ```
 
-- [ ] **Step 5: Typecheck, test and commit**
+- [x] **Step 5: Typecheck, test and commit**
 
 Run: `rtk proxy pnpm --filter mobile typecheck`
 Expected: no errors.
