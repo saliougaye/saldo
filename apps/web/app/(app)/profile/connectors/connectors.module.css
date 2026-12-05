@@ -1,14 +1,14 @@
-/* Profilo › Connettori (§17.4.3). Rows and panel repeat Passkey's shapes (`passkeys.module.css`). */
+/* Profilo › Connettori (§17.4.3, redesign 3.6): «Collega» and the authorized clients (mockup `.plist`). */
 .stack {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding-top: 8px;
+  padding: 10px 0 16px;
 }
 
 .body {
   margin: 0;
-  font-size: var(--font-size-body);
+  font-size: var(--font-size-footnote);
   color: var(--color-text-muted);
   line-height: 1.5;
   text-wrap: pretty;
@@ -17,7 +17,7 @@
 
 .hint {
   margin: 0;
-  font-size: var(--font-size-footnote);
+  font-size: var(--font-size-figure-note);
   color: var(--color-text-faint);
   line-height: 1.45;
   text-wrap: pretty;
@@ -34,8 +34,7 @@
   line-height: 1.45;
 }
 
-.path,
-.code {
+.path {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: var(--font-size-footnote);
   color: var(--color-text);
@@ -49,165 +48,84 @@
   text-underline-offset: 3px;
 }
 
-/* ---- Rows: a link that selects the connector, its panel opens beside ---- */
+.count {
+  font-size: var(--font-size-figure-note);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
 .rows {
   display: flex;
   flex-direction: column;
-  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .row {
   display: flex;
   align-items: center;
-  gap: 14px;
-  min-height: var(--layout-min-hit-target);
-  padding: 14px 12px;
-  margin: 0 -12px;
-  border-radius: var(--radius-input);
-  color: var(--color-text);
-  text-decoration: none;
+  gap: 12px;
+  min-height: 60px;
+  padding: 6px 0;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .row:hover {
-    background: color-mix(in srgb, var(--color-raised) 60%, transparent);
-  }
+.row + .row {
+  border-top: 1px solid var(--color-border);
 }
 
-.selected,
-.selected:hover {
-  background: var(--color-raised);
-}
-
-/* The client's initial (Decision 3). */
 .tile {
   display: grid;
-  place-items: center;
   flex: none;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-input);
+  place-items: center;
+  width: var(--layout-icon-box);
+  height: var(--layout-icon-box);
+  border-radius: var(--radius-icon-box);
   background: var(--color-raised);
   color: var(--color-text-muted);
   font-size: var(--font-size-footnote);
   font-weight: var(--font-weight-semibold);
 }
 
-.selected .tile {
-  background: var(--color-surface);
-}
-
-.tileLarge {
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-button);
-  font-size: var(--font-size-headline);
-}
-
 .text {
-  flex: 1;
-  min-width: 0;
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
+  min-width: 0;
 }
 
 .name {
-  font-size: var(--font-size-body);
-  overflow-wrap: anywhere;
-}
-
-.meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 8px;
-  font-size: var(--font-size-footnote);
-  color: var(--color-text-faint);
-}
-
-.chevron {
-  flex: none;
-  color: var(--color-text-faint);
-}
-
-/* Only the scopes granted: «Lettura», «Scrittura». */
-.chips {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  gap: 2px 6px;
+  font-size: var(--font-size-control);
+  font-weight: var(--font-weight-medium);
+  overflow-wrap: anywhere;
 }
 
 .chip {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  height: 22px;
-  padding: 0 8px;
-  border-radius: var(--radius-pill);
+  height: 20px;
+  padding: 0 7px;
+  border-radius: var(--radius-icon-box);
   background: var(--color-raised);
   color: var(--color-text-muted);
   font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
 }
 
-.selected .chip {
-  background: var(--color-surface);
-}
-
-/* ---- The panel ---- */
-.panelHead {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 8px;
-}
-
-.panelName {
-  min-width: 0;
-  font-size: var(--font-size-headline);
-  font-weight: var(--font-weight-semibold);
+.meta {
+  font-size: var(--font-size-figure-note);
+  color: var(--color-text-muted);
   overflow-wrap: anywhere;
 }
 
-.facts {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  margin: 8px 0 0;
-}
-
-.fact {
-  display: grid;
-  grid-template-columns: 120px minmax(0, 1fr);
-  gap: 16px;
-  align-items: baseline;
-}
-
-.factLabel {
-  font-size: var(--font-size-footnote);
-  color: var(--color-text-faint);
-}
-
-.factValue {
-  margin: 0;
-  font-size: var(--font-size-body);
-  text-wrap: pretty;
-}
-
-.panelActions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 12px;
-  margin-top: 16px;
-}
-
-.panelActions button {
-  width: auto;
-}
-
-.confirm {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-top: 16px;
+@media (max-width: 759px) {
+  .row {
+    flex-wrap: wrap;
+  }
 }
