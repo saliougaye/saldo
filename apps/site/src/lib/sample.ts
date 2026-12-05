@@ -77,6 +77,16 @@ export function cardDue(sample: Sample): number {
   return sample.card.accrued + sample.card.statement;
 }
 
+/**
+ * The net worth at each of the last eight month ends, for the line of Conti (redesign 3.4). The sample has no
+ * other history: the card's `history` (what it owed) moves, every other account stays at today's balance. The
+ * last point is `netWorth`, since the last month of `history` is what the card owes today.
+ */
+export function netWorthHistory(sample: Sample): number[] {
+  const withoutCard = netWorth(sample) + cardDue(sample);
+  return sample.card.history.map((owed) => withoutCard - owed);
+}
+
 interface GoalState {
   ratio: number;
   /** elapsed / length from the start to the deadline; null without a deadline. */
