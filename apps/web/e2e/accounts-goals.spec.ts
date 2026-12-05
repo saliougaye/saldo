@@ -577,6 +577,39 @@ test('the type of an account is locked on edit', async ({ browser, t }) => {
   await member.context.close();
 });
 
+test('a preset chip fills the new goal in place: no new fetch, the focus stays (review 3.5)', async ({
+  browser,
+  t,
+}) => {
+  const member = await createMember(browser, t, {
+    name: 'Olga',
+    email: 'olga-preset@e2e.test',
+  });
+  const { page } = member;
+  await openAccounts(page, '?newGoal');
+  const newGoal = form(page, t('goals.newGoal'));
+  const trip = newGoal.getByRole('button', { name: t('goals.presetTrip') });
+  await expect(trip).toHaveAttribute('aria-pressed', 'false');
+
+  // Bug: the preset was part of the query key, so a chip made a new key, the card suspended and the focus fell.
+  const formFetches: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('accounts.goalForm')) formFetches.push(request.url());
+  });
+  await trip.click();
+  await expect(page).toHaveURL(/[?&]preset=trip/);
+  await expect(trip).toHaveAttribute('aria-pressed', 'true');
+  await expect(trip).toBeFocused();
+  await expect(newGoal.getByLabel(t('goals.name'), { exact: true })).toHaveValue(
+    t('goals.presetTripName'),
+  );
+  await page.waitForLoadState('networkidle');
+  expect(formFetches).toEqual([]);
+  await expect(trip).toBeFocused();
+
+  await member.context.close();
+});
+
 test('a goal from a preset is closed, and «Annulla» brings it back', async ({ browser, t }) => {
   const member = await createMember(browser, t, {
     name: 'Nadia',
@@ -584,7 +617,10 @@ test('a goal from a preset is closed, and «Annulla» brings it back', async ({ 
   });
   const { page } = member;
   const goal = 'Giappone';
-  await openAccounts(page, '?newGoal&preset=trip');
+  // An old link of Profilo keeps its preset (review 3.5).
+  await page.goto('/profile/goals?new&preset=trip');
+  await expect(page).toHaveURL(/\/accounts\?newGoal&preset=trip$/);
+  await page.waitForLoadState('networkidle');
   const newGoal = form(page, t('goals.newGoal'));
   await expect(newGoal.getByRole('button', { name: t('goals.presetTrip') })).toHaveAttribute(
     'aria-pressed',
@@ -595,6 +631,8 @@ test('a goal from a preset is closed, and «Annulla» brings it back', async ({ 
   await newGoal.getByRole('textbox', { name: t('goals.alreadySaved') }).fill('100');
   await newGoal.getByRole('button', { name: t('common.create') }).click();
   await expect(page.getByText(t('goals.createdToast', { name: goal }))).toBeVisible();
+  await expect(page).toHaveURL(/\/accounts\?g=/);
+  const goalId = new URL(page.url()).searchParams.get('g') ?? '';
 
   const goals = page.getByRole('region', { name: t('goals.title'), exact: true });
   await card(page, goal)
@@ -614,6 +652,21 @@ test('a goal from a preset is closed, and «Annulla» brings it back', async ({ 
     .click();
   await expect(row(goals, page, goal)).toBeVisible();
   await expect(card(page, goal)).toBeVisible();
+
+  // An old link of a closed goal opens its read-only card, not «not found» in an edit card (review 3.5).
+  await card(page, goal)
+    .getByRole('button', { name: t('goals.close') })
+    .click();
+  await dialog
+    .getByRole('radio', { name: new RegExp(escapeRegExp(t('goals.closeFreeHint'))) })
+    .check();
+  await dialog.getByRole('button', { name: t('goals.close') }).click();
+  await expect(row(goals, page, goal)).toHaveCount(0);
+  await page.goto(`/profile/goals?g=${goalId}`);
+  await expect(page).toHaveURL(new RegExp(`/accounts\\?g=${escapeRegExp(goalId)}$`));
+  await expect(card(page, goal).getByText(t('goals.closedBadge'))).toBeVisible();
+  await expect(page.getByText(t('web.accounts.error_notFound'))).toHaveCount(0);
+  await expect(page.getByRole('form')).toHaveCount(0);
 
   await member.context.close();
 });

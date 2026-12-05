@@ -2,6 +2,7 @@ import {
   archiveList,
   emergencyFundTarget,
   type GoalView,
+  goalPresetOf,
   goalPresets,
   goalTone,
   goalViews,
@@ -49,10 +50,18 @@ export default async function ProfileGoalsPage({
 }) {
   const page = await readPage(searchParams);
   const { t, locale, currency, today, def, settings, params } = page;
-  if (params.new !== undefined) redirect(NEW_GOAL_HREF);
-  const goalParam = params.g;
-  if (goalParam !== undefined && goalParam !== '') redirect(goalEditHref(goalParam));
+  // An old link keeps its preset (`?new&preset=trip`). An open goal opens its edit card; a closed one opens its
+  // read-only card, because a closed goal has no edit form.
+  if (params.new !== undefined) {
+    const preset = goalPresetOf(params);
+    redirect(preset === null ? NEW_GOAL_HREF : goalPresetHref({ key: preset }));
+  }
   const items = goalViews(page.data.accounts, page.data.transactions, today, def);
+  const goalParam = params.g;
+  if (goalParam !== undefined && goalParam !== '') {
+    const open = items.some((item) => item.account.id === goalParam);
+    redirect(open ? goalEditHref(goalParam) : goalAccountsHref(goalParam));
+  }
   // The closed goals, newest first: the list of «Archivio» in Conti (core `archiveList`).
   const closed = archiveList({
     accounts: page.data.accounts,
