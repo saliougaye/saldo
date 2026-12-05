@@ -391,7 +391,7 @@ git commit -m "feat(core): month end of a deadline chip, and the undo window" --
 - Create: `packages/core/src/views/goalDraft.ts`, `packages/core/src/views/goalDraft.test.ts`
 - Modify: `packages/core/src/index.ts`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts
 // packages/core/src/views/goalDraft.test.ts
@@ -493,12 +493,12 @@ describe('goalDraftPreview', () => {
 `LedgerTx` may need more fields than the helper gives. Check `packages/core/src/ledger.ts` and add the missing
 ones with neutral values; keep the cases and their checks.
 
-- [ ] **Step 2: Run the tests and make sure that they fail**
+- [x] **Step 2: Run the tests and make sure that they fail**
 
 Run: `rtk proxy pnpm --filter @saldo/core test goalDraft`
 Expected: FAIL, `Cannot find module './goalDraft'`.
 
-- [ ] **Step 3: Write the rules**
+- [x] **Step 3: Write the rules**
 
 ```ts
 // packages/core/src/views/goalDraft.ts
@@ -625,12 +625,12 @@ Add `export * from './views/goalDraft';` to `packages/core/src/index.ts`, after 
 
 If `goals.ts` imports from `views/` one day, move `firstSpendingAccount` to avoid a cycle; today it does not.
 
-- [ ] **Step 4: Run the tests and make sure that they pass**
+- [x] **Step 4: Run the tests and make sure that they pass**
 
 Run: `rtk proxy pnpm --filter @saldo/core test goalDraft`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add packages/core/src/views/goalDraft.ts packages/core/src/views/goalDraft.test.ts
