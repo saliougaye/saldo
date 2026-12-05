@@ -1805,7 +1805,7 @@ git commit -m "feat(web): messages and pieces of the redesign v2 forms" -- apps/
 **Files:**
 - Modify: `apps/web/app/(app)/accounts/useAccountWrites.ts`
 
-- [ ] **Step 1: Add the writes**
+- [x] **Step 1: Add the writes**
 
 Extend `AccountWrites`:
 
@@ -1899,7 +1899,7 @@ Write them in the style of the existing writes:
 `CONFLICT` (map it in `failed` only for the undo path: pass a flag to `undo`, or wrap the error in the undo
 callback).
 
-- [ ] **Step 2: Typecheck and commit**
+- [x] **Step 2: Typecheck and commit**
 
 Run: `rtk proxy pnpm --filter web typecheck`.
 
