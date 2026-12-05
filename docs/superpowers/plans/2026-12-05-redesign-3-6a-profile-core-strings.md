@@ -428,7 +428,7 @@ The phone has a rule change in `apps/mobile/src/db/recurrenceService.ts` (`chang
 the rule into core (`planRecurrenceRuleChange`). Plan 3.6g makes the phone call it and deletes the phone's copy.
 Do not change the phone here.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```ts
 import { describe, expect, it } from 'vitest';
@@ -749,12 +749,12 @@ describe('canUndoStopRecurrence (D4)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the test to see it fail**
+- [x] **Step 2: Run the test to see it fail**
 
 Run: `rtk proxy pnpm --filter @saldo/core test -- recurrencePlans`
 Expected: FAIL, `Cannot find module './recurrencePlans'`.
 
-- [ ] **Step 3: Write the module**
+- [x] **Step 3: Write the module**
 
 ```ts
 import type { LocalDate } from './dates';
@@ -1057,16 +1057,16 @@ export function canUndoStopRecurrence(
 }
 ```
 
-- [ ] **Step 4: Export it**
+- [x] **Step 4: Export it**
 
 In `packages/core/src/index.ts`, add `export * from './recurrencePlans';` after `export * from './recurrence';`.
 
-- [ ] **Step 5: Run the test to see it pass**
+- [x] **Step 5: Run the test to see it pass**
 
 Run: `rtk proxy pnpm --filter @saldo/core test -- recurrencePlans`
 Expected: PASS, 17 tests.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git commit -m "feat(core): recurrence presets, form save, rule change and stop undo" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- packages/core/src/recurrencePlans.ts packages/core/src/recurrencePlans.test.ts packages/core/src/index.ts
