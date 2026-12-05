@@ -1,22 +1,20 @@
 import {
   amountBufferToMinor,
-  autoBudgetName,
   type Budget,
   budgetDraftSpent,
   budgetDraftView,
-  budgetLimitChoices,
   budgetRange,
+  budgetUsualChoices,
   type Category,
-  categorySpendHistory,
   getCurrency,
   minorToAmountBuffer,
   periodContaining,
   periodHistory,
   previousPeriods,
-  suggestBudgetAmount,
+  spendingByCategory,
   takenCategoryIds,
 } from '@saldo/core';
-import { budgetDraftMessages, budgetPaceCaption } from '@saldo/i18n';
+import { budgetDraftMessages, budgetPaceCaption, nameList } from '@saldo/i18n';
 import type { IconName } from '@saldo/ui';
 import { useRouter } from 'expo-router';
 import { Fragment, useMemo, useState } from 'react';
@@ -122,14 +120,15 @@ export function BudgetSheet({
     current.end > range.end ? current.end : range.end,
   );
 
-  const usual = useMemo(() => {
-    const history = categorySpendHistory(
-      periodHistory(rows, def, current, HISTORY_CYCLES),
-      categories,
-      today,
-    );
-    return budgetLimitChoices(suggestBudgetAmount(history, categoryIds, categories), minorDigits);
-  }, [rows, def, current, categories, today, categoryIds, minorDigits]);
+  // «Il solito» of the categories the sheet holds: the whole set of an old budget, or the one tile picked.
+  const history = useMemo(
+    () =>
+      periodHistory(rows, def, current, HISTORY_CYCLES).map((entry) =>
+        spendingByCategory(entry.txs, entry.period, today),
+      ),
+    [rows, def, current, today],
+  );
+  const usual = budgetUsualChoices({ history, categoryIds, categories, minorDigits });
 
   const spent =
     categoryIds.length === 0
@@ -137,10 +136,13 @@ export function BudgetSheet({
       : budgetDraftSpent({ categoryIds, categories, transactions: rows, range, today });
   const view = budgetDraftView({ spent, limit, range, today });
   const namesOf = (ids: readonly string[]) =>
-    autoBudgetName(
+    nameList(
       ids.flatMap((id) => categories.find((category) => category.id === id)?.name ?? []),
-      t('common.and'),
+      t,
     );
+  // A budget saved with several categories (or a subcategory) has no tile of its own: no tile is selected, the
+  // names say what it holds, and a tap on a tile replaces the set with that one category.
+  const heldIsTile = categoryIds.length === 1 && tiles.some((tile) => tile.id === categoryIds[0]);
   const live = budgetDraftMessages(view, { t, money, category: namesOf(categoryIds) });
   const takenTiles = tiles.filter(
     (category) => taken.has(category.id) && !categoryIds.includes(category.id),
@@ -224,9 +226,14 @@ export function BudgetSheet({
               testID: `budget-category-${category.id}`,
             };
           })}
-          selected={categoryIds[0] ?? null}
+          selected={heldIsTile ? (categoryIds[0] ?? null) : null}
           onSelect={(id) => setCategoryIds([id])}
         />
+        {heldIsTile || categoryIds.length === 0 ? null : (
+          <Text size="footnote" weight="medium" testID="budget-held-categories">
+            {namesOf(categoryIds)}
+          </Text>
+        )}
         {takenTiles.length === 0 ? null : (
           <Text size="figureNote" color="textMuted">
             {t('budgets.takenNote', {

@@ -9,8 +9,6 @@ import {
   accountFormMissing,
   balanceEntryOf,
   bufferOfDebt,
-  CREDIT_CHARGE_DAY_DEFAULT,
-  CREDIT_CLOSE_DAY_DEFAULT,
   debtOfBuffer,
   getCurrency,
   paymentAccountCandidates,
@@ -257,32 +255,38 @@ export function AccountSheet({
 
       {card ? (
         <>
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <View style={{ flex: 1 }}>
-              <FormField label={t('accounts.closesOn')}>
-                <DayStepper
-                  value={values.creditCloseDay ?? CREDIT_CLOSE_DAY_DEFAULT}
-                  onChange={(creditCloseDay) => set({ creditCloseDay })}
-                  min={1}
-                  max={28}
-                  decreaseLabel={t('accounts.dayDecrease')}
-                  increaseLabel={t('accounts.dayIncrease')}
-                />
-              </FormField>
+          {/*
+            The days come from core (`accountFormForType`, `accountFormFrom`): a card always has them in the form,
+            so what the steppers show is what «Salva» writes (review of 3.5: the sheet showed 28/15 and saved null).
+          */}
+          {values.creditCloseDay === null || values.creditChargeDay === null ? null : (
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <View style={{ flex: 1 }}>
+                <FormField label={t('accounts.closesOn')}>
+                  <DayStepper
+                    value={values.creditCloseDay}
+                    onChange={(creditCloseDay) => set({ creditCloseDay })}
+                    min={1}
+                    max={28}
+                    decreaseLabel={t('accounts.dayDecrease')}
+                    increaseLabel={t('accounts.dayIncrease')}
+                  />
+                </FormField>
+              </View>
+              <View style={{ flex: 1 }}>
+                <FormField label={t('accounts.chargedOnLabel')}>
+                  <DayStepper
+                    value={values.creditChargeDay}
+                    onChange={(creditChargeDay) => set({ creditChargeDay })}
+                    min={1}
+                    max={28}
+                    decreaseLabel={t('accounts.dayDecrease')}
+                    increaseLabel={t('accounts.dayIncrease')}
+                  />
+                </FormField>
+              </View>
             </View>
-            <View style={{ flex: 1 }}>
-              <FormField label={t('accounts.chargedOnLabel')}>
-                <DayStepper
-                  value={values.creditChargeDay ?? CREDIT_CHARGE_DAY_DEFAULT}
-                  onChange={(creditChargeDay) => set({ creditChargeDay })}
-                  min={1}
-                  max={28}
-                  decreaseLabel={t('accounts.dayDecrease')}
-                  increaseLabel={t('accounts.dayIncrease')}
-                />
-              </FormField>
-            </View>
-          </View>
+          )}
           <FormField label={t('accounts.creditPaymentAccount')}>
             {candidates.length === 0 ? (
               <Text size="footnote" color="textMuted">

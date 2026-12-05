@@ -1,4 +1,4 @@
-import { emptyAccountForm } from '@saldo/core';
+import { accountFormFrom, emptyAccountForm } from '@saldo/core';
 import { saveAccount } from './accountService';
 import { createRepositories } from './repositories';
 import { createTestDatabase } from './testing';
@@ -78,5 +78,34 @@ describe('saveAccount (redesign 3.5)', () => {
         values: { ...card, creditPaymentAccountId: other.id },
       }),
     ).toThrow(/paying account/);
+  });
+
+  it('gives the default days to a card stored without them, on an edit of its name (review 3.5, regression)', () => {
+    const { db, repos } = setup();
+    // A card of the old form, the MCP tool or an import: no close day, no charge day.
+    const card = repos.accounts.create({
+      name: 'Amex',
+      type: 'credit_card',
+      institution: null,
+      openingBalance: -12000,
+      includeInSpendable: true,
+      colorIndex: 7,
+      icon: 'card',
+      creditCloseDay: null,
+      creditChargeDay: null,
+      creditPaymentAccountId: null,
+      archivedAt: null,
+      sortOrder: 0,
+    });
+    // The sheet opens on `accountFormFrom`, and the user only renames the card.
+    const initial = accountFormFrom(card, -12000, 2);
+    const edited = saveAccount(db, repos, {
+      ...base,
+      id: card.id,
+      values: { ...initial, name: 'Amex Gold' },
+      initialBuffer: initial.buffer,
+    });
+    expect(edited).toMatchObject({ name: 'Amex Gold', creditCloseDay: 28, creditChargeDay: 15 });
+    expect(repos.accounts.byId(card.id)).toMatchObject({ creditCloseDay: 28, creditChargeDay: 15 });
   });
 });

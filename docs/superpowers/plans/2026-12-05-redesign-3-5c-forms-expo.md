@@ -1271,3 +1271,26 @@ Report these items to the user:
 5. The tests and flows that you changed because the behaviour changed, and why.
 6. Each place where you did not follow this plan, and why.
 7. The decisions to confirm: D1–D21 of plan 3.5a, and the «Decisions made while writing this plan» above.
+
+---
+
+## Review fixes, round 1
+
+The review of 3.5 found these on the phone. The core fixes are 40788782, 49533724 and 9290221a.
+
+- [x] **1. «Elimina budget» of `BudgetDetailSheet`** deleted at once, with no confirm, toast or «Annulla» (D8).
+  The button is removed: «Modifica», one tap away, opens the edit sheet, which deletes with the confirm and
+  «Annulla». `budget.yaml` already deletes through the edit sheet.
+- [x] **2. Card days.** `AccountSheet` showed `?? 28` and `?? 15` and saved null. Core `accountFormFrom` now fills
+  the defaults, so the sheet drops its fallbacks and draws the steppers only when the form has the days. A Jest
+  test on real SQLite renames a card stored without days: the saved days are 28 and 15.
+- [x] **3. A budget of several categories.** No tile is selected; a line names the held categories
+  (`nameList`); a tap on a tile replaces the set with that category. «Il solito» is core `budgetUsualChoices` on
+  the categories that the sheet holds. Its history is `spendingByCategory` of each past period, as core expects
+  (the sheet passed the history rolled up to the parents, which counted a child twice).
+- [x] **4. The pace mark of `BudgetDetailSheet`** was the fill ratio. It is `view.pace`, as `budgets.tsx` does.
+- [x] **5. `DayOfMonthSheet.tsx`** had no importer. It is deleted.
+- [x] **6. Lists of names** in the budget sheet use `nameList` (`budgets.takenNote`, the live box, the held line).
+
+Gates: `pnpm lint` clean; `pnpm --filter mobile typecheck` passes; `pnpm --filter mobile test` 226 tests pass.
+No i18n key stops being read on the phone.

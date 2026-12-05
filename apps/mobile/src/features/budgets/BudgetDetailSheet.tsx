@@ -3,10 +3,9 @@ import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { AmountText } from '../../components/AmountText';
-import { PrimaryButton, SecondaryButton } from '../../components/Button';
+import { PrimaryButton } from '../../components/Button';
 import { ProgressBar } from '../../components/ProgressBar';
 import { Sheet } from '../../components/Sheet';
-import { useRepositories } from '../../db/DatabaseProvider';
 import { useSettings } from '../../db/hooks';
 import { useAppLocale } from '../../i18n/useAppLocale';
 import { Text } from '../../theme/Text';
@@ -18,14 +17,16 @@ export interface BudgetDetailSheetProps {
   view: BudgetView | null;
 }
 
-/** §6.17 / §5.8, plus the edit and delete actions the spec adds to the prototype. */
+/**
+ * §6.17 / §5.8, plus «Modifica». «Elimina budget» lives in the edit sheet, one tap away, with its confirm and
+ * «Annulla» (redesign 3.5, D8): this sheet deleted at once, with neither.
+ */
 export function BudgetDetailSheet({ visible, onClose, view }: BudgetDetailSheetProps) {
   const router = useRouter();
   const { t } = useTranslation();
   const { format: money } = useHiddenMoney();
   const locale = useAppLocale();
   const settings = useSettings();
-  const repos = useRepositories();
   const currency = settings?.currency ?? 'EUR';
 
   if (view === null) return null;
@@ -46,7 +47,7 @@ export function BudgetDetailSheet({ visible, onClose, view }: BudgetDetailSheetP
       <View style={{ marginTop: 6 }}>
         <ProgressBar
           ratio={view.ratio}
-          pace={view.open ? view.spent / Math.max(1, view.limitWithCarry) : undefined}
+          pace={view.open ? view.pace : undefined}
           overPace={view.overPace}
         />
       </View>
@@ -59,13 +60,6 @@ export function BudgetDetailSheet({ visible, onClose, view }: BudgetDetailSheetP
           onPress={() => {
             onClose();
             router.push({ pathname: '/budget/[id]', params: { id: view.budget.id } });
-          }}
-        />
-        <SecondaryButton
-          label={t('budgets.deleteBudget')}
-          onPress={() => {
-            repos.budgets.remove(view.budget.id);
-            onClose();
           }}
         />
       </View>
