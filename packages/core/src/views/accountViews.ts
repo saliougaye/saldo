@@ -19,7 +19,12 @@ import {
 import type { DateRange } from '../cycle';
 import type { LocalDate } from '../dates';
 import type { Account } from '../entities';
-import { type ClosedGoalSummary, canRestoreGoal, closedGoalSummary } from '../goalPlans';
+import {
+  type ClosedGoalSummary,
+  type ClosedGoalTx,
+  canRestoreGoal,
+  closedGoalSummary,
+} from '../goalPlans';
 import { goalRatio } from '../goals';
 import { type GoalCardStatus, goalCardStatus } from '../goalTargets';
 import type { LedgerTx } from '../ledger';
@@ -139,6 +144,8 @@ export interface AccountDetail {
   due: MinorUnits | null;
   /** The goals split: each open goal and what it holds. Empty without goals. */
   goals: { account: Account; saved: MinorUnits }[];
+  /** «{n} obiettivi {x}» under the split: what the open goals hold together (`balance − free`). */
+  inGoals: MinorUnits;
   /** «Entrate» / «Uscite» of `period`. */
   flows: AccountFlows;
   period: DateRange;
@@ -166,17 +173,19 @@ export function accountDetailView(input: {
   if (account === undefined || isPocket(account)) return null;
   const balances = accountBalances(accounts, txs, today);
   const balance = bankBalance(accounts, balances, account.id);
+  const free = balances.get(account.id) ?? 0;
   const period = periodContaining(def, today);
   return {
     account,
     archived: account.archivedAt !== null,
     balance,
-    free: balances.get(account.id) ?? 0,
+    free,
     due: account.type === 'credit_card' && balance < 0 ? creditCardDue(balance) : null,
     goals: pocketsOf(accounts, account.id).map((pocket) => ({
       account: pocket,
       saved: balances.get(pocket.id) ?? 0,
     })),
+    inGoals: balance - free,
     flows: accountPeriodFlows({ accounts, accountId: account.id, txs, range: period, today }),
     period,
     series: bankBalanceSeries({
@@ -221,11 +230,12 @@ export interface ArchiveList {
 
 /**
  * «Archivio» (redesign 3.4): the archived accounts and the closed goals, the newest first. `dayOf` turns an
- * `archivedAt` instant into the user's day: the web reads the user's time zone, the phone the device's.
+ * `archivedAt` instant into the user's day: the web reads the user's time zone, the phone the device's. `txs`
+ * carry `createdAt`: it tells the close movement of a goal from the user's rows of the same day (`closedGoalSummary`).
  */
 export function archiveList(input: {
   accounts: readonly Account[];
-  txs: readonly LedgerTx[];
+  txs: readonly ClosedGoalTx[];
   today: LocalDate;
   dayOf: (iso: string) => LocalDate;
 }): ArchiveList {
@@ -249,7 +259,7 @@ export function archiveList(input: {
       .filter(({ account }) => isPocket(account))
       .map(({ account, at }) => {
         const closedOn = dayOf(at);
-        const summary = closedGoalSummary(account.id, txs, closedOn);
+        const summary = closedGoalSummary(account, txs, closedOn);
         const target = account.goalTarget ?? 0;
         return {
           account,

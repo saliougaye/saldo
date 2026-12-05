@@ -165,6 +165,12 @@ export function restoreGoalFields(
   };
 }
 
+/**
+ * How a closed goal ended, for its row and its detail (redesign 3.4, Q11): `spent` and `returned` both above 0 is
+ * `mixed`, the detail names both; neither is `empty`, the goal held nothing when it closed.
+ */
+export type ClosedGoalOutcome = 'spent' | 'returned' | 'mixed' | 'empty';
+
 /** How a closed goal ended (redesign 3.4, «Archivio»). */
 export interface ClosedGoalSummary {
   /** What the goal held when it closed: «{saved} di {target}». */
@@ -173,30 +179,75 @@ export interface ClosedGoalSummary {
   spent: MinorUnits;
   /** What the close moved back to the account: «{x} tornati liberi». */
   returned: MinorUnits;
+  outcome: ClosedGoalOutcome;
+  /**
+   * The figure of the row (Q11): the larger of `spent` and `returned`, `spent` on a tie. Null when `empty`.
+   */
+  lead: { kind: 'spent' | 'returned'; amount: MinorUnits } | null;
+}
+
+/** A ledger row with its creation instant: the close movement is told apart by it. */
+export type ClosedGoalTx = LedgerTx & Pick<Transaction, 'createdAt'>;
+
+/**
+ * The transfer that brought the pocket to zero (`planCloseGoal`'s settlement), or null when the pocket was already
+ * empty. Both apps write it in the same database transaction as `archivedAt`, and stamp its `createdAt` at that
+ * instant (web) or just after it (phone). A row the user made before the close has an earlier `createdAt`, so a
+ * top-up or a withdrawal on the close day is not taken for the close. After a restore and a new close, the
+ * movement of the earlier close is older than the new `archivedAt`.
+ */
+function closeMovement(
+  pocket: Pick<Account, 'id' | 'archivedAt' | 'parentAccountId'>,
+  txs: readonly ClosedGoalTx[],
+  closedOn: LocalDate,
+): ClosedGoalTx | null {
+  const closedAt = pocket.archivedAt;
+  const parentId = pocket.parentAccountId;
+  if (closedAt === null || parentId == null) return null;
+  let found: ClosedGoalTx | null = null;
+  for (const tx of txs) {
+    if (tx.kind !== 'transfer' || tx.date !== closedOn || tx.createdAt < closedAt) continue;
+    const out = tx.accountId === pocket.id && tx.toAccountId === parentId;
+    const into = tx.accountId === parentId && tx.toAccountId === pocket.id;
+    if (!out && !into) continue;
+    if (found === null || tx.createdAt >= found.createdAt) found = tx;
+  }
+  return found;
 }
 
 /**
  * Reads the end of a closed goal from the ledger. Closing brings the pocket to exactly zero (§5.14): what is left
- * goes back to the parent, a deficit is topped up from it, on the close day. Thus
- * `saved = spent + transfers out on closedOn − transfers in on closedOn`. An expense recorded with «Registra la
- * spesa» can be dated before the close day; every expense out of the pocket counts as spent.
+ * goes back to the parent, a deficit is topped up from it, in one movement (`closeMovement`). Thus
+ * `saved = spent + returned − topped up`. An expense recorded with «Registra la spesa» can be dated before the
+ * close day; every expense out of the pocket up to the close day counts as spent.
  */
 export function closedGoalSummary(
-  pocketId: string,
-  txs: readonly LedgerTx[],
+  pocket: Pick<Account, 'id' | 'archivedAt' | 'parentAccountId'>,
+  txs: readonly ClosedGoalTx[],
   closedOn: LocalDate,
 ): ClosedGoalSummary {
   let spent = 0;
-  let out = 0;
-  let into = 0;
   for (const tx of txs) {
-    if (tx.date > closedOn) continue;
-    if (tx.kind === 'expense' && tx.accountId === pocketId) spent += tx.amount;
-    if (tx.kind !== 'transfer' || tx.date !== closedOn) continue;
-    if (tx.accountId === pocketId) out += tx.amount;
-    if (tx.toAccountId === pocketId) into += tx.amount;
+    if (tx.date <= closedOn && tx.kind === 'expense' && tx.accountId === pocket.id)
+      spent += tx.amount;
   }
-  return { saved: Math.max(0, spent + out - into), spent, returned: Math.max(0, out - into) };
+  const close = closeMovement(pocket, txs, closedOn);
+  const returned = close !== null && close.accountId === pocket.id ? close.amount : 0;
+  const toppedUp = close !== null && close.toAccountId === pocket.id ? close.amount : 0;
+  const outcome: ClosedGoalOutcome =
+    spent > 0 && returned > 0 ? 'mixed' : spent > 0 ? 'spent' : returned > 0 ? 'returned' : 'empty';
+  return {
+    saved: Math.max(0, spent + returned - toppedUp),
+    spent,
+    returned,
+    outcome,
+    lead:
+      outcome === 'empty'
+        ? null
+        : spent >= returned
+          ? { kind: 'spent', amount: spent }
+          : { kind: 'returned', amount: returned },
+  };
 }
 
 /** The fields that a restore rewrites (`restoreGoalFields`): «Annulla» writes them back. */

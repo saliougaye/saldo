@@ -1707,3 +1707,20 @@ text. Plans 3.4b and 3.4c read this list.
 | Key of Task 7 | Existing key | Text (it / en) |
 | --- | --- | --- |
 | `accounts.balanceShort` | `txForm.balance` | Saldo / Balance |
+
+---
+
+## Review fixes
+
+Round 1 of the review of 3.4 (2026-12-05). Only `packages/**` changes. The web and phone agents switch to the new
+APIs after this round.
+
+- [x] **R1. `closedGoalSummary` finds the close movement.** The old rule took every transfer on the close day for
+  the close. A top-up on the close day read as 0 saved. Both apps write the close transfer in the same database
+  transaction as `archivedAt`, with `createdAt` at that instant (web) or just after it (phone). The rule now takes
+  the pocket↔parent transfer of the close day with `createdAt ≥ archivedAt`. The signature changes to
+  `closedGoalSummary(pocket, txs, closedOn)`, and `txs` carry `createdAt` (`ClosedGoalTx`). `archiveList` takes
+  `ClosedGoalTx[]` too.
+- [x] **R2. One outcome rule.** `ClosedGoalSummary` adds `outcome` (`'spent' | 'returned' | 'mixed' | 'empty'`)
+  and `lead` (the figure of the row: the larger of `spent` and `returned`, `spent` on a tie; null when empty).
+  New keys `goals.closedEmpty` and `goals.closedEmptySentence`. `AccountDetail` adds `inGoals`.

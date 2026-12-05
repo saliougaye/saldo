@@ -1525,6 +1525,8 @@ export const fr: Messages = {
       'Tu as dépensé <b>{{spent}}</b> ; les <b>{{returned}}</b> restants sont redevenus libres sur le compte.',
     restoreSpentNote:
       'Le restaurer n’efface pas la dépense enregistrée : l’objectif repart de zéro.',
+    closedEmpty: 'rien de côté',
+    closedEmptySentence: 'Il était vide : le fermer n’a rien déplacé.',
   },
   recap: {
     title_month: '{{month}} est terminé',

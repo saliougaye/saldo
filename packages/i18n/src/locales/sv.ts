@@ -1507,6 +1507,8 @@ export const sv: Messages = {
       'Du spenderade <b>{{spent}}</b>; resterande <b>{{returned}}</b> blev fria igen på kontot.',
     restoreSpentNote:
       'Att återställa det tar inte bort den registrerade utgiften: målet börjar om från noll.',
+    closedEmpty: 'inget undanlagt',
+    closedEmptySentence: 'Det var tomt: att stänga det flyttade ingenting.',
   },
   recap: {
     title_month: '{{month}} är slut',

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { type Account, accountSchema } from '../entities';
-import type { LedgerTx } from '../ledger';
-import { accountsOverview, archiveList } from './accountViews';
+import type { ClosedGoalTx } from '../goalPlans';
+import { accountDetailView, accountsOverview, archiveList } from './accountViews';
 
 const STAMPS = {
   createdAt: '2026-01-01T00:00:00.000Z',
@@ -54,8 +54,8 @@ const ACCOUNTS: Account[] = [
 ];
 
 const row = (
-  over: Partial<LedgerTx> & Pick<LedgerTx, 'date' | 'amount' | 'accountId'>,
-): LedgerTx => ({
+  over: Partial<ClosedGoalTx> & Pick<ClosedGoalTx, 'date' | 'amount' | 'accountId'>,
+): ClosedGoalTx => ({
   id: `${over.date}-${over.amount}-${over.accountId}`,
   kind: 'expense',
   toAccountId: null,
@@ -64,17 +64,27 @@ const row = (
   excludeFromTotals: false,
   recurrenceId: null,
   description: '',
+  createdAt: `${over.date}T07:00:00.000Z`,
   ...over,
 });
-const move = (date: string, amount: number, from: string, to: string) =>
-  row({ date, amount, kind: 'transfer', categoryId: null, accountId: from, toAccountId: to });
+const move = (date: string, amount: number, from: string, to: string, createdAt?: string) =>
+  row({
+    date,
+    amount,
+    kind: 'transfer',
+    categoryId: null,
+    accountId: from,
+    toAccountId: to,
+    ...(createdAt === undefined ? {} : { createdAt }),
+  });
 
-const TXS: LedgerTx[] = [
+const TXS: ClosedGoalTx[] = [
   move('2026-05-01', 60000, 'main', 'trip'),
   move('2026-06-01', 20000, 'old', 'car'),
   row({ date: '2026-07-01', amount: 20000, accountId: 'car' }),
   row({ date: '2026-07-15', amount: 1000, accountId: 'old' }),
-  move('2026-09-30', 60000, 'trip', 'main'),
+  // The close of «trip», written with its `archivedAt`.
+  move('2026-09-30', 60000, 'trip', 'main', '2026-09-30T08:00:00.000Z'),
   move('2026-10-01', 10000, 'main', 'house'),
   row({ date: '2026-10-02', amount: 5000, kind: 'income', accountId: 'main' }),
 ];
@@ -102,9 +112,33 @@ describe('archiveList', () => {
         item.canRestore,
       ]),
     ).toEqual([
-      ['trip', '2026-09-30', { saved: 60000, spent: 0, returned: 60000 }, 0.6, true],
+      [
+        'trip',
+        '2026-09-30',
+        {
+          saved: 60000,
+          spent: 0,
+          returned: 60000,
+          outcome: 'returned',
+          lead: { kind: 'returned', amount: 60000 },
+        },
+        0.6,
+        true,
+      ],
       // Its account is archived: «Ripristina» waits until the account is back.
-      ['car', '2026-07-01', { saved: 20000, spent: 20000, returned: 0 }, 0.4, false],
+      [
+        'car',
+        '2026-07-01',
+        {
+          saved: 20000,
+          spent: 20000,
+          returned: 0,
+          outcome: 'spent',
+          lead: { kind: 'spent', amount: 20000 },
+        },
+        0.4,
+        false,
+      ],
     ]);
   });
 });
@@ -136,5 +170,18 @@ describe('accountsOverview', () => {
     expect(overview.savings).toEqual([]);
     expect(overview.goals.map((view) => view.account.id)).toEqual(['house']);
     expect(overview.archiveCount).toBe(3);
+  });
+});
+
+describe('accountDetailView', () => {
+  it('gives the goals split its total, so no app sums the goals', () => {
+    const detail = accountDetailView({
+      accounts: ACCOUNTS,
+      txs: TXS,
+      accountId: 'main',
+      today: TODAY,
+      def: { kind: 'month', startDay: 1 },
+    });
+    expect(detail).toMatchObject({ balance: 105000, free: 95000, inGoals: 10000 });
   });
 });

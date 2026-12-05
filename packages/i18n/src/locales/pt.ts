@@ -1511,6 +1511,8 @@ export const pt: Messages = {
     closedMixedSentence:
       'Gastaste <b>{{spent}}</b>; os outros <b>{{returned}}</b> voltaram livres para a conta.',
     restoreSpentNote: 'Restaurá-lo não apaga a despesa registada: o objetivo recomeça do zero.',
+    closedEmpty: 'nada de parte',
+    closedEmptySentence: 'Estava vazio: fechá-lo não moveu nada.',
   },
   recap: {
     title_month: '{{month}} terminou',

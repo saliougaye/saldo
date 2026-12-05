@@ -1507,6 +1507,8 @@ export const en: Messages = {
       'You spent <b>{{spent}}</b>; the other <b>{{returned}}</b> went back to the account as free money.',
     restoreSpentNote:
       'Restoring it does not delete the recorded expense: the goal starts again from zero.',
+    closedEmpty: 'nothing set aside',
+    closedEmptySentence: 'It was empty: closing it moved nothing.',
   },
   recap: {
     title_month: '{{month}} is over',

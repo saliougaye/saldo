@@ -1514,6 +1514,8 @@ export const es: Messages = {
       'Gastaste <b>{{spent}}</b>; los otros <b>{{returned}}</b> volvieron libres a la cuenta.',
     restoreSpentNote:
       'Restaurarlo no borra el gasto registrado: el objetivo vuelve a empezar desde cero.',
+    closedEmpty: 'nada apartado',
+    closedEmptySentence: 'Estaba vacío: cerrarlo no movió nada.',
   },
   recap: {
     title_month: '{{month}} ha terminado',

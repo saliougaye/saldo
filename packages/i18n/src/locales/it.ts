@@ -1516,6 +1516,8 @@ export const it = {
       'Hai speso <b>{{spent}}</b>; gli altri <b>{{returned}}</b> sono tornati liberi nel conto.',
     restoreSpentNote:
       'Ripristinarlo non cancella l’uscita registrata: l’obiettivo riparte da zero.',
+    closedEmpty: 'niente da parte',
+    closedEmptySentence: 'Era vuoto: chiuderlo non ha spostato niente.',
   },
   recap: {
     title_month: '{{month}} si è chiuso',

@@ -1523,6 +1523,8 @@ export const de: Messages = {
       'Du hast <b>{{spent}}</b> ausgegeben; die übrigen <b>{{returned}}</b> sind wieder frei auf dem Konto.',
     restoreSpentNote:
       'Die Wiederherstellung löscht die erfasste Ausgabe nicht: Das Ziel beginnt wieder bei null.',
+    closedEmpty: 'nichts zurückgelegt',
+    closedEmptySentence: 'Es war leer: Das Schließen hat nichts bewegt.',
   },
   recap: {
     title_month: '{{month}} ist vorbei',

@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { type Account, accountSchema, recurrenceSchema, transactionSchema } from './entities';
 import {
+  type ClosedGoalTx,
   canUndoGoalRestore,
   closedGoalSummary,
   planCloseGoal,
   restoreGoalFields,
 } from './goalPlans';
-import type { LedgerTx } from './ledger';
 
 const STAMPS = {
   createdAt: '2026-01-01T00:00:00.000Z',
@@ -205,68 +205,125 @@ describe('restore', () => {
   });
 });
 
+/** The instant «Chiudi obiettivo» ran: the close movement is stamped at it or just after (both apps). */
+const CLOSED_AT = '2026-09-30T18:00:00.000Z';
+/** Rows the user made before the close. */
+const BEFORE = '2026-09-30T09:00:00.000Z';
+
 const row = (
-  over: Partial<LedgerTx> & Pick<LedgerTx, 'date' | 'amount' | 'kind' | 'accountId'>,
-): LedgerTx => ({
-  id: `${over.date}-${over.kind}-${over.amount}-${over.accountId}`,
+  over: Partial<ClosedGoalTx> & Pick<ClosedGoalTx, 'date' | 'amount' | 'kind' | 'accountId'>,
+): ClosedGoalTx => ({
+  id: `${over.date}-${over.kind}-${over.amount}-${over.accountId}-${over.createdAt ?? BEFORE}`,
   toAccountId: null,
   categoryId: null,
   tagIds: [],
   excludeFromTotals: false,
   recurrenceId: null,
   description: '',
+  createdAt: BEFORE,
   ...over,
 });
-const setAside = (date: string, amount: number) =>
-  row({ date, amount, kind: 'transfer', accountId: 'main', toAccountId: 'g1' });
-const back = (date: string, amount: number) =>
-  row({ date, amount, kind: 'transfer', accountId: 'g1', toAccountId: 'main' });
-const spent = (date: string, amount: number) =>
-  row({ date, amount, kind: 'expense', accountId: 'g1', categoryId: 'c1' });
+const setAside = (date: string, amount: number, createdAt = BEFORE) =>
+  row({ date, amount, kind: 'transfer', accountId: 'main', toAccountId: 'g1', createdAt });
+const back = (date: string, amount: number, createdAt = BEFORE) =>
+  row({ date, amount, kind: 'transfer', accountId: 'g1', toAccountId: 'main', createdAt });
+const spent = (date: string, amount: number, createdAt = BEFORE) =>
+  row({ date, amount, kind: 'expense', accountId: 'g1', categoryId: 'c1', createdAt });
+/** What `planCloseGoal` writes: the money left goes back, or a deficit is topped up, stamped with the close. */
+const closeBack = (amount: number) => back('2026-09-30', amount, CLOSED_AT);
+const closeTopUp = (amount: number) => setAside('2026-09-30', amount, CLOSED_AT);
 
 describe('closedGoalSummary', () => {
+  const goal = pocket('g1', 'main', { archivedAt: CLOSED_AT });
+  const read = (txs: ClosedGoalTx[]) => closedGoalSummary(goal, txs, '2026-09-30');
+
   it('reads a goal whose money went back to the account', () => {
-    const txs = [setAside('2026-05-01', 60000), back('2026-09-30', 60000)];
-    expect(closedGoalSummary('g1', txs, '2026-09-30')).toEqual({
+    expect(read([setAside('2026-05-01', 60000), closeBack(60000)])).toEqual({
       saved: 60000,
       spent: 0,
       returned: 60000,
+      outcome: 'returned',
+      lead: { kind: 'returned', amount: 60000 },
     });
   });
 
   it('reads a goal closed with «Registra la spesa», the expense dated before the close', () => {
-    const txs = [setAside('2026-05-01', 60000), spent('2026-09-28', 60000)];
-    expect(closedGoalSummary('g1', txs, '2026-09-30')).toEqual({
+    expect(read([setAside('2026-05-01', 60000), spent('2026-09-28', 60000, CLOSED_AT)])).toEqual({
       saved: 60000,
       spent: 60000,
       returned: 0,
+      outcome: 'spent',
+      lead: { kind: 'spent', amount: 60000 },
     });
   });
 
-  it('names both parts when a part was spent and the rest went back', () => {
+  it('names both parts when a part was spent and the rest went back; the row leads with the larger', () => {
     const txs = [
       setAside('2026-05-01', 60000),
-      spent('2026-09-30', 45000),
-      back('2026-09-30', 15000),
+      spent('2026-09-30', 45000, CLOSED_AT),
+      closeBack(15000),
     ];
-    expect(closedGoalSummary('g1', txs, '2026-09-30')).toEqual({
+    expect(read(txs)).toEqual({
       saved: 60000,
       spent: 45000,
       returned: 15000,
+      outcome: 'mixed',
+      lead: { kind: 'spent', amount: 45000 },
     });
   });
 
   it('does not count the top-up of a deficit as saved money', () => {
     const txs = [
       setAside('2026-05-01', 60000),
-      spent('2026-09-30', 70000),
-      setAside('2026-09-30', 10000),
+      spent('2026-09-30', 70000, CLOSED_AT),
+      closeTopUp(10000),
     ];
-    expect(closedGoalSummary('g1', txs, '2026-09-30')).toEqual({
-      saved: 60000,
-      spent: 70000,
-      returned: 0,
+    expect(read(txs)).toMatchObject({ saved: 60000, spent: 70000, returned: 0, outcome: 'spent' });
+  });
+
+  it('counts a top-up made on the close day as saved (review 3.4: it read 0)', () => {
+    expect(read([setAside('2026-09-30', 100000), closeBack(100000)])).toMatchObject({
+      saved: 100000,
+      returned: 100000,
+      outcome: 'returned',
     });
+    const halves = [
+      setAside('2026-05-01', 50000),
+      setAside('2026-09-30', 50000),
+      closeBack(100000),
+    ];
+    expect(read(halves)).toMatchObject({ saved: 100000, returned: 100000 });
+  });
+
+  it('reads a goal made with «Già da parte» and closed the same day', () => {
+    const created = setAside('2026-09-30', 30000, '2026-09-30T08:00:00.000Z');
+    expect(read([created, closeBack(30000)])).toMatchObject({ saved: 30000, returned: 30000 });
+  });
+
+  it('does not take a withdrawal on the close day for the close', () => {
+    const txs = [setAside('2026-05-01', 60000), back('2026-09-30', 20000), closeBack(40000)];
+    expect(read(txs)).toMatchObject({
+      saved: 40000,
+      spent: 0,
+      returned: 40000,
+      outcome: 'returned',
+    });
+  });
+
+  it('says «empty» when everything left before the close', () => {
+    const txs = [setAside('2026-05-01', 60000), back('2026-09-30', 60000)];
+    expect(read(txs)).toEqual({ saved: 0, spent: 0, returned: 0, outcome: 'empty', lead: null });
+  });
+
+  it('ignores the movement of an earlier close, before a restore', () => {
+    const earlier = back('2026-06-30', 20000, '2026-06-30T18:00:00.000Z');
+    const txs = [
+      setAside('2026-05-01', 20000),
+      earlier,
+      setAside('2026-08-01', 10000),
+      closeBack(10000),
+    ];
+    expect(read(txs)).toMatchObject({ saved: 10000, returned: 10000 });
   });
 });
 
