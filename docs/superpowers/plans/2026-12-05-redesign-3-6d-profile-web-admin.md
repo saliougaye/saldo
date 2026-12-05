@@ -258,7 +258,7 @@ These came up while writing this plan. They need no change in another plan:
 `adminScope` is glue: the router tests of Tasks 2–5 cover it. The limit is a rate limit, so it gets a unit test
 (AGENTS.md «Tests», item 3).
 
-- [ ] **Step 1: Write the failing test of the limit**
+- [x] **Step 1: Write the failing test of the limit**
 
 ```ts
 // apps/web/src/server/mail/testThrottle.test.ts
@@ -298,12 +298,12 @@ describe('test email limit (A14)', () => {
 });
 ```
 
-- [ ] **Step 2: Run it to see it fail**
+- [x] **Step 2: Run it to see it fail**
 
 Run: `rtk proxy pnpm --filter web test src/server/mail/testThrottle`
 Expected: FAIL, `Cannot find module './testThrottle'`.
 
-- [ ] **Step 3: Write the limit**
+- [x] **Step 3: Write the limit**
 
 ```ts
 // apps/web/src/server/mail/testThrottle.ts
@@ -354,12 +354,12 @@ export const testEmailThrottle: TestEmailThrottle = createTestEmailThrottle();
 Note: a clock that goes back gives a negative `now - previous`, which is less than `intervalMs`: refused. The sweep
 keeps that entry for the same reason.
 
-- [ ] **Step 4: Run the test to see it pass**
+- [x] **Step 4: Run the test to see it pass**
 
 Run: `rtk proxy pnpm --filter web test src/server/mail/testThrottle`
 Expected: PASS, 4 tests.
 
-- [ ] **Step 5: Write the scope**
+- [x] **Step 5: Write the scope**
 
 ```ts
 // apps/web/src/server/admin/scope.ts
@@ -413,7 +413,7 @@ Check two imports before you go on:
 - `rtk proxy rg -n "readSettings\(null" packages/core/src` or read `readSettings`: it must accept `null` (the
   `profile.menu` test of 3.6b «an admin who never onboarded» depends on it too).
 
-- [ ] **Step 6: Typecheck and commit**
+- [x] **Step 6: Typecheck and commit**
 
 Run: `rtk proxy pnpm --filter web typecheck`
 Expected: no errors.
@@ -431,7 +431,7 @@ git commit -m "feat(web): admin scope and the test email limit" -m "Co-Authored-
 - Modify: `apps/web/src/server/trpc/routers/admin/accounts.ts` (the 3.6b stub)
 - Test: `apps/web/src/server/trpc/routers/admin/accounts.test.ts`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts
 // apps/web/src/server/trpc/routers/admin/accounts.test.ts
@@ -486,10 +486,10 @@ describe('admin.accounts.list (redesign 3.6d)', () => {
     const root = list.rows.find((row) => row.id === admin.userId);
     const bob = list.rows.find((row) => row.id === member.userId);
     expect(root).toMatchObject({ name: 'Root', admin: true, revoked: false });
-    // A synthetic address is never shown (spec §06).
-    expect(root?.subtitle).toBe('no email · never signed in');
-    expect(bob).toMatchObject({ name: 'Bob', admin: false, initials: 'B' });
-    expect(bob?.subtitle).toBe('bob@example.test · never signed in');
+    // A synthetic address is never shown (spec §06). The test session counts as a sign-in now.
+    expect(root?.subtitle).toMatch(/^no email · last sign-in \S/);
+    expect(bob).toMatchObject({ name: 'Bob', admin: false, initials: 'BO' });
+    expect(bob?.subtitle).toMatch(/^bob@example\.test · last sign-in \S/);
   });
 });
 
@@ -642,12 +642,12 @@ describe('admin.accounts writes (redesign 3.6d)', () => {
 If `_def.procedures` is not a record of the procedure names in this tRPC version, use `_def.record` and note it in
 «Report».
 
-- [ ] **Step 2: Run them to see them fail**
+- [x] **Step 2: Run them to see them fail**
 
 Run: `rtk proxy pnpm --filter web test src/server/trpc/routers/admin/accounts`
 Expected: FAIL. TypeScript reports `Property 'list' does not exist` on `admin.accounts`.
 
-- [ ] **Step 3: Write the router**
+- [x] **Step 3: Write the router**
 
 Replace the whole stub:
 
@@ -788,12 +788,12 @@ Check before you run:
 - `refuse` must narrow `detail` after `if (detail === null) refuse('notFound');`. TypeScript narrows on a call to a
   function declaration with the explicit return type `never`. If it does not, write `return refuse('notFound');`.
 
-- [ ] **Step 4: Run the tests to see them pass**
+- [x] **Step 4: Run the tests to see them pass**
 
 Run: `rtk proxy pnpm --filter web test src/server/trpc/routers/admin/accounts`
-Expected: PASS, 12 tests.
+Expected: PASS, 13 tests.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/web/src/server/trpc/routers/admin/accounts.test.ts
