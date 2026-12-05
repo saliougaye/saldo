@@ -29,11 +29,16 @@ export interface HeatCalendarProps {
   currency: CurrencyCode;
   selectedDay: LocalDate | null;
   onSelectDay: (date: LocalDate) => void;
+  /** A day after today, or without expenses, is not a tap target: it has nothing to list. */
+  disableEmpty?: boolean;
+  /** The id of a day, for the end-to-end flows. */
+  dayTestID?: (date: LocalDate) => string;
   strings: {
     less: string;
     more: string;
     /** Seven labels, in the order of the app's first weekday. */
     weekdays: readonly string[];
+    /** The line under the calendar; empty: none. */
     hint: string;
     /** «ott», «nov»: shown on the first day of a month and on the first cell. */
     monthShort: (date: LocalDate) => string;
@@ -55,6 +60,8 @@ export function HeatCalendar({
   currency,
   selectedDay,
   onSelectDay,
+  disableEmpty = false,
+  dayTestID,
   strings,
 }: HeatCalendarProps) {
   const theme = useTheme();
@@ -135,12 +142,15 @@ export function HeatCalendar({
               const { day } = parseLocalDate(date);
               const showMonth = day === 1 || date === start;
               const colour = topCategory[date];
+              const disabled = disableEmpty && (future || total <= 0);
               return (
                 <Pressable
                   key={date}
+                  testID={dayTestID?.(date)}
                   accessibilityRole="button"
                   accessibilityLabel={`${strings.dayLabel(date)} ${chartMoney(total, currency, locale, hidden)}`}
-                  accessibilityState={{ selected }}
+                  accessibilityState={{ selected, disabled }}
+                  disabled={disabled}
                   onPress={() => onSelectDay(date)}
                   style={({ pressed }) => ({
                     flex: 1,
@@ -155,6 +165,7 @@ export function HeatCalendar({
                     borderWidth: selected ? 2 : future || date === today ? 1 : 0,
                     borderColor: selected || date === today ? palette.text : palette.border,
                     opacity: pressed ? 0.6 : 1,
+                    transform: [{ scale: pressed ? 0.95 : 1 }],
                   })}
                 >
                   <Text
@@ -189,9 +200,11 @@ export function HeatCalendar({
         ))}
       </View>
 
-      <Text size="caption" color="textFaint">
-        {strings.hint}
-      </Text>
+      {strings.hint === '' ? null : (
+        <Text size="caption" color="textFaint">
+          {strings.hint}
+        </Text>
+      )}
     </View>
   );
 }

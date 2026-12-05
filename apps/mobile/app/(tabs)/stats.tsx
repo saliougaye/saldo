@@ -10,7 +10,11 @@ import { Screen } from '../../src/components/Screen';
 import { PeriodHeader } from '../../src/features/period/PeriodHeader';
 import { usePeriod } from '../../src/features/period/PeriodProvider';
 import { CategoryBar } from '../../src/features/stats/CategoryBar';
+import { DailyCard } from '../../src/features/stats/DailyCard';
 import { FigureCards } from '../../src/features/stats/FigureCards';
+import { FlowCard } from '../../src/features/stats/FlowCard';
+import { ForecastCard } from '../../src/features/stats/ForecastCard';
+import { PeriodsCard, type PeriodsMode } from '../../src/features/stats/PeriodsCard';
 import {
   CategoryList,
   categoryAmount,
@@ -19,6 +23,7 @@ import {
 } from '../../src/features/stats/StatsLists';
 import { StatsSkeleton } from '../../src/features/stats/StatsSkeleton';
 import { useStatsData } from '../../src/features/stats/useStatsData';
+import { WhereCard } from '../../src/features/stats/WhereCard';
 import { useAppLocale } from '../../src/i18n/useAppLocale';
 import { entering, expanding } from '../../src/theme/motion';
 
@@ -31,8 +36,9 @@ export default function StatsTab() {
   const { t } = useTranslation();
   const router = useRouter();
   const locale = useAppLocale();
-  const { today, period, resetToCurrent } = usePeriod();
+  const { today, def, period, goToPeriod, resetToCurrent } = usePeriod();
   const [categoryId, setCategoryId] = useState<string | null>(null);
+  const [mode, setMode] = useState<PeriodsMode>('spent');
   // The open list belongs to the period it was opened in: another period starts with none.
   const [list, setList] = useState<{ start: LocalDate; open: OpenList } | null>(null);
   const openList = list !== null && list.start === period.range.start ? list.open : null;
@@ -53,6 +59,7 @@ export default function StatsTab() {
 
   const forecast = data.kind === 'forecast';
   const category = categoryId === null ? undefined : data.categories.get(categoryId);
+  const toggleCategory = (id: string) => setCategoryId((current) => (current === id ? null : id));
   const openCategory = (id: string) =>
     setOpenList(
       openList?.kind === 'category' && openList.id === id ? null : { kind: 'category', id },
@@ -112,6 +119,50 @@ export default function StatsTab() {
             </Card>
           </Animated.View>
         ) : null}
+
+        <Animated.View entering={entering(1)} layout={expanding}>
+          <PeriodsCard
+            data={data}
+            def={def}
+            selectedStart={period.range.start}
+            onSelect={(column) =>
+              column.kind === 'current' ? resetToCurrent() : goToPeriod(column.range)
+            }
+            mode={mode}
+            onMode={setMode}
+            category={category}
+          />
+        </Animated.View>
+
+        {forecast ? (
+          <Animated.View entering={entering(2)} layout={expanding}>
+            <ForecastCard data={data} today={today} />
+          </Animated.View>
+        ) : (
+          <>
+            <Animated.View entering={entering(2)} layout={expanding}>
+              <DailyCard
+                data={data}
+                today={today}
+                elapsed={period.elapsed}
+                categoryId={categoryId}
+                openDay={openList?.kind === 'day' ? openList.date : null}
+                onDay={(date) => setOpenList(date === null ? null : { kind: 'day', date })}
+              />
+            </Animated.View>
+            <Animated.View entering={entering(3)} layout={expanding}>
+              <FlowCard data={data} categoryId={categoryId} onToggleCategory={toggleCategory} />
+            </Animated.View>
+            <Animated.View entering={entering(4)} layout={expanding}>
+              <WhereCard
+                data={data}
+                categoryId={categoryId}
+                onToggleCategory={toggleCategory}
+                onClearCategory={() => setCategoryId(null)}
+              />
+            </Animated.View>
+          </>
+        )}
       </>
     );
   };

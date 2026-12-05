@@ -5,6 +5,8 @@ import { useTheme } from '../theme/ThemeProvider';
 export interface SegmentedOption<T extends string> {
   value: T;
   label: string;
+  /** For the end-to-end flows in `apps/mobile/maestro`. */
+  testID?: string;
 }
 
 export interface SegmentedProps<T extends string> {
@@ -39,6 +41,7 @@ export function Segmented<T extends string>({
         return (
           <Pressable
             key={option.value}
+            testID={option.testID}
             accessibilityRole="tab"
             accessibilityState={{ selected }}
             // The segments are 36pt tall and sit shoulder to shoulder, so only the top and bottom

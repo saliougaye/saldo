@@ -24,6 +24,10 @@ export interface DonutItem {
   colour: string;
   /** «+7 €», «come al solito»: under the label. */
   note?: string;
+  /** The colour of the note: a gap over the usual, under it, or neither. Default: muted. */
+  noteTone?: 'muted' | 'accent' | 'positive';
+  /** A row that is not a category («Senza categoria») is not a tap target. Default: true. */
+  selectable?: boolean;
 }
 
 export interface DonutChartProps {
@@ -34,6 +38,10 @@ export interface DonutChartProps {
   onSelect: (key: string) => void;
   /** `centre`: «uscite». */
   strings: { title: string; centre: string };
+  /** The figure in the centre. Default: `total`. With a category chosen, its amount. */
+  centreValue?: number;
+  /** The id of a row, for the end-to-end flows. */
+  rowTestID?: (key: string) => string;
 }
 
 /**
@@ -48,6 +56,8 @@ export function DonutChart({
   selected,
   onSelect,
   strings,
+  centreValue,
+  rowTestID,
 }: DonutChartProps) {
   const theme = useTheme();
   const locale = useAppLocale();
@@ -78,7 +88,7 @@ export function DonutChart({
                 fillRule="evenodd"
                 fill={item.colour}
                 opacity={selected === null || selected === arc.key ? 1 : DIMMED}
-                onPress={() => onSelect(arc.key)}
+                onPress={item.selectable === false ? undefined : () => onSelect(arc.key)}
               />
             );
           })}
@@ -96,7 +106,7 @@ export function DonutChart({
           }}
         >
           <Text size="amountKey" weight="medium" tabular>
-            {money(total)}
+            {money(centreValue ?? total)}
           </Text>
           <Text size="caption" color="textMuted">
             {strings.centre}
@@ -108,9 +118,16 @@ export function DonutChart({
         {items.map((item) => (
           <Pressable
             key={item.key}
+            testID={rowTestID?.(item.key)}
             accessibilityRole="button"
-            accessibilityLabel={`${item.label} ${share(item.value)} ${money(item.value)}`}
-            accessibilityState={{ selected: selected === item.key }}
+            accessibilityLabel={`${item.label}, ${share(item.value)}, ${money(item.value)}${
+              item.note === undefined ? '' : `, ${item.note}`
+            }`}
+            accessibilityState={{
+              selected: selected === item.key,
+              disabled: item.selectable === false,
+            }}
+            disabled={item.selectable === false}
             onPress={() => onSelect(item.key)}
             style={({ pressed }) => ({
               flexDirection: 'row',
@@ -133,7 +150,17 @@ export function DonutChart({
                 {item.label}
               </Text>
               {item.note === undefined ? null : (
-                <Text size="caption" color="textMuted" numberOfLines={1}>
+                <Text
+                  size="caption"
+                  color={
+                    item.noteTone === 'accent'
+                      ? 'accent'
+                      : item.noteTone === 'positive'
+                        ? 'positive'
+                        : 'textMuted'
+                  }
+                  numberOfLines={1}
+                >
                   {item.note}
                 </Text>
               )}

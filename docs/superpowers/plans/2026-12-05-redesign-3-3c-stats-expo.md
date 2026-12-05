@@ -199,14 +199,14 @@ Accessibility: each tap target has a role, a label («{name}, {amount}») and it
 `stats-periods`, `stats-period-<start>`, `stats-mode-left`, `stats-day-<date>`, `stats-flow-<categoryId>`,
 `stats-where-<categoryId>`.
 
-- [ ] **Step 1: Write the cards and the chart changes**
-- [ ] **Step 2: Check on a simulator if one is booted**
+- [x] **Step 1: Write the cards and the chart changes**
+- [x] **Step 2: Check on a simulator if one is booted** (2026-12-05: no simulator was booted, so nothing was checked on a device.)
 
 Run `xcrun simctl list devices booted`. If a device is booted and Metro can start, check the four states, a
 closed period, a forecast period, the filter from each chart, a day list, a category list, hidden mode and the
 dark theme. If no device is booted, say so in your report: do not boot one.
 
-- [ ] **Step 3: Tests and commit**
+- [x] **Step 3: Tests and commit**
 
 Run: `rtk proxy pnpm --filter mobile typecheck` and `rtk proxy pnpm --filter mobile test`
 Expected: no error; every suite passes.

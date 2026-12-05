@@ -9,7 +9,7 @@ import { Text } from '../../theme/Text';
 import { useTheme } from '../../theme/ThemeProvider';
 import { chartMoney } from './chartText';
 
-const H = 220;
+const DEFAULT_H = 220;
 /** The vertical «Entrate» label runs along the left node. */
 const LEFT = 22;
 /** The column that the category labels use, right of the right nodes. */
@@ -25,23 +25,42 @@ const RIBBON_DIMMED = 0.15;
 
 type MiddleKey = 'fixed' | 'variable' | 'left';
 
+/** A category without `split` or `from` takes its money from «Variabili». */
+const sourceOf = (category: SankeyCategory): 'fixed' | 'variable' => category.from ?? 'variable';
+
 export interface SankeyChartProps {
   /** «Entrate». */
   income: { label: string; value: number };
   /** Fisse, Variabili, Restano, in this order. */
   middle: readonly { key: MiddleKey; label: string; value: number }[];
   /** Folded, «Altre (n)» last. `colour` is `#RRGGBB`. */
-  categories: readonly {
-    key: string;
-    label: string;
-    value: number;
-    colour: string;
-    from: 'fixed' | 'variable';
-  }[];
+  categories: readonly SankeyCategory[];
   currency: CurrencyCode;
-  /** `title`: the accessibility name; `share`: «46% fisse», computed by the page. */
+  /** `title`: the accessibility name; `share`: «46% fisse», computed by the page (empty: no line). */
   strings: { title: string; share: string };
   onSelectCategory?: (key: string) => void;
+  /**
+   * The selected category. Without it the chart keeps its own selection. With it the chart is controlled: a
+   * tap calls `onSelectCategory` and the other categories and their ribbons dim while one is selected.
+   */
+  selected?: string | null;
+  /** The height of the plot. */
+  height?: number;
+  /** The id of a category node, for the end-to-end flows. */
+  nodeTestID?: (key: string) => string;
+}
+
+export interface SankeyCategory {
+  key: string;
+  label: string;
+  value: number;
+  colour: string;
+  /** The middle node the money comes from, when it comes from one only. */
+  from?: 'fixed' | 'variable';
+  /** A category fed by both «Fisse» and «Variabili»: the two parts, which add up to `value`. */
+  split?: { fixed: number; variable: number };
+  /** «Altre (n)» is not a category to select. Default: true. */
+  selectable?: boolean;
 }
 
 /**
@@ -57,13 +76,17 @@ export function SankeyChart({
   currency,
   strings,
   onSelectCategory,
+  selected: controlled,
+  height: H = DEFAULT_H,
+  nodeTestID,
 }: SankeyChartProps) {
   const theme = useTheme();
   const locale = useAppLocale();
   const { hidden } = useHiddenAmounts();
   const { palette } = theme;
   const [width, setWidth] = useState(0);
-  const [selected, setSelected] = useState<string | null>(null);
+  const [own, setOwn] = useState<string | null>(null);
+  const selected = controlled === undefined ? own : controlled;
   const money = (minor: number) => chartMoney(minor, currency, locale, hidden);
 
   const categoryValue = (value: number) => (hidden ? 1 : value);
@@ -71,7 +94,13 @@ export function SankeyChart({
     if (!hidden) return node.value;
     if (node.value <= 0) return 0;
     if (node.key === 'left') return 1;
-    return Math.max(1, categories.filter((category) => category.from === node.key).length);
+    // A split category takes half of its stub from each middle node: the ribbons still add up.
+    const share = categories.reduce(
+      (sum, category) =>
+        sum + (category.split !== undefined ? 0.5 : sourceOf(category) === node.key ? 1 : 0),
+      0,
+    );
+    return Math.max(1, share);
   };
   const middleNodes = middle.map((node) => ({ ...node, value: middleValue(node) }));
   const incomeValue = hidden
@@ -91,11 +120,20 @@ export function SankeyChart({
     ],
     links: [
       ...middleNodes.map((node) => ({ source: 'income', target: node.key, value: node.value })),
-      ...categories.map((node) => ({
-        source: node.from,
-        target: node.key,
-        value: categoryValue(node.value),
-      })),
+      ...categories.flatMap((node) =>
+        node.split === undefined
+          ? [{ source: sourceOf(node), target: node.key, value: categoryValue(node.value) }]
+          : hidden
+            ? (['fixed', 'variable'] as const).map((source) => ({
+                source,
+                target: node.key,
+                value: 0.5,
+              }))
+            : [
+                { source: 'fixed', target: node.key, value: node.split.fixed },
+                { source: 'variable', target: node.key, value: node.split.variable },
+              ],
+      ),
     ],
     width: inner,
     height: H,
@@ -123,14 +161,18 @@ export function SankeyChart({
   ]);
 
   const pick = (key: string) => {
-    setSelected((current) => (current === key ? null : key));
+    if (controlled === undefined) setOwn((current) => (current === key ? null : key));
     onSelectCategory?.(key);
   };
   const selectedCategory = categories.find((category) => category.key === selected);
   const summary =
     selectedCategory === undefined
       ? ''
-      : `${labelOf.get(selectedCategory.from) ?? ''} → ${selectedCategory.label} · ${money(selectedCategory.value)}`;
+      : selectedCategory.split === undefined
+        ? `${labelOf.get(sourceOf(selectedCategory)) ?? ''} → ${selectedCategory.label} · ${money(selectedCategory.value)}`
+        : `${selectedCategory.label} · ${money(selectedCategory.value)}`;
+  const dimmed = (id: string) =>
+    selected !== null && categories.some((category) => category.key === id) && id !== selected;
 
   const onLayout = (event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width);
 
@@ -177,6 +219,7 @@ export function SankeyChart({
                     height={node.height}
                     rx={theme.radii.chartMark}
                     fill={colourOf.get(node.id) ?? palette.segmentOther}
+                    opacity={dimmed(node.id) ? RIBBON_DIMMED * 2 : 1}
                   />
                 ))}
               </G>
@@ -238,14 +281,18 @@ export function SankeyChart({
                 );
               }
               const hit = Math.max(node.height, MIN_HIT);
+              const selectable =
+                categories.find((category) => category.key === node.id)?.selectable ?? true;
               return (
                 <Pressable
                   key={node.id}
+                  testID={nodeTestID?.(node.id)}
                   accessibilityRole="button"
-                  accessibilityLabel={`${name} ${amount}`}
-                  accessibilityState={{ selected: selected === node.id }}
+                  accessibilityLabel={`${name}, ${amount}`}
+                  accessibilityState={{ selected: selected === node.id, disabled: !selectable }}
+                  disabled={!selectable}
                   onPress={() => pick(node.id)}
-                  style={{
+                  style={({ pressed }) => ({
                     position: 'absolute',
                     left: LEFT + node.x,
                     top: centre - hit / 2,
@@ -253,7 +300,8 @@ export function SankeyChart({
                     height: hit,
                     paddingLeft: NODE_W + 6,
                     justifyContent: 'center',
-                  }}
+                    opacity: pressed ? 0.6 : 1,
+                  })}
                 >
                   <Text
                     size="caption"
@@ -273,12 +321,16 @@ export function SankeyChart({
           </>
         )}
       </View>
-      <Text size="footnote" tabular>
-        {summary}
-      </Text>
-      <Text size="caption" color="textFaint">
-        {strings.share}
-      </Text>
+      {summary === '' ? null : (
+        <Text size="footnote" tabular>
+          {summary}
+        </Text>
+      )}
+      {strings.share === '' ? null : (
+        <Text size="caption" color="textFaint">
+          {strings.share}
+        </Text>
+      )}
     </View>
   );
 }
