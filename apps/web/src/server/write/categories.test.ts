@@ -2,7 +2,15 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { createTestDatabase, type TestDatabase } from '../test/harness';
 import { createTestSession } from '../test/session';
 import { readUserData } from '../userData/read';
-import { archiveCategory, reorderCategory, restoreCategory, saveCategory } from './categories';
+import {
+  archiveCategory,
+  archiveCategoryWithUndo,
+  reorderCategory,
+  restoreCategory,
+  saveCategory,
+  saveCategoryForm,
+  undoArchiveCategory,
+} from './categories';
 import { FIXTURE_NOW, seedOnboarded } from './fixtures';
 import { writeChanges } from './writeChanges';
 
@@ -276,5 +284,130 @@ describe('reorderCategory', () => {
     const now = await order(null);
     expect(now[0]).toBe(second);
     expect(now[1]).toBe(first);
+  });
+});
+
+const soon = new Date(FIXTURE_NOW.getTime() + 60_000);
+const tooLate = new Date(FIXTURE_NOW.getTime() + 11 * 60_000);
+const formInput = {
+  id: null,
+  name: 'Ristoranti',
+  direction: 'expense',
+  parentId: null,
+  icon: 'utensils',
+  colorIndex: 3,
+  budgetBuffer: '',
+};
+
+describe('saveCategoryForm (redesign 3.6, D5, D6)', () => {
+  it('gives a subcategory the icon and the colour of its parent', async () => {
+    await onboarded();
+    const result = await saveCategoryForm(
+      harness.db,
+      userId,
+      { ...formInput, parentId: GROCERIES, icon: 'film', colorIndex: 9 },
+      FIXTURE_NOW,
+    );
+    if (!result.ok) throw new Error(result.error);
+    const parent = await find(GROCERIES);
+    expect(await find(result.id)).toMatchObject({
+      parentId: GROCERIES,
+      icon: parent?.icon,
+      colorIndex: parent?.colorIndex,
+    });
+  });
+
+  it('creates the budget of a top-level expense category, and an empty field removes it', async () => {
+    await onboarded();
+    const created = await saveCategoryForm(
+      harness.db,
+      userId,
+      { ...formInput, budgetBuffer: '50' },
+      FIXTURE_NOW,
+    );
+    if (!created.ok) throw new Error(created.error);
+    const own = async () =>
+      (await data()).budgets.filter(
+        (row) => row.categoryIds.length === 1 && row.categoryIds[0] === created.id,
+      );
+    expect((await own()).map((row) => row.amount)).toEqual([5000]);
+
+    const row = await find(created.id);
+    const cleared = await saveCategoryForm(
+      harness.db,
+      userId,
+      { ...formInput, id: created.id, expectedUpdatedAt: row?.updatedAt },
+      later,
+    );
+    expect(cleared).toEqual({ ok: true, id: created.id });
+    expect(await own()).toEqual([]);
+  });
+});
+
+describe('archiveCategoryWithUndo and undoArchiveCategory (redesign 3.6, D4)', () => {
+  /** «Sport» with a child, a transaction, a recurrence and a shared budget, archived into «Salute». */
+  async function archivedSport() {
+    await onboarded();
+    await category('cat-sport');
+    await category('cat-health');
+    await category('cat-gym', { parentId: 'cat-sport' });
+    await transaction('tx-1', 'cat-sport');
+    await recurrence('rec-1', 'cat-sport');
+    await budget('bud-1', ['cat-sport', 'cat-health']);
+    const result = await archiveCategoryWithUndo(
+      harness.db,
+      userId,
+      { id: 'cat-sport', moveToId: 'cat-health' },
+      FIXTURE_NOW,
+    );
+    if (!result.ok || result.undo === null) throw new Error('archive');
+    expect(result.moved).toBe(1);
+    return result.undo;
+  }
+
+  it('puts every row back as it was', async () => {
+    const undo = await archivedSport();
+    expect((await data()).budgets.find((row) => row.id === 'bud-1')?.categoryIds).toEqual([
+      'cat-health',
+    ]);
+
+    expect(await undoArchiveCategory(harness.db, userId, undo, soon)).toEqual({ ok: true });
+
+    const after = await data();
+    expect(after.categories.find((row) => row.id === 'cat-sport')?.archivedAt).toBeNull();
+    expect(after.categories.find((row) => row.id === 'cat-gym')?.archivedAt).toBeNull();
+    expect(after.transactions.find((row) => row.id === 'tx-1')?.categoryId).toBe('cat-sport');
+    expect(after.recurrences.find((row) => row.id === 'rec-1')?.template.categoryId).toBe(
+      'cat-sport',
+    );
+    expect(after.budgets.find((row) => row.id === 'bud-1')?.categoryIds).toEqual([
+      'cat-sport',
+      'cat-health',
+    ]);
+  });
+
+  it('refuses when a moved row changed since', async () => {
+    const undo = await archivedSport();
+    await transaction('tx-1', GROCERIES);
+    expect(await undoArchiveCategory(harness.db, userId, undo, soon)).toEqual({
+      ok: false,
+      error: 'conflict',
+    });
+  });
+
+  it('refuses after the ten minutes of the undo window', async () => {
+    const undo = await archivedSport();
+    expect(await undoArchiveCategory(harness.db, userId, undo, tooLate)).toEqual({
+      ok: false,
+      error: 'conflict',
+    });
+  });
+
+  it('keeps the old result for the MCP tools', async () => {
+    await onboarded();
+    await category('cat-sport');
+    expect(
+      await archiveCategory(harness.db, userId, { id: 'cat-sport', moveToId: null }, FIXTURE_NOW),
+    ).toEqual({ ok: true });
   });
 });

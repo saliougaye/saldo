@@ -1,20 +1,29 @@
 import {
+  type ArchiveCategoryUndo,
   amountBufferToMinor,
+  archiveCategoryUndo,
+  type Budget,
   type Category,
+  canUndoArchiveCategory,
+  categoryBudgetPlan,
+  categoryLook,
   categoryParentCandidates,
   childCategories,
   getCurrency,
   MAX_COLOR_INDEX,
-  movableTargets,
   newId,
+  planArchiveCategory,
+  type Recurrence,
   readSettings,
   reorderSiblings,
   sanitizeAmountInput,
+  type Transaction,
   topLevelCategories,
 } from '@saldo/core';
 import { z } from 'zod';
 import type { ServerDatabase } from '../db/types';
 import { readUserData } from '../userData/read';
+import { loadRow } from '../userData/row';
 import { tombstoned, unstamped } from './rows';
 import type { WriteError } from './transactions';
 import { type EntityWrite, movedSince, WriteRefused, writeInTransaction } from './writeChanges';
@@ -62,9 +71,29 @@ export type CategoryResult = { ok: true } | { ok: false; error: CategoryWriteErr
 const fail = (error: CategoryWriteError) => ({ writes: [], result: { ok: false, error } }) as const;
 
 /** The refusal a race turns into; anything else is a bug and propagates. */
-function refused(error: unknown): CategoryResult {
+function refused(error: unknown): { ok: false; error: CategoryWriteError } {
   if (error instanceof WriteRefused) return { ok: false, error: error.reason };
   throw error;
+}
+
+/**
+ * The parent must be a live top-level category of the same direction (a child cannot have children, and a category
+ * that has children cannot get a parent). An edit may keep an unchanged parent even if it was archived since, but
+ * a category that grew children meanwhile still cannot hold one.
+ */
+function parentRefused(
+  categories: readonly Category[],
+  existing: Category | null,
+  direction: Category['direction'],
+  parentId: string | null,
+): boolean {
+  if (parentId === null) return false;
+  if (existing === null || parentId !== existing.parentId) {
+    return !categoryParentCandidates(categories, direction, existing?.id ?? null).some(
+      (candidate) => candidate.id === parentId,
+    );
+  }
+  return categories.some((row) => row.parentId === existing.id);
 }
 
 /**
@@ -100,21 +129,8 @@ export async function saveCategory(
       }
       const direction = existing?.direction ?? input.direction;
 
-      if (input.parentId !== null && input.parentId !== existing?.parentId) {
-        const candidates = categoryParentCandidates(
-          data.categories,
-          direction,
-          existing?.id ?? null,
-        );
-        if (!candidates.some((candidate) => candidate.id === input.parentId)) {
-          return fail('parentInvalid');
-        }
-      } else if (input.parentId !== null && existing !== null) {
-        // Unchanged parent: an edit may keep it even if it has since been archived, but a category
-        // that grew children meanwhile still cannot hold one.
-        if (data.categories.some((row) => row.parentId === existing.id)) {
-          return fail('parentInvalid');
-        }
+      if (parentRefused(data.categories, existing, direction, input.parentId)) {
+        return fail('parentInvalid');
       }
 
       const id = existing?.id ?? newId();
@@ -191,62 +207,178 @@ export async function saveCategory(
       return { writes, result: { ok: true, id } };
     });
   } catch (error) {
-    const result = refused(error);
-    return result.ok ? { ok: false, error: 'conflict' } : result;
+    return refused(error);
   }
 }
 
+export const categoryFormInputSchema = z.object({
+  /** Null for «Nuova categoria». */
+  id: z.string().min(1).max(100).nullable(),
+  name: z.string().trim().min(1).max(40),
+  /** Only read when creating. */
+  direction: z.enum(['expense', 'income']),
+  parentId: z.string().min(1).max(100).nullable(),
+  icon: z.string().min(1).max(40),
+  colorIndex: z.number().int().min(0).max(MAX_COLOR_INDEX),
+  /** «Budget (facoltativo)» (D6): empty means no budget. */
+  budgetBuffer: z.string().max(32),
+  /** §17.4.2: the version the caller read the row at; a row that moved since is a `conflict`. */
+  expectedUpdatedAt: z.string().min(1).max(100).optional(),
+});
+
 /**
- * Archives a category and its children (§5.11). With `moveToId`, every live transaction and
- * recurrence template that uses it, and every budget that covers it, follow to the target in the
- * same batch. Already archived: ok, nothing written.
+ * «Nuova categoria» and «Modifica categoria» of the web (redesign 3.6). A subcategory stores the look of its parent
+ * (D5). The budget field writes the category's own budget with `categoryBudgetPlan` (D6, A4). The MCP tools keep
+ * `saveCategory` and its switch (C2).
  */
-export async function archiveCategory(
+export async function saveCategoryForm(
   db: ServerDatabase,
   userId: string,
   raw: unknown,
   now: Date,
-): Promise<CategoryResult> {
+): Promise<CategorySaveResult> {
+  const parsed = categoryFormInputSchema.safeParse(raw);
+  if (!parsed.success) return { ok: false, error: 'invalid' };
+  const input = parsed.data;
+  try {
+    return await writeInTransaction<CategorySaveResult>(db, userId, now, async (tx) => {
+      const data = await readUserData(tx, userId);
+      const { minorDigits } = getCurrency(readSettings(data.settings).currency);
+      if (input.budgetBuffer !== sanitizeAmountInput(input.budgetBuffer, minorDigits)) {
+        return fail('invalid');
+      }
+      const amount =
+        input.budgetBuffer === '' ? null : amountBufferToMinor(input.budgetBuffer, minorDigits);
+      if (amount !== null && !Number.isSafeInteger(amount)) return fail('invalid');
+
+      const existing =
+        input.id === null ? null : (data.categories.find((row) => row.id === input.id) ?? null);
+      if (input.id !== null && existing === null) return fail('notFound');
+      if (existing !== null && movedSince(existing, input.expectedUpdatedAt)) {
+        return fail('conflict');
+      }
+      const direction = existing?.direction ?? input.direction;
+      if (parentRefused(data.categories, existing, direction, input.parentId)) {
+        return fail('parentInvalid');
+      }
+
+      const id = existing?.id ?? newId();
+      const at = now.toISOString();
+      const look = categoryLook(
+        { parentId: input.parentId, icon: input.icon, colorIndex: input.colorIndex },
+        data.categories,
+      );
+      const fields = { name: input.name, parentId: input.parentId, ...look };
+      const writes: EntityWrite[] = [
+        {
+          entity: 'category',
+          id,
+          data:
+            existing === null
+              ? {
+                  ...fields,
+                  id,
+                  direction,
+                  archivedAt: null,
+                  sortOrder: data.categories.length,
+                  createdAt: at,
+                  deletedAt: null,
+                }
+              : { ...unstamped(existing), ...fields },
+          basis: existing?.updatedAt ?? null,
+        },
+      ];
+
+      const budget = categoryBudgetPlan({
+        categoryId: id,
+        parentId: input.parentId,
+        direction,
+        name: input.name,
+        icon: look.icon,
+        amount,
+        budgets: data.budgets,
+        newId: newId(),
+      });
+      if (budget.kind === 'create') {
+        writes.push({
+          entity: 'budget',
+          id: budget.budget.id,
+          data: { ...budget.budget, createdAt: at, deletedAt: null },
+          basis: null,
+        });
+      } else if (budget.kind === 'update' || budget.kind === 'delete') {
+        const own = data.budgets.find((row) => row.id === budget.id);
+        if (own !== undefined) {
+          writes.push({
+            entity: 'budget',
+            id: own.id,
+            data:
+              budget.kind === 'update'
+                ? { ...unstamped(own), amount: budget.amount }
+                : tombstoned(own, at),
+            basis: own.updatedAt,
+          });
+        }
+      }
+      return { writes, result: { ok: true, id } };
+    });
+  } catch (error) {
+    return refused(error);
+  }
+}
+
+export type ArchiveCategoryWithUndoResult =
+  | { ok: true; undo: ArchiveCategoryUndo | null; moved: number }
+  | { ok: false; error: CategoryWriteError };
+
+/**
+ * Archives a category and its children (§5.11) with `planArchiveCategory`. With `moveToId`, the category's
+ * transactions, recurrence templates and budgets move to the target in the same batch. Already archived: ok, no
+ * undo, nothing written. The result carries the payload of «Annulla» (D4): the router signs it.
+ */
+export async function archiveCategoryWithUndo(
+  db: ServerDatabase,
+  userId: string,
+  raw: unknown,
+  now: Date,
+): Promise<ArchiveCategoryWithUndoResult> {
   const parsed = archiveCategoryInputSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, error: 'invalid' };
   const { id, moveToId, expectedUpdatedAt } = parsed.data;
   try {
-    return await writeInTransaction<CategoryResult>(db, userId, now, async (tx) => {
+    return await writeInTransaction<ArchiveCategoryWithUndoResult>(db, userId, now, async (tx) => {
       const data = await readUserData(tx, userId);
       const existing = data.categories.find((row) => row.id === id);
       if (existing === undefined) return fail('notFound');
       if (movedSince(existing, expectedUpdatedAt)) return fail('conflict');
-      if (existing.archivedAt !== null) return { writes: [], result: { ok: true } };
-      if (
-        moveToId !== null &&
-        !movableTargets(data.categories, existing).some((target) => target.id === moveToId)
-      ) {
-        return fail('moveInvalid');
-      }
+      const planned = planArchiveCategory({
+        categoryId: id,
+        moveToId,
+        categories: data.categories,
+        transactions: data.transactions,
+        recurrences: data.recurrences,
+        budgets: data.budgets,
+      });
+      if (!planned.ok) return fail(planned.reason);
+      const { plan } = planned;
+      if (plan === null) return { writes: [], result: { ok: true, undo: null, moved: 0 } };
 
       const at = now.toISOString();
       const writes: EntityWrite[] = [];
-      // Children follow their parent, otherwise they would dangle under an archived category.
-      for (const child of data.categories) {
-        if (child.parentId === id && child.archivedAt === null) {
-          writes.push({
-            entity: 'category',
-            id: child.id,
-            data: { ...unstamped(child), archivedAt: at },
-            basis: child.updatedAt,
-          });
-        }
+      for (const categoryId of plan.archiveCategoryIds) {
+        const row = data.categories.find((each) => each.id === categoryId);
+        if (row === undefined) continue;
+        writes.push({
+          entity: 'category',
+          id: row.id,
+          data: { ...unstamped(row), archivedAt: at },
+          basis: row.updatedAt,
+        });
       }
-      writes.push({
-        entity: 'category',
-        id,
-        data: { ...unstamped(existing), archivedAt: at },
-        basis: existing.updatedAt,
-      });
-
       if (moveToId !== null) {
-        for (const row of data.transactions) {
-          if (row.categoryId !== id) continue;
+        for (const rowId of plan.moveTransactionIds) {
+          const row = data.transactions.find((each) => each.id === rowId);
+          if (row === undefined) continue;
           writes.push({
             entity: 'transaction',
             id: row.id,
@@ -254,8 +386,9 @@ export async function archiveCategory(
             basis: row.updatedAt,
           });
         }
-        for (const row of data.recurrences) {
-          if (row.template.categoryId !== id) continue;
+        for (const rowId of plan.moveRecurrenceIds) {
+          const row = data.recurrences.find((each) => each.id === rowId);
+          if (row === undefined) continue;
           writes.push({
             entity: 'recurrence',
             id: row.id,
@@ -263,18 +396,133 @@ export async function archiveCategory(
             basis: row.updatedAt,
           });
         }
-        for (const row of data.budgets) {
-          if (!row.categoryIds.includes(id)) continue;
-          const categoryIds = [
-            ...new Set(row.categoryIds.map((each) => (each === id ? moveToId : each))),
-          ];
+        for (const edit of plan.budgetEdits) {
+          const row = data.budgets.find((each) => each.id === edit.id);
+          if (row === undefined) continue;
           writes.push({
             entity: 'budget',
             id: row.id,
-            data: { ...unstamped(row), categoryIds },
+            data: { ...unstamped(row), categoryIds: edit.categoryIds },
             basis: row.updatedAt,
           });
         }
+      }
+      return {
+        writes,
+        result: {
+          ok: true,
+          undo: archiveCategoryUndo({ categoryId: id, moveToId, plan, archivedAt: at }),
+          moved: plan.moveTransactionIds.length,
+        },
+      };
+    });
+  } catch (error) {
+    return refused(error);
+  }
+}
+
+/** The MCP result (C1): ok or the refusal, without the undo. */
+export async function archiveCategory(
+  db: ServerDatabase,
+  userId: string,
+  raw: unknown,
+  now: Date,
+): Promise<CategoryResult> {
+  const result = await archiveCategoryWithUndo(db, userId, raw, now);
+  return result.ok ? { ok: true } : result;
+}
+
+const rowId = z.string().min(1).max(100);
+
+/** The token as the client sends it back. `canUndoArchiveCategory` bounds each field against the stored rows. */
+export const archiveCategoryUndoSchema = z.object({
+  categoryId: rowId,
+  moveToId: rowId.nullable(),
+  archivedAt: z.iso.datetime(),
+  archivedCategoryIds: z.array(rowId).max(200),
+  movedTransactionIds: z.array(rowId).max(20_000),
+  movedRecurrenceIds: z.array(rowId).max(1_000),
+  budgets: z
+    .array(
+      z.object({
+        id: rowId,
+        categoryIdsBefore: z.array(rowId).max(200),
+        categoryIdsAfter: z.array(rowId).max(200),
+      }),
+    )
+    .max(200),
+}) satisfies z.ZodType<ArchiveCategoryUndo>;
+
+/**
+ * «Annulla» after «Archivia» (D4): every row of the token goes back. The client sends the token, so the server
+ * bounds it: the router checks the signature, each row is read for this user only (`loadRow`, tombstones
+ * included), and `canUndoArchiveCategory` checks each field and the ten minutes (A1). A failure is `conflict`.
+ */
+export async function undoArchiveCategory(
+  db: ServerDatabase,
+  userId: string,
+  undo: ArchiveCategoryUndo,
+  now: Date,
+): Promise<CategoryResult> {
+  try {
+    return await writeInTransaction<CategoryResult>(db, userId, now, async (tx) => {
+      const conflict = fail('conflict');
+      const categories: Category[] = [];
+      for (const id of undo.archivedCategoryIds) {
+        const found = await loadRow(tx, userId, 'category', id);
+        if (found.status !== 'found') return conflict;
+        categories.push(found.row);
+      }
+      const transactions: Transaction[] = [];
+      for (const id of undo.movedTransactionIds) {
+        const found = await loadRow(tx, userId, 'transaction', id);
+        if (found.status !== 'found') return conflict;
+        transactions.push(found.row);
+      }
+      const recurrences: Recurrence[] = [];
+      for (const id of undo.movedRecurrenceIds) {
+        const found = await loadRow(tx, userId, 'recurrence', id);
+        if (found.status !== 'found') return conflict;
+        recurrences.push(found.row);
+      }
+      const budgets: Budget[] = [];
+      for (const edit of undo.budgets) {
+        const found = await loadRow(tx, userId, 'budget', edit.id);
+        if (found.status !== 'found') return conflict;
+        budgets.push(found.row);
+      }
+      const state = { categories, transactions, recurrences, budgets };
+      if (!canUndoArchiveCategory(undo, state, now.getTime())) return conflict;
+
+      const writes: EntityWrite[] = [
+        ...categories.map((row) => ({
+          entity: 'category' as const,
+          id: row.id,
+          data: { ...unstamped(row), archivedAt: null },
+          basis: row.updatedAt,
+        })),
+        ...transactions.map((row) => ({
+          entity: 'transaction' as const,
+          id: row.id,
+          data: { ...unstamped(row), categoryId: undo.categoryId },
+          basis: row.updatedAt,
+        })),
+        ...recurrences.map((row) => ({
+          entity: 'recurrence' as const,
+          id: row.id,
+          data: { ...unstamped(row), template: { ...row.template, categoryId: undo.categoryId } },
+          basis: row.updatedAt,
+        })),
+      ];
+      for (const edit of undo.budgets) {
+        const row = budgets.find((each) => each.id === edit.id);
+        if (row === undefined) continue;
+        writes.push({
+          entity: 'budget',
+          id: row.id,
+          data: { ...unstamped(row), categoryIds: edit.categoryIdsBefore },
+          basis: row.updatedAt,
+        });
       }
       return { writes, result: { ok: true } };
     });
