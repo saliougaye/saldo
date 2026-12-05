@@ -2837,7 +2837,7 @@ git commit -m "feat(web): admin accounts on tRPC in the profile frame" -m "Co-Au
 - Create: `apps/web/app/(app)/admin/invites/InvitesView.tsx`
 - Delete: `apps/web/app/(app)/admin/invites/{FirstInvite.tsx,MintInvite.tsx,RevokeInvite.tsx,actions.ts}`
 
-- [ ] **Step 1: The page**
+- [x] **Step 1: The page**
 
 ```tsx
 // apps/web/app/(app)/admin/invites/page.tsx
@@ -2868,7 +2868,7 @@ export default async function AdminInvitesPage() {
 }
 ```
 
-- [ ] **Step 2: The view**
+- [x] **Step 2: The view**
 
 ```tsx
 // apps/web/app/(app)/admin/invites/InvitesView.tsx
@@ -3351,7 +3351,7 @@ Two things to check while you type it:
   `useMutation({ ...trpc.admin.invites.mint.mutationOptions(), gcTime: 0 })`.
 - `Button` passes `data-row` to the DOM button (`...rest`). Check `rtk proxy rg -n "\.\.\.rest" apps/web/src/ui/Button.tsx`.
 
-- [ ] **Step 3: Delete the old pieces**
+- [x] **Step 3: Delete the old pieces**
 
 ```bash
 git rm "apps/web/app/(app)/admin/invites/FirstInvite.tsx" "apps/web/app/(app)/admin/invites/MintInvite.tsx" "apps/web/app/(app)/admin/invites/RevokeInvite.tsx" "apps/web/app/(app)/admin/invites/actions.ts"
@@ -3361,7 +3361,7 @@ Run: `rtk proxy rg -n "FirstInvite|MintInvite|RevokeInvite|invites/actions|MintA
 Expected: only `apps/web/src/server/admin/invites.ts` (the type `MintActionResult`). Write it in «Report» as dead
 code for 3.6h; do not delete it here.
 
-- [ ] **Step 4: Typecheck, lint and commit**
+- [x] **Step 4: Typecheck, lint and commit**
 
 Run: `rtk proxy pnpm --filter web typecheck` and `rtk proxy pnpm lint`
 Expected: no errors; no `lint/…` lines in `app/(app)/admin/`.
