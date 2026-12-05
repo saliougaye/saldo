@@ -199,7 +199,7 @@ These are the planner's decisions too. **The user has not confirmed them.**
 - Create: `apps/web/src/server/trpc/routers/admin/{index,accounts,invites,instance,settings,mcp}.ts`
 - Test: `apps/web/src/server/trpc/routers/profile/guard.test.ts`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```ts
 // apps/web/src/server/trpc/routers/profile/guard.test.ts
@@ -238,12 +238,12 @@ describe('profile router (redesign 3.6)', () => {
 });
 ```
 
-- [ ] **Step 2: Run it to see it fail**
+- [x] **Step 2: Run it to see it fail**
 
 Run: `rtk proxy pnpm --filter web test -- routers/profile/guard`
 Expected: FAIL. TypeScript reports `Property 'profile' does not exist` and `Property 'headers' does not exist`.
 
-- [ ] **Step 3: Add the headers to the context**
+- [x] **Step 3: Add the headers to the context**
 
 In `apps/web/src/server/trpc/context.ts`, add to `TrpcContext`, after `acceptLanguage`:
 
@@ -254,7 +254,7 @@ In `apps/web/src/server/trpc/context.ts`, add to `TrpcContext`, after `acceptLan
 
 and in the object that `createContext` returns, after `acceptLanguage: …,`, add `headers: input.headers,`.
 
-- [ ] **Step 4: Create the stubs**
+- [x] **Step 4: Create the stubs**
 
 Create each of these files with one export. The comment names the plan that fills it.
 
@@ -281,7 +281,7 @@ Make the same file for:
 
 For the admin files the import path of `router` is `'../../init'` too.
 
-- [ ] **Step 5: Create the two routers and register them**
+- [x] **Step 5: Create the two routers and register them**
 
 ```ts
 // apps/web/src/server/trpc/routers/admin/index.ts
@@ -343,7 +343,7 @@ export const appRouter = router({
 
 The guard test still fails: `profile.menu` comes in Task 4. Go on.
 
-- [ ] **Step 6: Typecheck and commit**
+- [x] **Step 6: Typecheck and commit**
 
 Run: `rtk proxy pnpm --filter web typecheck`
 Expected: only the error of `guard.test.ts` about `menu`.
@@ -362,7 +362,7 @@ git commit -m "feat(web): profile and admin tRPC routers" -m "Co-Authored-By: Cl
 
 No unit test: a list of query paths. The Playwright specs of Task 13 show the refresh.
 
-- [ ] **Step 1: Add the hook**
+- [x] **Step 1: Add the hook**
 
 Add `useMemo` to the React import and append:
 
@@ -405,13 +405,13 @@ export function useProfileInvalidation(): ProfileInvalidation {
 Update the comment of the file: «The list of the finance routers is here and nowhere else. The profile and admin
 paths are here too.»
 
-- [ ] **Step 2: Typecheck**
+- [x] **Step 2: Typecheck**
 
 Run: `rtk proxy pnpm --filter web typecheck`
 Expected: the `guard.test.ts` error only, and `trpc.profile.menu` does not exist yet. If TypeScript refuses
 `trpc.profile.menu.pathFilter()`, do Task 4 Step 3 first and come back.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git commit -m "feat(web): profile invalidation" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- apps/web/src/client/invalidate.ts
@@ -424,7 +424,7 @@ git commit -m "feat(web): profile invalidation" -m "Co-Authored-By: Claude Opus 
 **Files:**
 - Modify: `apps/web/src/ui/SplitLayout.tsx`, `apps/web/src/ui/SplitLayout.module.css`
 
-- [ ] **Step 1: Change the CSS**
+- [x] **Step 1: Change the CSS**
 
 In `SplitLayout.module.css`, in `@media (max-width: 959px)`, remove `.menu,` from the selector list that sets one
 column, and add in the same block:
@@ -451,12 +451,12 @@ At the end of the file, add:
 }
 ```
 
-- [ ] **Step 2: Change the comment**
+- [x] **Step 2: Change the comment**
 
 In `SplitLayout.tsx`, replace the `menu` line of the comment with:
 `- \`menu\` (Profilo): the sticky menu on the left, the page on the right. Two columns down to 760 px.`
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git commit -m "feat(web): the profile menu keeps two columns at 834 px" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- apps/web/src/ui/SplitLayout.tsx apps/web/src/ui/SplitLayout.module.css
@@ -471,7 +471,7 @@ git commit -m "feat(web): the profile menu keeps two columns at 834 px" -m "Co-A
 - Test: `apps/web/src/server/trpc/routers/profile/menu.test.ts`
 - Modify: `apps/web/src/server/trpc/routers/profile/index.ts`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```ts
 // apps/web/src/server/trpc/routers/profile/menu.test.ts
@@ -527,12 +527,12 @@ describe('profile.menu (redesign 3.6)', () => {
 });
 ```
 
-- [ ] **Step 2: Run it to see it fail**
+- [x] **Step 2: Run it to see it fail**
 
 Run: `rtk proxy pnpm --filter web test -- routers/profile/menu`
 Expected: FAIL, `profile.menu` does not exist.
 
-- [ ] **Step 3: Write the procedure**
+- [x] **Step 3: Write the procedure**
 
 ```ts
 // apps/web/src/server/trpc/routers/profile/menu.ts
@@ -654,12 +654,12 @@ Before you run it, check each import against the code:
 In `routers/profile/index.ts`, import `profileMenuProcedure` from `./menu` and add `menu: profileMenuProcedure,` as
 the first entry.
 
-- [ ] **Step 4: Run the tests to see them pass**
+- [x] **Step 4: Run the tests to see them pass**
 
 Run: `rtk proxy pnpm --filter web test -- routers/profile`
 Expected: PASS (the guard test and the menu test).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/web/src/server/trpc/routers/profile/menu.ts apps/web/src/server/trpc/routers/profile/menu.test.ts apps/web/src/server/trpc/routers/profile/guard.test.ts
@@ -677,7 +677,7 @@ git commit -m "feat(web): profile.menu" -m "Co-Authored-By: Claude Opus 5.5 <nor
 
 No unit test: components (AGENTS.md «Tests»). Task 13 covers them with Playwright.
 
-- [ ] **Step 1: The messages**
+- [x] **Step 1: The messages**
 
 ```ts
 // apps/web/src/i18n/profileMessages.ts
@@ -742,246 +742,26 @@ export function profileMessages(catalog: Messages): ProfileMessages {
 
 If a namespace name differs in `Messages` (TypeScript says so), use the real one and note it in «Report».
 
-- [ ] **Step 2: The styles**
+- [x] **Step 2: The styles**
 
-```css
-/* apps/web/src/ui/profile/profile.module.css */
-.frame {
-  display: flex;
-  flex-direction: column;
-  gap: var(--layout-section-gap-web);
-}
+Write `apps/web/src/ui/profile/profile.module.css` with the classes that the kit, the menu and the frame use:
+`frame`, `back`, `menuCard`, `menuSkeleton`, `menu`, `group`, `groupTitle`, `items`, `item`, `itemIcon`,
+`itemText`, `itemLabel`, `hint`, `chevron`, `count`, `signOut`, `who`, `avatar`, `whoText`, `whoName`, `whoEmail`,
+`badge`, `page`, `slot`, `pageTitle`, `pageLead`, `pageSkeleton`, `card`, `cardHead`, `cardTitle`, `cardLead`,
+`cardBody`, `row`, `rowText`, `rowTitle`, `rowValue`, `rowControl`, `action`, `note`, `crumb`. Below 760 px,
+`.frame[data-index]` hides the page, and `.frame:not([data-index])` hides the menu and shows `.back`.
 
-.menu {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
+Take the values from the mockup (`docs/design/redesign-v2/.src-profilo/css.css`). Use only the variables that
+exist: `--color-*`, `--font-size-*`, `--font-weight-*`, `--tracking-*`, `--radius-*`, `--layout-*` and
+`--motion-*` of `@saldo/ui`. There is no `--space-*` token. Write a gap or a padding in `px`, as the other
+modules of `apps/web` do. AGENTS.md: no hard-coded colours, radii or font sizes.
 
-.group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
+Run: `rtk proxy grep -o "var(--[a-z0-9-]*" apps/web/src/ui/profile/profile.module.css | sort -u`
 
-.groupTitle {
-  margin: 0;
-  padding: 0 var(--space-3);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-caption);
-  font-weight: var(--font-weight-semibold);
-  text-transform: uppercase;
-  letter-spacing: var(--letter-spacing-caps);
-}
+Then make sure that `packages/ui/src/tokens.ts` holds each name. The names there are camelCase, and
+`packages/ui/src/css.ts` makes the variables from them.
 
-.item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: var(--size-row-compact);
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-control);
-  color: var(--color-text);
-  text-decoration: none;
-}
-
-.item:hover {
-  background: var(--color-surface-hover);
-}
-
-.item[aria-current='page'] {
-  background: var(--color-surface-selected);
-  font-weight: var(--font-weight-semibold);
-}
-
-.itemText {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.hint {
-  display: none;
-  overflow: hidden;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-caption);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.count {
-  color: var(--color-text-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.who {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3);
-}
-
-.avatar {
-  display: grid;
-  place-items: center;
-  width: var(--size-avatar);
-  height: var(--size-avatar);
-  border-radius: var(--radius-full);
-  background: var(--color-accent-soft);
-  color: var(--color-accent);
-  font-weight: var(--font-weight-semibold);
-}
-
-.whoText {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.whoName {
-  margin: 0;
-  font-size: var(--font-size-body);
-  font-weight: var(--font-weight-semibold);
-}
-
-.whoEmail {
-  overflow: hidden;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-caption);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.badge {
-  margin-left: var(--space-2);
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-full);
-  background: var(--color-surface-selected);
-  font-size: var(--font-size-caption);
-}
-
-.page {
-  display: flex;
-  flex-direction: column;
-  gap: var(--layout-section-gap-web);
-  min-width: 0;
-}
-
-/* A `PanelSwitch` page (B6): its list and its panel take the page's place. 3.6h removes this rule. */
-.page:has(> [data-panel-switch]) {
-  display: contents;
-}
-
-/* A panel in the slot is fixed over the page, so the slot takes no place. 3.6h removes it. */
-.slot {
-  display: contents;
-}
-
-.card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-5);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
-  background: var(--color-surface);
-}
-
-.cardHead {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.cardTitle {
-  margin: 0;
-  font-size: var(--font-size-title-small);
-  font-weight: var(--font-weight-semibold);
-}
-
-.cardLead {
-  margin: 0;
-  color: var(--color-text-muted);
-}
-
-.row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: var(--size-row);
-  border-top: 1px solid var(--color-border);
-}
-
-.row:first-of-type {
-  border-top: 0;
-}
-
-.rowText {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.rowTitle {
-  font-weight: var(--font-weight-medium);
-}
-
-.rowValue {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-caption);
-}
-
-.crumb {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  align-self: flex-start;
-  color: var(--color-accent);
-  text-decoration: none;
-}
-
-.back {
-  display: none;
-}
-
-/* `--layout-shell-breakpoint` (760): the list of groups (B3, B4). */
-@media (max-width: 759px) {
-  .hint {
-    display: block;
-  }
-
-  .back {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    color: var(--color-accent);
-    text-decoration: none;
-  }
-
-  [data-index] .page,
-  [data-index] .back {
-    display: none;
-  }
-
-  .frame:not([data-index]) .menuColumn {
-    display: none;
-  }
-}
-```
-
-Before you commit, check every `var(--…)` name against the variables that exist:
-
-Run: `rtk proxy rg -o "var\(--[a-z0-9-]+" apps/web/src/ui/profile/profile.module.css | sort -u`
-
-Then, for each name, run `rtk proxy rg -n -- "--name:" packages/ui/src/css.ts apps/web/app` or read
-`packages/ui/src/tokens.ts`. Replace a name that does not exist with the nearest token that the existing
-`apps/web/app/(app)/profile/profile.module.css` and `apps/web/src/ui/SubnavLayout.module.css` use. AGENTS.md: no
-hard-coded colours, radii or font sizes.
-
-- [ ] **Step 3: The kit**
+- [x] **Step 3: The kit**
 
 ```tsx
 // apps/web/src/ui/profile/SettingsCard.tsx
@@ -1096,7 +876,7 @@ export function WhoCard({
 }
 ```
 
-- [ ] **Step 4: The menu**
+- [x] **Step 4: The menu**
 
 ```tsx
 // apps/web/src/ui/profile/ProfileMenu.tsx
@@ -1162,7 +942,7 @@ export function ProfileMenu({ label, groups }: { label: string; groups: readonly
 Check `isCurrent`: `rtk proxy rg -n "export function isCurrent" apps/web/src/features/shell/nav.ts`. A prefix match
 makes `/profile` current on every page; the items here never use `/profile` as `href`, so that is fine.
 
-- [ ] **Step 5: The frame**
+- [x] **Step 5: The frame**
 
 ```tsx
 // apps/web/src/ui/profile/ProfileFrame.tsx
@@ -1310,7 +1090,7 @@ Use the real type of `makeTranslator`'s result for `t` (import `type Translate` 
 of the inline function type, if the inline type does not match. Move `SignOutButton` out of the
 `AsyncSection` if the sign-out must work while the menu fails (it should): render it after the `AsyncSection`.
 
-- [ ] **Step 6: Typecheck and commit**
+- [x] **Step 6: Typecheck and commit**
 
 Run: `rtk proxy pnpm --filter web typecheck`
 Expected: no errors.
@@ -1328,7 +1108,7 @@ git commit -m "feat(web): the profile frame and its kit" -m "Co-Authored-By: Cla
 - Modify: `apps/web/app/(app)/profile/layout.tsx`, `apps/web/app/(app)/admin/layout.tsx`
 - Delete: `apps/web/app/(app)/profile/SettingsPage.tsx`, `apps/web/app/(app)/profile/profile.module.css`
 
-- [ ] **Step 1: The profile layout**
+- [x] **Step 1: The profile layout**
 
 ```tsx
 // apps/web/app/(app)/profile/layout.tsx
@@ -1359,7 +1139,7 @@ export default async function ProfileLayout({ children }: { children: ReactNode 
 }
 ```
 
-- [ ] **Step 2: The admin layout**
+- [x] **Step 2: The admin layout**
 
 ```tsx
 // apps/web/app/(app)/admin/layout.tsx
@@ -1393,7 +1173,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
 Check what `requireWebAdmin` returns: `rtk proxy rg -n "export async function requireWebAdmin" -A8
 apps/web/src/server/auth/currentUser.ts`. If it returns nothing, call `requireWebUser()` after it for the id.
 
-- [ ] **Step 3: Delete the old frame**
+- [x] **Step 3: Delete the old frame**
 
 ```bash
 git rm "apps/web/app/(app)/profile/SettingsPage.tsx" "apps/web/app/(app)/profile/profile.module.css"
@@ -1402,7 +1182,7 @@ git rm "apps/web/app/(app)/profile/SettingsPage.tsx" "apps/web/app/(app)/profile
 Run: `rtk proxy rg -n "SettingsPage|profile.module.css" apps/web/app apps/web/src`
 Expected: no output. `SubnavLayout`, `categoriesView` and `tagsView` keep other readers until 3.6c and 3.6h.
 
-- [ ] **Step 4: Typecheck and commit**
+- [x] **Step 4: Typecheck and commit**
 
 Run: `rtk proxy pnpm --filter web typecheck`
 Expected: no errors.
@@ -1423,7 +1203,7 @@ git commit -m "feat(web): profile and admin share the new frame" -m "Co-Authored
 - Modify: `apps/web/app/(app)/profile/page.tsx`
 - Delete: `apps/web/app/(app)/profile/preferences/{actions.ts,LanguagePanel.tsx,ThemePanel.tsx,PeriodPanel.tsx}`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```ts
 // apps/web/src/server/trpc/routers/profile/preferences.test.ts
@@ -1494,12 +1274,12 @@ describe('profile.preferences (redesign 3.6)', () => {
 
 If the seed's currency is `USD`, use `GBP` in the cross-user case.
 
-- [ ] **Step 2: Run it to see it fail**
+- [x] **Step 2: Run it to see it fail**
 
 Run: `rtk proxy pnpm --filter web test -- routers/profile/preferences`
 Expected: FAIL, `profile.preferences` does not exist.
 
-- [ ] **Step 3: Write the router**
+- [x] **Step 3: Write the router**
 
 ```ts
 // apps/web/src/server/trpc/routers/profile/preferences.ts
@@ -1538,12 +1318,12 @@ export const preferencesRouter = router({
 The input schema refuses a bad zone before the procedure runs, so tRPC answers `BAD_REQUEST` itself. In
 `routers/profile/index.ts`, add `preferences: preferencesRouter,` after `menu`.
 
-- [ ] **Step 4: Run the test to see it pass**
+- [x] **Step 4: Run the test to see it pass**
 
 Run: `rtk proxy pnpm --filter web test -- routers/profile/preferences`
 Expected: PASS, 4 tests.
 
-- [ ] **Step 5: The save hook on tRPC**
+- [x] **Step 5: The save hook on tRPC**
 
 Replace the whole of `apps/web/app/(app)/profile/preferences/useSaveSetting.ts`:
 
@@ -1612,7 +1392,7 @@ except where they import `SettingErrorsShared`. Run `rtk proxy rg -n "SettingErr
 "apps/web/app/(app)/profile/preferences"` and replace each `SettingErrorsShared` with
 `SettingErrorsContext.Provider`.
 
-- [ ] **Step 6: The page**
+- [x] **Step 6: The page**
 
 Write `PreferencesView.tsx`, the island. It reads `profile.preferences.get` and draws three cards. Below is the
 whole file.
@@ -1729,7 +1509,7 @@ function Body({ locale, t }: { locale: AppLocale; t: ReturnType<typeof makeTrans
       <SettingsCard title={t('profile.currencyZoneSection')}>
         <SettingsRow title={t('profile.currency')} value={data.settings.currency}>
           <Link className={styles.change} href={`${PREFERENCES_HREF}?edit=currency`}>
-            {t('common.change')}
+            {t('common.edit')}
           </Link>
         </SettingsRow>
         <SettingsRow
@@ -1737,7 +1517,7 @@ function Body({ locale, t }: { locale: AppLocale; t: ReturnType<typeof makeTrans
           value={<ZoneValue zone={data.settings.timeZone} t={t} />}
         >
           <Link className={styles.change} href={`${PREFERENCES_HREF}?edit=timeZone`}>
-            {t('common.change')}
+            {t('common.edit')}
           </Link>
         </SettingsRow>
       </SettingsCard>
@@ -1887,7 +1667,7 @@ Notes for this file:
 Add to `preferences.module.css` the classes `title`, `lead`, `skeleton`, `change`, and keep `preview`,
 `previewLabel`, `previewRange`. Use tokens only. Remove `dayGrid` and `day`.
 
-- [ ] **Step 7: The two pages**
+- [x] **Step 7: The two pages**
 
 Replace `apps/web/app/(app)/profile/preferences/page.tsx`:
 
@@ -1930,7 +1710,7 @@ export { default } from './preferences/page';
 If Next refuses a re-exported `runtime` or `dynamic` (it reads them statically), write the two `export const`
 lines in the file instead and keep `export { default } from './preferences/page';`.
 
-- [ ] **Step 8: Delete what the page no longer uses**
+- [x] **Step 8: Delete what the page no longer uses**
 
 ```bash
 git rm "apps/web/app/(app)/profile/preferences/actions.ts" "apps/web/app/(app)/profile/preferences/LanguagePanel.tsx" "apps/web/app/(app)/profile/preferences/ThemePanel.tsx" "apps/web/app/(app)/profile/preferences/PeriodPanel.tsx"
@@ -1942,7 +1722,7 @@ Expected: no output.
 Check `profileRows.ts` (`PREFERENCES_PATH`, `preferenceRows`): if nothing reads it now, leave it; 3.6h deletes
 dead code. Write it in «Report».
 
-- [ ] **Step 9: Typecheck, test and commit**
+- [x] **Step 9: Typecheck, test and commit**
 
 Run: `rtk proxy pnpm --filter web typecheck` and `rtk proxy pnpm --filter web test -- routers/profile`
 Expected: no errors; PASS.
@@ -1962,7 +1742,7 @@ git commit -m "feat(web): Preferenze on tRPC, in the redesign v2 look" -m "Co-Au
 - Modify: `apps/web/app/(app)/profile/account/**`
 - Delete: `apps/web/app/(app)/profile/account/actions.ts`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```ts
 // apps/web/src/server/trpc/routers/profile/account.test.ts
@@ -2017,12 +1797,12 @@ describe('profile.account (redesign 3.6)', () => {
 Read `renameAccount` (`apps/web/src/server/auth/displayName.ts`) first. Use the error names that it returns in the
 procedure. If an empty name is not an error there, change the second case to what `renameAccount` does and note it.
 
-- [ ] **Step 2: Run it to see it fail**
+- [x] **Step 2: Run it to see it fail**
 
 Run: `rtk proxy pnpm --filter web test -- routers/profile/account`
 Expected: FAIL, `profile.account` does not exist.
 
-- [ ] **Step 3: Write the router**
+- [x] **Step 3: Write the router**
 
 Move the logic of `apps/web/app/(app)/profile/account/actions.ts` into procedures. The account is the session's,
 never an id from the input.
@@ -2104,12 +1884,12 @@ Check before you run it:
 
 In `routers/profile/index.ts`, add `account: accountRouter,`.
 
-- [ ] **Step 4: Run the test to see it pass**
+- [x] **Step 4: Run the test to see it pass**
 
 Run: `rtk proxy pnpm --filter web test -- routers/profile/account`
 Expected: PASS, 3 tests.
 
-- [ ] **Step 5: The island**
+- [x] **Step 5: The island**
 
 Rewrite `apps/web/app/(app)/profile/account/` as a tRPC island, `AccountView.tsx`, read by `page.tsx` (same pattern
 as Task 7 Step 7, query `profile.account.get`). The page has:
@@ -2139,7 +1919,7 @@ git rm "apps/web/app/(app)/profile/account/actions.ts"
 Run: `rtk proxy rg -n "renameAccountAction|requestEmailChangeAction|cancelEmailChangeAction" apps/web`
 Expected: no output.
 
-- [ ] **Step 6: Typecheck and commit**
+- [x] **Step 6: Typecheck and commit**
 
 Run: `rtk proxy pnpm --filter web typecheck`
 Expected: no errors.
@@ -2162,7 +1942,7 @@ git commit -m "feat(web): Account on tRPC, in the redesign v2 look" -m "Co-Autho
 No router test: rename and delete go through Better Auth's endpoints, which need a WebAuthn session. The
 Playwright spec (Task 13) covers them. The «last passkey» guard is in the procedure, as it was in the action.
 
-- [ ] **Step 1: Write the router**
+- [x] **Step 1: Write the router**
 
 ```ts
 // apps/web/src/server/trpc/routers/profile/passkeys.ts
@@ -2217,14 +1997,14 @@ export const passkeysRouter = router({
 Check `passkeyRows`' arguments (`src/features/passkeys/list.ts`): it may need the session's passkey id for
 `inUse`. Pass what `passkeys/page.tsx` passes today. In `routers/profile/index.ts`, add `passkeys: passkeysRouter,`.
 
-- [ ] **Step 2: The island**
+- [x] **Step 2: The island**
 
 Rewrite the page as `PasskeysView.tsx` (query `profile.passkeys.list`, page pattern of Task 7 Step 7). One
 `SettingsCard` «Passkey» (`web.passkeys.title`, lead `web.passkeys.lead`). Each row: the name, the facts the list
 shows today (provider, created, last used, «in uso»), «Rinomina» (`aria-label` `web.passkeys.renameRow`) and
 «Elimina» (`aria-label` `web.passkeys.deleteRow`). «Rinomina» turns the name into a `TextField` with «Salva» and
 «Annulla» in the row. «Elimina» opens `ConfirmDialog`. With one passkey, «Elimina» is disabled and the row shows
-the reason the list shows today. After a write: `invalidate.profile()` and a toast (`common.changesSaved`). Keep the
+the reason the list shows today. After a write: `invalidate.profile()` and a toast (`transactions.changesSaved`: `common` has no such key). Keep the
 button «Aggiungi passkey» and its WebAuthn ceremony as they are today (it uses `authClient`).
 
 Delete `actions.ts`. If `PasskeyList.tsx` has no reader after the change, delete it too.
@@ -2232,7 +2012,7 @@ Delete `actions.ts`. If `PasskeyList.tsx` has no reader after the change, delete
 Run: `rtk proxy rg -n "renamePasskeyAction|deletePasskeyAction" apps/web`
 Expected: no output.
 
-- [ ] **Step 3: Typecheck and commit**
+- [x] **Step 3: Typecheck and commit**
 
 Run: `rtk proxy pnpm --filter web typecheck`
 Expected: no errors.
@@ -2255,7 +2035,7 @@ git commit -m "feat(web): Passkey on tRPC, in the redesign v2 look" -m "Co-Autho
 No router test: `listConnectors` and `revokeConnector` read `getDb()`, not the test database. Playwright covers the
 page (`e2e/profile.spec.ts` or the MCP specs).
 
-- [ ] **Step 1: Write the router**
+- [x] **Step 1: Write the router**
 
 ```ts
 // apps/web/src/server/trpc/routers/profile/connectors.ts
@@ -2304,7 +2084,7 @@ Read the current `connectors/page.tsx` and `actions.ts` first. Use the same inpu
 `source`, `publicUrl`). Keep the log line of `actions.ts` as it is. In `routers/profile/index.ts`, add
 `connectors: connectorsRouter,`.
 
-- [ ] **Step 2: The island**
+- [x] **Step 2: The island**
 
 Rewrite the page as `ConnectorsView.tsx` (query `profile.connectors.list`). Keep the card «Collega» (`ConnectPanel`
 content: the tabs and the commands), now in a `SettingsCard`, or the notice when MCP is off. Then one
@@ -2319,7 +2099,7 @@ Run: `rtk proxy rg -n "revokeConnectorAction|CONNECTOR_PARAM" apps/web/app apps/
 Expected: `CONNECTOR_PARAM` only in `connectorsView.ts` (3.6h removes it with `href` if it has no reader). Write it
 in «Report».
 
-- [ ] **Step 3: Typecheck and commit**
+- [x] **Step 3: Typecheck and commit**
 
 ```bash
 git add "apps/web/app/(app)/profile/connectors" apps/web/src/server/trpc/routers/profile/connectors.ts
@@ -2337,7 +2117,7 @@ git commit -m "feat(web): Connettori on tRPC, in the redesign v2 look" -m "Co-Au
 - Modify: `apps/web/app/(app)/profile/goals/**`
 - Delete: `apps/web/app/(app)/profile/goals/actions.ts`
 
-- [ ] **Step 1: Dati**
+- [x] **Step 1: Dati**
 
 In `data/page.tsx`, replace `readPage(searchParams)` with `readFrame(searchParams)`. The page reads only the
 translator, the locale and the period from it (check: the download links need the current period range — `readFrame`
@@ -2350,7 +2130,7 @@ gives `today`, `def` and `period` through `pageState`). Draw two `SettingsCard`s
 Keep the note `web.data.phoneNote` under the cards. Remove `SettingsSection`, `SettingsBox` and `SummaryRow` from
 this page.
 
-- [ ] **Step 2: Write the failing test of the goals list**
+- [x] **Step 2: Write the failing test of the goals list**
 
 ```ts
 // apps/web/src/server/trpc/routers/profile/goals.test.ts
@@ -2408,7 +2188,7 @@ describe('profile.goals.list (redesign 3.6)', () => {
 });
 ```
 
-- [ ] **Step 3: Write the procedure**
+- [x] **Step 3: Write the procedure**
 
 Move the computation of `goals/page.tsx` (from `const items = goalViews(…)` to the `presets`) into the procedure.
 It returns plain data and ready strings, because the island cannot import the root of `@saldo/i18n` (`goalOf`):
@@ -2441,7 +2221,7 @@ The old redirects of `?new` and `?g` stay in `goals/page.tsx`, before the prefet
 
 In `routers/profile/index.ts`, add `goals: goalsRouter,`.
 
-- [ ] **Step 4: The island**
+- [x] **Step 4: The island**
 
 Rewrite the page as `GoalsView.tsx` (query `profile.goals.list`). Keep today's look of the rows and the presets,
 inside `SettingsCard` «Obiettivi» (`goals.title`, lead `goals.livesInAccounts`), with the link «Apri in Conti»
@@ -2454,7 +2234,7 @@ Delete `actions.ts`, and `RestoreGoal.tsx` if nothing reads it.
 Run: `rtk proxy rg -n "restoreGoalAction|refreshAfterWrite" "apps/web/app/(app)/profile/goals"`
 Expected: no output.
 
-- [ ] **Step 5: Test, typecheck and commit**
+- [x] **Step 5: Test, typecheck and commit**
 
 Run: `rtk proxy pnpm --filter web test -- routers/profile` and `rtk proxy pnpm --filter web typecheck`
 Expected: PASS; no errors.
@@ -2468,7 +2248,7 @@ git commit -m "feat(web): Dati and Obiettivi in the redesign v2 look" -m "Co-Aut
 
 ### Task 12: What stops being read
 
-- [ ] **Step 1: List the helpers**
+- [x] **Step 1: List the helpers**
 
 Run each command and write the result in «Report». Do not delete these files: other pages read them until 3.6c,
 3.6d and 3.6e, and 3.6h deletes them.
@@ -2479,7 +2259,7 @@ rtk proxy rg -ln "PanelSwitch|sharedProps|actionApplied|refreshAfterWrite|Subnav
 rtk proxy rg -ln "'use server'" apps/web/app
 ```
 
-- [ ] **Step 2: List the keys**
+- [x] **Step 2: List the keys**
 
 Write in «Report» the keys that the old pages read and the new ones do not. At least: `web.profile.groupAccount`,
 `web.profile.groupOrganise`, `web.profile.groupConnections`, `web.profile.groupAdmin`, the role row of Account
@@ -2495,14 +2275,14 @@ use `git log -p --follow` on the deleted file), the panel titles of Preferenze. 
 - Modify: `apps/web/e2e/profile.spec.ts`, `apps/web/e2e/auth.spec.ts`, `apps/web/e2e/change-email.spec.ts`,
   `apps/web/e2e/shell.spec.ts`, and the `accounts-goals*` spec only where it opens `/profile/goals`
 
-- [ ] **Step 1: Read the specs**
+- [x] **Step 1: Read the specs**
 
 Run: `rtk proxy rg -n "profile|Profil" apps/web/e2e/*.spec.ts | rtk proxy rg -v "^apps/web/e2e/(admin|budgets-categories-tags|recurrences|import)"`
 
 Each test that opens a page of this plan changes. Keep each test's intent. Change only the selectors and the steps
 of the new look: rows in cards instead of `SummaryRow`, editors in place instead of panels.
 
-- [ ] **Step 2: «Change the period»**
+- [x] **Step 2: «Change the period»**
 
 Rewrite the period test of `profile.spec.ts` (the test at about line 126). The new flow:
 
@@ -2553,7 +2333,7 @@ the value in an `<output>`. The response URL of a batched tRPC call holds every 
 `includes('profile.preferences.save')` works for a batch too. Start `waitForResponse` before the second click if the
 save comes back too fast; the 500 ms delay makes that unlikely.
 
-- [ ] **Step 3: The other cases of this plan**
+- [x] **Step 3: The other cases of this plan**
 
 Cover each of these at least once, in the spec that already tests the page:
 
@@ -2570,12 +2350,12 @@ Cover each of these at least once, in the spec that already tests the page:
 - Dati: the card «Importa da CSV» links to `/profile/import`.
 - `auth.spec.ts` (about line 181) and `shell.spec.ts`: change only the selectors of the Profile frame.
 
-- [ ] **Step 4: Run the specs of this plan**
+- [x] **Step 4: Run the specs of this plan**
 
 Run: `rtk proxy pnpm --filter web e2e -- profile.spec.ts auth.spec.ts change-email.spec.ts shell.spec.ts`
 Expected: every test passes. Read the list of results: a skipped test is not a pass.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git commit -m "test(web): Profile frame and pages in Playwright" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- apps/web/e2e
@@ -2588,7 +2368,7 @@ same checkout at the same time.
 
 ### Task 14: Gates and screens
 
-- [ ] **Step 1: Lint, typecheck, tests**
+- [x] **Step 1: Lint, typecheck, tests**
 
 Run: `rtk proxy pnpm lint`
 Expected: no `lint/…` lines and no `× Some errors were emitted while running checks.`
@@ -2611,7 +2391,7 @@ Start the web app (`docs/self-hosting.md` or the memory recipe of the repository
 
 Write what you saw in «Report».
 
-- [ ] **Step 3: Tick the boxes, fill «Report», commit this plan**
+- [x] **Step 3: Tick the boxes, fill «Report», commit this plan**
 
 ```bash
 git commit -m "docs(plans): tick redesign 3.6b" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- docs/superpowers/plans/2026-12-05-redesign-3-6b-profile-web-frame.md
@@ -2619,14 +2399,54 @@ git commit -m "docs(plans): tick redesign 3.6b" -m "Co-Authored-By: Claude Opus 
 
 ## Report
 
-Fill this in at the end:
-
-- Commits (hash and subject):
-- Test counts (`web`), Playwright results of Task 13:
-- Files that still read `readPage`, `PanelSwitch`, `sharedProps`, `actionApplied`, `refreshAfterWrite`,
-  `SubnavLayout`, `SummaryRow`, `SettingsSection`, `FormFoot` (Task 12):
-- Server Actions left in `apps/web/app` (Task 12):
-- Keys that stop being read (Task 12):
-- Dead code that 3.6h can delete (`profileRows.ts`, `CONNECTOR_PARAM`, …):
-- The screens of Task 14 Step 2:
+- Commits (hash and subject): `b15c288a` feat(web): profile and admin tRPC routers; `8836df42` feat(web): the profile
+  menu keeps two columns at 834 px; `abe713c5` feat(web): profile invalidation; `b67a5cce` feat(web):
+  profile.menu; `2472a10c` feat(web): the profile frame and its kit; `60c96376` feat(web): profile and admin share
+  the new frame; `5d61cc1d` feat(web): Preferenze on tRPC, in the redesign v2 look; `90e75ca5` feat(web): Account on
+  tRPC, in the redesign v2 look; `e18d359f` feat(web): Passkey on tRPC, in the redesign v2 look; `586445bc`
+  feat(web): Connettori on tRPC, in the redesign v2 look; `c8f14bb1` feat(web): Dati and Obiettivi in the redesign v2
+  look; `96531102` test(web): Profile frame and pages in Playwright; `3df44b65` fix(web): no prefetch of the Profile
+  pages that 3.6c and 3.6e make; `5c652df0` test(web): goals spec waits for networkidle again; this commit.
+- Test counts (`web`), Playwright results of Task 13: `web` 624 passed, 3 skipped (126 files). Task 13: 49 of 49
+  passed (`profile`, `auth`, `change-email`, `shell`, `accounts-goals`). Full suite: 114 passed, 1 skipped, 1 failed. The failure is `admin.spec.ts:576` (plan 3.6d): it
+  opens the connector as a link with a side panel, and the new Connettori page has rows with «Revoca».
+- Files that still read `readPage`: `profile/{categories,tags}/page.tsx`, `(auth)/oauth/consent/page.tsx`,
+  `onboarding/page.tsx`, `src/server/page/{adminContext,context,frame}.ts`. Files that still read `PanelSwitch`,
+  `sharedProps`, `actionApplied`, `refreshAfterWrite`, `SubnavLayout`, `SummaryRow`, `SettingsSection` or `FormFoot`:
+  `admin/{accounts,instance,invites,mcp,settings}/**`, `profile/{budgets,categories,tags}/**`,
+  `src/features/budgets/budgetRow.tsx`, `src/features/categories/{archiveView,formView}.ts`,
+  `src/server/auth/admin.ts`, and the helpers themselves. `ProfileFrame.tsx` names `PanelSwitch` in a comment only.
+- Server Actions left in `apps/web/app`: `admin/{accounts,invites,mcp,settings}/actions.ts`,
+  `profile/{categories,tags}/actions.ts`, `(auth)/oauth/consent/actions.ts`, `onboarding/actions.ts`,
+  `setup/actions.ts`. This plan removed the actions of Preferenze, Account, Passkey, Connettori and Obiettivi.
+- Keys that stop being read (no reader in `apps` or `packages` outside the locales): `admin.role`,
+  `profile.cycleDay`, `web.connectors.{factAuthorized,factCalls,factLastUsed,factReturnsTo,factScopes,panelNote}`,
+  `web.passkeys.{addedLabel,notSynced,providerLabel,synced}`,
+  `web.profile.{groupAccount,groupConnections,groupOrganise}`. Read only by `admin.spec.ts` (plan 3.6d):
+  `web.profile.groupAdmin` and `web.connectors.revoke`. The menu reads `profile.group*` instead of
+  `web.profile.group*`.
+- Dead code that 3.6h can delete: `src/features/profile/profileRows.ts`, `CONNECTOR_PARAM` and `href` in
+  `connectorsView.ts`, `app/(app)/profile/panelSlot.ts` (no reader), `SummaryRow` and `SettingsSection` after 3.6c and
+  3.6d.
+- The screens of Task 14 Step 2: not done in this session. Playwright checks 390 px (one column, «‹ Profilo») and
+  834 px (menu left of the page). The widths of 1440 and 1024 px and the dark theme are not checked.
 - Anything that differs from this plan, and why:
+  - `common.change` does not exist. The rows use `common.edit` («Modifica»). The plan text is fixed.
+  - `common.changesSaved` does not exist. The toasts use `transactions.changesSaved`. The plan text is fixed.
+  - The CSS block of Task 6 used `--space-*` tokens, which do not exist. The module uses `px` for gaps and padding,
+    and tokens for the rest. The plan now lists the classes and the rule, not the block.
+  - `preferenceOptions.ts`, `AmountText` and `goalOf` import the root of `@saldo/i18n`, so a client island cannot
+    use them. The Preferenze page sends the language and currency lists; `profile.goals.list` sends ready strings.
+  - `editorOf` is in `preferences/preferencesEditor.ts`: the server page cannot call a function of a client module.
+  - `SettingsCard` gained an optional `title`, `headingRef` and `SettingsCardBody`. The change adds props only.
+  - Dati has an `h1` (`web.data.title`) and uses `profileCss.note`. `data.module.css` is deleted.
+  - Obiettivi: the card action is «Apri in Conti», as the mockup. The old «Nuovo obiettivo» link goes; an empty page
+    keeps the presets and «Crea un obiettivo». `accounts-goals.spec.ts` clicks «Crea un obiettivo» now.
+  - The menu links to `/profile/recurrences` (plan 3.6c), and Dati links to `/profile/import` (plan 3.6e). Until
+    those pages exist, the links answer 404. The prefetch of a 404 never settles, so `networkidle` never came on a
+    Profile page, and four specs of other plans timed out. Both links have `prefetch={false}` (a new `prefetch`
+    field of `ProfileMenuItem`). Plans 3.6c and 3.6e remove it.
+  - The currency and time zone search tests retry the fill until the page reacts: a fill before hydration is lost.
+  - The time zone test no longer counts RSC requests: the editor opens with `?edit=timeZone`, a navigation.
+  - `admin.spec.ts` (plan 3.6d) revokes a connector through the old side panel (about line 642). The new Connettori
+    page has no panel, so that test fails until 3.6d changes it.
