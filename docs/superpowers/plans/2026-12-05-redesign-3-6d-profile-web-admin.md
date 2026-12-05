@@ -1199,7 +1199,7 @@ git commit -m "feat(web): admin.instance and admin.mcp procedures" -m "Co-Author
 The vitest environment sets `REGISTRATION=open` (`apps/web/vitest.config.mts`). So the registration mode is locked
 in these tests (M8). The name, SMTP and MCP are not locked.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts
 // apps/web/src/server/trpc/routers/admin/settings.test.ts
@@ -1374,12 +1374,12 @@ describe('admin.settings.sendTest (D17, A14)', () => {
 If `readServerSettings(harness.db).instanceName.value` is not `'Saldo test'` with no row, use the value of
 `WEBAUTHN_RP_NAME` in `vitest.config.mts`. It is the default name (§17.1.8).
 
-- [ ] **Step 2: Run them to see them fail**
+- [x] **Step 2: Run them to see them fail**
 
 Run: `rtk proxy pnpm --filter web test src/server/trpc/routers/admin/settings`
 Expected: FAIL, `Property 'get' does not exist`.
 
-- [ ] **Step 3: Write the router**
+- [x] **Step 3: Write the router**
 
 ```ts
 // apps/web/src/server/trpc/routers/admin/settings.ts
@@ -1514,12 +1514,12 @@ Check before you run:
   the root `Translate`. `adminScope` gives the same type.
 - `removeSmtp(db, actorId, source?)` takes no `now`. Read `src/server/settings/write.ts:151` if TypeScript disagrees.
 
-- [ ] **Step 4: Run the tests to see them pass**
+- [x] **Step 4: Run the tests to see them pass**
 
 Run: `rtk proxy pnpm --filter web test src/server/trpc/routers/admin/settings`
 Expected: PASS, 10 tests.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/web/src/server/trpc/routers/admin/settings.test.ts
