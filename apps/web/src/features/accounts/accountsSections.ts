@@ -1,0 +1,705 @@
+// apps/web/src/features/accounts/accountsSections.ts
+import {
+  ACCOUNT_TREND_MONTHS,
+  type AccountsOverview,
+  type AccountType,
+  type ArchiveList,
+  accountDetailView,
+  accountsOverview,
+  accountTypesFor,
+  archiveList,
+  bankBalanceSeries,
+  type CreditSettlementDraft,
+  canArchiveAccount,
+  emergencyFundTarget,
+  type GoalProgress,
+  type GoalView,
+  goalPace,
+  goalTone,
+  isPocket,
+  type LocalDate,
+  monthEndDates,
+  newestFirst,
+  parseLocalDate,
+  pocketParentCandidates,
+  transactionRow,
+  type UserData,
+} from '@saldo/core';
+import {
+  deadlineLabel,
+  formatDayMonth,
+  formatLongDate,
+  formatMoney,
+  formatMoneyParts,
+  formatMonthYear,
+  formatPeriodRange,
+  type GoalTextDeps,
+  goalLabel,
+  goalSentence,
+  goalStatus,
+  plural,
+  richText,
+} from '@saldo/i18n';
+import { accountTypeIcons, type IconName } from '@saldo/ui';
+import { env } from '../../server/env';
+import type { FinanceScope } from '../../server/trpc/scope';
+import { todayFor } from '../../server/userData/today';
+import { rowHref } from '../transactions/listParams';
+import { type AccountFormView, accountFormView } from './formView';
+import { goalEditHref, goalExpenseHref, goalPresets, goalTransferHref } from './goalLinks';
+
+/** How many movements a detail lists (as the page before 3.4). */
+const RECENT = 6;
+
+/**
+ * One overview and one archive list for each `UserData` and day: the procedures of one batch share them. A write
+ * makes a new `UserData` on the next request, and the old entries go with it.
+ */
+const overviewCache = new WeakMap<UserData, Map<string, AccountsOverview>>();
+const archiveCache = new WeakMap<UserData, Map<string, ArchiveList>>();
+
+function overviewOf(scope: FinanceScope): AccountsOverview {
+  const key = `${scope.today}|${scope.def.kind}|${scope.def.startDay}`;
+  const cached = overviewCache.get(scope.data)?.get(key);
+  if (cached !== undefined) return cached;
+  const overview = accountsOverview({
+    accounts: scope.data.accounts,
+    txs: scope.data.transactions,
+    today: scope.today,
+    def: scope.def,
+  });
+  const byKey = overviewCache.get(scope.data) ?? new Map<string, AccountsOverview>();
+  byKey.set(key, overview);
+  overviewCache.set(scope.data, byKey);
+  return overview;
+}
+
+/** The user's day of an instant: «archiviato il …» in the user's time zone. */
+export function dayOfFor(settings: FinanceScope['settings']): (iso: string) => LocalDate {
+  return (iso) => todayFor(settings, env().defaultTimeZone, new Date(iso)).today;
+}
+
+function archiveOf(scope: FinanceScope): ArchiveList {
+  const key = `${scope.today}|${scope.settings.timeZone ?? ''}`;
+  const cached = archiveCache.get(scope.data)?.get(key);
+  if (cached !== undefined) return cached;
+  const list = archiveList({
+    accounts: scope.data.accounts,
+    txs: scope.data.transactions,
+    today: scope.today,
+    dayOf: dayOfFor(scope.settings),
+  });
+  const byKey = archiveCache.get(scope.data) ?? new Map<string, ArchiveList>();
+  byKey.set(key, list);
+  archiveCache.set(scope.data, byKey);
+  return list;
+}
+
+/** The text helpers of the goals (`@saldo/i18n`), with the scope's translator and money. */
+function goalDepsOf(scope: FinanceScope): GoalTextDeps {
+  return {
+    t: scope.t,
+    locale: scope.locale,
+    money: (minor) => formatMoney(minor, scope.currency, scope.locale),
+    today: scope.today,
+    periodKind: scope.settings.periodKind,
+  };
+}
+
+/** `attention` → the ring's `over` stroke, `done` → `done`, `plain` → `normal` (§5.13, §5.14). */
+export type RingTone = 'normal' | 'over' | 'done';
+
+function ringTone(progress: GoalProgress): RingTone {
+  const tone = goalTone(progress);
+  return tone === 'attention' ? 'over' : tone === 'plain' ? 'normal' : 'done';
+}
+
+// ── The overview ────────────────────────────────────────────────────────────
+
+export interface OverviewRowView {
+  id: string;
+  name: string;
+  icon: string;
+  colorIndex: number;
+  /**
+   * The second line (`subOf` of the mockup): «Addebito il {date} su {account}», «{n} obiettivi · {x} liberi»,
+   * or the type label. Formatted on the server.
+   */
+  subtitle: string;
+  /** The bank balance; for a card in debt, what it owes. */
+  amount: number;
+  /** True for a card in debt: the sub-amount reads «da rimborsare». */
+  owes: boolean;
+  /** `periodNet` of the row: «{±x} in questo periodo». */
+  periodNet: number;
+  /** The sparkline: the bank balance at each month end. */
+  series: number[];
+  /** The version of the row, for a prefetch-free archive of the visible detail. */
+  updatedAt: string;
+}
+
+export interface GoalRowView {
+  id: string;
+  name: string;
+  icon: string;
+  colorIndex: number;
+  saved: number;
+  target: number;
+  ratio: number;
+  /** The pace tick of the ring; null once reached or expired. */
+  pace: number | null;
+  tone: RingTone;
+  /** «340,00 € di 1.200,00 € · entro 12 mar» (`goals.savedOf` and the deadline). */
+  subtitle: string;
+  /** Under the percentage: «Raggiunto · da chiudere», «120,00 € indietro», «nei tempi». */
+  status: string;
+  /** The whole row for a screen reader (`goalLabel`). */
+  label: string;
+}
+
+export interface GoalPresetView {
+  key: string;
+  name: string;
+  hint: string;
+  href: string;
+  icon: IconName;
+  colorIndex: number;
+}
+
+export interface OverviewSection {
+  empty: boolean;
+  netWorth: number;
+  spendable: number;
+  /** The worth sparkline and «{±x} in 7 mesi». */
+  trend: { points: number[]; change: number; months: number };
+  spending: OverviewRowView[];
+  savings: OverviewRowView[];
+  goals: GoalRowView[];
+  goalStatus: { behind: number; reached: number };
+  /** «Nuovo obiettivo» shows when a live account can hold a goal (`pocketParentCandidates`). */
+  canAddGoal: boolean;
+  /** The three presets of the empty «Obiettivi» (W11). */
+  presets: GoalPresetView[];
+  archiveCount: number;
+  /** The account the desktop opens without a selection: the first of «Da spendere», or null. */
+  firstId: string | null;
+  /** The types of «Che conto vuoi aggiungere?»: the ones a new account may take. */
+  types: AccountType[];
+}
+
+function goalRow(view: GoalView, scope: FinanceScope): GoalRowView {
+  const deps = goalDepsOf(scope);
+  const { progress, account } = view;
+  const deadline = account.goalDeadline ?? null;
+  const subtitle = [
+    scope.t('goals.savedOf', {
+      saved: deps.money(progress.saved),
+      target: deps.money(progress.target),
+    }),
+    deadline === null
+      ? scope.t('goals.noDeadline')
+      : scope.t('goals.by', { date: deadlineLabel(deadline, scope.today, scope.locale) }),
+  ].join(' · ');
+  const status =
+    progress.state === 'reached'
+      ? `${scope.t('goals.statusReached')} · ${scope.t('goals.toClose')}`
+      : goalStatus(view, deps);
+  return {
+    id: account.id,
+    name: account.name,
+    icon: account.icon,
+    colorIndex: account.colorIndex,
+    saved: progress.saved,
+    target: progress.target,
+    ratio: progress.ratio,
+    pace: goalPace(progress),
+    tone: ringTone(progress),
+    subtitle,
+    status,
+    label: goalLabel(view, deps),
+  };
+}
+
+export function overviewSection(scope: FinanceScope): OverviewSection {
+  const overview = overviewOf(scope);
+  const { t, locale, currency, data } = scope;
+  const money = (minor: number) => formatMoney(minor, currency, locale);
+  const names = new Map(data.accounts.map((account) => [account.id, account.name]));
+  const row = (item: AccountsOverview['spending'][number]): OverviewRowView => {
+    const { account } = item;
+    let subtitle: string;
+    if (item.charge !== null) {
+      const date = formatDayMonth(item.charge.date, locale);
+      const payer =
+        item.charge.paymentAccountId === null ? undefined : names.get(item.charge.paymentAccountId);
+      subtitle =
+        payer === undefined
+          ? t('accounts.chargedOnDay', { date })
+          : t('accounts.chargedOn', { date, account: payer });
+    } else if (item.goalCount > 0) {
+      subtitle = plural(t, locale, 'accounts.goalsFree', item.goalCount, {
+        amount: money(item.free),
+      });
+    } else {
+      subtitle = t(`accountTypes.${account.type}`);
+    }
+    const owes = account.type === 'credit_card' && item.balance < 0;
+    return {
+      id: account.id,
+      name: account.name,
+      icon: account.icon,
+      colorIndex: account.colorIndex,
+      subtitle,
+      amount: item.balance,
+      owes,
+      periodNet: item.periodNet,
+      series: item.series,
+      updatedAt: account.updatedAt,
+    };
+  };
+  const presets = goalPresets({
+    names: [t('goals.presetEmergency'), t('goals.presetHoliday'), t('goals.presetCar')],
+    emergency: emergencyFundTarget({ txs: data.transactions, def: scope.def, today: scope.today }),
+  }).map((preset) => ({
+    key: preset.key,
+    name: preset.name,
+    href: preset.href,
+    icon: preset.icon,
+    colorIndex: preset.colorIndex,
+    hint:
+      preset.key === 'emergency'
+        ? preset.amount === null
+          ? t('goals.presetEmergencyHintNone')
+          : t('goals.presetEmergencyHint', { amount: money(preset.amount) })
+        : preset.key === 'holiday'
+          ? t('goals.presetHolidayHint')
+          : t('goals.presetCarHint'),
+  }));
+  const spending = overview.spending.map(row);
+  const savings = overview.savings.map(row);
+  return {
+    empty: spending.length === 0 && savings.length === 0,
+    netWorth: overview.netWorth,
+    spendable: overview.spendable,
+    trend: {
+      points: overview.trend.points,
+      change: overview.trend.change,
+      months: overview.trend.points.length,
+    },
+    spending,
+    savings,
+    goals: overview.goals.map((view) => goalRow(view, scope)),
+    goalStatus: { behind: overview.goalStatus.behind, reached: overview.goalStatus.reached },
+    canAddGoal: pocketParentCandidates(data.accounts).length > 0,
+    presets,
+    archiveCount: overview.archiveCount,
+    // Without a spending account, the first savings account: the right card is never empty with accounts.
+    firstId: spending[0]?.id ?? savings[0]?.id ?? null,
+    types: accountTypesFor(data.accounts, null),
+  };
+}
+
+// ── The movements of a detail ───────────────────────────────────────────────
+
+export interface RecentRowView {
+  id: string;
+  /** The row in Transactions, in its period. */
+  href: string;
+  icon: string;
+  colorIndex: number;
+  title: string;
+  /** «12 nov». */
+  subtitle: string;
+  amount: { minor: number; sign: 'always' | 'negative' | 'never'; muted: boolean };
+}
+
+function recentOf(scope: FinanceScope, accountId: string): RecentRowView[] {
+  const { data, today, def, t, locale } = scope;
+  const names = new Map(data.accounts.map((account) => [account.id, account.name]));
+  const categories = new Map(data.categories.map((category) => [category.id, category]));
+  return data.transactions
+    .filter(
+      (tx) => tx.date <= today && (tx.accountId === accountId || tx.toAccountId === accountId),
+    )
+    .sort(newestFirst)
+    .slice(0, RECENT)
+    .map((tx) => {
+      const row = transactionRow(tx, {
+        category: (id) => categories.get(id),
+        accountName: (id) => names.get(id) ?? '',
+        kindLabel: (kind) => t(`kinds.${kind}`),
+        viewpointAccountId: accountId,
+      });
+      return {
+        id: tx.id,
+        href: rowHref(tx, def, today),
+        icon: row.icon,
+        colorIndex: row.colorIndex,
+        title: row.title,
+        subtitle: formatDayMonth(tx.date, locale),
+        amount: { minor: row.amount.minor, sign: row.amount.signDisplay, muted: row.amount.muted },
+      };
+    });
+}
+
+// ── The detail of an account ────────────────────────────────────────────────
+
+export interface CardBoxView {
+  accrued: number | null;
+  /** The day after the last close, formatted: «dal {date}». */
+  accruedSince: string | null;
+  /** The next charge day, formatted. */
+  nextCharge: string | null;
+  /** The account that pays the card: «su {account}». */
+  paymentAccount: string | null;
+  due: { amount: number; date: string } | null;
+  paid: boolean;
+  /** «Salda carta», or null when there is nothing to settle. */
+  settleHref: string | null;
+  /** `accounts.creditNote`, filled, or null without close day, charge day or payment account. */
+  note: string | null;
+}
+
+export interface DetailSection {
+  id: string;
+  name: string;
+  icon: string;
+  colorIndex: number;
+  /** The type label, and the institution when it has one: «Intesa Sanpaolo · Conto corrente». */
+  subtitle: string;
+  updatedAt: string;
+  archived: boolean;
+  /** «Saldo attuale» or «Da rimborsare», and its amount. */
+  hero: { label: 'balance' | 'toRepay'; amount: number };
+  /** The goals split. Empty without goals. */
+  goals: { id: string; name: string; colorIndex: number; saved: number }[];
+  free: number;
+  /** «Entrate» / «Uscite», and the range under them: «27 ott – 26 nov». */
+  flows: { income: number; expenses: number; range: string };
+  card: CardBoxView | null;
+  /** Up to 6 rows, the newest first. */
+  recent: RecentRowView[];
+  /** The read-only detail: «Saldo al …» and «Ultimo movimento il …». Null on a live account. */
+  archive: { archivedOn: string; lastMovement: string | null } | null;
+  /** False while it holds open goals: the foot shows `accounts.closeGoalsFirst` with `openGoals`. */
+  canArchive: boolean;
+  openGoals: number;
+  links: {
+    /** `/transactions?new&from=<id>&kind=transfer`. */
+    transfer: string;
+    /** `/transactions?new&from=<id>&kind=expense`. */
+    newTransaction: string;
+    /** «Vedi tutte le transazioni»: `/transactions?account=<id>`. */
+    all: string;
+  };
+}
+
+function settleHref(draft: CreditSettlementDraft, description: string): string {
+  const params = new URLSearchParams({
+    kind: 'transfer',
+    to: draft.toAccountId,
+    amount: String(draft.amount),
+    date: draft.date,
+    description,
+  });
+  if (draft.fromAccountId !== null) params.set('from', draft.fromAccountId);
+  return `/transactions?new&${params.toString()}`;
+}
+
+export function detailSection(scope: FinanceScope, id: string): DetailSection | null {
+  const { data, today, def, t, locale } = scope;
+  const detail = accountDetailView({
+    accounts: data.accounts,
+    txs: data.transactions,
+    accountId: id,
+    today,
+    def,
+  });
+  if (detail === null) return null;
+  const { account } = detail;
+  const names = new Map(data.accounts.map((row) => [row.id, row.name]));
+  const typeLabel = t(`accountTypes.${account.type}`);
+  const box = detail.card;
+  let card: CardBoxView | null = null;
+  if (box !== null) {
+    const paymentAccount =
+      box.paymentAccountId === null ? null : (names.get(box.paymentAccountId) ?? null);
+    const settlement = box.settlement;
+    let href: string | null = null;
+    if (settlement !== null && !detail.archived) {
+      const { year, month } = parseLocalDate(settlement.statementDate);
+      href = settleHref(
+        settlement,
+        t('accounts.settleDescription', {
+          card: account.name,
+          month: formatMonthYear({ year, month }, locale),
+        }),
+      );
+    }
+    card = {
+      accrued: box.accrued,
+      accruedSince: box.accruedSince === null ? null : formatDayMonth(box.accruedSince, locale),
+      nextCharge: box.nextCharge === null ? null : formatDayMonth(box.nextCharge, locale),
+      paymentAccount,
+      due:
+        box.due === null
+          ? null
+          : { amount: box.due.amount, date: formatDayMonth(box.due.date, locale) },
+      paid: box.paid,
+      settleHref: href,
+      note:
+        account.creditCloseDay !== null &&
+        account.creditChargeDay !== null &&
+        paymentAccount !== null
+          ? t('accounts.creditNote', {
+              close: account.creditCloseDay,
+              charge: account.creditChargeDay,
+              account: paymentAccount,
+            })
+          : null,
+    };
+  }
+  const archive =
+    detail.archived && account.archivedAt !== null
+      ? {
+          archivedOn: formatLongDate(dayOfFor(scope.settings)(account.archivedAt), locale),
+          lastMovement:
+            detail.lastMovement === null ? null : formatLongDate(detail.lastMovement, locale),
+        }
+      : null;
+  const encoded = encodeURIComponent(account.id);
+  return {
+    id: account.id,
+    name: account.name,
+    icon: account.icon,
+    colorIndex: account.colorIndex,
+    subtitle:
+      account.institution === null || account.institution === ''
+        ? typeLabel
+        : `${account.institution} · ${typeLabel}`,
+    updatedAt: account.updatedAt,
+    archived: detail.archived,
+    hero:
+      detail.due !== null && detail.due > 0
+        ? { label: 'toRepay', amount: detail.due }
+        : { label: 'balance', amount: detail.balance },
+    goals: detail.goals.map((goal) => ({
+      id: goal.account.id,
+      name: goal.account.name,
+      colorIndex: goal.account.colorIndex,
+      saved: goal.saved,
+    })),
+    free: detail.free,
+    flows: {
+      income: detail.flows.income,
+      expenses: detail.flows.expenses,
+      range: formatPeriodRange(detail.period, locale, today),
+    },
+    card,
+    recent: recentOf(scope, account.id),
+    archive,
+    canArchive: canArchiveAccount(data.accounts, account.id),
+    openGoals: detail.goals.length,
+    links: {
+      transfer: `/transactions?new&from=${encoded}&kind=transfer`,
+      newTransaction: `/transactions?new&from=${encoded}&kind=expense`,
+      all: `/transactions?account=${encoded}`,
+    },
+  };
+}
+
+// ── The 8-month line of a detail ────────────────────────────────────────────
+
+export interface TrendSection {
+  points: number[];
+  months: LocalDate[];
+  negative: boolean;
+}
+
+export function trendSection(scope: FinanceScope, id: string): TrendSection | null {
+  const account = scope.data.accounts.find((row) => row.id === id);
+  if (account === undefined || isPocket(account)) return null;
+  const points = bankBalanceSeries({
+    accounts: scope.data.accounts,
+    accountId: id,
+    txs: scope.data.transactions,
+    today: scope.today,
+    months: ACCOUNT_TREND_MONTHS,
+  });
+  return {
+    points,
+    months: monthEndDates(scope.today, ACCOUNT_TREND_MONTHS),
+    negative: (points[points.length - 1] ?? 0) < 0,
+  };
+}
+
+// ── The card of an open goal ────────────────────────────────────────────────
+
+export interface GoalSection extends GoalRowView {
+  updatedAt: string;
+  parentName: string;
+  /** «Accantona» and «Preleva» only while the account of the goal is live. */
+  parentLive: boolean;
+  /** «di 1.200,00 €» and the deadline, or «senza scadenza». */
+  ofLine: string;
+  /** The sentence of today's goal panel: `action` holds `<b>`; `state` is plain. */
+  sentence: { action: string; state: string | null };
+  recent: RecentRowView[];
+  links: {
+    setAside: string | null;
+    withdraw: string | null;
+    edit: string;
+  };
+  /** The question of «Chiudi obiettivo» (§6.38). */
+  close: { expenseHref: string | null; body: string; returnTo: string };
+}
+
+export function goalSection(scope: FinanceScope, id: string): GoalSection | null {
+  const view = overviewOf(scope).goals.find((goal) => goal.account.id === id);
+  if (view === undefined) return null;
+  const { t, locale } = scope;
+  const deps = goalDepsOf(scope);
+  const { account, progress } = view;
+  const parent = view.parent;
+  const parentLive = parent !== undefined && parent.archivedAt === null;
+  const { action, state } = goalSentence(view, deps);
+  const deadline = account.goalDeadline ?? null;
+  return {
+    ...goalRow(view, scope),
+    updatedAt: account.updatedAt,
+    parentName: parent?.name ?? t('common.missing'),
+    parentLive,
+    ofLine: [
+      t('goals.ofTarget', { amount: deps.money(progress.target) }),
+      deadline === null
+        ? t('goals.noDeadline')
+        : t('goals.by', { date: formatLongDate(deadline, locale) }),
+    ].join(' · '),
+    sentence: { action: richText(action, t, locale), state },
+    recent: recentOf(scope, account.id),
+    links: {
+      setAside:
+        parentLive && parent !== undefined
+          ? goalTransferHref(parent.id, account.id, account.name)
+          : null,
+      withdraw:
+        parentLive && parent !== undefined
+          ? goalTransferHref(account.id, parent.id, account.name)
+          : null,
+      edit: goalEditHref(account.id),
+    },
+    close: {
+      expenseHref:
+        progress.saved > 0 ? goalExpenseHref(account.id, progress.saved, account.name) : null,
+      body:
+        progress.saved > 0
+          ? t('goals.closeBody', { amount: deps.money(progress.saved) })
+          : t('goals.closeEmpty'),
+      returnTo: t('goals.returnTo', { name: parent?.name ?? '' }),
+    },
+  };
+}
+
+// ── «Archivio» ──────────────────────────────────────────────────────────────
+
+export interface ArchivedAccountView {
+  id: string;
+  name: string;
+  icon: string;
+  colorIndex: number;
+  type: string;
+  archivedOn: string;
+  balance: number;
+}
+
+export interface ClosedGoalView {
+  id: string;
+  name: string;
+  icon: string;
+  colorIndex: number;
+  parentName: string;
+  closedOn: string;
+  saved: number;
+  spent: number;
+  returned: number;
+  target: number;
+  ratio: number;
+  canRestore: boolean;
+}
+
+export interface ArchiveSection {
+  accounts: ArchivedAccountView[];
+  goals: ClosedGoalView[];
+  count: number;
+}
+
+export function archiveSection(scope: FinanceScope): ArchiveSection {
+  const list = archiveOf(scope);
+  const { t, locale } = scope;
+  return {
+    accounts: list.accounts.map((item) => ({
+      id: item.account.id,
+      name: item.account.name,
+      icon: item.account.icon,
+      colorIndex: item.account.colorIndex,
+      type: t(`accountTypes.${item.account.type}`),
+      archivedOn: formatLongDate(item.archivedOn, locale),
+      balance: item.balance,
+    })),
+    goals: list.goals.map((item) => ({
+      id: item.account.id,
+      name: item.account.name,
+      icon: item.account.icon,
+      colorIndex: item.account.colorIndex,
+      parentName: item.parent?.name ?? t('common.missing'),
+      closedOn: formatLongDate(item.closedOn, locale),
+      saved: item.summary.saved,
+      spent: item.summary.spent,
+      returned: item.summary.returned,
+      target: item.target,
+      ratio: item.ratio,
+      canRestore: item.canRestore,
+    })),
+    count: list.count,
+  };
+}
+
+// ── The account forms ───────────────────────────────────────────────────────
+
+export interface FormSection {
+  view: AccountFormView;
+  decimalSeparator: string;
+  symbol: string;
+  symbolPosition: 'prefix' | 'suffix';
+  /** «Modifica conto»: «Archivia» in the foot, only when the account holds no open goal. */
+  canArchive: boolean;
+}
+
+/** «Nuovo conto» (`id: null`, with an optional type that the form offers) and «Modifica conto». */
+export function formSection(
+  scope: FinanceScope,
+  id: string | null,
+  type: string | undefined,
+): FormSection | null {
+  const { data, today, currency, locale } = scope;
+  const typeParam =
+    id === null ? accountTypesFor(data.accounts, null).find((entry) => entry === type) : undefined;
+  const view = accountFormView({
+    data,
+    today,
+    currency,
+    mode: id === null ? 'new' : 'edit',
+    id,
+    prefill:
+      typeParam === undefined ? undefined : { type: typeParam, icon: accountTypeIcons[typeParam] },
+  });
+  if (view === null) return null;
+  const parts = formatMoneyParts(0, currency, locale, 'never');
+  return {
+    view,
+    decimalSeparator: parts.decimalSeparator,
+    symbol: parts.symbol,
+    symbolPosition: parts.symbolPosition,
+    canArchive: view.id !== null && canArchiveAccount(data.accounts, view.id),
+  };
+}

@@ -2,6 +2,7 @@ import {
   type Account,
   amountBufferToMinor,
   canRestoreGoal,
+  canUndoGoalRestore,
   type GoalMissing,
   getCurrency,
   goalStepMissing,
@@ -279,6 +280,52 @@ export async function restoreGoal(
             entity: 'account',
             id: goalId,
             data: { ...unstamped(pocket), ...restoreGoalFields(pocket, today) },
+            basis: pocket.updatedAt,
+          },
+        ],
+        result: { ok: true },
+      };
+    });
+  } catch (error) {
+    if (error instanceof WriteRefused) return { ok: false, error: error.reason };
+    throw error;
+  }
+}
+
+export const goalRestoreSnapshotSchema = z.object({
+  archivedAt: z.iso.datetime(),
+  goalStartDate: z.string().refine(isLocalDate, 'Expected YYYY-MM-DD date').nullable(),
+  goalDeadline: z.string().refine(isLocalDate, 'Expected YYYY-MM-DD date').nullable(),
+});
+
+/**
+ * «Annulla» after «Ripristina obiettivo»: writes back what the restore changed (`GoalRestoreSnapshot`). Refused
+ * with `conflict` once the goal holds money or is closed again (`canUndoGoalRestore`).
+ */
+export async function undoGoalRestore(
+  db: ServerDatabase,
+  userId: string,
+  goalId: string,
+  snapshot: z.infer<typeof goalRestoreSnapshotSchema>,
+  now: Date,
+): Promise<AccountResult> {
+  try {
+    return await writeInTransaction<AccountResult>(db, userId, now, async (tx) => {
+      const data = await readUserData(tx, userId);
+      const { today } = todayFor(readSettings(data.settings), env().defaultTimeZone, now);
+      const pocket = data.accounts.find((row) => row.id === goalId);
+      if (pocket === undefined || !isPocket(pocket)) {
+        return { writes: [], result: { ok: false, error: 'notFound' } };
+      }
+      if (!canUndoGoalRestore(pocket, data.transactions, today)) {
+        return { writes: [], result: { ok: false, error: 'conflict' } };
+      }
+      return {
+        writes: [
+          {
+            entity: 'account',
+            id: goalId,
+            data: { ...unstamped(pocket), ...snapshot },
             basis: pocket.updatedAt,
           },
         ],

@@ -246,7 +246,7 @@ git commit -m "feat(web): the new-transaction link takes the kind, the date and 
 `accountsSections.ts` turns the core views into what the island draws. It holds no rule: names, labels, links and
 formatted dates only. Every function takes the `FinanceScope` of `src/server/trpc/scope.ts`.
 
-- [ ] **Step 1: The memo and `dayOf`**
+- [x] **Step 1: The memo and `dayOf`**
 
 ```ts
 // apps/web/src/features/accounts/accountsSections.ts
@@ -298,7 +298,7 @@ export function dayOfFor(settings: FinanceScope['settings']): (iso: string) => L
 Write `archiveOf(scope)` the same way, with `archiveList({ accounts, txs, today, dayOf: dayOfFor(scope.settings) })`.
 Check the import path of `env` (`grep -rn "export function env" apps/web/src/server`).
 
-- [ ] **Step 2: The view models**
+- [x] **Step 2: The view models**
 
 Write these functions. The types are the contract with the island: keep the names.
 
@@ -445,7 +445,7 @@ a missing id, an account that is not a pocket, or a closed goal.
 
 Return the money as numbers and the dates as formatted strings. The island formats the money with `AmountText`.
 
-- [ ] **Step 3: The write `undoGoalRestore`**
+- [x] **Step 3: The write `undoGoalRestore`**
 
 Add to `apps/web/src/server/write/goals.ts`, after `restoreGoal`:
 
@@ -499,7 +499,7 @@ export async function undoGoalRestore(
 
 Import `canUndoGoalRestore` and `isLocalDate` from `@saldo/core` if the file does not import them.
 
-- [ ] **Step 4: Typecheck and commit**
+- [x] **Step 4: Typecheck and commit**
 
 Run: `rtk proxy pnpm --filter web typecheck`
 Expected: no error.
