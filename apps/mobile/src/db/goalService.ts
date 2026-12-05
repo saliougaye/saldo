@@ -1,7 +1,10 @@
 import {
   type Account,
+  type CloseGoalUndo,
   canRestoreGoal,
+  canUndoCloseGoal,
   canUndoGoalRestore,
+  closeGoalUndo,
   type GoalRestoreSnapshot,
   type LocalDate,
   type NewGoalInput,
@@ -48,8 +51,19 @@ export function createGoal(
  *    spent more than it held is topped up from it (the parent paid the difference);
  * 3. the pocket is archived. An archived pocket always has a zero balance, so archiving never
  *    hides money from the totals.
+ *
+ * Returns the token of «Annulla» (redesign 3.5, D7). `canUndoCloseGoal` needs every row that the close creates or
+ * deletes to be stamped at or after `archivedAt`: the repositories stamp with their own clock when they write, so
+ * `nowIso` must be read before the close starts (the screens read it just before the call).
  */
-function closeGoalIn(repos: Repositories, goalId: string, today: LocalDate, nowIso: string): void {
+function closeGoalIn(
+  repos: Repositories,
+  goalId: string,
+  today: LocalDate,
+  nowIso: string,
+  /** The expense of «Registra la spesa», written in the same transaction: «Annulla» removes it too. */
+  createdIds: readonly string[] = [],
+): CloseGoalUndo {
   const pocket = repos.accounts.byId(goalId);
   const parentId = pocket?.parentAccountId;
   if (
@@ -71,8 +85,14 @@ function closeGoalIn(repos: Repositories, goalId: string, today: LocalDate, nowI
     else repos.recurrences.update(edit.id, { endDate: edit.endDate });
   }
   for (const id of plan.tombstoneTransactionIds) repos.transactions.remove(id);
-  if (plan.settlement !== null) repos.transactions.create(plan.settlement);
+  const settlement = plan.settlement === null ? null : repos.transactions.create(plan.settlement);
   repos.accounts.update(goalId, { archivedAt: nowIso });
+  return closeGoalUndo({
+    goalId,
+    closedAt: nowIso,
+    plan,
+    createdTransactionIds: [...createdIds, ...(settlement === null ? [] : [settlement.id])],
+  });
 }
 
 /** «Riporta in {conto}» and the close of an empty goal (§6.38), in one database transaction. */
@@ -82,8 +102,8 @@ export function closeGoal(
   goalId: string,
   today: LocalDate,
   nowIso: string,
-): void {
-  db.transaction(() => closeGoalIn(repos, goalId, today, nowIso));
+): CloseGoalUndo {
+  return db.transaction(() => closeGoalIn(repos, goalId, today, nowIso));
 }
 
 export interface CloseWithExpenseInput {
@@ -103,9 +123,9 @@ export function closeGoalWithExpense(
   db: RepositoryDatabase,
   repos: Repositories,
   input: CloseWithExpenseInput,
-): void {
-  db.transaction(() => {
-    repos.transactions.create({
+): CloseGoalUndo {
+  return db.transaction(() => {
+    const expense = repos.transactions.create({
       ...input.expense,
       kind: 'expense',
       accountId: input.goalId,
@@ -113,7 +133,40 @@ export function closeGoalWithExpense(
       date: input.expense.date > input.today ? input.today : input.expense.date,
       recurrenceId: null,
     });
-    closeGoalIn(repos, input.goalId, input.today, input.nowIso);
+    return closeGoalIn(repos, input.goalId, input.today, input.nowIso, [expense.id]);
+  });
+}
+
+/**
+ * «Annulla» after a close (D7): the goal opens again, the rows that the close made go, the rows it removed come
+ * back, each recurrence gets its old end date. Throws when `canUndoCloseGoal` refuses (late, or the goal changed).
+ */
+export function undoCloseGoal(
+  db: RepositoryDatabase,
+  repos: Repositories,
+  undo: CloseGoalUndo,
+  nowMs: number,
+): void {
+  db.transaction(() => {
+    const ids = [...undo.createdTransactionIds, ...undo.tombstonedTransactionIds];
+    const transactions = ids.flatMap((id) => repos.transactions.byId(id) ?? []);
+    const recurrences = undo.recurrences.flatMap((edit) => repos.recurrences.byId(edit.id) ?? []);
+    const state = {
+      pocket: repos.accounts.byId(undo.goalId),
+      // `list` keeps the archived accounts: `canRestoreGoal` reads the parent's `archivedAt`.
+      accounts: repos.accounts.list(),
+      transactions,
+      recurrences,
+    };
+    if (!canUndoCloseGoal(undo, state, nowMs))
+      throw new Error(`Cannot undo the close of ${undo.goalId}`);
+    repos.accounts.update(undo.goalId, { archivedAt: null });
+    for (const id of undo.createdTransactionIds) repos.transactions.remove(id);
+    for (const id of undo.tombstonedTransactionIds) repos.transactions.restore(id);
+    for (const edit of undo.recurrences) {
+      if (edit.deleted) repos.recurrences.restore(edit.id);
+      else repos.recurrences.update(edit.id, { endDate: edit.endDateBefore });
+    }
   });
 }
 

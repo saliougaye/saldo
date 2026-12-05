@@ -99,7 +99,7 @@ that changed (it expects none).
 The services of Tasks 2 and 3 test these through the real database. A repository method alone gets no test
 (AGENTS.md «Tests»).
 
-- [ ] **Step 1: Add `restore`**
+- [x] **Step 1: Add `restore`**
 
 In both interfaces add, under `remove`:
 
@@ -122,7 +122,7 @@ and in both implementations, as `transactions.restore` does:
 (`recurrences` in the recurrence repository.) Search `apps/mobile` for other implementations of these two
 interfaces (test fakes): add `restore` there too.
 
-- [ ] **Step 2: Typecheck and commit**
+- [x] **Step 2: Typecheck and commit**
 
 Run: `rtk proxy pnpm --filter mobile typecheck`
 
@@ -137,7 +137,7 @@ git commit -m "feat(mobile): restore a budget or a recurrence" -- apps/mobile/sr
 **Files:**
 - Modify: `apps/mobile/src/db/goalService.ts`, `apps/mobile/src/db/goalService.test.ts`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 In `goalService.test.ts`, make the clock of `setup()` movable, and add a block. Import `undoCloseGoal`.
 
@@ -201,20 +201,25 @@ describe('undoCloseGoal (redesign 3.5, D7)', () => {
       today: TODAY,
       nowIso: NOW,
     });
-    expect(undo.createdTransactionIds).toHaveLength(1);
+    // The expense of 4 500 and the 500 back to the parent (the settlement): the pocket held 5 000.
+    expect(undo.createdTransactionIds).toHaveLength(2);
   });
 });
 ```
 
+(Fixed while running the plan: «Li ho spesi» of 4 500 from a goal of 5 000 also writes the settlement of 500, so
+the token has two created rows. The agent also added a block «undoCloseGoal with the app’s clocks»: repositories
+with no fixed stamp, as in the app, a close and its undo, and a later write that makes the undo refused.)
+
 `monthlyContribution` and `expenseOf` are helpers: copy what the existing tests of `closeGoal` («drops a future
 contribution») and `closeGoalWithExpense` build, and move it into a helper both use.
 
-- [ ] **Step 2: Run the tests and make sure that they fail**
+- [x] **Step 2: Run the tests and make sure that they fail**
 
 Run: `rtk proxy pnpm --filter mobile test -- src/db/goalService.test.ts`
 Expected: FAIL: `closeGoal` returns `undefined`, `undoCloseGoal` is not exported.
 
-- [ ] **Step 3: Return the token, and undo it**
+- [x] **Step 3: Return the token, and undo it**
 
 In `apps/mobile/src/db/goalService.ts`, import `type CloseGoalUndo`, `canUndoCloseGoal`, `closeGoalUndo`. Change
 `closeGoalIn` to return the token:
@@ -291,12 +296,12 @@ Check that `repos.accounts.list()` returns the archived accounts too (`canRestor
 returns the live ones only, read the parent with `byId` and pass `[parent, pocket]`. Check that `byId` of the
 transaction and recurrence repositories returns tombstones (it does today).
 
-- [ ] **Step 4: Run the tests and make sure that they pass**
+- [x] **Step 4: Run the tests and make sure that they pass**
 
 Run: `rtk proxy pnpm --filter mobile test -- src/db/goalService.test.ts`
 Expected: PASS. The callers of `closeGoal` compile unchanged (they ignore the return value) until Task 9.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git commit -m "feat(mobile): undo of a goal close" -- apps/mobile/src/db/goalService.ts apps/mobile/src/db/goalService.test.ts

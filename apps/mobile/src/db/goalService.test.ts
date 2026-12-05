@@ -5,6 +5,7 @@ import {
   closeGoalWithExpense,
   createGoal,
   restoreGoal,
+  undoCloseGoal,
   undoGoalRestore,
 } from './goalService';
 import { changeRecurrenceRule } from './recurrenceService';
@@ -16,7 +17,8 @@ const TODAY = '2026-09-24';
 
 function setup() {
   const db = createTestDatabase();
-  const repos = createRepositories(db, () => NOW);
+  const clock = { now: NOW };
+  const repos = createRepositories(db, () => clock.now);
   const checking = repos.accounts.create({
     id: 'checking',
     name: 'Conto corrente',
@@ -32,8 +34,11 @@ function setup() {
     archivedAt: null,
     sortOrder: 0,
   });
-  return { db, repos, checking };
+  return { db, repos, checking, clock };
 }
+
+type Repos = ReturnType<typeof setup>['repos'];
+type Db = ReturnType<typeof setup>['db'];
 
 const input = {
   name: 'Macchina',
@@ -124,7 +129,10 @@ const expense = (accountId: string, amount: number, date: string) => ({
   recurrenceId: null,
 });
 
-const balanceOf = (repos: ReturnType<typeof setup>['repos'], id: string) =>
+/** The expense of «Li ho spesi», as the sheet leaves it: a later date and another account, both forced. */
+const expenseOf = (accountId: string) => expense(accountId, 450_000, '2026-12-01');
+
+const balanceOf = (repos: Repos, id: string) =>
   repos.transactions
     .list()
     .reduce(
@@ -134,6 +142,43 @@ const balanceOf = (repos: ReturnType<typeof setup>['repos'], id: string) =>
         (tx.kind === 'transfer' && tx.toAccountId === id ? tx.amount : 0),
       0,
     );
+
+/**
+ * A monthly transfer into the goal from 2026-09-01, open-ended, with its occurrence of 2026-10-01 (after TODAY):
+ * a close ends the series and tombstones that occurrence.
+ */
+function monthlyContribution(repos: Repos, pocketId: string) {
+  const recurrence = repos.recurrences.create({
+    frequency: 'monthly',
+    interval: 1,
+    startDate: '2026-09-01',
+    endDate: null,
+    template: {
+      kind: 'transfer',
+      amount: 70_000,
+      accountId: 'checking',
+      toAccountId: pocketId,
+      categoryId: null,
+      description: 'Accantona',
+      tagIds: [],
+      excludeFromTotals: false,
+    },
+  });
+  repos.transactions.create({
+    kind: 'transfer',
+    amount: 70_000,
+    date: '2026-10-01',
+    accountId: 'checking',
+    toAccountId: pocketId,
+    categoryId: null,
+    description: 'Accantona',
+    note: null,
+    tagIds: [],
+    excludeFromTotals: false,
+    recurrenceId: recurrence.id,
+  });
+  return recurrence;
+}
 
 describe('closeGoal, whatever the pocket went through', () => {
   it('tops up a pocket that spent more than it held, from the parent, and leaves it at zero', () => {
@@ -152,35 +197,7 @@ describe('closeGoal, whatever the pocket went through', () => {
   it('stops the recurring contributions and drops every row dated after today', () => {
     const { db, repos } = setup();
     const pocket = createGoal(db, repos, input);
-    const recurrence = repos.recurrences.create({
-      frequency: 'monthly',
-      interval: 1,
-      startDate: '2026-09-01',
-      endDate: null,
-      template: {
-        kind: 'transfer',
-        amount: 70_000,
-        accountId: 'checking',
-        toAccountId: pocket.id,
-        categoryId: null,
-        description: 'Accantona',
-        tagIds: [],
-        excludeFromTotals: false,
-      },
-    });
-    repos.transactions.create({
-      kind: 'transfer',
-      amount: 70_000,
-      date: '2026-10-01',
-      accountId: 'checking',
-      toAccountId: pocket.id,
-      categoryId: null,
-      description: 'Accantona',
-      note: null,
-      tagIds: [],
-      excludeFromTotals: false,
-      recurrenceId: recurrence.id,
-    });
+    const recurrence = monthlyContribution(repos, pocket.id);
     repos.transactions.create(expense(pocket.id, 10_000, '2026-11-15'));
     closeGoal(db, repos, pocket.id, TODAY, NOW);
     expect(repos.transactions.list().filter((row) => row.date > TODAY)).toEqual([]);
@@ -238,7 +255,7 @@ describe('closeGoalWithExpense', () => {
     const pocket = createGoal(db, repos, input);
     closeGoalWithExpense(db, repos, {
       goalId: pocket.id,
-      expense: { ...expense('checking', 450_000, '2026-12-01') },
+      expense: expenseOf('checking'),
       today: TODAY,
       nowIso: NOW,
     });
@@ -326,5 +343,125 @@ describe('undoGoalRestore', () => {
     });
     expect(() => undoGoalRestore(repos, goal.id, before, TODAY)).toThrow();
     expect(repos.accounts.byId(goal.id)?.archivedAt).toBeNull();
+  });
+});
+
+describe('undoCloseGoal (redesign 3.5, D7)', () => {
+  const LATER = '2026-09-24T10:01:00.000Z';
+
+  it('reverts the whole close: the goal opens with its money, the settlement goes', () => {
+    const { db, repos, clock } = setup();
+    const pocket = createGoal(db, repos, input);
+    const undo = closeGoal(db, repos, pocket.id, TODAY, NOW);
+    expect(undo.createdTransactionIds).toHaveLength(1);
+    clock.now = LATER;
+    undoCloseGoal(db, repos, undo, Date.parse(LATER));
+    expect(repos.accounts.byId(pocket.id)?.archivedAt).toBeNull();
+    const settlement = repos.transactions.byId(undo.createdTransactionIds[0] ?? '');
+    expect(settlement?.deletedAt).not.toBeNull();
+    expect(balanceOf(repos, pocket.id)).toBe(500_000);
+  });
+
+  it('brings back the contribution that the close stopped, with its old end date', () => {
+    const { db, repos, clock } = setup();
+    const pocket = createGoal(db, repos, input);
+    const recurrence = monthlyContribution(repos, pocket.id);
+    const undo = closeGoal(db, repos, pocket.id, TODAY, NOW);
+    expect(repos.recurrences.byId(recurrence.id)?.endDate).toBe(TODAY);
+    expect(undo.tombstonedTransactionIds).toHaveLength(1);
+    clock.now = LATER;
+    undoCloseGoal(db, repos, undo, Date.parse(LATER));
+    expect(repos.recurrences.byId(recurrence.id)?.endDate).toBe(recurrence.endDate);
+    for (const id of undo.tombstonedTransactionIds) {
+      expect(repos.transactions.byId(id)?.deletedAt).toBeNull();
+    }
+  });
+
+  it('refuses after 10 minutes, and after a change to the goal since', () => {
+    const { db, repos } = setup();
+    const pocket = createGoal(db, repos, input);
+    const undo = closeGoal(db, repos, pocket.id, TODAY, NOW);
+    expect(() => undoCloseGoal(db, repos, undo, Date.parse(NOW) + 11 * 60_000)).toThrow();
+    repos.transactions.remove(undo.createdTransactionIds[0] ?? '');
+    expect(() => undoCloseGoal(db, repos, undo, Date.parse(NOW) + 60_000)).toThrow();
+    expect(repos.accounts.byId(pocket.id)?.archivedAt).toBe(NOW);
+  });
+
+  it('returns the token of «Registra la spesa» with the expense in it', () => {
+    const { db, repos } = setup();
+    const pocket = createGoal(db, repos, input);
+    const undo = closeGoalWithExpense(db, repos, {
+      goalId: pocket.id,
+      expense: expenseOf(pocket.id),
+      today: TODAY,
+      nowIso: NOW,
+    });
+    // The expense of 4 500 and the 500 back to the parent: the pocket held 5 000.
+    expect(undo.createdTransactionIds).toHaveLength(2);
+    undoCloseGoal(db, repos, undo, Date.parse(NOW) + 60_000);
+    expect(balanceOf(repos, pocket.id)).toBe(500_000);
+  });
+});
+
+describe('undoCloseGoal with the app’s clocks', () => {
+  /**
+   * The app passes no fixed stamp: each repository stamps `createdAt` and `deletedAt` when it writes, after the
+   * `nowIso` that the screen reads and the close writes as `archivedAt`. `canUndoCloseGoal` needs every stamp at
+   * or after `archivedAt`: this order keeps it true.
+   */
+  function appSetup(): { db: Db; repos: Repos } {
+    const db = createTestDatabase();
+    const repos = createRepositories(db);
+    repos.accounts.create({
+      id: 'checking',
+      name: 'Conto corrente',
+      type: 'checking',
+      institution: null,
+      openingBalance: 700_000,
+      includeInSpendable: true,
+      colorIndex: 0,
+      icon: 'landmark',
+      creditCloseDay: null,
+      creditChargeDay: null,
+      creditPaymentAccountId: null,
+      archivedAt: null,
+      sortOrder: 0,
+    });
+    return { db, repos };
+  }
+
+  it('undoes a close with a contribution and a settlement', () => {
+    const { db, repos } = appSetup();
+    const pocket = createGoal(db, repos, input);
+    monthlyContribution(repos, pocket.id);
+    const undo = closeGoal(db, repos, pocket.id, TODAY, new Date().toISOString());
+    undoCloseGoal(db, repos, undo, Date.now());
+    expect(repos.accounts.byId(pocket.id)?.archivedAt).toBeNull();
+    expect(balanceOf(repos, pocket.id)).toBe(500_000 + 70_000);
+  });
+
+  it('undoes «Li ho spesi»: the expense goes too', () => {
+    const { db, repos } = appSetup();
+    const pocket = createGoal(db, repos, input);
+    const undo = closeGoalWithExpense(db, repos, {
+      goalId: pocket.id,
+      expense: expenseOf(pocket.id),
+      today: TODAY,
+      nowIso: new Date().toISOString(),
+    });
+    undoCloseGoal(db, repos, undo, Date.now());
+    expect(repos.transactions.list().some((row) => row.kind === 'expense')).toBe(false);
+    expect(balanceOf(repos, pocket.id)).toBe(500_000);
+  });
+
+  it('refuses once a later write changed what the close left', () => {
+    const { db, repos } = appSetup();
+    const pocket = createGoal(db, repos, input);
+    const recurrence = monthlyContribution(repos, pocket.id);
+    const undo = closeGoal(db, repos, pocket.id, TODAY, new Date().toISOString());
+    repos.recurrences.update(recurrence.id, { endDate: '2026-09-30' });
+    expect(() => undoCloseGoal(db, repos, undo, Date.now())).toThrow(/Cannot undo/);
+    expect(repos.accounts.byId(pocket.id)?.archivedAt).toBe(undo.closedAt);
+    expect(repos.recurrences.byId(recurrence.id)?.endDate).toBe('2026-09-30');
   });
 });
