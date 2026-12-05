@@ -1,11 +1,18 @@
 import {
   type CurrencyCode,
+  checkImportLimits,
   detectPreset,
   IMPORT_FIELDS,
+  IMPORT_LIMITS,
   type ImportContext,
   type ImportField,
+  type ImportFileValues,
   type ImportMapping,
+  type ImportMatchCandidates,
   type ImportPlan,
+  importFileValues,
+  importMatchCandidates,
+  type ImportValueMatches as Matches,
   mappingFor,
   type PresetName,
   parseCsv,
@@ -17,14 +24,17 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { AmountText } from '../../components/AmountText';
-import { PrimaryButton, SecondaryButton } from '../../components/Button';
+import { PrimaryButton, SecondaryButton, SmallButton } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { ListRow } from '../../components/ListRow';
 import { SectionLabel } from '../../components/SectionLabel';
 import { Sheet } from '../../components/Sheet';
 import { TextField } from '../../components/TextField';
 import { useAppLocale } from '../../i18n/useAppLocale';
+import { Icon } from '../../theme/Icon';
 import { Text } from '../../theme/Text';
+import { useTheme } from '../../theme/ThemeProvider';
+import { ImportValueMatches } from './ImportValueMatches';
 
 /** How many planned rows the preview shows (§11.3 step 4). */
 const PREVIEW_ROWS = 20;
@@ -38,15 +48,42 @@ interface LoadedFile {
 
 type Step = 'pick' | 'map' | 'preview';
 
+const STEPS: readonly { step: Step; label: string }[] = [
+  { step: 'pick', label: 'csvImport.stepFile' },
+  { step: 'map', label: 'csvImport.columns' },
+  { step: 'preview', label: 'csvImport.preview' },
+];
+
+/** The fields a row cannot do without (mockup «obbligatoria»). */
+const REQUIRED: ReadonlySet<ImportField> = new Set(['date', 'amount']);
+
+const noMatches = (): Matches => ({
+  accounts: new Map(),
+  categories: { expense: new Map(), income: new Map() },
+});
+
+/** What one preview reads: the context, once, and what the plan and «Valori nel file» derive from it. */
+interface Planned {
+  plan: ImportPlan;
+  context: ImportContext;
+  values: ImportFileValues;
+  candidates: ImportMatchCandidates;
+}
+
 export interface ImportWizardProps {
   currency: CurrencyCode;
   /** What already exists, read when the preview is built so it reflects the latest rows. */
   context: () => Omit<ImportContext, 'currency'>;
   confirmLabel: (plan: ImportPlan) => string;
-  /** The user accepted the preview. Writing it — now, or at the end of onboarding — is the caller's call. */
-  onConfirm: (plan: ImportPlan) => void;
+  /**
+   * The user accepted the preview. Writing it — now, or at the end of onboarding — is the caller's call. `matches`
+   * are the choices of «Valori nel file» that the plan was made with (D15): pass them to the write.
+   */
+  onConfirm: (plan: ImportPlan, matches?: Matches) => void;
   /** The caller is writing the plan. */
   confirming?: boolean;
+  /** Shows «File · Colonne · Anteprima» over each step (redesign 3.6, G11). */
+  steps?: boolean;
 }
 
 /**
@@ -61,13 +98,17 @@ export function ImportWizard({
   confirmLabel,
   onConfirm,
   confirming = false,
+  steps = false,
 }: ImportWizardProps) {
+  const theme = useTheme();
   const { t } = useTranslation();
   const locale = useAppLocale();
   const [step, setStep] = useState<Step>('pick');
   const [file, setFile] = useState<LoadedFile | null>(null);
   const [mapping, setMapping] = useState<ImportMapping | null>(null);
-  const [plan, setPlan] = useState<ImportPlan | null>(null);
+  const [planned, setPlanned] = useState<Planned | null>(null);
+  const [matches, setMatches] = useState<Matches>(noMatches);
+  const plan = planned?.plan ?? null;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<ImportField | null>(null);
@@ -84,7 +125,19 @@ export function ImportWizard({
         if (picked.canceled) return;
         const asset = picked.assets[0];
         if (asset === undefined) return;
-        const { rows } = parseCsv(await new File(asset.uri).text());
+        // The limits of A9: a file too large is not even read.
+        if (asset.size !== undefined && asset.size > IMPORT_LIMITS.bytes) {
+          setError(t('csvImport.limit_bytes'));
+          return;
+        }
+        const text = await new File(asset.uri).text();
+        const parsed = parseCsv(text);
+        const limit = checkImportLimits(parsed, asset.size ?? text.length);
+        if (limit !== null) {
+          setError(t(`csvImport.limit_${limit}`));
+          return;
+        }
+        const { rows } = parsed;
         const headers = rows[0];
         if (headers === undefined || rows.length < 2) {
           setError(t('csvImport.empty'));
@@ -93,6 +146,8 @@ export function ImportWizard({
         const preset = detectPreset(headers);
         setFile({ name: asset.name, headers, body: rows.slice(1), preset });
         setMapping(mappingFor(headers, preset));
+        setPlanned(null);
+        setMatches(noMatches());
         setStep('map');
       } catch (caught) {
         setError(caught instanceof Error ? caught.message : t('csvImport.failed'));
@@ -104,9 +159,52 @@ export function ImportWizard({
 
   const buildPlan = () => {
     if (file === null || mapping === null) return;
-    setPlan(planImport(file.body, mapping, { currency, ...context() }));
+    // `context()` reads the database: once for each preview, for the plan, the values and the candidates.
+    const read: ImportContext = { currency, ...context() };
+    setPlanned({
+      plan: planImport(file.body, mapping, { ...read, matches }),
+      context: read,
+      values: importFileValues(file.body, mapping, read),
+      candidates: importMatchCandidates(read),
+    });
     setStep('preview');
   };
+
+  /** A choice of «Valori nel file»: the preview plans again with it, on the context it already read. */
+  const changeMatches = (next: Matches) => {
+    setMatches(next);
+    if (file === null || mapping === null || planned === null) return;
+    setPlanned({
+      ...planned,
+      plan: planImport(file.body, mapping, { ...planned.context, matches: next }),
+    });
+  };
+
+  const hasCandidates =
+    planned !== null &&
+    (planned.candidates.accounts.length > 0 ||
+      planned.candidates.categories.expense.length > 0 ||
+      planned.candidates.categories.income.length > 0);
+
+  const stepIndex = STEPS.findIndex((each) => each.step === step);
+  const stepHeader = steps ? (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+      {STEPS.map((each, index) => (
+        <View key={each.step} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+          {index < stepIndex ? (
+            <Icon name="check" size={13} color={theme.palette.textMuted} />
+          ) : null}
+          <Text
+            size="footnote"
+            weight={index === stepIndex ? 'medium' : 'regular'}
+            color={index === stepIndex ? 'text' : 'textMuted'}
+          >
+            {t(each.label)}
+          </Text>
+        </View>
+      ))}
+    </View>
+  ) : null;
 
   /** "1 conto, 3 categorie e 2 etichette": only what there is, and counted properly. */
   const willCreate = (current: ImportPlan): string | null => {
@@ -140,6 +238,7 @@ export function ImportWizard({
 
   return (
     <>
+      {stepHeader}
       {step === 'pick' ? (
         <Card>
           <Text color="textMuted">{t('csvImport.pickBody')}</Text>
@@ -156,13 +255,18 @@ export function ImportWizard({
       {step === 'map' && file !== null && mapping !== null ? (
         <>
           <Card>
-            <Text weight="medium">{file.name}</Text>
-            <Text size="footnote" color="textMuted" style={{ marginTop: 4 }}>
-              {t('csvImport.detected', {
-                preset: t(`csvImport.preset_${file.preset}`),
-                count: file.body.length,
-              })}
-            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <Icon name="archive" size={18} color={theme.palette.textMuted} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text weight="medium" numberOfLines={1}>
+                  {t('csvImport.fileMeta', { name: file.name, count: file.body.length })}
+                </Text>
+                <Text size="footnote" color="textMuted" style={{ marginTop: 2 }}>
+                  {t(`csvImport.recognised_${file.preset}`)}
+                </Text>
+              </View>
+              <SmallButton label={t('csvImport.changeFile')} disabled={busy} onPress={pick} />
+            </View>
           </Card>
 
           <SectionLabel>{t('csvImport.columns')}</SectionLabel>
@@ -172,6 +276,7 @@ export function ImportWizard({
                 <ListRow
                   key={field}
                   title={t(`csvImport.field_${field}`)}
+                  subtitle={REQUIRED.has(field) ? t('csvImport.required') : undefined}
                   trailing={<Text color="textMuted">{columnName(mapping.columns[field])}</Text>}
                   chevron
                   onPress={() => setEditing(field)}
@@ -261,10 +366,23 @@ export function ImportWizard({
             </View>
           </Card>
 
+          {planned !== null && hasCandidates ? (
+            <ImportValueMatches
+              values={planned.values}
+              candidates={planned.candidates}
+              matches={matches}
+              onChange={changeMatches}
+            />
+          ) : null}
+
+          <Text size="caption" color="textFaint">
+            {t('csvImport.nothingSaved')}
+          </Text>
+
           <PrimaryButton
             label={confirmLabel(plan)}
             disabled={busy || confirming || plan.transactions.length === 0}
-            onPress={() => onConfirm(plan)}
+            onPress={() => onConfirm(plan, matches)}
           />
           <SecondaryButton label={t('csvImport.backToMapping')} onPress={() => setStep('map')} />
         </>

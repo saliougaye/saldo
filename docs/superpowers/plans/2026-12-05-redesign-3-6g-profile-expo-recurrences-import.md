@@ -1048,27 +1048,27 @@ git commit -m "feat(mobile): the recurrence edit sheet with scopes and stop with
 No unit test: the limits, the values, the candidates and the plan are core calls (3.6a tests them). Task 2 tests the
 write. The Maestro flows do not drive the document picker.
 
-- [ ] **Step 1: The limits (A9)**
+- [x] **Step 1: The limits (A9)**
 
 In `pick`, before the file is read: when `asset.size` is known and above `IMPORT_LIMITS.bytes`, set the error
 `csvImport.limit_bytes` and stop. After `parseCsv`, call `checkImportLimits(parsed, size)` with
 `size = asset.size ?? text.length`. When it returns a limit, set the error `csvImport.limit_<limit>` and stop. The
 error shows where the wizard shows `csvImport.empty` today.
 
-- [ ] **Step 2: The step header (G11)**
+- [x] **Step 2: The step header (G11)**
 
 Add an optional prop `steps?: boolean` (default false). When true, show over each step a row of three labels:
 `csvImport.stepFile`, `csvImport.columns`, `csvImport.preview`. The current one is `text`, the others are
 `textMuted`, and a done step has a `check` icon.
 
-- [ ] **Step 3: The file row**
+- [x] **Step 3: The file row**
 
 On the «map» step, over the columns, a `Card` with the file name and rows (`csvImport.fileMeta`, `name`, `count` =
 data rows), the format line `csvImport.recognised_<preset>` (`spendee`, `saldo`, `generic`), and a `SmallButton`
 «Cambia file» (`csvImport.changeFile`) that calls `pick` again. The fields `date` and `amount` show the aside
 `csvImport.required` (the `aside` of `FormField`, or a muted caption).
 
-- [ ] **Step 4: «Valori nel file» (D15)**
+- [x] **Step 4: «Valori nel file» (D15)**
 
 Create `ImportValueMatches.tsx`:
 
@@ -1103,7 +1103,7 @@ In `ImportWizard`:
 - The props: `onConfirm: (plan: ImportPlan, matches?: ImportValueMatches) => void`. Pass the matches. The onboarding
   caller passes a function with one argument: it still compiles.
 
-- [ ] **Step 5: Typecheck, test and commit**
+- [x] **Step 5: Typecheck, test and commit**
 
 Run: `rtk proxy pnpm --filter mobile typecheck`
 Expected: no errors (onboarding included).
