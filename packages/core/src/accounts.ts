@@ -54,21 +54,29 @@ function sumBalances(
 ): MinorUnits {
   let total = 0;
   for (const account of accounts) {
-    if (account.archivedAt !== null || !include(account)) continue;
+    if (!include(account)) continue;
     total += balances.get(account.id) ?? 0;
   }
   return total;
 }
 
-/** "Totale spendibile": non-archived accounts flagged `includeInSpendable`. */
+/** "Totale spendibile": live (non-archived) accounts flagged `includeInSpendable`. */
 export function spendableTotal(
   accounts: readonly AccountRef[],
   balances: ReadonlyMap<string, MinorUnits>,
 ): MinorUnits {
-  return sumBalances(accounts, balances, (account) => account.includeInSpendable);
+  return sumBalances(
+    accounts,
+    balances,
+    (account) => account.archivedAt === null && account.includeInSpendable,
+  );
 }
 
-/** "Patrimonio complessivo": every non-archived account. */
+/**
+ * "Patrimonio complessivo": every account, archived ones included (redesign 3.4, §5.3). An archived account
+ * leaves the lists, not the money the user owns. An archived pocket always holds zero (§5.14), so a closed goal
+ * adds nothing.
+ */
 export function netWorth(
   accounts: readonly AccountRef[],
   balances: ReadonlyMap<string, MinorUnits>,

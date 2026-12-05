@@ -9,8 +9,10 @@ import {
   creditStatementAccrued,
   creditStatementDue,
   fillsFromBalances,
+  netWorth,
   nextCreditChargeDate,
   previewFromBalances,
+  spendableTotal,
   transferBalancePreview,
   transferFillAmounts,
   transferOverdrawsSource,
@@ -37,6 +39,17 @@ describe('accountBalances', () => {
       TODAY,
     );
     expect(withFuture.get('acc-checking')).toBe(500000);
+  });
+});
+
+describe('totals', () => {
+  const balances = accountBalances(ACCOUNTS, aprilTransactions(), TODAY);
+
+  it('counts an archived account in the net worth, not in the spendable total (redesign 3.4)', () => {
+    // Checking 603 000 + savings 1 050 000 + card −18 240 + the archived cash account 20 000.
+    expect(netWorth(ACCOUNTS, balances)).toBe(1654760);
+    // Only the checking account: the archived cash account is spendable, but archived.
+    expect(spendableTotal(ACCOUNTS, balances)).toBe(603000);
   });
 });
 

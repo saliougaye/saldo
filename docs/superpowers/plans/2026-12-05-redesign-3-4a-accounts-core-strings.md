@@ -113,7 +113,7 @@ The planner took these decisions on 2026-12-05. The user has not confirmed them 
 - Modify: `packages/core/src/assistant/tools/listAccounts.ts:51`
 - Create: `packages/core/src/assistant/tools/listAccounts.test.ts`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Add `netWorth` and `spendableTotal` to the import of `./accounts` in `accounts.test.ts`, then add this block
 after the `accountBalances` block:
@@ -154,12 +154,12 @@ describe('list_accounts', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests and make sure that they fail**
+- [x] **Step 2: Run the tests and make sure that they fail**
 
 Run: `rtk proxy pnpm --filter @saldo/core test accounts listAccounts`
 Expected: FAIL. `netWorth` gives 1634760, and the tool difference is 0.
 
-- [ ] **Step 3: Change the rule**
+- [x] **Step 3: Change the rule**
 
 Replace `sumBalances`, `spendableTotal` and `netWorth` in `packages/core/src/accounts.ts`:
 
@@ -205,12 +205,12 @@ export function netWorth(
 In `packages/core/src/assistant/tools/listAccounts.ts`, change the sentence of the description from
 «`netWorth` is every open account;» to «`netWorth` is every account, archived ones included;».
 
-- [ ] **Step 4: Run the tests and make sure that they pass**
+- [x] **Step 4: Run the tests and make sure that they pass**
 
 Run: `rtk proxy pnpm --filter @saldo/core test`
 Expected: PASS, the whole package. `recap.test.ts` has no archived account, so `netWorthChange` does not move.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git commit -m "feat(core): archived accounts count in the net worth" -- packages/core/src/accounts.ts packages/core/src/accounts.test.ts packages/core/src/assistant/tools/listAccounts.ts packages/core/src/assistant/tools/listAccounts.test.ts
