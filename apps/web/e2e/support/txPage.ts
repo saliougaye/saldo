@@ -15,14 +15,6 @@ export function moneyFormatter(ledger: Pick<Ledger, 'currency'>, locale: AppLoca
     formatMoney(minor, ledger.currency as CurrencyCode, locale, sign);
 }
 
-/**
- * A key figure of Statistiche (the label, then the amount), not the chart legend that repeats the
- * words: each figure is a `<figure>` captioned by its label.
- */
-export function statFigure(page: Page, label: string): Locator {
-  return page.getByRole('figure', { name: label, exact: true });
-}
-
 /** «Oggi · 6 ott», «Ieri · 5 ott», then «Domenica · 4 ott»: the title of a day's section. */
 export function dayHeading(date: string, today: string, t: Translate, locale: AppLocale): string {
   const weekday = formatWeekday(date, locale);
@@ -35,14 +27,6 @@ export function dayHeading(date: string, today: string, t: Translate, locale: Ap
   return `${name} · ${formatDayMonth(date, locale)}`;
 }
 
-/** The innermost row of Statistiche (a link or a plain row) that holds `title`. */
-export function rowOf(scope: Locator, title: string): Locator {
-  return scope
-    .locator('a, div')
-    .filter({ has: scope.page().getByText(title, { exact: true }) })
-    .last();
-}
-
 /** A row of the list of Transazioni (a button that opens its edit form), by the title it shows. */
 export function txRow(page: Page, title: string): Locator {
   return page
@@ -53,13 +37,6 @@ export function txRow(page: Page, title: string): Locator {
 /** The day of the list of Transazioni named «Oggi · 6 ott»: a region with the rows of that day. */
 export function daySection(page: Page, name: string): Locator {
   return page.locator('[data-tx-list]').getByRole('region', { name, exact: true });
-}
-
-/** The section whose heading is `name`. */
-export function sectionOf(page: Page, name: string): Locator {
-  return page.locator('section').filter({
-    has: page.getByRole('heading', { level: 2, name, exact: true }),
-  });
 }
 
 interface NewExpense {

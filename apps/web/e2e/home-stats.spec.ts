@@ -1,20 +1,24 @@
 import type { Locator, Page, Route } from '@playwright/test';
-import type { CurrencyCode } from '@saldo/core';
+import { type CurrencyCode, getCurrency } from '@saldo/core';
 import {
   type AppLocale,
   formatDayMonth,
   formatMajor,
+  formatMoneyParts,
   formatPeriodRange,
   formatWeekday,
   plural,
   type Translate,
+  upperFirst,
 } from '@saldo/i18n';
 import { expect, test } from './fixtures';
 import { addTransaction, money as moneyOf, startsWith } from './support/ledger';
 import {
   counted,
   inRange,
+  type Ledger,
   monthOf,
+  nextMonth,
   previousMonth,
   readLedger,
   shiftDate,
@@ -22,11 +26,7 @@ import {
   summary,
 } from './support/ledgerRows';
 import { createMember } from './support/members';
-import { appLocale, moneyFormatter, rowOf, sectionOf, statFigure } from './support/txPage';
-
-function percentOf(part: number, whole: number): number {
-  return Math.round((part / whole) * 100);
-}
+import { appLocale, literal, moneyFormatter } from './support/txPage';
 
 /** «Oggi», «Ieri», or the weekday with a capital letter: the title of a day of the Home list. */
 function dayTitle(date: string, today: string, t: Translate, lang: AppLocale): string {
@@ -366,200 +366,244 @@ test.describe('Home', () => {
   });
 });
 
-/** A category card of Ripartizione: the link that holds the category's name. */
-function cardOf(scope: Locator, name: string): Locator {
-  // By role, not by class name: a production build hashes CSS-module names and drops the file name.
-  return scope.getByRole('link').filter({ has: scope.page().getByText(name, { exact: true }) });
+/** A card of Statistiche, or a figure card, or an open expense list: each is a region named by its title. */
+function regionOf(page: Page, name: string): Locator {
+  return page.getByRole('region', { name, exact: true });
+}
+
+/**
+ * Money in whole units, as the charts and «Per tag» write it (`short` of the page): «71 €». The figure cards and
+ * the expense lists keep the minor units (`moneyFormatter`).
+ */
+function wholeFormatter(ledger: Pick<Ledger, 'currency'>, lang: AppLocale) {
+  const currency = ledger.currency as CurrencyCode;
+  const scale = 10 ** getCurrency(currency).minorDigits;
+  return (minor: number): string => {
+    const parts = formatMoneyParts(Math.round(minor / scale) * scale, currency, lang);
+    if (parts.symbolPosition === 'suffix') return `${parts.sign}${parts.integer} ${parts.symbol}`;
+    const gap = parts.symbol.length > 1 ? ' ' : '';
+    return `${parts.sign}${parts.symbol}${gap}${parts.integer}`;
+  };
+}
+
+/** «Martedì 1 dic»: the name of a day's bar (before its amount) and the title of its expense list. */
+function dayName(date: string, lang: AppLocale): string {
+  return upperFirst(`${formatWeekday(date, lang)} ${formatDayMonth(date, lang)}`, lang);
+}
+
+/** The counted expenses of a closed month, rolled up to the top-level category, the largest first. */
+function topCategory(ledger: Ledger, range: { start: string; end: string }) {
+  const parentOf = new Map(ledger.categories.map((c) => [c.id, c.parentId ?? c.id]));
+  const nameOf = new Map(ledger.categories.map((c) => [c.id, c.name]));
+  const spent = new Map<string, number>();
+  for (const tx of counted(ledger, range).filter((row) => row.kind === 'expense')) {
+    const id = parentOf.get(tx.categoryId ?? '') ?? '';
+    spent.set(id, (spent.get(id) ?? 0) + tx.amount);
+  }
+  const [id = ''] = [...spent.entries()].sort(([, a], [, b]) => b - a)[0] ?? [];
+  const rows = counted(ledger, range).filter(
+    (tx) => tx.kind === 'expense' && parentOf.get(tx.categoryId ?? '') === id,
+  );
+  return { id, name: nameOf.get(id) ?? '', rows };
+}
+
+/** The amounts at the end of the row names of a list, in the order on screen. */
+async function rowNames(list: Locator): Promise<string[]> {
+  return list
+    .getByRole('link')
+    .evaluateAll((links) =>
+      links.map((link) => link.getAttribute('aria-label') ?? '').filter((name) => name !== ''),
+    );
 }
 
 test.describe('Statistiche', () => {
-  test('Ripartizione and Tag add up to the rows of a closed month', async ({
+  // September 2026: the seed tags its one-offs there («Famiglia» twice), and its salary («Lavoro»).
+  const SEPTEMBER = monthOf('2026-09-01');
+
+  test('a closed month: the figure cards, and «Per tag» adds up to its rows', async ({
     browser,
     t,
     locale,
   }) => {
     const member = await createMember(browser, t, {
       name: 'Statistiche',
-      email: 'stats-split@e2e.test',
+      email: 'stats-closed@e2e.test',
       seed: true,
     });
     const { page } = member;
     const ledger = await readLedger(member);
     const lang = appLocale(locale);
     const money = moneyFormatter(ledger, lang);
-    // September 2026: the seed tags its one-offs there («Famiglia» twice), and its salary («Lavoro»).
-    // The month before today was not enough: its «Famiglia» rows come from the seed's random draws,
-    // and November 2026 has none.
-    const closed = monthOf('2026-09-01');
-    const rows = counted(ledger, closed);
-    const parentOf = new Map(ledger.categories.map((c) => [c.id, c.parentId ?? c.id]));
-    const nameOf = new Map(ledger.categories.map((c) => [c.id, c.name]));
+    const whole = wholeFormatter(ledger, lang);
+    const rows = counted(ledger, SEPTEMBER);
+    const { income, spent } = summary(ledger, SEPTEMBER);
+    expect(income).toBeGreaterThan(0);
 
-    /** Counted amounts of one direction, rolled up to the top-level category and ranked. */
-    const split = (kind: 'expense' | 'income') => {
-      const amounts = new Map<string, number>();
-      for (const tx of rows.filter((row) => row.kind === kind)) {
-        const id = parentOf.get(tx.categoryId ?? '') ?? '';
-        amounts.set(id, (amounts.get(id) ?? 0) + tx.amount);
-      }
-      const total = [...amounts.values()].reduce((a, b) => a + b, 0);
-      const ranked = [...amounts.entries()]
-        .sort(([, a], [, b]) => b - a)
-        .map(([id, amount]) => ({ name: nameOf.get(id) ?? '', amount }));
-      return { total, ranked };
-    };
+    await page.goto(`/stats?p=${SEPTEMBER.start}`);
+    await expect(regionOf(page, t('stats.expenses'))).toContainText(money(spent));
+    await expect(regionOf(page, t('stats.income'))).toContainText(money(income));
+    await expect(regionOf(page, t('stats.left'))).toContainText(money(income - spent, 'always'));
+    await expect(page.getByText(t('period.closed')).first()).toBeVisible();
 
-    await page.goto(`/stats?p=${closed.start}`);
-    const section = sectionOf(page, t('stats.split'));
-
-    const expenses = split('expense');
-    expect(expenses.ranked.length).toBeGreaterThan(5);
-    const income = split('income');
-    // The closed month has income, so the loop below reads a populated income view.
-    expect(income.ranked.length).toBeGreaterThan(0);
-    // The figures above the split agree with it.
-    await expect(statFigure(page, t('stats.expenses'))).toContainText(money(expenses.total));
-    for (const { name, amount } of expenses.ranked) {
-      const card = cardOf(section, name);
-      await expect(card).toContainText(money(amount));
-      await expect(card).toContainText(
-        t('targets.percent', { value: percentOf(amount, expenses.total) }),
-      );
-    }
-    // Biggest first.
-    const first = expenses.ranked[0];
-    await expect(cardOf(section, first?.name ?? '')).toBeVisible();
-    const cards = section.locator('a[href*="c="]');
-    await expect(cards).toHaveCount(expenses.ranked.length);
-    for (const [index, row] of expenses.ranked.entries()) {
-      await expect(cards.nth(index).getByText(row.name, { exact: true })).toBeVisible();
-    }
-
-    // The same month read as income.
-    await section.getByRole('link', { name: t('stats.income') }).click();
-    await expect(page).toHaveURL(/direction=income/);
-    for (const { name, amount } of income.ranked) {
-      await expect(cardOf(sectionOf(page, t('stats.split')), name)).toContainText(money(amount));
-    }
-
-    // Tag: every tag used by a counted row, with its spend, its income and how many rows carry it.
-    const tagsSection = sectionOf(page, t('stats.tags'));
+    // «Per tag»: the expenses of each tag, then the expenses without one.
+    const tags = regionOf(page, t('stats.byTag'));
     const used = ledger.tags
       .map((tag) => {
-        const tagged = rows.filter((tx) => tx.tagIds.includes(tag.id));
-        return {
-          tag,
-          count: tagged.length,
-          expense: sum(tagged.filter((tx) => tx.kind === 'expense')),
-          income: sum(tagged.filter((tx) => tx.kind === 'income')),
-        };
+        const tagged = rows.filter((tx) => tx.kind === 'expense' && tx.tagIds.includes(tag.id));
+        return { tag, count: tagged.length, amount: sum(tagged) };
       })
-      .filter((entry) => entry.count > 0);
-    expect(used.length).toBeGreaterThanOrEqual(2);
-    for (const entry of used) {
-      const row = rowOf(tagsSection, entry.tag.name);
-      await expect(row).toContainText(plural(t, lang, 'tags.uses', entry.count));
-      if (entry.expense > 0) await expect(row).toContainText(money(entry.expense));
-      if (entry.income > 0) {
-        await expect(row).toContainText(money(entry.income, 'always'));
-      }
-    }
+      .filter((entry) => entry.count > 0)
+      .sort((a, b) => b.amount - a.amount);
+    expect(used.length).toBeGreaterThanOrEqual(1);
+    expect(await rowNames(tags)).toEqual(
+      used.map(
+        (entry) =>
+          `#${entry.tag.name}, ${plural(t, lang, 'categories.uses', entry.count)}, ${whole(entry.amount)}`,
+      ),
+    );
     const untagged = rows.filter((tx) => tx.kind === 'expense' && tx.tagIds.length === 0);
-    await expect(tagsSection).toContainText(
-      plural(t, lang, 'stats.tagsUntagged', untagged.length, { amount: money(sum(untagged)) }),
+    await expect(tags).toContainText(
+      plural(t, lang, 'stats.tagsUntagged', untagged.length, { amount: whole(sum(untagged)) }),
     );
 
-    // A tag row opens the list filtered by it, in the same period.
+    // A tag row opens Transactions on that tag, in the same period.
     const family = used.find((entry) => entry.tag.name === 'Famiglia');
     expect(family).toBeDefined();
-    await rowOf(tagsSection, 'Famiglia').click();
+    await tags.getByRole('link', { name: literal(`#Famiglia, `) }).click();
     await expect(page).toHaveURL(/\/transactions\?/);
     await expect(page).toHaveURL(new RegExp(`tag=${family?.tag.id}`));
     await expect(page.locator('[data-tx-list] [data-select-id]')).toHaveCount(
       ledger.transactions.filter(
-        (tx) => inRange(tx.date, closed) && tx.tagIds.includes(family?.tag.id ?? ''),
+        (tx) => inRange(tx.date, SEPTEMBER) && tx.tagIds.includes(family?.tag.id ?? ''),
       ).length,
     );
     await member.context.close();
   });
 
-  test('a category card opens a dialog with the category and one of its transactions', async ({
+  test('a category of «Dove sono andati» filters the page, in the URL, until it is removed', async ({
     browser,
     t,
   }) => {
     const member = await createMember(browser, t, {
-      name: 'Categoria',
-      email: 'stats-category@e2e.test',
+      name: 'Filtro',
+      email: 'stats-filter@e2e.test',
       seed: true,
     });
     const { page } = member;
     const ledger = await readLedger(member);
-    const closed = previousMonth(monthOf(ledger.today));
-    const parentOf = new Map(ledger.categories.map((c) => [c.id, c.parentId ?? c.id]));
-    const nameOf = new Map(ledger.categories.map((c) => [c.id, c.name]));
-    const spent = new Map<string, number>();
-    for (const tx of counted(ledger, closed).filter((row) => row.kind === 'expense')) {
-      const id = parentOf.get(tx.categoryId ?? '') ?? '';
-      spent.set(id, (spent.get(id) ?? 0) + tx.amount);
-    }
-    const [topId] = [...spent.entries()].sort(([, a], [, b]) => b - a)[0] ?? [];
-    const name = nameOf.get(topId ?? '') ?? '';
-    const inside = counted(ledger, closed).find(
-      (tx) => tx.kind === 'expense' && parentOf.get(tx.categoryId ?? '') === topId,
-    );
-    expect(inside).toBeDefined();
+    const top = topCategory(ledger, SEPTEMBER);
+    const remove = page.getByRole('button', {
+      name: t('transactions.removeFilter', { name: top.name }),
+    });
+    const filtered = page.getByRole('heading', {
+      level: 2,
+      name: t('stats.categoryByPeriod', { name: top.name }),
+      exact: true,
+    });
 
-    await page.goto(`/stats?p=${closed.start}`);
-    await cardOf(sectionOf(page, t('stats.split')), name).click();
-    const dialog = page.getByRole('dialog', { name });
-    await expect(dialog).toBeVisible();
-    await expect(page).toHaveURL(new RegExp(`c=${topId}`));
-    await expect(dialog.getByText(inside?.description ?? '').first()).toBeVisible();
+    await page.goto(`/stats?p=${SEPTEMBER.start}`);
+    const where = regionOf(page, t('stats.whereTitle'));
+    const row = where.getByRole('button', { name: new RegExp(`^${literal(top.name).source}, `) });
+    await row.click();
+    await expect(page).toHaveURL(new RegExp(`cat=${top.id}`));
+    await expect(row).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByText(t('stats.filteredOn'), { exact: true })).toBeVisible();
+    await expect(remove).toBeVisible();
+    await expect(filtered).toBeVisible();
 
-    await dialog.getByRole('link', { name: t('common.close') }).click();
-    await expect(dialog).toHaveCount(0);
-    await expect(page).not.toHaveURL(/[?&]c=/);
+    await page.reload();
+    await expect(remove).toBeVisible();
+    await expect(filtered).toBeVisible();
+
+    await remove.click();
+    await expect(page).not.toHaveURL(/cat=/);
+    await expect(remove).toHaveCount(0);
+    await expect(
+      page.getByRole('heading', { level: 2, name: t('stats.periods'), exact: true }),
+    ).toBeVisible();
     await member.context.close();
   });
 
-  test('‹ moves the figures and the title to the previous period', async ({
+  test('a day of «Giorno per giorno» opens its expenses, the largest first, and Esc closes them', async ({
     browser,
     t,
     locale,
   }) => {
     const member = await createMember(browser, t, {
-      name: 'Passi',
-      email: 'stats-period@e2e.test',
+      name: 'Giorno',
+      email: 'stats-day@e2e.test',
       seed: true,
     });
     const { page } = member;
     const ledger = await readLedger(member);
     const lang = appLocale(locale);
     const money = moneyFormatter(ledger, lang);
-    const current = monthOf(ledger.today);
-    const closed = previousMonth(current);
-    // The page head names the period by its days (redesign §04): «1 – 30 settembre».
-    const title = (range: { start: string; end: string }) =>
-      formatPeriodRange(range, lang, ledger.today);
-    const figure = (label: string) => statFigure(page, label);
+    const expenses = counted(ledger, SEPTEMBER).filter((tx) => tx.kind === 'expense');
+    const byDay = new Map<string, number[]>();
+    for (const tx of expenses) byDay.set(tx.date, [...(byDay.get(tx.date) ?? []), tx.amount]);
+    // The busiest day, so «the largest first» has something to order.
+    const [date = '', amounts = []] =
+      [...byDay.entries()].sort(([, a], [, b]) => b.length - a.length)[0] ?? [];
+    expect(amounts.length).toBeGreaterThan(1);
 
-    await page.goto('/stats');
-    const now = summary(ledger, current);
-    await expect(page.getByText(title(current), { exact: true })).toBeVisible();
-    await expect(page.getByText(t('stats.soFar')).first()).toBeVisible();
-    await expect(figure(t('stats.expenses'))).toContainText(money(now.spent));
+    await page.goto(`/stats?p=${SEPTEMBER.start}`);
+    const day = regionOf(page, t('stats.daily')).getByRole('button', {
+      name: new RegExp(`^${literal(dayName(date, lang)).source}, `),
+    });
+    await day.click();
+    await expect(day).toHaveAttribute('aria-pressed', 'true');
+    const list = regionOf(page, dayName(date, lang));
+    await expect(list).toBeVisible();
+    const names = await rowNames(list);
+    const largestFirst = [...amounts].sort((a, b) => b - a);
+    expect(names).toHaveLength(largestFirst.length);
+    for (const [index, amount] of largestFirst.entries()) {
+      expect(names[index]?.endsWith(`, ${money(amount)}`)).toBe(true);
+    }
 
-    await page.getByRole('link', { name: t('web.shell.previousPeriod') }).click();
-    const last = summary(ledger, closed);
-    await expect(page.getByText(title(closed), { exact: true })).toBeVisible();
-    await expect(page.getByText(t('period.closed')).first()).toBeVisible();
-    await expect(figure(t('stats.income'))).toContainText(money(last.income));
-    await expect(figure(t('stats.expenses'))).toContainText(money(last.spent));
-    await expect(figure(t('stats.net'))).toContainText(money(last.income - last.spent, 'always'));
+    // Esc closes the list and gives the focus back to the day.
+    await page.keyboard.press('Escape');
+    await expect(list).toHaveCount(0);
+    await expect(day).toBeFocused();
+    await expect(day).toHaveAttribute('aria-pressed', 'false');
     await member.context.close();
   });
 
-  test('a bar of the chart selects its period, and ← → move it (W6)', async ({
+  test('«Vedi le spese» lists the category, and «Apri in Transazioni» opens it there', async ({
+    browser,
+    t,
+    locale,
+  }) => {
+    const member = await createMember(browser, t, {
+      name: 'Spese',
+      email: 'stats-category-list@e2e.test',
+      seed: true,
+    });
+    const { page } = member;
+    const ledger = await readLedger(member);
+    const money = moneyFormatter(ledger, appLocale(locale));
+    const top = topCategory(ledger, SEPTEMBER);
+    const largest = Math.max(...top.rows.map((tx) => tx.amount));
+
+    await page.goto(`/stats?p=${SEPTEMBER.start}&cat=${top.id}`);
+    const see = page.getByRole('button', { name: t('stats.seeExpenses') });
+    await expect(see).toHaveAttribute('aria-expanded', 'false');
+    await see.click();
+    await expect(see).toHaveAttribute('aria-expanded', 'true');
+    const list = regionOf(page, top.name);
+    await expect(list).toContainText(money(sum(top.rows)));
+    const names = await rowNames(list);
+    expect(names).toHaveLength(top.rows.length);
+    expect(names[0]?.endsWith(`, ${money(largest)}`)).toBe(true);
+
+    await list.getByRole('link', { name: t('stats.openInTransactions') }).click();
+    await expect(page).toHaveURL(/\/transactions\?/);
+    await expect(page).toHaveURL(new RegExp(`category=${top.id}`));
+    await expect(page).toHaveURL(new RegExp(`p=${SEPTEMBER.start}`));
+    await member.context.close();
+  });
+
+  test('a column of «Periodi» moves the page to its period, and ← → move it too', async ({
     browser,
     t,
     locale,
@@ -574,34 +618,56 @@ test.describe('Statistiche', () => {
     const lang = appLocale(locale);
     const current = monthOf(ledger.today);
     const closed = previousMonth(current);
-    // The page head names the period by its days (redesign §04): «1 – 30 settembre».
-    const title = (range: { start: string; end: string }) =>
-      formatPeriodRange(range, lang, ledger.today);
+    const column = (range: { start: string; end: string }) =>
+      regionOf(page, t('stats.periods')).getByRole('button', {
+        name: new RegExp(`^${literal(formatPeriodRange(range, lang, ledger.today)).source}, `),
+      });
 
     await page.goto('/stats');
-    await expect(page.getByText(title(current), { exact: true })).toBeVisible();
-    const block = page.getByRole('region', { name: t('stats.expensesByPeriod') });
-    // «Usual» is said in words under the chart; the term is in bold, so the text has no markup.
-    await expect(block).toContainText(
-      t('stats.usualNote', { amount: 'X' })
-        .replace(/<\/?b>/g, '')
-        .split('X')[0]
-        ?.trim() ?? '',
-    );
+    // The page hydrates after its first paint: wait for a card before a key.
+    await expect(regionOf(page, t('stats.spentSoFar'))).toBeVisible();
+    await expect(column(current)).toHaveAttribute('aria-current', 'true');
 
-    // Six closed bars, then the running one, which is selected. Each bar is a link to its period.
-    const bars = block.getByRole('link');
-    await expect(bars.nth(6)).toHaveAttribute('aria-current', 'true');
-    await bars.nth(5).click();
-    await expect(page.getByText(title(closed), { exact: true })).toBeVisible();
-    await expect(bars.nth(5)).toHaveAttribute('aria-current', 'true');
-    await expect(block.locator('a[aria-current="true"]')).toHaveCount(1);
+    await column(closed).click();
+    await expect(page).toHaveURL(new RegExp(`p=${closed.start}`));
+    await expect(regionOf(page, t('stats.expenses'))).toBeVisible();
+    await expect(column(closed)).toHaveAttribute('aria-current', 'true');
+    await expect(
+      regionOf(page, t('stats.periods')).locator('button[aria-current="true"]'),
+    ).toHaveCount(1);
 
-    // → goes back to the current month, ← to the previous one.
     await page.keyboard.press('ArrowRight');
-    await expect(page.getByText(title(current), { exact: true })).toBeVisible();
+    await expect(page).not.toHaveURL(/p=/);
+    await expect(regionOf(page, t('stats.spentSoFar'))).toBeVisible();
     await page.keyboard.press('ArrowLeft');
-    await expect(page.getByText(title(closed), { exact: true })).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`p=${closed.start}`));
+    await expect(regionOf(page, t('stats.expenses'))).toBeVisible();
+    await member.context.close();
+  });
+
+  test('the next period is a forecast, with the expected recurrences', async ({ browser, t }) => {
+    const member = await createMember(browser, t, {
+      name: 'Previsione',
+      email: 'stats-forecast@e2e.test',
+      seed: true,
+    });
+    const { page } = member;
+    const ledger = await readLedger(member);
+    const next = nextMonth(monthOf(ledger.today));
+
+    await page.goto('/stats');
+    await expect(regionOf(page, t('stats.spentSoFar'))).toBeVisible();
+    await page.getByRole('link', { name: t('web.shell.nextPeriod') }).click();
+    await expect(page).toHaveURL(new RegExp(`p=${next.start}`));
+    await expect(page.getByText(t('period.forecast')).first()).toBeVisible();
+    for (const label of ['stats.expensesAbout', 'stats.incomeAbout', 'stats.leftAbout'] as const) {
+      await expect(regionOf(page, t(label))).toBeVisible();
+    }
+    const recurrences = regionOf(page, t('stats.forecastRecurrences'));
+    await expect(recurrences).toBeVisible();
+    await expect(recurrences).toContainText(t('stats.forecastHowTitle'));
+    // The cards of a running period are not there: a forecast has no days nor categories yet.
+    await expect(regionOf(page, t('stats.daily'))).toHaveCount(0);
     await member.context.close();
   });
 });

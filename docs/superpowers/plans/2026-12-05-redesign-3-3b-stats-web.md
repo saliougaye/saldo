@@ -436,12 +436,15 @@ Wait for a figure card before you press a key: the page hydrates after the first
 6. **A forecast period** (when the seed has 3 used periods): the forecast cards and «Ricorrenze attese».
 7. **Empty** (`empty-states.spec.ts`): the empty card with its two buttons and «Vai a …».
 
-- [ ] **Step 1: Write and run the tests**
+An open expense list is a region named by its title (the day, or the category), so a test finds it by role. The
+old helpers `statFigure`, `sectionOf` and `rowOf` of `e2e/support/txPage.ts` lose their last user: delete them.
+
+- [x] **Step 1: Write and run the tests**
 
 Run: `rtk proxy pnpm --filter web e2e home-stats.spec.ts empty-states.spec.ts`, then the whole suite.
 Expected: PASS. A test of another page that fails on `main` too is not yours: name it in your report.
 
-- [ ] **Step 2: Commit**
+- [x] **Step 2: Commit**
 
 ```bash
 git commit -m "test(web): the redesign v2 Statistics end to end" -- apps/web

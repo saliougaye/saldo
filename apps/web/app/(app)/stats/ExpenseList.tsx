@@ -5,7 +5,7 @@ import { formatDayMonth, formatWeekday, upperFirst } from '@saldo/i18n/format';
 import { plural } from '@saldo/i18n/translate';
 import type { IconName } from '@saldo/ui';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import type { CSSProperties } from 'react';
+import { type CSSProperties, useId } from 'react';
 import { useTRPC } from '../../../src/client/trpc';
 import { rowHref } from '../../../src/features/transactions/listParams';
 import { AppLink } from '../../../src/ui/AppLink';
@@ -22,6 +22,7 @@ export function ExpenseList({ list }: { list: OpenList }) {
   const { t, locale, def, today, input, category, money, short, closeList, transactionsHref } =
     useStats();
   const trpc = useTRPC();
+  const titleId = useId();
   const query =
     list.kind === 'day'
       ? { ...input, day: list.date, categoryId: category }
@@ -53,7 +54,7 @@ export function ExpenseList({ list }: { list: OpenList }) {
   const openHref = transactionsHref(listCategory === null ? {} : { category: listCategory });
 
   return (
-    <div className={styles.drill}>
+    <section className={styles.drill} aria-labelledby={titleId}>
       <div className={styles.drillHead}>
         {list.kind === 'day' || data.category === null ? (
           <span className={styles.drillDay} aria-hidden="true">
@@ -63,7 +64,7 @@ export function ExpenseList({ list }: { list: OpenList }) {
           <IconBox name={data.category.icon as IconName} colorIndex={data.category.colorIndex} />
         )}
         <div className={styles.drillTitle}>
-          <h3>{title}</h3>
+          <h3 id={titleId}>{title}</h3>
           <span>
             {plural(t, locale, 'stats.amountItems', data.rows.length, {
               amount: money(data.total),
@@ -133,7 +134,7 @@ export function ExpenseList({ list }: { list: OpenList }) {
           <Icon name="chevR" size={14} />
         </AppLink>
       </div>
-    </div>
+    </section>
   );
 }
 

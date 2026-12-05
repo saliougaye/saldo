@@ -4,7 +4,7 @@ import { expect, test } from './fixtures';
 import { addTransaction, listRow, money } from './support/ledger';
 import { monthOf, previousMonth, readLedger, shiftDate } from './support/ledgerRows';
 import { createMember } from './support/members';
-import { literal, sectionOf } from './support/txPage';
+import { literal } from './support/txPage';
 
 const MAIN = 'Conto principale';
 
@@ -189,7 +189,10 @@ test('Transactions: a search with no result in the period lists the periods that
   await member.context.close();
 });
 
-test('Statistics: an empty period points to the nearest one with data', async ({ browser, t }) => {
+test('Statistics: an empty period offers the first row and points to the nearest one with data', async ({
+  browser,
+  t,
+}) => {
   const member = await createMember(browser, t, {
     name: 'Periodo vuoto',
     email: 'empty-stats@e2e.test',
@@ -203,21 +206,28 @@ test('Statistics: an empty period points to the nearest one with data', async ({
   expect(shiftDate(before.end, 1)).toBe(monthOf(first).start);
 
   await page.goto(`/stats?p=${before.start}`);
-  await expect(
-    page.getByText(literal(t('stats.emptyPeriod', { period: '' }).trim())),
-  ).toBeVisible();
-  const link = page.getByRole('main').getByRole('link', {
+  const empty = page.getByRole('heading', {
+    level: 2,
+    name: literal(t('stats.emptyPeriod', { period: '' }).trim()),
+  });
+  await expect(empty).toBeVisible();
+  const main = page.getByRole('main');
+  await expect(main.getByRole('link', { name: t('stats.recordExpense') })).toBeVisible();
+  await expect(main.getByRole('link', { name: t('transactions.importCsv') })).toHaveAttribute(
+    'href',
+    '/profile/data',
+  );
+  const link = main.getByRole('link', {
     name: literal(t('stats.goToPeriod', { period: '' }).trim()),
   });
   await expect(link).toBeVisible();
 
   await link.click();
-  await expect(page).not.toHaveURL(new RegExp(`p=${before.start}`));
-  await expect(page.getByText(literal(t('stats.emptyPeriod', { period: '' }).trim()))).toHaveCount(
-    0,
-  );
-  const split = sectionOf(page, t('stats.split'));
-  await expect(split.locator('a[href*="c="]').first()).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`p=${monthOf(first).start}`));
+  await expect(empty).toHaveCount(0);
+  await expect(
+    page.getByRole('region', { name: t('stats.whereTitle'), exact: true }),
+  ).toBeVisible();
 
   await member.context.close();
 });
