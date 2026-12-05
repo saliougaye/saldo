@@ -252,14 +252,14 @@ git commit -m "test(mobile): Maestro flows and the site screen for the redesign 
 
 ### Task 5: Cleanup and gates
 
-- [ ] **Step 1: Delete what nothing imports**
+- [x] **Step 1: Delete what nothing imports**
 
 Candidates: `CashflowChart.tsx`, `CategorySplitRows.tsx`, `ForecastSheet.tsx`, `TagSpendCard.tsx`,
 `StatsSkeleton.tsx` in `apps/mobile/src/features/stats/`, and `CycleTrendChart.tsx` in
 `apps/mobile/src/features/home/` (the old Statistics was its last user). Search `apps/mobile` for each one
 before you delete it. Do not delete an i18n key: list in your report the keys that the phone no longer reads.
 
-- [ ] **Step 2: Gates**
+- [x] **Step 2: Gates**
 
 ```bash
 rtk proxy pnpm lint
@@ -271,7 +271,7 @@ fnm exec --using=22.23.3 rtk proxy pnpm --filter site typecheck
 Expected: no `lint/…` line and no `× Some errors were emitted`; no TypeScript error; every suite passes. A failure
 in `apps/web` (plan 3.3b, same checkout) is not yours: name it and continue.
 
-- [ ] **Step 3: Commit and report**
+- [x] **Step 3: Commit and report**
 
 ```bash
 git commit -m "chore(mobile): remove the old Statistics pieces" -- apps/mobile docs/superpowers/plans/2026-12-05-redesign-3-3c-stats-expo.md
@@ -281,3 +281,31 @@ Tick the steps of this plan. Report: the commits, the output of each gate, what 
 you checked nothing on a device, which Maestro flows you changed and whether any was run, each place where you
 did not follow this plan and why, the i18n keys that the phone no longer reads, and each decision that the user
 must confirm.
+
+---
+
+## Decisions made while implementing this plan
+
+- **A forecast period goes back to the current period when the user leaves Statistics.** The period is shared by
+  the tabs (`PeriodProvider`). Home and Transactions do not show a period ahead. The period header reads
+  «previsione» on a forecast period. The header › still stops at the current period: a column of «Periodi» is
+  the only way to a forecast period.
+- **`StatsSkeleton.tsx` is replaced, not deleted.** It draws the four figure cards and two chart blocks.
+- **«Giorno per giorno» on the phone has no category legend.** The phone frame of the mockup (`calHeat`) has a
+  heat legend only. The category filter comes from the donut and the money flow.
+- **«Dai risparmi» is a line under the money flow, not a node.** The phone draws three columns
+  (`sankeyLayout`). The first node reads «Entrate + risparmi» when the expenses are larger than the income.
+- **A row of «Ricorrenze attese» is one occurrence with its date** (mockup `forecastCard`). The forecast sheet of
+  the old screen listed the periods, not the recurrences.
+- **The day and category subtitles use the day names of Home** («ieri 4 dic», «giovedì 4 dic»), not a
+  three-letter weekday.
+- **The site screen shows no gap line on «Uscite finora» and «Restano oggi» in place of «A fine periodo».** The
+  sample content of the site has no usual and no projection. Its content files are outside the path of this
+  plan.
+- **`EmptyState` takes an optional second action**, for «Importa da CSV» (`/profile/import`).
+- **The phase 2 charts take new props with defaults**: `PeriodsChart` (`selectedKey`, `onSelect`, `mode`,
+  `colour`, `legend`, `openAt`, `columnTestID`, `strings.left`), `HeatCalendar` (`disableEmpty`, `dayTestID`),
+  `SankeyChart` (`split`, `selectable`, `selected`, `height`, `nodeTestID`), `DonutChart` (`noteTone`,
+  `selectable`, `centreValue`, `rowTestID`). `PeriodsChart` hides ‹ › when the columns fit, and the label over a
+  column follows the selected column.
+
