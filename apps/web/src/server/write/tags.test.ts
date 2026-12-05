@@ -3,7 +3,16 @@ import { createTestDatabase, type TestDatabase } from '../test/harness';
 import { createTestSession } from '../test/session';
 import { readUserData } from '../userData/read';
 import { FIXTURE_NOW, seedOnboarded } from './fixtures';
-import { createTag, deleteTag, mergeTags, renameTag } from './tags';
+import {
+  createTag,
+  deleteTag,
+  deleteTagWithUndo,
+  mergeTags,
+  mergeTagsWithUndo,
+  renameTag,
+  undoDeleteTag,
+  undoMergeTags,
+} from './tags';
 import { writeChanges } from './writeChanges';
 
 let harness: TestDatabase;
@@ -201,5 +210,58 @@ describe('deleteTag', () => {
     expect(d.recurrences[0]?.template.tagIds).toEqual(['kept']);
     expect(d.tags.map((row) => row.id)).toEqual(['kept']);
     expect(await restamped(before)).toEqual(['r1', 'x1', 'x2']);
+  });
+});
+
+const soon = new Date(FIXTURE_NOW.getTime() + 60_000);
+const tooLate = new Date(FIXTURE_NOW.getTime() + 11 * 60_000);
+
+describe('tag merge and delete with undo (redesign 3.6, D4)', () => {
+  async function tagged() {
+    await onboarded();
+    await tag('tag-family', 'Famiglia');
+    await tag('tag-trip', 'Vacanze');
+    await transaction('tx-1', ['tag-family']);
+    await transaction('tx-2', ['tag-family', 'tag-trip']);
+  }
+  const tagsOf = async (id: string) => (await txRow(id))?.tagIds;
+
+  it('undoes a merge: the source comes back on its rows', async () => {
+    await tagged();
+    const merged = await mergeTagsWithUndo(
+      harness.db,
+      userId,
+      { sourceId: 'tag-family', targetId: 'tag-trip' },
+      FIXTURE_NOW,
+    );
+    if (!merged.ok) throw new Error(merged.error);
+    expect(await tagsOf('tx-1')).toEqual(['tag-trip']);
+    expect(await undoMergeTags(harness.db, userId, merged.undo, soon)).toEqual({ ok: true });
+    expect(await tagsOf('tx-1')).toEqual(['tag-family']);
+    expect(await tagsOf('tx-2')).toEqual(['tag-family', 'tag-trip']);
+    expect((await tagRow('tag-family'))?.name).toBe('Famiglia');
+  });
+
+  it('undoes a delete, and refuses after ten minutes', async () => {
+    await tagged();
+    const deleted = await deleteTagWithUndo(harness.db, userId, 'tag-family', FIXTURE_NOW);
+    if (!deleted.ok) throw new Error(deleted.error);
+    expect(await undoDeleteTag(harness.db, userId, deleted.undo, tooLate)).toEqual({
+      ok: false,
+      error: 'conflict',
+    });
+    expect(await undoDeleteTag(harness.db, userId, deleted.undo, soon)).toEqual({ ok: true });
+    expect(await tagsOf('tx-2')).toEqual(['tag-family', 'tag-trip']);
+  });
+
+  it('refuses the undo when a live tag took the name since (C8)', async () => {
+    await tagged();
+    const deleted = await deleteTagWithUndo(harness.db, userId, 'tag-family', FIXTURE_NOW);
+    if (!deleted.ok) throw new Error(deleted.error);
+    await tag('tag-new', 'famiglia');
+    expect(await undoDeleteTag(harness.db, userId, deleted.undo, soon)).toEqual({
+      ok: false,
+      error: 'taken',
+    });
   });
 });
