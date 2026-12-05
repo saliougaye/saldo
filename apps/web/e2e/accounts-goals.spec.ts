@@ -368,11 +368,12 @@ test('a goal goes from creation through a top up to its close, and a closed goal
 
   await page.goto('/profile/goals');
   await expect(page.getByText(t('goals.emptyBody'))).toBeVisible();
-  // «Nuovo obiettivo» of Profilo opens the form in Conti's right card (D15).
-  await page.getByRole('link', { name: t('goals.newGoal') }).click();
+  // «Crea un obiettivo» of Profilo's empty card opens the form in Conti's right card (D15).
+  await page.getByRole('link', { name: t('goals.create') }).click();
   await expect(page).toHaveURL(/\/accounts\?newGoal$/);
-  await page.waitForLoadState('networkidle');
+  // A client navigation: wait for the form, not for `networkidle` (the Profile menu prefetches its links).
   const newGoal = form(page, t('goals.newGoal'));
+  await expect(newGoal).toBeVisible();
 
   // The gaps are named in the order of the form: name, then target. The deadline and the account have defaults.
   const create = newGoal.getByRole('button', { name: t('common.create') });

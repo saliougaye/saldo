@@ -1,22 +1,35 @@
 import type { Page } from '@playwright/test';
-import { getCurrency } from '@saldo/core';
+import { CYCLE_START_DAY_MAX, getCurrency } from '@saldo/core';
 import { catalogs, formatMoney, LANGUAGE_NAMES, makeTranslator, timeZoneCity } from '@saldo/i18n';
 import { expect, test } from './fixtures';
 import { createMember } from './support/members';
 
 const PREFERENCES = '/profile/preferences';
 
-/** A preference's row: its title leads the link's name, and the value follows (so «Tema» is not «Sistema»). */
-function row(page: Page, title: string) {
-  return page.getByRole('link', { name: new RegExp(`^${title}`) });
+/** A card of a Profile page, by its title. */
+function card(page: Page, title: string) {
+  return page
+    .getByRole('main')
+    .locator('section')
+    .filter({ has: page.getByRole('heading', { level: 2, name: title, exact: true }) });
 }
 
-/** Opens one preference's editor in the profile panel, the way its row does. */
-async function openEditor(page: Page, key: string) {
+/** The answer to the save of one setting: a batched tRPC call names every procedure in its URL. */
+function savedSetting(page: Page, key: string) {
+  return page.waitForResponse(
+    (response) =>
+      response.url().includes('profile.preferences.save') &&
+      (response.request().postData() ?? '').includes(`"${key}"`) &&
+      response.ok(),
+  );
+}
+
+/** Opens one preference's editor in place of the page, the way its «Modifica» does. */
+async function openEditor(page: Page, key: 'currency' | 'timeZone') {
   await page.goto(`${PREFERENCES}?edit=${key}`);
 }
 
-test('the preferences list shows the five rows, and a row opens its panel and closes it', async ({
+test('/profile opens on Preferenze, with its three cards, and Preferenze is current in the menu', async ({
   browser,
   t,
 }) => {
@@ -25,38 +38,32 @@ test('the preferences list shows the five rows, and a row opens its panel and cl
     email: 'prefs-rows@e2e.test',
   });
   const { page } = member;
-  // W10: `/profile` is the first section, «Profile», and its menu item is the current one.
+  // D16: `/profile` is Preferenze, and its menu item is the current one.
   await page.goto('/profile');
   await expect(page).toHaveURL(/\/profile$/);
   await expect(
-    page
-      .getByRole('navigation', { name: t('profile.title') })
-      .getByRole('link', { name: t('profile.title'), exact: true }),
-  ).toHaveAttribute('aria-current', 'page');
-
-  await page
-    .getByRole('link', { name: t('settings.preferences'), exact: true })
-    .first()
-    .click();
-  await expect(page).toHaveURL(new RegExp(`${PREFERENCES}$`));
-  for (const label of [
+    page.getByRole('heading', { level: 1, name: t('settings.preferences') }),
+  ).toBeVisible();
+  const menu = page.getByRole('navigation', { name: t('profile.title') });
+  await expect(menu.getByRole('link', { name: t('settings.preferences') })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  for (const title of [
     'period.title',
-    'profile.currency',
-    'profile.language',
-    'profile.theme',
-    'profile.timeZone',
+    'common.appearance',
+    'profile.currencyZoneSection',
   ] as const) {
-    await expect(row(page, t(label))).toBeVisible();
+    await expect(card(page, t(title))).toBeVisible();
   }
 
-  await row(page, t('profile.theme')).click();
-  await expect(page).toHaveURL(/edit=theme$/);
-  const panel = page.getByRole('dialog', { name: t('profile.theme') });
-  await expect(panel).toBeVisible();
-
-  await panel.getByRole('link', { name: t('common.close') }).click();
+  // The menu item opens the same page on its own path.
+  await menu.getByRole('link', { name: t('settings.preferences') }).click();
   await expect(page).toHaveURL(new RegExp(`${PREFERENCES}$`));
-  await expect(panel).toHaveCount(0);
+  await expect(menu.getByRole('link', { name: t('settings.preferences') })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
   await member.context.close();
 });
 
@@ -69,25 +76,26 @@ test('the theme is saved as chosen, sets the document and survives a reload', as
     email: 'prefs-theme@e2e.test',
   });
   const { page } = member;
-  await openEditor(page, 'theme');
+  await page.goto(PREFERENCES);
   const list = page.getByRole('radiogroup', { name: t('profile.theme') });
   await expect(list.getByRole('radio', { name: t('profile.system') })).toBeChecked();
   await expect(page.locator('html')).not.toHaveAttribute('data-theme', /.+/);
 
   await list.getByRole('radio', { name: t('profile.dark') }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await expect(row(page, t('profile.theme'))).toContainText(t('profile.dark'));
+  await expect(list.getByRole('radio', { name: t('profile.dark') })).toBeChecked();
 
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(list.getByRole('radio', { name: t('profile.dark') })).toBeChecked();
 
-  await list.getByRole('radio', { name: t('profile.light') }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  // «Sistema» gives the choice back to the browser: the attribute goes.
+  await list.getByRole('radio', { name: t('profile.system') }).click();
+  await expect(page.locator('html')).not.toHaveAttribute('data-theme', /.+/);
   await member.context.close();
 });
 
-test('the language re-renders the whole shell in the chosen language and survives a reload', async ({
+test('the language re-renders the whole page in the chosen language and survives a reload', async ({
   browser,
   t,
 }) => {
@@ -97,33 +105,31 @@ test('the language re-renders the whole shell in the chosen language and survive
     email: 'prefs-lang@e2e.test',
   });
   const { page } = member;
-  await openEditor(page, 'language');
-  const list = page.getByRole('radiogroup', { name: t('profile.language') });
-  await expect(list.getByRole('radio', { name: t('profile.system') })).toBeChecked();
+  await page.goto(PREFERENCES);
   await expect(page.locator('html')).toHaveAttribute('lang', 'it');
+  const field = page.getByRole('combobox', { name: t('profile.language') });
+  await expect(field).toContainText(t('profile.system'));
 
-  await list.getByRole('radio', { name: LANGUAGE_NAMES.en }).click();
+  await field.click();
+  await page.getByRole('option', { name: LANGUAGE_NAMES.en }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await expect(row(page, en('profile.language'))).toContainText(LANGUAGE_NAMES.en);
+  await expect(
+    page.getByRole('heading', { level: 1, name: en('settings.preferences') }),
+  ).toBeVisible();
 
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await expect(
-    page.getByRole('radiogroup', { name: en('profile.language') }).getByRole('radio', {
-      name: LANGUAGE_NAMES.en,
-    }),
-  ).toBeChecked();
+  const english = page.getByRole('combobox', { name: en('profile.language') });
+  await expect(english).toContainText(LANGUAGE_NAMES.en);
 
   // Back to the browser's own language.
-  await page
-    .getByRole('radiogroup', { name: en('profile.language') })
-    .getByRole('radio', { name: en('profile.system') })
-    .click();
+  await english.click();
+  await page.getByRole('option', { name: en('profile.system') }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'it');
   await member.context.close();
 });
 
-test('the period kind is saved as chosen, the day grid shows under the cycle only, and both survive a reload', async ({
+test('the period kind and the cycle day save as chosen and survive a reload', async ({
   browser,
   t,
 }) => {
@@ -132,52 +138,48 @@ test('the period kind is saved as chosen, the day grid shows under the cycle onl
     email: 'prefs-period@e2e.test',
   });
   const { page } = member;
+  await page.goto(PREFERENCES);
+
   const kinds = page.getByRole('radiogroup', { name: t('period.title'), exact: true });
   const kind = (key: 'month' | 'cycle') =>
     kinds.getByRole('radio', { name: new RegExp(`^${t(`period.kind_${key}`)}`) });
-  const days = page.getByRole('radiogroup', { name: t('period.cycleStartDay') });
-  const fifteenth = () =>
-    days.getByRole('radio', { name: t('profile.cycleDay', { day: 15 }), exact: true });
-
-  // The default onboarding tracks by calendar month: no cycle, so no grid and no start day.
-  await openEditor(page, 'period');
-  await expect(kind('month')).toBeChecked();
-  await expect(days).toHaveCount(0);
-  await expect(row(page, t('period.title'))).toContainText(t('period.kind_month'));
-  await expect(row(page, t('period.title'))).not.toContainText(
-    t('settings.cycleValue', { day: 15 }),
-  );
-
+  const later = page.getByRole('button', { name: t('accounts.dayIncrease') });
+  const day = page.getByRole('group', { name: t('period.cycleStartDay') }).locator('output');
   const preview = page
     .getByText(t('profile.periodPreview'))
     .locator('xpath=following-sibling::*[1]');
-  const before = await preview.textContent();
+
+  // The default onboarding tracks by calendar month: no cycle, so no start day.
+  await expect(kind('month')).toBeChecked();
+  await expect(later).toHaveCount(0);
+
   await kind('cycle').click();
   await expect(kind('cycle')).toBeChecked();
-  await expect(days).toBeVisible();
-  await expect(fifteenth()).not.toBeChecked();
-
-  await fifteenth().click();
-  await expect(fifteenth()).toBeChecked();
+  await expect(day).toBeVisible();
+  const start = Number(await day.textContent());
+  // The stepper wraps past the last day.
+  const target = String(((start + 1) % CYCLE_START_DAY_MAX) + 1);
+  const before = await preview.textContent();
+  // Two steps, one save 500 ms after the last one (B7).
+  const saved = savedSetting(page, 'cycleStartDay');
+  await later.click();
+  await later.click();
+  await expect(day).toHaveText(target);
   await expect(preview).not.toHaveText(before ?? '');
-  await expect(row(page, t('period.title'))).toContainText(t('period.kind_cycle'));
-  await expect(row(page, t('period.title'))).toContainText(t('settings.cycleValue', { day: 15 }));
+  await saved;
 
   await page.reload();
   await expect(kind('cycle')).toBeChecked();
-  await expect(fifteenth()).toBeChecked();
+  await expect(day).toHaveText(target);
 
-  // Back to the month: the grid goes, and the row stops naming a day.
+  // Back to the month: the start day goes.
   await kind('month').click();
   await expect(kind('month')).toBeChecked();
-  await expect(days).toHaveCount(0);
-  await expect(row(page, t('period.title'))).not.toContainText(
-    t('settings.cycleValue', { day: 15 }),
-  );
+  await expect(later).toHaveCount(0);
   await member.context.close();
 });
 
-test('the currency asks first: cancel keeps it, confirm saves it and survives a reload', async ({
+test('the currency opens in place and asks first: cancel keeps it, confirm saves it', async ({
   browser,
   t,
 }) => {
@@ -186,7 +188,14 @@ test('the currency asks first: cancel keeps it, confirm saves it and survives a 
     email: 'prefs-currency@e2e.test',
   });
   const { page } = member;
-  await openEditor(page, 'currency');
+  await page.goto(PREFERENCES);
+  const zones = card(page, t('profile.currencyZoneSection'));
+  await zones
+    .getByRole('link', { name: t('common.edit') })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/edit=currency$/);
+  await expect(page.getByRole('heading', { level: 1, name: t('profile.currency') })).toBeVisible();
   const list = page.getByRole('radiogroup', { name: t('profile.currency') });
   await expect(list.getByRole('radio', { name: /^EUR/ })).toBeChecked();
 
@@ -213,11 +222,18 @@ test('the currency asks first: cancel keeps it, confirm saves it and survives a 
   await list.getByRole('radio', { name: /^USD/ }).click();
   await dialog.getByRole('button', { name: t('common.save') }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(row(page, t('profile.currency'))).toContainText(`${getCurrency('USD').symbol} USD`);
+  await expect(list.getByRole('radio', { name: /^USD/ })).toBeChecked();
 
   await page.reload();
   await expect(list.getByRole('radio', { name: /^USD/ })).toBeChecked();
-  await expect(row(page, t('profile.currency'))).toContainText('USD');
+
+  // «‹ Preferenze» goes back to the page, which shows the new currency.
+  await page
+    .getByRole('link', { name: t('settings.preferences') })
+    .last()
+    .click();
+  await expect(page).toHaveURL(new RegExp(`${PREFERENCES}$`));
+  await expect(zones).toContainText('USD');
   await member.context.close();
 });
 
@@ -262,19 +278,25 @@ test('the time zone is searched by city, saved as chosen and survives a reload',
   await expect(page.getByText(t('timeZone.noResults'))).toBeVisible();
 
   await page.getByLabel(t('timeZone.search')).fill(tokyo);
+  const saved = savedSetting(page, 'timeZone');
   await list.getByRole('radio', { name: new RegExp(`^${tokyo}`) }).click();
   await expect(list.getByRole('radio', { name: new RegExp(`^${tokyo}`) })).toBeChecked();
-  await expect(row(page, t('profile.timeZone'))).toContainText(tokyo);
+  await saved;
 
   await page.reload();
-  await expect(row(page, t('profile.timeZone'))).toContainText(tokyo);
   await expect(page.getByLabel(t('timeZone.search'))).toHaveValue('');
   await page.getByLabel(t('timeZone.search')).fill(tokyo);
   await expect(list.getByRole('radio', { name: new RegExp(`^${tokyo}`) })).toBeChecked();
+
+  await page
+    .getByRole('link', { name: t('settings.preferences') })
+    .last()
+    .click();
+  await expect(card(page, t('profile.currencyZoneSection'))).toContainText('Asia/Tokyo');
   await member.context.close();
 });
 
-test('the time zone row opens its list in place, with the hours of this browser', async ({
+test('the time zone opens its list in place, with the hours of this browser', async ({
   browser,
   t,
 }) => {
@@ -284,24 +306,19 @@ test('the time zone row opens its list in place, with the hours of this browser'
   });
   const { page } = member;
   await page.goto(PREFERENCES);
-  // The requests of a navigation; a prefetch is not one.
-  const requests: string[] = [];
-  page.on('request', (request) => {
-    const headers = request.headers();
-    if (headers.rsc === '1' && headers['next-router-prefetch'] === undefined) {
-      requests.push(request.url());
-    }
-  });
-
-  const zoneRow = row(page, t('profile.timeZone'));
-  await zoneRow.click();
+  await card(page, t('profile.currencyZoneSection'))
+    .getByRole('link', { name: t('common.edit') })
+    .last()
+    .click();
   await expect(page).toHaveURL(/edit=timeZone$/);
+  // The focus goes to the editor's heading (B8).
+  await expect(page.getByRole('heading', { level: 1, name: t('profile.timeZone') })).toBeFocused();
   const list = page.getByRole('radiogroup', { name: t('profile.timeZone') });
   const tokyo = list.getByRole('radio', {
     name: new RegExp(`^${timeZoneCity('Asia/Tokyo', 'it')}`),
   });
   await expect(tokyo).toBeVisible();
-  // The hour in Tokyo as this browser reads it now: the panel did not get it from a render. Read
+  // The hour in Tokyo as this browser reads it now: the list did not get it from a render. Read
   // again on each try, so a new minute during the check does not fail it.
   const tokyoHour = () =>
     page.evaluate(() =>
@@ -315,13 +332,16 @@ test('the time zone row opens its list in place, with the hours of this browser'
   await expect
     .poll(async () => (await tokyo.textContent())?.includes(await tokyoHour()))
     .toBe(true);
-  expect(requests).toEqual([]);
 
-  await page.keyboard.press('Escape');
+  await page
+    .getByRole('link', { name: t('settings.preferences') })
+    .last()
+    .click();
   await expect(page).toHaveURL(new RegExp(`${PREFERENCES}$`));
   await expect(list).toHaveCount(0);
-  await expect(zoneRow).toBeFocused();
-  expect(requests).toEqual([]);
+  await expect(
+    page.getByRole('heading', { level: 1, name: t('settings.preferences') }),
+  ).toBeFocused();
   await member.context.close();
 });
 
@@ -349,7 +369,69 @@ test('the account shows the name and the email, and says the address stays unver
   await member.context.close();
 });
 
-test('below 760px Profile is a list of groups, and a section has a way back (W10)', async ({
+test('the name is renamed in place, and the menu and the top bar show the new one', async ({
+  browser,
+  t,
+}) => {
+  const member = await createMember(browser, t, {
+    name: 'Prefs Nome',
+    email: 'prefs-name@e2e.test',
+  });
+  const { page } = member;
+  const renamed = 'Prefs Rinominato';
+  await page.goto('/profile/account');
+  await page.getByRole('link', { name: t('web.account.nameEdit') }).click();
+  await expect(page).toHaveURL(/edit=name$/);
+  await expect(
+    page.getByRole('heading', { level: 1, name: t('web.account.nameTitle') }),
+  ).toBeVisible();
+  const field = page.getByRole('main').getByLabel(t('web.auth.nameLabel'), { exact: true });
+  await expect(field).toHaveValue(member.name);
+  await field.fill(renamed);
+  await page
+    .getByRole('main')
+    .getByRole('button', { name: t('common.save') })
+    .click();
+
+  await expect(page).toHaveURL(/\/profile\/account$/);
+  const nameRow = card(page, t('profile.groupAccount'));
+  await expect(nameRow).toContainText(renamed);
+  // The who card above the menu.
+  await expect(page.getByText(renamed, { exact: true }).locator('visible=true')).not.toHaveCount(0);
+  // The top bar's account menu.
+  await page.getByRole('button', { name: t('web.shell.accountMenu') }).click();
+  await expect(page.getByRole('menu')).toContainText(renamed);
+  await member.context.close();
+});
+
+test('Dati: three files to save, and the CSV import opens /profile/import', async ({
+  browser,
+  t,
+}) => {
+  const member = await createMember(browser, t, {
+    name: 'Prefs Dati',
+    email: 'prefs-data@e2e.test',
+  });
+  const { page } = member;
+  await page.goto('/profile/data');
+  const exports = card(page, t('io.exportSection'));
+  for (const [key, href] of [
+    ['io.backupJson', '/api/export/backup'],
+    ['io.csvAll', '/api/export/csv?range=all'],
+    ['io.csvPeriod', '/api/export/csv?range=period'],
+  ] as const) {
+    await expect(exports.getByRole('link', { name: t(key), exact: true })).toHaveAttribute(
+      'href',
+      href,
+    );
+  }
+  await expect(
+    card(page, t('io.importSection')).getByRole('link', { name: t('web.data.chooseFile') }),
+  ).toHaveAttribute('href', '/profile/import');
+  await member.context.close();
+});
+
+test('below 760 px Profile is a list of groups, and a page has a way back (B3)', async ({
   browser,
   t,
 }) => {
@@ -358,17 +440,52 @@ test('below 760px Profile is a list of groups, and a section has a way back (W10
     email: 'profile-list@e2e.test',
   });
   const { page } = member;
-  await page.setViewportSize({ width: 390, height: 800 });
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/profile');
   const menu = page.getByRole('navigation', { name: t('profile.title') });
-  await expect(menu.getByText(t('web.profile.groupOrganise'), { exact: true })).toBeVisible();
+  // The groups and no page.
+  for (const group of [
+    'profile.groupAccount',
+    'profile.groupOrganise',
+    'profile.groupConnections',
+  ] as const) {
+    await expect(menu.getByRole('heading', { name: t(group), exact: true })).toBeVisible();
+  }
+  await expect(page.getByRole('heading', { level: 1 })).toBeHidden();
+  const back = page.getByRole('link', { name: t('web.profile.backLabel') });
+  await expect(back).toBeHidden();
 
-  await menu.getByRole('link', { name: t('categories.title') }).click();
-  await expect(page).toHaveURL(/\/profile\/categories$/);
+  await menu.getByRole('link', { name: t('web.connectors.title') }).click();
+  await expect(page).toHaveURL(/\/profile\/connectors$/);
+  await expect(
+    page.getByRole('heading', { level: 1, name: t('web.connectors.title') }),
+  ).toBeVisible();
   await expect(menu).toBeHidden();
-  await page.getByRole('link', { name: t('web.profile.backLabel') }).click();
+  await back.click();
   await expect(page).toHaveURL(/\/profile$/);
   await expect(menu).toBeVisible();
+  await member.context.close();
+});
+
+test('at 834 px the menu and the page sit side by side', async ({ browser, t }) => {
+  const member = await createMember(browser, t, {
+    name: 'Affiancati',
+    email: 'profile-side@e2e.test',
+  });
+  const { page } = member;
+  await page.setViewportSize({ width: 834, height: 1112 });
+  await page.goto(PREFERENCES);
+  const menu = page.getByRole('navigation', { name: t('profile.title') });
+  const heading = page.getByRole('heading', { level: 1, name: t('settings.preferences') });
+  await expect(menu).toBeVisible();
+  await expect(heading).toBeVisible();
+  const menuBox = await menu.boundingBox();
+  const headingBox = await heading.boundingBox();
+  expect(menuBox).not.toBeNull();
+  expect(headingBox).not.toBeNull();
+  if (menuBox !== null && headingBox !== null) {
+    expect(menuBox.x + menuBox.width).toBeLessThanOrEqual(headingBox.x);
+  }
   await member.context.close();
 });
 

@@ -179,43 +179,53 @@ test.describe('passkey sign-in', () => {
 });
 
 test.describe('passkeys in Profile', () => {
-  test('add a second passkey, delete one, and the last one cannot be deleted', async ({
+  test('add a second passkey, rename one, delete one, and the last one cannot be deleted', async ({
     browser,
     t,
   }) => {
     const member = await createMember(browser, t, { name: 'Irene', email: 'irene@e2e.test' });
     const { page, authenticator } = member;
-    const rows = page.locator('a[href^="/profile/passkeys?k="]');
+    // Redesign 3.6: each row has its own «Rinomina …» and «Elimina …»; nothing opens a panel.
+    const main = page.getByRole('main');
+    const deletes = main.getByRole('button', {
+      name: new RegExp(`^${t('web.passkeys.deleteRow', { name: '' }).trim()} `),
+    });
+    const renames = main.getByRole('button', {
+      name: new RegExp(`^${t('web.passkeys.renameRow', { name: '' }).trim()} `),
+    });
 
     await page.goto('/profile/passkeys');
-    await expect(rows).toHaveCount(1);
+    await expect(deletes).toHaveCount(1);
 
-    // The only passkey: the panel says why it stays.
-    await rows.first().click();
-    await expect(page.getByRole('button', { name: t('common.delete') })).toBeDisabled();
+    // The only passkey: its «Elimina» is off, and the page says why.
+    await expect(deletes.first()).toBeDisabled();
     await expect(page.getByText(t('web.passkeys.lastOneNote'))).toBeVisible();
-    // D3: the panel is a dialog over the page; close it to reach «Aggiungi passkey».
-    await page
-      .getByRole('dialog')
-      .getByRole('link', { name: t('common.close') })
-      .click();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
 
     const { second, restore } = await withAnotherDevice(page, authenticator);
     await page.getByRole('button', { name: t('web.passkeys.add') }).click();
-    await expect(rows).toHaveCount(2);
+    await expect(deletes).toHaveCount(2);
     expect(await second.credentials()).toHaveLength(1);
     await restore();
+    await expect(deletes.first()).toBeEnabled();
 
-    await rows.first().click();
-    await page.getByRole('button', { name: t('common.delete') }).click();
+    // Rename in place: the form takes the row, and the row comes back with the new name.
+    await renames.first().click();
+    await main.getByLabel(t('web.passkeys.nameLabel'), { exact: true }).fill('Portatile');
+    await main.getByRole('button', { name: t('common.save') }).click();
+    await expect(page.getByText(t('transactions.changesSaved'))).toBeVisible();
+    await expect(
+      main.getByRole('button', { name: t('web.passkeys.renameRow', { name: 'Portatile' }) }),
+    ).toBeVisible();
+
+    await main
+      .getByRole('button', { name: t('web.passkeys.deleteRow', { name: 'Portatile' }) })
+      .click();
     const dialog = page.getByRole('alertdialog');
     await expect(dialog).toContainText(t('web.passkeys.deleteTitle'));
     await dialog.getByRole('button', { name: t('common.delete') }).click();
-    await expect(rows).toHaveCount(1);
-
-    await rows.first().click();
-    await expect(page.getByRole('button', { name: t('common.delete') })).toBeDisabled();
+    await expect(dialog).toHaveCount(0);
+    await expect(deletes).toHaveCount(1);
+    await expect(deletes.first()).toBeDisabled();
     await member.context.close();
   });
 });

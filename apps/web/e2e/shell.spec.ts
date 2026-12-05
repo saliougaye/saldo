@@ -23,10 +23,14 @@ test.describe('navigation', () => {
     ).toHaveCount(0);
     // W10: the Admin group of the Profile menu is for the admin role only.
     await page.goto('/profile');
+    const profileMenu = page.getByRole('navigation', { name: t('profile.title') });
+    // The menu is an island: wait for its rows before asserting what it lacks.
+    await expect(profileMenu.getByRole('link', { name: t('categories.title') })).toBeVisible();
+    await expect(profileMenu.getByRole('link', { name: t('admin.nav.accounts') })).toHaveCount(0);
     await expect(
-      page
-        .getByRole('navigation', { name: t('profile.title') })
-        .getByRole('link', { name: t('admin.nav.accounts') }),
+      profileMenu.getByRole('heading', {
+        name: t('profile.groupAdmin', { name: ADMIN.instance }),
+      }),
     ).toHaveCount(0);
 
     // The panel does not admit that it exists.
@@ -55,6 +59,10 @@ test.describe('navigation', () => {
     await page.getByRole('menuitem', { name: t('profile.title') }).click();
     await expect(page).toHaveURL(/\/profile$/);
     const menu = page.getByRole('navigation', { name: t('profile.title') });
+    // The last group of the menu, named after the instance.
+    await expect(
+      menu.getByRole('heading', { name: t('profile.groupAdmin', { name: ADMIN.instance }) }),
+    ).toBeVisible();
     await menu.getByRole('link', { name: t('admin.nav.accounts') }).click();
     await expect(page).toHaveURL(/\/admin\/accounts$/);
     for (const [key, path] of [
