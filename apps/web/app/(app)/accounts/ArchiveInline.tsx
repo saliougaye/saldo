@@ -55,7 +55,7 @@ export function ArchiveInline({ count }: { count: number }) {
 }
 
 function ArchiveLists() {
-  const { t, currency, locale, money, url } = useAccounts();
+  const { t, currency, locale, money, url, narrow, focus } = useAccounts();
   const trpc = useTRPC();
   const { data } = useSuspenseQuery(trpc.accounts.archive.queryOptions());
   const selection = url.selection;
@@ -74,7 +74,11 @@ function ArchiveLists() {
                   type="button"
                   className={styles.row}
                   aria-pressed={selection?.kind === 'account' && selection.id === row.id}
-                  onClick={() => url.select({ kind: 'account', id: row.id, edit: false })}
+                  data-row={`a:${row.id}`}
+                  onClick={() => {
+                    if (narrow) focus.requestDetail();
+                    url.select({ kind: 'account', id: row.id, edit: false });
+                  }}
                 >
                   <span className={styles.faded}>
                     <IconBox name={row.icon as IconName} colorIndex={row.colorIndex} />
@@ -101,17 +105,24 @@ function ArchiveLists() {
           <h3 className={styles.archiveHeading}>{t('web.accounts.closedGoals')}</h3>
           <ul className={styles.rows}>
             {data.goals.map((goal) => {
+              // Core picks the figure of the row (Q11); an empty goal says so.
               const how =
-                goal.spent >= goal.returned
-                  ? t('goals.closedSpent', { amount: money(goal.spent) })
-                  : t('goals.closedReturned', { amount: money(goal.returned) });
+                goal.lead === null
+                  ? t('goals.closedEmpty')
+                  : goal.lead.kind === 'spent'
+                    ? t('goals.closedSpent', { amount: money(goal.lead.amount) })
+                    : t('goals.closedReturned', { amount: money(goal.lead.amount) });
               return (
                 <li key={goal.id}>
                   <button
                     type="button"
                     className={styles.row}
                     aria-pressed={selection?.kind === 'goal' && selection.id === goal.id}
-                    onClick={() => url.select({ kind: 'goal', id: goal.id })}
+                    data-row={`g:${goal.id}`}
+                    onClick={() => {
+                      if (narrow) focus.requestDetail();
+                      url.select({ kind: 'goal', id: goal.id });
+                    }}
                   >
                     <span className={styles.faded}>
                       <TargetRing
@@ -124,8 +135,7 @@ function ArchiveLists() {
                     <span className={styles.rowText}>
                       <span className={`${styles.rowName} ${styles.mutedName}`}>{goal.name}</span>
                       <span className={styles.rowSub}>
-                        {t('goals.closedOn', { date: goal.closedOn })}
-                        {goal.spent > 0 || goal.returned > 0 ? ` · ${how}` : ''}
+                        {t('goals.closedOn', { date: goal.closedOn })} · {how}
                       </span>
                     </span>
                     <span className={styles.rowAmount}>

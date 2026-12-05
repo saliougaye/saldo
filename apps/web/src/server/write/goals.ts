@@ -6,12 +6,14 @@ import {
   type GoalMissing,
   getCurrency,
   goalStepMissing,
+  isHlc,
   isLocalDate,
   isPocket,
   MAX_COLOR_INDEX,
   newGoalFields,
   newGoalTransferFields,
   newId,
+  parseHlc,
   planCloseGoal,
   pocketParentCandidates,
   readSettings,
@@ -299,14 +301,32 @@ export const goalRestoreSnapshotSchema = z.object({
 });
 
 /**
- * «Annulla» after «Ripristina obiettivo»: writes back what the restore changed (`GoalRestoreSnapshot`). Refused
- * with `conflict` once the goal holds money or is closed again (`canUndoGoalRestore`).
+ * The wall time of a row's version: an HLC stamp (`1733400000000-0001-server`) or, for an older row, an ISO
+ * instant. Null when it is neither.
+ */
+function versionMs(version: string): number | null {
+  if (isHlc(version)) return parseHlc(version).wallMs;
+  const ms = Date.parse(version);
+  return Number.isNaN(ms) ? null : ms;
+}
+
+/**
+ * «Annulla» after «Ripristina obiettivo»: writes back what the restore changed (`GoalRestoreSnapshot`).
+ *
+ * The client sends the snapshot, so the server bounds it (review 3.4, fix 1):
+ * - `expectedUpdatedAt` is required: the version that `restoreGoal` wrote. Any other version is `conflict`, so
+ *   «Annulla» applies only on top of the restore, never after a later edit.
+ * - The goal must be open and pass `canUndoGoalRestore` (empty, no future row, no live recurrence): `conflict`.
+ * - `archivedAt` must fall in the goal's life before that version: `createdAt ≤ archivedAt ≤` the version's
+ *   wall time, and not after `now`. Else `invalid`.
+ * A crafted call can thus only close one of the user's own open, empty goals, at an instant of its past.
  */
 export async function undoGoalRestore(
   db: ServerDatabase,
   userId: string,
   goalId: string,
   snapshot: z.infer<typeof goalRestoreSnapshotSchema>,
+  expectedUpdatedAt: string,
   now: Date,
 ): Promise<AccountResult> {
   try {
@@ -317,8 +337,21 @@ export async function undoGoalRestore(
       if (pocket === undefined || !isPocket(pocket)) {
         return { writes: [], result: { ok: false, error: 'notFound' } };
       }
-      if (!canUndoGoalRestore(pocket, data.transactions, today, data.recurrences)) {
+      if (
+        movedSince(pocket, expectedUpdatedAt) ||
+        !canUndoGoalRestore(pocket, data.transactions, today, data.recurrences)
+      ) {
         return { writes: [], result: { ok: false, error: 'conflict' } };
+      }
+      const closedAt = Date.parse(snapshot.archivedAt);
+      const restoredAt = versionMs(pocket.updatedAt);
+      if (
+        restoredAt === null ||
+        closedAt < Date.parse(pocket.createdAt) ||
+        closedAt > restoredAt ||
+        closedAt > now.getTime()
+      ) {
+        return { writes: [], result: { ok: false, error: 'invalid' } };
       }
       return {
         writes: [

@@ -1,6 +1,7 @@
 // apps/web/src/ui/charts/BalanceLine.tsx
 'use client';
 
+import type { MinorDigits } from '@saldo/core';
 import { balanceLineGeometry } from '@saldo/ui';
 import { ChartTable } from './ChartTable';
 import { ChartTooltip, HitRect, useChartHover, useChartWidth } from './ChartTooltip';
@@ -24,6 +25,7 @@ export function BalanceLine({
   monthLabels,
   colour,
   label,
+  minorDigits,
   format,
   strings,
 }: {
@@ -34,6 +36,8 @@ export function BalanceLine({
   colour: string;
   /** The accessible name: «Andamento negli ultimi 8 mesi». */
   label: string;
+  /** The currency's minor digits: the gridlines stay one major unit apart at least. */
+  minorDigits: MinorDigits;
   format: {
     /** The label of a gridline: whole units. */
     axis: (minor: number) => string;
@@ -46,11 +50,12 @@ export function BalanceLine({
     title: (index: number) => string;
     balance: string;
     vsPrevious: string;
+    /** The header of the months' column of the table for screen readers: «Mese». */
     month: string;
   };
 }) {
   const [plotRef, width] = useChartWidth(MAX_W, 260);
-  const line = balanceLineGeometry({ series: points, width, height: HEIGHT });
+  const line = balanceLineGeometry({ series: points, width, height: HEIGHT, minorDigits });
   const { active, bind } = useChartHover();
   const last = points.length - 1;
   const activeIndex = active === null ? -1 : Number(active.key);

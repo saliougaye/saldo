@@ -9,12 +9,14 @@ import {
   accountTypesFor,
   archiveList,
   bankBalanceSeries,
+  type ClosedGoalOutcome,
   type CreditSettlementDraft,
   canArchiveAccount,
   emergencyFundTarget,
   type GoalProgress,
   type GoalView,
   goalPace,
+  goalPresets,
   goalTone,
   isPocket,
   type LocalDate,
@@ -46,7 +48,7 @@ import type { FinanceScope } from '../../server/trpc/scope';
 import { todayFor } from '../../server/userData/today';
 import { rowHref } from '../transactions/listParams';
 import { type AccountFormView, accountFormView } from './formView';
-import { goalEditHref, goalExpenseHref, goalPresets, goalTransferHref } from './goalLinks';
+import { goalEditHref, goalExpenseHref, goalPresetHref, goalTransferHref } from './goalLinks';
 
 /** How many movements a detail lists (as the page before 3.4). */
 const RECENT = 6;
@@ -260,7 +262,7 @@ export function overviewSection(scope: FinanceScope): OverviewSection {
   }).map((preset) => ({
     key: preset.key,
     name: preset.name,
-    href: preset.href,
+    href: goalPresetHref(preset),
     icon: preset.icon,
     colorIndex: preset.colorIndex,
     hint:
@@ -371,6 +373,8 @@ export interface DetailSection {
   /** The goals split. Empty without goals. */
   goals: { id: string; name: string; colorIndex: number; saved: number }[];
   free: number;
+  /** «{n} obiettivi {x}»: what the open goals hold together (core `inGoals`). */
+  inGoals: number;
   /** «Entrate» / «Uscite», and the range under them: «27 ott – 26 nov». */
   flows: { income: number; expenses: number; range: string };
   card: CardBoxView | null;
@@ -487,6 +491,7 @@ export function detailSection(scope: FinanceScope, id: string): DetailSection | 
       saved: goal.saved,
     })),
     free: detail.free,
+    inGoals: detail.inGoals,
     flows: {
       income: detail.flows.income,
       expenses: detail.flows.expenses,
@@ -619,6 +624,10 @@ export interface ClosedGoalView {
   saved: number;
   spent: number;
   returned: number;
+  /** How it ended (core `closedGoalSummary`): the detail's sentence; `mixed` names both figures. */
+  outcome: ClosedGoalOutcome;
+  /** The row's figure: the larger of spent and returned. Null when the goal was empty. */
+  lead: { kind: 'spent' | 'returned'; amount: number } | null;
   target: number;
   ratio: number;
   canRestore: boolean;
@@ -653,6 +662,8 @@ export function archiveSection(scope: FinanceScope): ArchiveSection {
       saved: item.summary.saved,
       spent: item.summary.spent,
       returned: item.summary.returned,
+      outcome: item.summary.outcome,
+      lead: item.summary.lead,
       target: item.target,
       ratio: item.ratio,
       canRestore: item.canRestore,

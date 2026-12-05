@@ -174,10 +174,15 @@ test('an account is archived after a question, and «Annulla» brings it back', 
   await expect(page).toHaveURL(/\/accounts$/);
   await expect(row(spending, page, 'Contanti')).toHaveCount(0);
   await expect(page.getByText(t('accounts.archivedToast', { name: 'Contanti' }))).toBeVisible();
+  // The archive button is gone: the focus moves to the heading of the detail that takes its place.
+  await expect(card(page, MAIN).getByRole('heading', { name: MAIN, level: 2 })).toBeFocused();
 
   await page.getByRole('button', { name: t('common.undo') }).click();
   await expect(row(spending, page, 'Contanti')).toBeVisible();
   await expect(card(page, 'Contanti')).toBeVisible();
+  await expect(
+    card(page, 'Contanti').getByRole('heading', { name: 'Contanti', level: 2 }),
+  ).toBeFocused();
   await expect(page).toHaveURL(/\/accounts\?a=[^&]+$/);
 
   await member.context.close();
@@ -506,20 +511,29 @@ test('at 834 px the list and the detail are one page each, with «‹ Conti» be
   await openAccounts(page);
   const spending = page.getByRole('region', { name: t('accounts.spending'), exact: true });
 
-  // The list only: the first account's detail waits for a click.
+  // The list only: no detail mounts, and no row is pressed until one is chosen.
   await expect(row(spending, page, 'Contanti')).toBeVisible();
-  await expect(card(page, MAIN)).toBeHidden();
+  await expect(card(page, MAIN)).toHaveCount(0);
+  await expect(page.getByRole('main').locator('[aria-pressed="true"]')).toHaveCount(0);
 
   await row(spending, page, 'Contanti').click();
-  await expect(card(page, 'Contanti')).toBeVisible();
+  const contanti = card(page, 'Contanti');
+  await expect(contanti).toBeVisible();
+  await expect(contanti.getByRole('heading', { name: 'Contanti', level: 2 })).toBeFocused();
   await expect(spending).toBeHidden();
-  const back = page.getByRole('button', { name: t('common.back') });
+  // WCAG 2.5.3: the name of «‹ Conti» starts with the text it shows.
+  const back = page.getByRole('button', {
+    name: new RegExp(`^${escapeRegExp(t('accounts.title'))}\\b`),
+  });
   await expect(back).toBeVisible();
+  await expect(back).toContainText(t('accounts.title'));
 
   await back.click();
   await expect(page).toHaveURL(/\/accounts$/);
   await expect(spending).toBeVisible();
-  await expect(card(page, 'Contanti')).toBeHidden();
+  await expect(card(page, 'Contanti')).toHaveCount(0);
+  // The focus goes back to the row the detail came from.
+  await expect(row(spending, page, 'Contanti')).toBeFocused();
 
   await member.context.close();
 });

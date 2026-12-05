@@ -8,14 +8,15 @@ import { EmptyState } from '../../../src/ui/EmptyState';
 import { AccountForm } from './AccountForm';
 import { ArchiveAccount } from './ArchiveAccount';
 import styles from './accounts.module.css';
-import { useAccounts } from './accountsContext';
+import { useAccounts, useDetailHeading } from './accountsContext';
 
 /**
  * «Nuovo conto» and «Modifica conto» in the right card (`?new`, `?new&type=`, `?a=<id>&edit`). The form stays as
  * before 3.4 (plan 3.5 changes it): a save refreshes the queries and opens the saved account.
  */
 export function FormCard({ id, type }: { id: string | null; type: string | null }) {
-  const { t, locale, currency, url, messages } = useAccounts();
+  const { t, locale, currency, url, messages, focus } = useAccounts();
+  const heading = useDetailHeading();
   const trpc = useTRPC();
   const invalidate = useFinanceInvalidation();
   const headingId = useId();
@@ -26,7 +27,7 @@ export function FormCard({ id, type }: { id: string | null; type: string | null 
   const title = id === null ? t('accounts.newAccount') : t('accounts.editAccount');
   return (
     <section className={styles.detail} aria-labelledby={headingId}>
-      <h2 className={styles.formTitle} id={headingId}>
+      <h2 className={styles.formTitle} id={headingId} ref={heading} tabIndex={-1}>
         {title}
       </h2>
       <AccountForm
@@ -37,9 +38,13 @@ export function FormCard({ id, type }: { id: string | null; type: string | null 
         symbol={data.symbol}
         symbolPosition={data.symbolPosition}
         messages={messages}
-        onClose={() => url.select(id === null ? null : { kind: 'account', id, edit: false })}
+        onClose={() => {
+          focus.requestDetail();
+          url.select(id === null ? null : { kind: 'account', id, edit: false });
+        }}
         onSaved={async (saved) => {
           await invalidate();
+          focus.requestDetail();
           url.select({ kind: 'account', id: saved, edit: false });
         }}
         archive={

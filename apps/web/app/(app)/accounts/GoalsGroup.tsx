@@ -87,7 +87,7 @@ export function GoalsGroup({ overview }: { overview: OverviewSection }) {
 }
 
 function GoalRow({ goal, pressed }: { goal: GoalRowView; pressed: boolean }) {
-  const { t, url } = useAccounts();
+  const { t, url, narrow, focus } = useAccounts();
   const trpc = useTRPC();
   const prefetch = useCallback(
     (client: QueryClient) => {
@@ -101,7 +101,11 @@ function GoalRow({ goal, pressed }: { goal: GoalRowView; pressed: boolean }) {
       type="button"
       className={styles.row}
       aria-pressed={pressed}
-      onClick={() => url.select({ kind: 'goal', id: goal.id })}
+      data-row={`g:${goal.id}`}
+      onClick={() => {
+        if (narrow) focus.requestDetail();
+        url.select({ kind: 'goal', id: goal.id });
+      }}
       {...intent}
     >
       <VisuallyHidden>{goal.label}</VisuallyHidden>

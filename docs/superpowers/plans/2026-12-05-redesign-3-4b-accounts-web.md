@@ -1166,6 +1166,36 @@ Tick the steps of this plan in the same commit.
 
 ---
 
+## Review fixes
+
+Round 1 of the review of 3.4. The core and ui fixes came first (e55329f5, cbe279f0, 99603674, 20349e28,
+10316d9d). The web adopts them and fixes these items.
+
+- [x] **Core adoption.** «Archivio» and the closed goal detail read `outcome` and `lead` of `closedGoalSummary`.
+  An empty goal shows `goals.closedEmpty` and `goals.closedEmptySentence`. `GoalsSplit` reads `inGoals`.
+  `BalanceLine` passes the currency's `minorDigits`. The web copies of `goalPresets` and the goal prefill are
+  gone: the web uses `goalPresets`, `goalPresetParams` and `goalPrefill` of core. `goalPresetHref` builds the link.
+- [x] **Fix 1: «Annulla» of a goal restore.** `restoreGoal` returns `undo`: the snapshot and the version that the
+  restore wrote (`expectedUpdatedAt`). `undoGoalRestore` requires that version. Another version is `CONFLICT`.
+  The goal must be open and pass `canUndoGoalRestore`, else `CONFLICT`. The `archivedAt` that the client sends must
+  be in the goal's life before the restore: `createdAt ≤ archivedAt ≤` the wall time of that version, and not
+  after now. Else `BAD_REQUEST`. A crafted call can only close one of the user's own open, empty goals, at an
+  instant of its past.
+- [x] **Fix 2: the prefill of a link.** Each field of `prefill` drops a bad value (`.catch(undefined)`). The form
+  still opens. `formView` reads `amount` with `parseMinorUnits`, above zero and inside the keypad's digits.
+- [x] **Fix 3: focus.** A write, a row opened at 959 px and less, «Nuovo conto», «Modifica conto» and the form's
+  close ask for the focus. The next detail `h2` (`tabIndex={-1}`, `useDetailHeading`) takes it. «‹ Conti»
+  gives the focus back to the row that the detail came from.
+- [x] **Fix 4: 834 px.** `useNarrow` (`(max-width: 959px)`, `useSyncExternalStore`) tells the page that the list
+  fills the screen. With no selection, no row is pressed, the right card does not mount, and the page does not
+  prefetch the first account.
+- [x] **Fix 5: names.** The name of «‹ Conti» starts with the visible «Conti». The month column of the line's table
+  is `home.calendarMonth`.
+- [x] **Fix 6: Q5.** The row's period line shows whole units with `formatMajor` («−1.071 in questo periodo»), as
+  «+1.806 in 7 mesi» does. No formatter writes whole units with the symbol.
+- [x] **Fix 7: tests.** The router tests use another user's archived account, closed goal, live account, open
+  goal and restored goal. They also check a stale version for the archive and the undo.
+
 ## Report
 
 Report these items to the user:

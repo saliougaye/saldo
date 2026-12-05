@@ -5,7 +5,7 @@ import type { CurrencyCode, LocalDate, MinorDigits } from '@saldo/core';
 import { type AppLocale, formatMajor, formatMoney, type SignDisplay } from '@saldo/i18n/format';
 import { makeTranslator, plural } from '@saldo/i18n/translate';
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
-import { type ReactNode, useEffect, useMemo } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef } from 'react';
 import { useTRPC } from '../../../src/client/trpc';
 import type { OverviewSection } from '../../../src/features/accounts/accountsSections';
 import type { AccountMessages } from '../../../src/i18n/accountMessages';
@@ -14,16 +14,23 @@ import { Icon } from '../../../src/ui/Icon';
 import { PageTitleBar } from '../../../src/ui/PageTitleBar';
 import { SaveStatus } from '../../../src/ui/SaveStatus';
 import { SplitLayout } from '../../../src/ui/SplitLayout';
+import { VisuallyHidden } from '../../../src/ui/VisuallyHidden';
 import { AccountDetail } from './AccountDetail';
 import { ArchiveInline } from './ArchiveInline';
 import styles from './accounts.module.css';
-import { AccountsContext, type AccountsEnv, useAccounts } from './accountsContext';
+import {
+  AccountsContext,
+  type AccountsEnv,
+  type AccountsFocus,
+  useAccounts,
+} from './accountsContext';
 import { FirstAccount } from './FirstAccount';
 import { FormCard } from './FormCard';
 import { GoalCard } from './GoalDetail';
 import { DetailSkeleton, ListCard, ListSkeleton } from './ListCard';
-import { useAccountsUrl } from './useAccountsUrl';
+import { type Selection, useAccountsUrl } from './useAccountsUrl';
 import { useAccountWrites } from './useAccountWrites';
+import { useNarrow } from './useNarrow';
 
 export interface AccountsViewProps {
   today: LocalDate;
@@ -43,7 +50,27 @@ export function AccountsView(props: AccountsViewProps) {
   const { today, currency, locale, minorDigits, messages } = props;
   const t = useMemo(() => makeTranslator(messages), [messages]);
   const url = useAccountsUrl();
-  const writes = useAccountWrites(t, url);
+  const narrow = useNarrow();
+  const pendingFocus = useRef(false);
+  const focus = useMemo(
+    (): AccountsFocus => ({
+      requestDetail: () => {
+        pendingFocus.current = true;
+      },
+      claimDetail: (element) => {
+        if (!pendingFocus.current || element === null) return;
+        pendingFocus.current = false;
+        element.focus();
+      },
+      takeRequest: () => {
+        const waiting = pendingFocus.current;
+        pendingFocus.current = false;
+        return waiting;
+      },
+    }),
+    [],
+  );
+  const writes = useAccountWrites(t, url, focus);
 
   const env = useMemo(
     (): AccountsEnv => ({
@@ -57,10 +84,12 @@ export function AccountsView(props: AccountsViewProps) {
       major: (minor, sign: SignDisplay = 'negative') => formatMajor(minor, currency, locale, sign),
       url,
       writes,
+      focus,
+      narrow,
       sectionStrings: { sectionError: t('web.status.sectionError'), retry: t('common.retry') },
       messages,
     }),
-    [t, locale, currency, minorDigits, today, url, writes, messages],
+    [t, locale, currency, minorDigits, today, url, writes, focus, narrow, messages],
   );
 
   return (
@@ -81,7 +110,10 @@ export function AccountsView(props: AccountsViewProps) {
               <button
                 type="button"
                 className={styles.newButton}
-                onClick={() => url.select({ kind: 'new', type: null })}
+                onClick={() => {
+                  focus.requestDetail();
+                  url.select({ kind: 'new', type: null });
+                }}
               >
                 <Icon name="plus" size={15} />
                 {t('accounts.newAccount')}
@@ -97,21 +129,47 @@ export function AccountsView(props: AccountsViewProps) {
   );
 }
 
+/** The key of a row of the list (`data-row`): «‹ Conti» gives it the focus back. */
+function rowKey(selection: Selection): string | null {
+  if (selection === null || selection.kind === 'new') return null;
+  return selection.kind === 'account' ? `a:${selection.id}` : `g:${selection.id}`;
+}
+
 /** The layout once the overview is there: it knows the first account and whether there is any. */
 function AccountsBody() {
-  const { url } = useAccounts();
+  const { url, narrow, focus } = useAccounts();
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const { data: overview } = useSuspenseQuery(trpc.accounts.overview.queryOptions());
   const { selection } = url;
+  const listRef = useRef<HTMLDivElement>(null);
+  // «‹ Conti»: the row the detail came from takes the focus once the list is back.
+  const backTo = useRef<string | null>(null);
 
   // Without a selection the desktop shows the first account: start its queries as soon as the list is there.
+  // At 959 px and less the list fills the screen and no detail mounts.
   const firstId = overview.firstId;
   useEffect(() => {
-    if (selection !== null || firstId === null) return;
+    if (narrow || selection !== null || firstId === null) return;
     void queryClient.prefetchQuery(trpc.accounts.detail.queryOptions({ id: firstId }));
     void queryClient.prefetchQuery(trpc.accounts.trend.queryOptions({ id: firstId }));
-  }, [selection, firstId, queryClient, trpc]);
+  }, [narrow, selection, firstId, queryClient, trpc]);
+
+  // The list is the page again: «‹ Conti» focuses its row; a write that wanted a detail focuses the first row.
+  useEffect(() => {
+    if (selection !== null) return;
+    const list = listRef.current;
+    const key = backTo.current;
+    backTo.current = null;
+    if (list === null) return;
+    const row =
+      key !== null
+        ? list.querySelector<HTMLElement>(`[data-row="${CSS.escape(key)}"]`)
+        : narrow && focus.takeRequest()
+          ? list.querySelector<HTMLElement>('[data-row]')
+          : null;
+    row?.focus();
+  }, [selection, narrow, focus]);
 
   // No account and nothing chosen: the first step is the page (mockup `firstAccount`).
   if (overview.empty && selection === null) {
@@ -129,18 +187,27 @@ function AccountsBody() {
     );
   }
 
+  const back = () => {
+    backTo.current = rowKey(selection);
+    url.select(null);
+  };
   return (
     <SplitLayout
       kind="listDetail"
       focus={selection === null ? 'first' : 'second'}
-      first={<ListCard overview={overview} />}
-      second={<RightCard overview={overview} />}
+      first={
+        <div ref={listRef}>
+          <ListCard overview={overview} />
+        </div>
+      }
+      // 959 px and less with nothing chosen: the list is the page, and the detail does not mount.
+      second={narrow && selection === null ? null : <RightCard overview={overview} onBack={back} />}
     />
   );
 }
 
 /** The detail card: what the URL names, or the first account. At 959 px and less it is a page with «‹ Conti». */
-function RightCard({ overview }: { overview: OverviewSection }) {
+function RightCard({ overview, onBack }: { overview: OverviewSection; onBack: () => void }) {
   const { t, url, sectionStrings } = useAccounts();
   const { selection } = url;
   let content: ReactNode;
@@ -169,14 +236,11 @@ function RightCard({ overview }: { overview: OverviewSection }) {
   }
   return (
     <div className={styles.right}>
-      <button
-        type="button"
-        className={styles.back}
-        aria-label={t('common.back')}
-        onClick={() => url.select(null)}
-      >
+      {/* WCAG 2.5.3: the name starts with the visible «Conti». */}
+      <button type="button" className={styles.back} onClick={onBack}>
         <Icon name="chevL" size={16} />
         {t('accounts.title')}
+        <VisuallyHidden>{`, ${t('common.back')}`}</VisuallyHidden>
       </button>
       <div className={`${styles.card} ${styles.detailCard}`}>
         <AsyncSection key={key} skeleton={<DetailSkeleton />} strings={sectionStrings}>

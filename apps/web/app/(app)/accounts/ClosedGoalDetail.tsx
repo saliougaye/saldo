@@ -23,12 +23,15 @@ export function ClosedGoalDetail({ goal }: { goal: ClosedGoalView }) {
   const headingId = useId();
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  // Core reads how it ended (`closedGoalSummary`): mixed names both figures, an empty goal moved nothing.
   const sentence =
-    goal.spent > 0 && goal.returned > 0
+    goal.outcome === 'mixed'
       ? t('goals.closedMixedSentence', { spent: money(goal.spent), returned: money(goal.returned) })
-      : goal.spent > 0
+      : goal.outcome === 'spent'
         ? t('goals.closedSpentSentence', { amount: money(goal.spent) })
-        : t('goals.closedReturnedSentence', { amount: money(goal.returned) });
+        : goal.outcome === 'returned'
+          ? t('goals.closedReturnedSentence', { amount: money(goal.returned) })
+          : t('goals.closedEmptySentence');
   const restore = () => {
     if (pending || !goal.canRestore) return;
     setError(null);

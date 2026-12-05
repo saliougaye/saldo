@@ -11,7 +11,7 @@ export type AccountMessages = Pick<
   web: Pick<Messages['web'], 'accounts' | 'form' | 'status' | 'shell'>;
   /** The card's day selects offer «Nessuno» as the phone's `day()` does. */
   categories: Pick<Messages['categories'], 'noParent'>;
-  home: Pick<Messages['home'], 'income' | 'expenses' | 'allTransactions'>;
+  home: Pick<Messages['home'], 'income' | 'expenses' | 'allTransactions' | 'calendarMonth'>;
   transactions: Pick<Messages['transactions'], 'empty' | 'newTransaction'>;
   targets: Pick<Messages['targets'], 'percent'>;
   /** «Saldo» in the tooltip of the 8-month line. */
@@ -36,6 +36,7 @@ export function accountMessages(catalog: Messages): AccountMessages {
       income: catalog.home.income,
       expenses: catalog.home.expenses,
       allTransactions: catalog.home.allTransactions,
+      calendarMonth: catalog.home.calendarMonth,
     },
     transactions: {
       empty: catalog.transactions.empty,

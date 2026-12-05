@@ -10,9 +10,16 @@ import { useAccounts } from './accountsContext';
  * The bar under the balance of an account that holds goals (mockup `.dsplit`, §5.14): one segment for each goal in
  * its colour and a track segment for the free part; «{n} obiettivi {x}» and «Liberi {x}» under it.
  */
-export function GoalsSplit({ goals, free }: { goals: DetailSection['goals']; free: number }) {
+export function GoalsSplit({
+  goals,
+  free,
+  inGoals,
+}: {
+  goals: DetailSection['goals'];
+  free: number;
+  inGoals: number;
+}) {
   const { plural, t, money } = useAccounts();
-  const inGoals = goals.reduce((sum, goal) => sum + goal.saved, 0);
   const shares = splitShares([
     ...goals.map((goal) => ({
       key: goal.id,

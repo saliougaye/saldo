@@ -17,9 +17,10 @@ import { useAccounts } from './accountsContext';
 
 /** The account the right card shows: the one the URL names, or the first one on the desktop. */
 export function useShownAccount(firstId: string | null): string | null {
-  const { url } = useAccounts();
+  const { url, narrow } = useAccounts();
   const { selection } = url;
-  if (selection === null) return firstId;
+  // At 959 px and less nothing is shown beside the list: no row is pressed without a choice.
+  if (selection === null) return narrow ? null : firstId;
   return selection.kind === 'account' ? selection.id : null;
 }
 
@@ -79,7 +80,7 @@ function Group({
 }
 
 function AccountRow({ row, pressed }: { row: OverviewRowView; pressed: boolean }) {
-  const { t, currency, locale, money, url } = useAccounts();
+  const { t, currency, locale, major, url, narrow, focus } = useAccounts();
   const trpc = useTRPC();
   const prefetch = useCallback(
     (client: QueryClient) => {
@@ -95,7 +96,12 @@ function AccountRow({ row, pressed }: { row: OverviewRowView; pressed: boolean }
       type="button"
       className={styles.row}
       aria-pressed={pressed}
-      onClick={() => url.select({ kind: 'account', id: row.id, edit: false })}
+      data-row={`a:${row.id}`}
+      onClick={() => {
+        // The detail replaces the list at 959 px and less: its heading takes the focus.
+        if (narrow) focus.requestDetail();
+        url.select({ kind: 'account', id: row.id, edit: false });
+      }}
       {...intent}
     >
       <IconBox name={row.icon as IconName} colorIndex={row.colorIndex} />
@@ -113,7 +119,8 @@ function AccountRow({ row, pressed }: { row: OverviewRowView; pressed: boolean }
         <span className={`${styles.rowSubAmount} ${row.owes ? styles.lower : ''}`}>
           {row.owes
             ? t('accounts.toRepay')
-            : t('accounts.periodDelta', { amount: money(row.periodNet, 'always') })}
+            : // Q5: whole units, as the mockup and «+1.806 in 7 mesi» print them; the cents clipped the line.
+              t('accounts.periodDelta', { amount: major(row.periodNet, 'always') })}
         </span>
       </span>
     </button>

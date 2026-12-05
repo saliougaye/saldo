@@ -8,6 +8,7 @@ import { useFinanceInvalidation } from '../../../src/client/invalidate';
 import { useTRPC } from '../../../src/client/trpc';
 import { accountWriteErrors } from '../../../src/features/accounts/writeErrors';
 import { useToast } from '../../../src/ui/ToastProvider';
+import type { AccountsFocus } from './accountsContext';
 import type { AccountsUrl } from './useAccountsUrl';
 
 /** Each write answers with the sentence of its refusal, or null when it worked. */
@@ -29,7 +30,11 @@ function reasonOf(error: unknown): string | null {
  * toast, with «Annulla» where the write can be undone (docs/redesign.md 2.5). The promises of `mutateAsync`, not
  * the callbacks of `mutate`: a second write must not take the first one's toast.
  */
-export function useAccountWrites(t: Translate, url: AccountsUrl): AccountWrites {
+export function useAccountWrites(
+  t: Translate,
+  url: AccountsUrl,
+  focus: AccountsFocus,
+): AccountWrites {
   const trpc = useTRPC();
   const toast = useToast();
   const invalidate = useFinanceInvalidation();
@@ -60,7 +65,16 @@ export function useAccountWrites(t: Translate, url: AccountsUrl): AccountWrites 
   const restoreGoalMutation = useMutation(trpc.accounts.restoreGoal.mutationOptions());
   const undoGoalMutation = useMutation(trpc.accounts.undoGoalRestore.mutationOptions());
   const closeGoalMutation = useMutation(trpc.accounts.closeGoal.mutationOptions());
-  const { select } = url;
+  const { select: selectCard } = url;
+  // Each write changes the card: the button that started it is gone, so the next detail's heading takes the
+  // focus (WCAG 2.4.3), or the first row where the list fills the screen.
+  const select = useCallback<AccountsUrl['select']>(
+    (next, options) => {
+      focus.requestDetail();
+      selectCard(next, options);
+    },
+    [focus, selectCard],
+  );
 
   /** «Annulla»: the write, the refresh, then the card; a refusal shows its sentence and changes nothing else. */
   const undo = useCallback(
@@ -150,9 +164,9 @@ export function useAccountWrites(t: Translate, url: AccountsUrl): AccountWrites 
 
   const restoreGoal = useCallback(
     async (id: string, name: string) => {
-      let before: Awaited<ReturnType<typeof restoreGoalMutation.mutateAsync>>['before'];
+      let undoInput: Awaited<ReturnType<typeof restoreGoalMutation.mutateAsync>>['undo'];
       try {
-        ({ before } = await restoreGoalMutation.mutateAsync({ id }));
+        ({ undo: undoInput } = await restoreGoalMutation.mutateAsync({ id }));
       } catch (error) {
         return failed(error);
       }
@@ -161,14 +175,14 @@ export function useAccountWrites(t: Translate, url: AccountsUrl): AccountWrites 
       toast.show({
         message: t('accounts.restored', { name }),
         undo:
-          before === null
+          undoInput === null
             ? undefined
             : {
                 label: t('common.undo'),
                 // Closed again: its read-only detail.
                 onUndo: () =>
                   undo(
-                    () => undoGoalMutation.mutateAsync({ id, snapshot: before }),
+                    () => undoGoalMutation.mutateAsync({ id, ...undoInput }),
                     () => select({ kind: 'goal', id }),
                   ),
               },

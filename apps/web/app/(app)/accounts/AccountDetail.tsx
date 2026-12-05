@@ -17,7 +17,7 @@ import { IconBox, paletteIndex } from '../../../src/ui/IconBox';
 import { ArchiveAccount } from './ArchiveAccount';
 import { ArchivedAccountDetail } from './ArchivedAccountDetail';
 import styles from './accounts.module.css';
-import { useAccounts } from './accountsContext';
+import { useAccounts, useDetailHeading } from './accountsContext';
 import { CreditBox } from './CreditBox';
 import { GoalsSplit } from './GoalsSplit';
 import { RecentRows } from './RecentRows';
@@ -52,11 +52,12 @@ export function DetailHead({
   subtitle: string;
   trailing?: ReactNode;
 }) {
+  const heading = useDetailHeading();
   return (
     <div className={styles.detailHead}>
       <IconBox name={icon as IconName} colorIndex={colorIndex} />
       <div className={styles.detailHeadText}>
-        <h2 className={styles.detailTitle} id={headingId}>
+        <h2 className={styles.detailTitle} id={headingId} ref={heading} tabIndex={-1}>
           {title}
         </h2>
         <span className={styles.detailSub}>{subtitle}</span>
@@ -67,7 +68,7 @@ export function DetailHead({
 }
 
 function LiveDetail({ detail }: { detail: DetailSection }) {
-  const { t, plural, currency, locale, url, sectionStrings } = useAccounts();
+  const { t, plural, currency, locale, url, sectionStrings, focus } = useAccounts();
   const headingId = useId();
   return (
     <section className={styles.detail} aria-labelledby={headingId}>
@@ -82,7 +83,10 @@ function LiveDetail({ detail }: { detail: DetailSection }) {
             type="button"
             className={styles.iconButton}
             aria-label={t('accounts.editAccount')}
-            onClick={() => url.select({ kind: 'account', id: detail.id, edit: true })}
+            onClick={() => {
+              focus.requestDetail();
+              url.select({ kind: 'account', id: detail.id, edit: true });
+            }}
           >
             <Icon name="pencil" size={16} />
           </button>
@@ -94,7 +98,9 @@ function LiveDetail({ detail }: { detail: DetailSection }) {
           {detail.hero.label === 'toRepay' ? t('accounts.toRepay') : t('accounts.balance')}
         </span>
         <AmountText minor={detail.hero.amount} currency={currency} locale={locale} size="large" />
-        {detail.goals.length === 0 ? null : <GoalsSplit goals={detail.goals} free={detail.free} />}
+        {detail.goals.length === 0 ? null : (
+          <GoalsSplit goals={detail.goals} free={detail.free} inGoals={detail.inGoals} />
+        )}
       </div>
 
       <div className={styles.figures}>
@@ -157,7 +163,7 @@ function LiveDetail({ detail }: { detail: DetailSection }) {
 
 /** «Ultimi 8 mesi»: the line in the account's colour, `over` below zero. */
 function Trend({ id, colorIndex }: { id: string; colorIndex: number }) {
-  const { t, plural, locale, money, major } = useAccounts();
+  const { t, plural, locale, money, major, minorDigits } = useAccounts();
   const trpc = useTRPC();
   const { data } = useSuspenseQuery(trpc.accounts.trend.queryOptions({ id }));
   if (data === null || data.points.length < 2) return null;
@@ -168,6 +174,7 @@ function Trend({ id, colorIndex }: { id: string; colorIndex: number }) {
       monthLabels={monthLabels}
       colour={data.negative ? 'var(--color-accent)' : `var(--category-${paletteIndex(colorIndex)})`}
       label={plural('accounts.trendLabel', data.points.length)}
+      minorDigits={minorDigits}
       format={{
         axis: (minor) => major(minor, 'negative'),
         money: (minor) => money(minor),
@@ -182,7 +189,7 @@ function Trend({ id, colorIndex }: { id: string; colorIndex: number }) {
         },
         balance: t('txForm.balance'),
         vsPrevious: t('accounts.vsPreviousMonth'),
-        month: '',
+        month: t('home.calendarMonth'),
       }}
     />
   );

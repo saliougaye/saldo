@@ -2,6 +2,7 @@ import { TRPCError } from '@trpc/server';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { createTestDatabase, type TestDatabase } from '../../test/harness';
 import { createTestSession } from '../../test/session';
+import { saveAccount } from '../../write/accounts';
 import { FIXTURE_NOW, seedOnboarded } from '../../write/fixtures';
 import { saveGoal } from '../../write/goals';
 import { createContext } from '../context';
@@ -41,6 +42,29 @@ async function goalOf(userId: string, name: string, saved = ''): Promise<string>
     FIXTURE_NOW,
   );
   if (!result.ok) throw new Error(`goal: ${JSON.stringify(result)}`);
+  return result.id;
+}
+
+async function accountOf(userId: string, name: string): Promise<string> {
+  const result = await saveAccount(
+    harness.db,
+    userId,
+    {
+      id: null,
+      name,
+      institution: '',
+      type: 'checking',
+      buffer: '0',
+      includeInSpendable: true,
+      colorIndex: 2,
+      icon: 'bank',
+      creditCloseDay: null,
+      creditChargeDay: null,
+      creditPaymentAccountId: null,
+    },
+    FIXTURE_NOW,
+  );
+  if (!result.ok) throw new Error(`account: ${JSON.stringify(result)}`);
   return result.id;
 }
 
@@ -121,14 +145,11 @@ describe('accounts router', () => {
     expect(closed.map((goal) => goal.id)).toEqual([id]);
 
     const restored = await (await callerFor(session.bearer)).accounts.restoreGoal({ id });
-    expect(restored.before).toMatchObject({ archivedAt: FIXTURE_NOW.toISOString() });
+    expect(restored.undo?.snapshot).toMatchObject({ archivedAt: FIXTURE_NOW.toISOString() });
     expect((await (await callerFor(session.bearer)).accounts.archive()).goals).toEqual([]);
-    if (restored.before === null) throw new Error('no snapshot');
+    if (restored.undo === null) throw new Error('no undo');
 
-    await (await callerFor(session.bearer)).accounts.undoGoalRestore({
-      id,
-      snapshot: restored.before,
-    });
+    await (await callerFor(session.bearer)).accounts.undoGoalRestore({ id, ...restored.undo });
     const again = (await (await callerFor(session.bearer)).accounts.archive()).goals;
     expect(again).toEqual([expect.objectContaining({ id, closedOn: closed[0]?.closedOn })]);
   });
@@ -138,25 +159,107 @@ describe('accounts router', () => {
     const id = await goalOf(session.userId, 'Viaggio');
     await (await callerFor(session.bearer)).accounts.closeGoal({ id });
     const restored = await (await callerFor(session.bearer)).accounts.restoreGoal({ id });
-    if (restored.before === null) throw new Error('no snapshot');
+    if (restored.undo === null) throw new Error('no undo');
     await (await callerFor(session.bearer)).transactions.save(transfer('acc-main', id, '10'));
     await expect(
-      (await callerFor(session.bearer)).accounts.undoGoalRestore({
-        id,
-        snapshot: restored.before,
-      }),
+      (await callerFor(session.bearer)).accounts.undoGoalRestore({ id, ...restored.undo }),
     ).rejects.toMatchObject({ code: 'CONFLICT' });
   });
 
-  it('never shows or restores the goal of another user', async () => {
+  it('refuses «Annulla» of a goal restore after a later edit of the goal (stale version)', async () => {
+    const session = await onboarded();
+    const id = await goalOf(session.userId, 'Viaggio');
+    await (await callerFor(session.bearer)).accounts.closeGoal({ id });
+    const restored = await (await callerFor(session.bearer)).accounts.restoreGoal({ id });
+    if (restored.undo === null) throw new Error('no undo');
+    const renamed = await saveGoal(
+      harness.db,
+      session.userId,
+      {
+        id,
+        name: 'Giappone',
+        icon: 'plane',
+        colorIndex: 3,
+        buffer: '1000',
+        deadline: null,
+        parentAccountId: 'acc-main',
+        savedBuffer: '',
+      },
+      FIXTURE_NOW,
+    );
+    expect(renamed.ok).toBe(true);
+    await expect(
+      (await callerFor(session.bearer)).accounts.undoGoalRestore({ id, ...restored.undo }),
+    ).rejects.toMatchObject({ code: 'CONFLICT' });
+    expect(await (await callerFor(session.bearer)).accounts.goal({ id })).toMatchObject({
+      name: 'Giappone',
+    });
+  });
+
+  // Review 3.4, fix 1: the client sends the snapshot, so its `archivedAt` must fall in the goal's life before the
+  // restore. A crafted call cannot close the goal at an instant before it existed, or after the restore.
+  it('refuses an «Annulla» whose close instant is outside the life of the goal', async () => {
+    const session = await onboarded();
+    const id = await goalOf(session.userId, 'Viaggio');
+    await (await callerFor(session.bearer)).accounts.closeGoal({ id });
+    const restored = await (await callerFor(session.bearer)).accounts.restoreGoal({ id });
+    if (restored.undo === null) throw new Error('no undo');
+    const later = new Date(FIXTURE_NOW.getTime() + 86_400_000).toISOString();
+    for (const archivedAt of ['2020-01-01T00:00:00.000Z', later]) {
+      await expect(
+        (await callerFor(session.bearer)).accounts.undoGoalRestore({
+          id,
+          expectedUpdatedAt: restored.undo.expectedUpdatedAt,
+          snapshot: { ...restored.undo.snapshot, archivedAt },
+        }),
+      ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+    }
+    // Nothing moved: the goal is still open.
+    expect(await (await callerFor(session.bearer)).accounts.goal({ id })).not.toBeNull();
+  });
+
+  it('refuses to archive an account at a stale version', async () => {
+    const session = await onboarded();
+    const caller = await callerFor(session.bearer);
+    await expect(
+      caller.accounts.archiveAccount({ id: 'acc-savings', expectedUpdatedAt: 'stale-version' }),
+    ).rejects.toMatchObject({ code: 'CONFLICT' });
+    expect((await caller.accounts.overview()).archiveCount).toBe(0);
+  });
+
+  // The rows of another user: an archived account, a closed goal, an open account and a restored goal of A.
+  // Each write of B answers NOT_FOUND and leaves A's data as it was.
+  it("never shows, archives, restores, closes or undoes another user's rows", async () => {
     const a = await onboarded('A');
     const b = await onboarded('B');
-    const id = await goalOf(a.userId, 'Viaggio');
+    const accountId = await accountOf(a.userId, 'Conto di A');
+    const live = await accountOf(a.userId, 'Carta di A');
+    await (await callerFor(a.bearer)).accounts.archiveAccount({ id: accountId });
+    const closedGoal = await goalOf(a.userId, 'Viaggio');
+    await (await callerFor(a.bearer)).accounts.closeGoal({ id: closedGoal });
+    const openGoal = await goalOf(a.userId, 'Casa');
+    const restoredGoal = await goalOf(a.userId, 'Bici');
+    await (await callerFor(a.bearer)).accounts.closeGoal({ id: restoredGoal });
+    const restored = await (await callerFor(a.bearer)).accounts.restoreGoal({ id: restoredGoal });
+    if (restored.undo === null) throw new Error('no undo');
+    const before = await (await callerFor(a.bearer)).accounts.archive();
+
     const caller = await callerFor(b.bearer);
-    expect(await caller.accounts.goal({ id })).toBeNull();
-    expect(await caller.accounts.detail({ id })).toBeNull();
-    await expect(caller.accounts.restoreGoal({ id })).rejects.toMatchObject({
-      code: 'NOT_FOUND',
-    });
+    expect(await caller.accounts.goal({ id: openGoal })).toBeNull();
+    expect(await caller.accounts.detail({ id: accountId })).toBeNull();
+    const notFound = { code: 'NOT_FOUND' };
+    await expect(caller.accounts.restoreAccount({ id: accountId })).rejects.toMatchObject(notFound);
+    await expect(caller.accounts.restoreGoal({ id: closedGoal })).rejects.toMatchObject(notFound);
+    await expect(caller.accounts.archiveAccount({ id: live })).rejects.toMatchObject(notFound);
+    await expect(caller.accounts.closeGoal({ id: openGoal })).rejects.toMatchObject(notFound);
+    await expect(
+      caller.accounts.undoGoalRestore({ id: restoredGoal, ...restored.undo }),
+    ).rejects.toMatchObject(notFound);
+
+    const after = await callerFor(a.bearer);
+    expect(await after.accounts.archive()).toEqual(before);
+    expect(await after.accounts.detail({ id: live })).toMatchObject({ archived: false });
+    expect(await after.accounts.goal({ id: openGoal })).not.toBeNull();
+    expect(await after.accounts.goal({ id: restoredGoal })).not.toBeNull();
   });
 });

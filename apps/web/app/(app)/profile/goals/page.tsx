@@ -3,6 +3,8 @@ import {
   emergencyFundTarget,
   type GoalView,
   getCurrency,
+  goalPrefill,
+  goalPresets,
   goalTone,
   goalViews,
   pocketParentCandidates,
@@ -17,8 +19,7 @@ import {
 } from '../../../../src/features/accounts/formView';
 import {
   goalAccountsHref,
-  goalPrefillFrom,
-  goalPresets,
+  goalPresetHref,
   NEW_GOAL_HREF,
 } from '../../../../src/features/accounts/goalLinks';
 import { accountWriteErrors } from '../../../../src/features/accounts/writeErrors';
@@ -104,7 +105,7 @@ export default async function ProfileGoalsPage({
       mode: id === null ? 'new' : 'edit',
       id,
       // W11: a preset's link fills in the name and the target of the new form.
-      prefill: id === null ? goalPrefillFrom(params, getCurrency(currency).minorDigits) : undefined,
+      prefill: id === null ? goalPrefill(params, getCurrency(currency).minorDigits) : undefined,
     });
   const formBody = (form: GoalFormView, parentName: string | null) => (
     <>
@@ -183,7 +184,11 @@ export default async function ProfileGoalsPage({
               <div className={pickTilesClassName}>
                 {presets.map((preset) => (
                   // A navigation, not a panel switch: the server fills the form from the link.
-                  <Link key={preset.key} className={pickTileClassName} href={preset.href}>
+                  <Link
+                    key={preset.key}
+                    className={pickTileClassName}
+                    href={goalPresetHref(preset)}
+                  >
                     <PickTileBody
                       icon={preset.icon}
                       colorIndex={preset.colorIndex}

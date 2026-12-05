@@ -9,6 +9,7 @@ import {
   overviewSection,
   trendSection,
 } from '../../../features/accounts/accountsSections';
+import { loadRow } from '../../userData/row';
 import { archiveAccount, restoreAccount } from '../../write/accounts';
 import {
   closeGoal,
@@ -71,26 +72,48 @@ export const accountsRouter = router({
     .mutation(async ({ ctx, input }) =>
       unwrapWrite(await restoreAccount(ctx.db, ctx.user.id, input.id, ctx.now)),
     ),
-  /** «Ripristina obiettivo». `before` is what «Annulla» sends back to `undoGoalRestore`. */
+  /**
+   * «Ripristina obiettivo». `undo` is what «Annulla» sends back to `undoGoalRestore`: the fields before the restore,
+   * and the version the restore wrote. Null when there is nothing to send back.
+   */
   restoreGoal: userProcedure.input(idInput).mutation(async ({ ctx, input }) => {
-    // The data before the write: the closed goal that the snapshot needs. No read follows in this request.
+    // The data before the write: the closed goal that the snapshot needs.
     const data = await ctx.userData();
     const pocket = data.accounts.find((row) => row.id === input.id);
     const result = unwrapWrite(await restoreGoal(ctx.db, ctx.user.id, input.id, ctx.now));
     // `restoreGoal` refuses an id that is not a closed goal: here `pocket` is the user's closed goal.
     const snapshot = pocket === undefined ? null : goalRestoreSnapshot(pocket);
+    // The version the restore stamped: «Annulla» applies on top of it only.
+    const after = await loadRow(ctx.db, ctx.user.id, 'account', input.id);
     return {
       ...result,
-      before:
-        snapshot === null || snapshot.archivedAt === null
+      undo:
+        snapshot === null || snapshot.archivedAt === null || after.status !== 'found'
           ? null
-          : { ...snapshot, archivedAt: snapshot.archivedAt },
+          : {
+              expectedUpdatedAt: after.row.updatedAt,
+              snapshot: { ...snapshot, archivedAt: snapshot.archivedAt },
+            },
     };
   }),
   undoGoalRestore: userProcedure
-    .input(idInput.extend({ snapshot: goalRestoreSnapshotSchema }))
+    .input(
+      idInput.extend({
+        expectedUpdatedAt: z.string().min(1).max(64),
+        snapshot: goalRestoreSnapshotSchema,
+      }),
+    )
     .mutation(async ({ ctx, input }) =>
-      unwrapWrite(await undoGoalRestore(ctx.db, ctx.user.id, input.id, input.snapshot, ctx.now)),
+      unwrapWrite(
+        await undoGoalRestore(
+          ctx.db,
+          ctx.user.id,
+          input.id,
+          input.snapshot,
+          input.expectedUpdatedAt,
+          ctx.now,
+        ),
+      ),
     ),
   closeGoal: userProcedure
     .input(versionedInput)
