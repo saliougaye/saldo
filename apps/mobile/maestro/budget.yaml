@@ -1,9 +1,11 @@
-# A budget from the Home card, then overspend it (§5.12, §6.34, §6.36).
+# A budget from the Home card, delete and undo, then overspend it (§5.12, §6.18, §6.34, §6.36,
+# redesign 3.5).
 #
 # WHAT IT COVERS
 # --------------
-#  * Home with no budget shows «Create a budget». It opens the budgets screen, and «New budget»
-#    starts the three-step wizard: category, amount, details.
+#  * Home with no budget shows «Set a budget». It opens the budget sheet of redesign v2: the
+#    category, the limit, the pace bar and the live box.
+#  * «Delete budget» in the edit sheet, then «Undo» in the toast: the budget is back (D8).
 #  * Home then shows the budget. A first expense inside the limit leaves money «left».
 #  * A second expense in the same category goes over the limit. Home says so on the card.
 #
@@ -15,13 +17,13 @@
 #
 # The flow does the onboarding itself (same steps as `onboarding-and-first-expense.yaml`). Seeded
 # data does not work here: the seeder already creates five budgets, and Home only offers
-# «Create a budget» when there are none. A fresh install has no date-dependent figures either, so
+# «Set a budget» when there are none. A fresh install has no date-dependent figures either, so
 # every amount below is exact on any day.
 #
 # `appId` is the `SALDO_BUNDLE_ID` fallback in `apps/mobile/app.config.ts`. A fork that builds with
 # that variable set has a different one.
 appId: io.github.saldo.app
-name: Budget from Home, then overspend it
+name: Budget from Home, delete and undo, then overspend it
 ---
 - launchApp
 
@@ -107,17 +109,21 @@ name: Budget from Home, then overspend it
 
 # ---- 1. The budget, from the Home card -------------------------------------------------------
 
-# The card says «No budgets» and offers the way in.
-- assertVisible: "No budgets"
-- tapOn: "Create a budget"
-# The budgets screen is empty too. «New budget» starts the wizard.
-- tapOn: "New budget"
+# The Home card says «No budget» and offers «Set a budget», which opens the budget sheet.
+- assertVisible: "No budget"
+- tapOn:
+    id: "home-set-budget"
+- extendedWaitUntil:
+    visible:
+      id: "budget-save"
+    timeout: 10000
 
-# Step 1 of 3: the category. «Groceries» is a tile of the grid. The category tiles have no id.
+# The category: «Groceries» is a tile of the grid. «Create» stays off until a category and a limit.
 - tapOn: "Groceries"
-- tapOn: "Continue"
-
-# Step 2 of 3: the amount, on Saldo's own keypad. It is already open. The limit is €100.
+# A fresh install has no history, so «The usual» does not show: type the limit, €100.
+- assertNotVisible: "The usual.*"
+- tapOn:
+    id: "budget-limit"
 - tapOn:
     id: "keypad-key-1"
 - tapOn:
@@ -126,17 +132,39 @@ name: Budget from Home, then overspend it
     id: "keypad-key-0"
 - tapOn:
     id: "keypad-action"
-- tapOn: "Continue"
+# The live box: nothing is spent yet in this period.
+- assertVisible: "So far this period: €0\\.00 on Groceries\\..*"
 
-# Step 3 of 3: name, repetition and alerts. The defaults are right: the name is the category.
-- tapOn: "Create budget"
+# «Create»: the defaults of D1 (name from the category, the app period, alert at 90 %). The sheet
+# closes on Home, which now shows the budget.
+- tapOn:
+    id: "budget-save"
 - extendedWaitUntil:
-    visible: "Budget created"
+    visible: "Budget Groceries · €100\\.00 created"
     timeout: 10000
-# The row label is «name, days left, spent, limit». The days left change every day.
-- assertVisible: "Groceries, .*€0\\.00, of €100\\.00"
 
-# Back to Home. The budget card now shows the budget.
+# The budget of the Home card opens the budgets screen, with the budget's sheet open. «Edit» opens
+# the budget sheet. «Delete budget», then «Undo»: the budget is back on the list.
+- tapOn: "Groceries.*"
+- tapOn: "Edit"
+- extendedWaitUntil:
+    visible:
+      id: "budget-delete"
+    timeout: 10000
+- tapOn:
+    id: "budget-delete"
+- tapOn:
+    id: "budget-delete-confirm"
+- extendedWaitUntil:
+    visible: "Budget Groceries deleted"
+    timeout: 10000
+- tapOn: "Undo"
+# The row label is «name, days left, spent, limit». The days left change every day.
+- extendedWaitUntil:
+    visible: "Groceries, .*€0\\.00, of €100\\.00"
+    timeout: 10000
+
+# Back to Home. The budget card shows the budget again.
 - tapOn:
     id: "back-button"
 

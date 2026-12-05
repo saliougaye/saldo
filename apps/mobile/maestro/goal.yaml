@@ -1,11 +1,13 @@
-# A goal from start to end: create it, set money aside, close it with an expense (§5.14, §6.35-6.37).
+# A goal from start to end: create it in the goal sheet, close it with an expense, undo the close
+# (§5.14, §6.37, §6.38, redesign 3.5).
 #
 # WHAT IT COVERS
 # --------------
-#  * The four-step wizard of a new goal, opened from the «Goals» card on Home.
-#  * «Set aside»: a transfer from the account into the goal. The goal shows the new progress.
-#  * «Close goal» then «Record the expense»: the expense form opens with the goal as the account and
-#    the saved amount as the amount. The expense closes the goal. The goal moves to «Closed goals».
+#  * The goal sheet of redesign v2, opened from the empty «Goals» card of Accounts: the preset
+#    «A trip», the name, the target, «By», the account, «Already set aside» and the live box.
+#  * «Close goal», then «I spent them»: the expense form opens with the goal as the account and the
+#    saved amount as the amount. The expense closes the goal.
+#  * «Undo» in the toast: the close is reverted. The goal is open again, with its money.
 #
 # WHERE IT STARTS
 # ---------------
@@ -19,7 +21,7 @@
 # `appId` is the `SALDO_BUNDLE_ID` fallback in `apps/mobile/app.config.ts`. A fork that builds with
 # that variable set has a different one.
 appId: io.github.saldo.app
-name: Goal, set money aside, close with an expense
+name: Goal sheet, close with an expense, undo the close
 ---
 - launchApp
 # The first-run intro (§6.40) covers the tab bar. The wait is optional: on a later run it is gone.
@@ -41,79 +43,95 @@ name: Goal, set money aside, close with an expense
           timeout: 10000
 - extendedWaitUntil:
     visible:
-      id: "tab-fab"
+      id: "tab-accounts"
     timeout: 30000
 
-# 1. The «Goals» card is below the fold of Home. With no goal it offers «Create a goal».
+# 1. Accounts. With no goal, the «Goals» card offers the presets and «Something else? Create a goal».
+- tapOn:
+    id: "tab-accounts"
 - scrollUntilVisible:
-    element: "Create a goal"
-- tapOn: "Create a goal"
-
-# 2. Wizard, step 1 of 4: the name. The field is autofocused. Return closes the keyboard, which
-#    covers the footer otherwise. `hideKeyboard` fails on iOS.
-- inputText: "Maestro holiday"
-- pressKey: Enter
-- tapOn: "Continue"
-
-# Step 2 of 4: the target, on Saldo's own keypad. It is already open.
-- tapOn:
-    id: "keypad-key-5"
-- tapOn:
-    id: "keypad-key-0"
-- tapOn:
-    id: "keypad-key-0"
-- tapOn:
-    id: "keypad-action"
-- tapOn: "Continue"
-
-# Step 3 of 4: the deadline. «No deadline» is the default, so there is nothing to choose.
-- tapOn: "Continue"
-
-# Step 4 of 4: the account that holds the money. No account is chosen yet, and the button stays off
-# until one is.
-- tapOn: "Conto corrente"
-- tapOn: "Create a goal"
-
-# 3. The app opens the new goal. Nothing is set aside yet.
+    element: ".*Create a goal"
+- tapOn: ".*Create a goal"
 - extendedWaitUntil:
-    visible: "Goal created"
+    visible:
+      id: "goal-save"
     timeout: 10000
-# The card reads «name, saved of target, status».
-- assertVisible: "Maestro holiday, €0\\.00 of €500\\.00, .*"
 
-# 4. Set aside €200. The form opens as a transfer, from the account into the goal. The keypad is
-#    already open.
-- tapOn: "Set aside"
+# 2. The preset «A trip» writes the name «Trip» and an icon. The name is then typed over.
+- tapOn: "A trip"
+- tapOn:
+    id: "goal-name"
+- eraseText: 10
+- inputText: "Japan"
+# Return closes the keyboard. `hideKeyboard` fails on iOS.
+- pressKey: Enter
+
+# The target, on Saldo's own keypad: 2400.
+- tapOn:
+    id: "goal-target"
 - tapOn:
     id: "keypad-key-2"
 - tapOn:
+    id: "keypad-key-4"
+- tapOn:
     id: "keypad-key-0"
 - tapOn:
     id: "keypad-key-0"
 - tapOn:
     id: "keypad-action"
-- tapOn:
-    id: "txform-submit"
-- extendedWaitUntil:
-    visible: "Transaction added"
-    timeout: 10000
-- assertVisible: "Maestro holiday, €200\\.00 of €500\\.00, .*"
-# The toast covers the «Close goal» button for a few seconds.
-- extendedWaitUntil:
-    notVisible: "Transaction added"
-    timeout: 10000
 
-# 5. Close the goal. The sheet says how much is still in it, and offers two exits. This flow takes
-#    «Record the expense».
+# «A trip» picks «In 6 months»: choose «In a year». The chip names the month, so the match is a regex.
+- tapOn: "In a year.*"
+# The account, then €100 already set aside.
 - scrollUntilVisible:
-    element: "Close goal"
-- tapOn: "Close goal"
-- assertVisible: "Did you use the money?"
-- assertVisible: "€200\\.00 is still in the goal\\."
-- tapOn: "Record the expense"
+    element: "Conto corrente"
+- tapOn: "Conto corrente"
+- tapOn:
+    id: "goal-saved"
+- tapOn:
+    id: "keypad-key-1"
+- tapOn:
+    id: "keypad-key-0"
+- tapOn:
+    id: "keypad-key-0"
+- tapOn:
+    id: "keypad-action"
+# The live box says how much to set aside each period («… a month», «… a cycle»).
+- scrollUntilVisible:
+    element: "Set aside .* to get there\\."
+- assertVisible: "Set aside .* to get there\\."
 
-# The expense form opens with the goal as the account, €200 as the amount and the goal name as the
-# description. It only needs a category.
+# 3. «Create»: the sheet closes on Accounts, and the goal is in the «Goals» card.
+- tapOn:
+    id: "goal-save"
+- extendedWaitUntil:
+    visible: "Goal .Japan. created"
+    timeout: 10000
+- scrollUntilVisible:
+    element: "Japan, €100\\.00 of €2,400\\.00, .*"
+- extendedWaitUntil:
+    notVisible: "Goal .Japan. created"
+    timeout: 10000
+
+# 4. Open the goal and close it. A funded goal asks what happened to the money; the confirm stays
+#    off until a choice. This flow takes «I spent them».
+- tapOn: "Japan, .*"
+- scrollUntilVisible:
+    element:
+      id: "goal-close"
+- tapOn:
+    id: "goal-close"
+- assertVisible: "What do you do with the €100\\.00 set aside\\?"
+- tapOn:
+    id: "goal-close-spent"
+- tapOn:
+    id: "goal-close-confirm"
+
+# The expense form opens with the goal as the account and €100 as the amount. It needs a category.
+- extendedWaitUntil:
+    visible:
+      id: "txform-submit"
+    timeout: 10000
 - tapOn:
     id: "keypad-action"
 - tapOn:
@@ -121,19 +139,23 @@ name: Goal, set money aside, close with an expense
 - tapOn:
     id: "txform-submit"
 
-# 6. Saving the expense closes the goal and shows the list of goals: no open goal, one closed.
+# 5. Saving the expense closes the goal and shows the list of goals. The toast has «Undo».
 - extendedWaitUntil:
-    visible: "Goal closed"
+    visible: "Goal closed · expense of €100\\.00 recorded"
     timeout: 10000
-- assertVisible: "No goals"
 - assertVisible: "Restore"
-- assertVisible: "Maestro holiday.*"
+- tapOn: "Undo"
 
-# 7. The expense is a real expense: it is in the list of transactions, next to the «Set aside»
-#    transfer. The row label is «description, category, amount». The minus sign is the real one
-#    (U+2212), which tells the expense from the transfer.
+# 6. «Undo» reverts the whole close: the goal is open again with its €100, and nothing is closed.
+- extendedWaitUntil:
+    visible: "Japan.*"
+    timeout: 10000
+- extendedWaitUntil:
+    notVisible: "Restore"
+    timeout: 10000
 - tapOn:
     id: "back-button"
 - tapOn:
-    id: "tab-transactions"
-- assertVisible: "Maestro holiday, .*−€200\\.00"
+    id: "tab-accounts"
+- scrollUntilVisible:
+    element: "Japan, €100\\.00 of €2,400\\.00, .*"

@@ -1,6 +1,8 @@
-# Saldo's own amount keypad (§5.1, D23) and a NEGATIVE opening balance on a credit card account.
-# The keypad is in the "New account" form, where the balance field allows a negative value. The
-# flow covers every key of the pad: digits, decimal separator, sign, delete and the tall action key.
+# Saldo's own amount keypad (§5.1, D23) and the debt of a new credit card (redesign 3.5, D12).
+# The keypad is in the account sheet. A bank account's balance field allows a negative value: the
+# flow covers every key of the pad there (digits, decimal separator, sign, delete, the tall action
+# key). Then «Change» goes back to the type tiles, and a credit card types its debt in «To repay
+# today» as a positive amount. The app stores it below zero.
 #
 # WHERE IT STARTS
 # ---------------
@@ -13,7 +15,7 @@
 #
 # `appId` is the `SALDO_BUNDLE_ID` fallback in `apps/mobile/app.config.ts`.
 appId: io.github.saldo.app
-name: Amount keypad keys, then a credit card with a negative balance
+name: Amount keypad keys, then a credit card with a debt
 ---
 - launchApp
 - extendedWaitUntil:
@@ -29,8 +31,13 @@ name: Amount keypad keys, then a credit card with a negative balance
 - tapOn:
     id: "tab-accounts"
 
-# The "New account" form opens with the balance field focused, so the keypad is already up.
+# «New account» opens the account sheet on its type tiles. A bank account has the sign tile.
 - tapOn: "New account"
+- tapOn:
+    id: "account-type-checking"
+# The balance field opens Saldo's keypad.
+- tapOn:
+    id: "account-balance"
 - extendedWaitUntil:
     visible:
       id: "amount-keypad"
@@ -101,14 +108,26 @@ name: Amount keypad keys, then a credit card with a negative balance
     text: "Negative"
     checked: false
 
-# 4. A credit card. The type row sits above the pad, so it can be tapped with the pad up.
-- tapOn: "Type, .*"
-- tapOn: "Credit card"
-# The type row now reads «Credit card», and the card's own rows (close day, charge day, payment
-# account) are in the form below it.
-- assertVisible: "Type, Credit card"
+# 4. A credit card. «Change» on the type chip, above the pad, goes back to the type tiles. A move
+#    to a card empties the balance: the card's field is a debt.
+- tapOn:
+    id: "keypad-action"
+- tapOn: ".*Change"
+- tapOn:
+    id: "account-type-credit_card"
+# The card's own fields (the two days and the paying account) are in the sheet now, and the balance
+# field is «To repay today», with no sign tile.
+- assertVisible: "To repay today"
+- assertVisible: "Closes on"
+- assertNotVisible: "Negative"
 
-# 5. The card's debt: a negative opening balance. The pad is still up for the balance field.
+# 5. The card's debt, typed as a positive amount.
+- tapOn:
+    id: "account-balance"
+- extendedWaitUntil:
+    visible:
+      id: "amount-keypad"
+    timeout: 10000
 - tapOn:
     id: "keypad-key-2"
 - tapOn:
@@ -123,32 +142,27 @@ name: Amount keypad keys, then a credit card with a negative balance
     id: "keypad-key-5"
 - tapOn:
     id: "keypad-key-0"
-- tapOn:
-    point: 14%, 92%
-- assertVisible:
-    text: "Negative"
-    checked: true
-# The field announces its value with the typographic minus in front, so the match starts with `.*`.
 - assertVisible: ".*2500.50"
 # The tall key is «Done» here: it puts the pad away and keeps the value.
 - tapOn:
     id: "keypad-action"
 - assertNotVisible:
     id: "amount-keypad"
-- assertVisible:
-    text: "Negative"
-    checked: true
 - assertVisible: ".*2500.50"
+# The live box: a card counts in the spendable total, which falls by the debt.
+- assertVisible: "Spendable total: .*"
 
-# 6. Name it and save. Return closes the device keyboard, which covers the pinned «Save» button.
-#    `hideKeyboard` fails on iOS.
-# «Name» matches two elements: the label, then the field itself.
+# 6. Name it and create it. Return closes the device keyboard. `hideKeyboard` fails on iOS.
+#    The paying account is already chosen: the first spending account.
 - tapOn:
-    text: "Name"
-    index: 1
+    id: "account-name"
 - inputText: "Maestro card"
 - pressKey: Enter
-- tapOn: "Save"
+- tapOn:
+    id: "account-save"
+- extendedWaitUntil:
+    visible: ".Maestro card. added"
+    timeout: 10000
 
 # 7. Back on the Accounts tab, the card is listed with its debt: a minus sign, not a credit.
 #    Each row is one accessible element, labelled "<name>, <subtitle>, <balance>, <sub-amount>", hence the regex.
@@ -164,11 +178,14 @@ name: Amount keypad keys, then a credit card with a negative balance
     timeout: 10000
 - assertVisible: "Last 8 months"
 
-# 9. «Archive account», then «Undo» in the toast: the card is back in the list.
-#    The confirm button has an id: its text «Archive» is also a word of the title.
+# 9. «Archive account» is at the bottom of the edit sheet (D11). Then «Undo» in the toast: the card
+#    is back in the list. The confirm button has an id: its text «Archive» is also a word of the title.
+- tapOn: "Edit account"
 - scrollUntilVisible:
-    element: "Archive account"
-- tapOn: "Archive account"
+    element:
+      id: "account-archive"
+- tapOn:
+    id: "account-archive"
 - extendedWaitUntil:
     visible: "Archive “Maestro card”\\?"
     timeout: 10000
@@ -182,11 +199,15 @@ name: Amount keypad keys, then a credit card with a negative balance
     visible: "Maestro card.*"
     timeout: 10000
 
-# 10. Archive it again. It leaves the list and shows in «Archive», read-only.
+# 10. Archive it again. The sheet and the detail close; the card leaves the list and shows in
+#     «Archive», read-only.
 - tapOn: "Maestro card.*"
+- tapOn: "Edit account"
 - scrollUntilVisible:
-    element: "Archive account"
-- tapOn: "Archive account"
+    element:
+      id: "account-archive"
+- tapOn:
+    id: "account-archive"
 - tapOn:
     id: "account-archive-confirm"
 - extendedWaitUntil:

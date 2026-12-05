@@ -1095,19 +1095,21 @@ git commit -m "feat(mobile): undo after «Li ho spesi»" -- apps/mobile/app/tran
 **Files:**
 - Modify: the sheets of Tasks 6–8, if a check fails
 
-- [ ] **Step 1: Check every money string**
+- [x] **Step 1: Check every money string**
 
 Search the new files for `formatMoney(` and `money(`. Each figure that a sheet shows (live boxes, chips, free
 money, «Messi da parte», the close question, the radios, every toast) must come from `useHiddenMoney().format`.
 The fields you type into stay visible (decision above).
 
-- [ ] **Step 2: Check the back labels**
+- [x] **Step 2: Check the back labels**
 
 Each detail that a sheet leaves (`account/[id]`, `goal/[id]`) keeps its `BackButton` label of `useBackLabel()`.
 A sheet never pushes a detail (decision above). After «Li ho spesi» the goals list shows; its back label is the
 screen behind it.
 
-- [ ] **Step 3: Commit if you changed something**
+- [x] **Step 3: Commit if you changed something**
+
+(Nothing to change: every figure of the new sheets, toasts and the close confirm goes through `useHiddenMoney`.)
 
 ```bash
 git commit -m "fix(mobile): hidden amounts in the redesign v2 sheets" -- apps/mobile/src/features apps/mobile/app
@@ -1122,7 +1124,7 @@ git commit -m "fix(mobile): hidden amounts in the redesign v2 sheets" -- apps/mo
   `apps/mobile/maestro/amount-keypad-and-credit-card.yaml`, `apps/mobile/maestro/transfer-and-settlement.yaml`,
   `apps/mobile/maestro/hidden-amounts.yaml`
 
-- [ ] **Step 1: Rewrite `goal.yaml`**
+- [x] **Step 1: Rewrite `goal.yaml`**
 
 Keep the header style (WHAT IT COVERS, WHERE IT STARTS, `--seed`). The flow:
 
@@ -1136,13 +1138,13 @@ Keep the header style (WHAT IT COVERS, WHERE IT STARTS, `--seed`). The flow:
 
 Use the English strings of `en.ts` (the simulator is in English) and the testIDs of Tasks 6–8.
 
-- [ ] **Step 2: Rewrite `budget.yaml`**
+- [x] **Step 2: Rewrite `budget.yaml`**
 
 From a fresh install (as today): «New budget» opens the sheet; tap a category; tap «The usual · …» if it shows,
 else type 300; check the live box; «Create»; open the budget; «Delete budget»; confirm; tap «Undo»; the budget is
 back.
 
-- [ ] **Step 3: Fix the flows that create an account**
+- [x] **Step 3: Fix the flows that create an account**
 
 `amount-keypad-and-credit-card.yaml` and `transfer-and-settlement.yaml` create accounts through the old form:
 start with the type tile (`account-type-credit_card`), then the name, then the debt in «To repay today» as a
@@ -1165,7 +1167,18 @@ apps/mobile/maestro/run.sh <udid> apps/mobile/maestro/hidden-amounts.yaml
 
 Expected: each flow passes. If no simulator is available, say so in the report; do not mark the step done.
 
-- [ ] **Step 5: Commit**
+(Not run: no simulator was booted for this run. The flows are written against the testIDs of Tasks 6–8.)
+
+(Changed while running the plan: `transfer-and-settlement.yaml` creates no account, so it does not change. The
+preset «A trip» picks «In 6 months» (core `goalPresets`), so `goal.yaml` taps «In a year». Home has no «Create a
+goal» any more: `goal.yaml` and `hidden-amounts.yaml` open the sheet from the empty «Goals» card of Accounts.
+`budget.yaml` opens the sheet from «Set a budget» (`home-set-budget`), the button of Home today, and keeps the
+limit at €100, so its overspend steps stay exact. `hidden-amounts.yaml` checks the masks in the edit sheet of a
+seeded budget: a new budget shows no figure until a free category is chosen, and the flow cannot know which seeded
+category is free. `amount-keypad-and-credit-card.yaml` tests the keypad on a bank account (it has the sign tile),
+then «Change» to a credit card, and archives the card from the edit sheet.)
+
+- [x] **Step 5: Commit**
 
 ```bash
 git commit -m "test(mobile): Maestro flows of the redesign v2 forms" -- apps/mobile/maestro
