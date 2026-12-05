@@ -1,3 +1,4 @@
+import type { MinorDigits } from '@saldo/core';
 import type { Point } from './polyline';
 
 /** The room around the plot of the 8-month line (mockup `conti.js` `lineChart`). */
@@ -10,7 +11,10 @@ export interface BalanceLineGeometry {
   /** The scale: `min` is on `plot.bottom`, `max` on `plot.top`. */
   min: number;
   max: number;
-  /** About three round values inside the scale, with their y. The apps write the labels. */
+  /**
+   * About three round values inside the scale, with their y, the lowest first. Integer minor units, one major unit
+   * apart at least: the apps write the labels in whole units (`formatMajor`), so no two read the same.
+   */
   ticks: { value: number; y: number }[];
   /** One point for each month, the oldest first. */
   points: Point[];
@@ -32,6 +36,8 @@ export function balanceLineGeometry(input: {
   width: number;
   height: number;
   gutter?: number;
+  /** The currency's minor digits: the tick step is one major unit at least. Default 2. */
+  minorDigits?: MinorDigits;
 }): BalanceLineGeometry {
   const { series, width, height } = input;
   const plot = {
@@ -56,14 +62,20 @@ export function balanceLineGeometry(input: {
     series.length === 1 ? plot.left + inner / 2 : plot.left + index * step;
   const points = series.map((value, index) => ({ x: x(index), y: y(value) }));
 
+  // A round step for about three ticks, never under one major unit. Each tick is an integer multiple of the step,
+  // computed on its own, so no float error builds up.
+  const unit = 10 ** (input.minorDigits ?? 2);
   const raw = (max - min) / 3;
   const magnitude = 10 ** Math.floor(Math.log10(raw));
-  const tickStep =
+  const round =
     [1, 2, 5, 10].map((factor) => factor * magnitude).find((value) => value >= raw) ??
     10 * magnitude;
+  const tickStep = Math.max(unit, round);
   const ticks: { value: number; y: number }[] = [];
-  for (let value = Math.ceil(min / tickStep) * tickStep; value <= max; value += tickStep) {
-    ticks.push({ value, y: y(value) });
+  for (let k = Math.ceil(min / tickStep); k * tickStep <= max; k += 1) {
+    // `+ 0` turns −0 into 0.
+    const value = k * tickStep + 0;
+    if (ticks.at(-1)?.value !== value) ticks.push({ value, y: y(value) });
   }
 
   const at = (point: Point) => `${point.x.toFixed(1)} ${point.y.toFixed(1)}`;

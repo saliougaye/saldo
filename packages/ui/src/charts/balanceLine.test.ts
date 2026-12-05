@@ -46,4 +46,45 @@ describe('balanceLineGeometry', () => {
       bands: [],
     });
   });
+
+  it('keeps the tick step at one major unit at least, so no two labels read the same (review 3.4)', () => {
+    // 5 000,00 … 5 000,40: the labels are whole units, so one tick, not three reading «5 000».
+    const near = balanceLineGeometry({
+      series: [500000, 500040],
+      width: 200,
+      height: 100,
+      minorDigits: 2,
+    });
+    expect(near.ticks.map((tick) => tick.value)).toEqual([500000]);
+    // Yen has no minor unit: one yen is the floor.
+    const yen = balanceLineGeometry({
+      series: [100, 101],
+      width: 200,
+      height: 100,
+      minorDigits: 0,
+    });
+    expect(yen.ticks.map((tick) => tick.value)).toEqual([100, 101]);
+  });
+
+  it('builds integer ticks for a range under three minor units, with no float drift', () => {
+    const tiny = balanceLineGeometry({ series: [100, 101], width: 200, height: 100 });
+    expect(tiny.ticks.map((tick) => tick.value)).toEqual([100]);
+    for (const tick of tiny.ticks) expect(Number.isInteger(tick.value)).toBe(true);
+  });
+
+  it('puts ticks on a flat line, an all-negative line and a single point', () => {
+    const flat = balanceLineGeometry({ series: [5000, 5000], width: 200, height: 100 });
+    expect(flat.ticks.map((tick) => tick.value)).toEqual([4500, 5000, 5500]);
+    const owed = balanceLineGeometry({ series: [-300, -100], width: 200, height: 100 });
+    expect(owed.ticks.map((tick) => tick.value)).toEqual([-300, -200, -100]);
+    const one = balanceLineGeometry({ series: [5000], width: 200, height: 100 });
+    expect(one.points).toEqual([{ x: 119, y: 44 }]);
+    expect(one.ticks.map((tick) => tick.value)).toEqual([4500, 5000, 5500]);
+    expect(
+      Object.is(
+        balanceLineGeometry({ series: [-20, 20], width: 200, height: 100 }).ticks[0]?.value,
+        0,
+      ),
+    ).toBe(true);
+  });
 });

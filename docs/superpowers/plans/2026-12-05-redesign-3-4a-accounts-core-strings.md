@@ -1728,3 +1728,6 @@ APIs after this round.
   that touches the goal, and a live recurrence in or out of it. The rows of the goal's earlier life stay: they add
   up to zero. The signature adds `recurrences: readonly GoalRecurrenceRef[]` as the fourth parameter. The two
   callers pass their recurrences (`apps/mobile/src/db/goalService.ts`, `apps/web/src/server/write/goals.ts`).
+- [x] **R4. The ticks of the 8-month line.** The tick step is one major unit at least (`10 ** minorDigits`). Each
+  tick is an integer multiple of the step, so no float error builds up, and a duplicate is dropped.
+  `balanceLineGeometry` takes an optional `minorDigits` (default 2). The apps pass the currency's minor digits.
