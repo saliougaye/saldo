@@ -410,8 +410,6 @@ export interface DetailSection {
   links: {
     /** `/transactions?new&from=<id>&kind=transfer`. */
     transfer: string;
-    /** `/transactions?new&from=<id>&kind=expense`. */
-    newTransaction: string;
     /** «Vedi tutte le transazioni»: `/transactions?account=<id>`. */
     all: string;
   };
@@ -526,7 +524,6 @@ export function detailSection(scope: FinanceScope, id: string): DetailSection | 
     openGoals: detail.goals.length,
     links: {
       transfer: `/transactions?new&from=${encoded}&kind=transfer`,
-      newTransaction: `/transactions?new&from=${encoded}&kind=expense`,
       all: `/transactions?account=${encoded}`,
     },
   };

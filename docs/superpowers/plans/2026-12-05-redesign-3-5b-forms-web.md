@@ -2302,7 +2302,7 @@ git commit -m "feat(web): the redesign v2 goal form and close confirm in Conti" 
 **Files:**
 - Modify: `apps/web/app/(app)/accounts/TxCard.tsx`, `apps/web/app/(app)/accounts/AccountDetail.tsx`
 
-- [ ] **Step 1: The card**
+- [x] **Step 1: The card**
 
 ```tsx
 // apps/web/app/(app)/accounts/TxCard.tsx
@@ -2352,7 +2352,7 @@ Do not query a goal for an account: split the card into `AccountTxCard({ account
 Each card has an `h2` (`transactions.newTransaction`, or `goals.close` for the spend card) with `ref={heading}`
 and `tabIndex={-1}`, and passes `view`, `t`, `locale`, `currency` to `TransactionForm`.
 
-- [ ] **Step 2: The detail's buttons**
+- [x] **Step 2: The detail's buttons**
 
 In `AccountDetail.tsx`, «Nuova transazione» becomes a button:
 
@@ -2365,7 +2365,7 @@ onClick={() => {
 
 «Trasferisci» and «Salda carta» stay links (D17).
 
-- [ ] **Step 3: Typecheck and commit**
+- [x] **Step 3: Typecheck and commit**
 
 ```bash
 git commit -m "feat(web): new transaction and «Li ho spesi» in the Conti right card" -- "apps/web/app/(app)/accounts"

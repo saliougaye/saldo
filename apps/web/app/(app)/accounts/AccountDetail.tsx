@@ -136,10 +136,17 @@ function LiveDetail({ detail }: { detail: DetailSection }) {
           <Icon name="swap" size={15} />
           {t('accounts.transfer')}
         </Link>
-        <Link className={styles.ghostButton} href={detail.links.newTransaction}>
+        <button
+          type="button"
+          className={styles.ghostButton}
+          onClick={() => {
+            focus.requestDetail();
+            url.select({ kind: 'account', id: detail.id, view: 'tx' });
+          }}
+        >
           <Icon name="plus" size={15} />
           {t('transactions.newTransaction')}
-        </Link>
+        </button>
       </div>
 
       <RecentRows
