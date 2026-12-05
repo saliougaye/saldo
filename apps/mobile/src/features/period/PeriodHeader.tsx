@@ -38,9 +38,12 @@ export function PeriodHeader({ showProfile = false, hideAmounts = true }: Period
 
   // A custom range reads the same way a period does; only the subtitle below tells them apart.
   const label = formatCycleRange(period.range, locale, today);
+  // A period after today is a forecast: only Statistics goes there, from a column of «Periodi».
   const subtitle = period.isCurrent
     ? t('period.dayOf', { elapsed: period.elapsed, length: period.length })
-    : t('period.closed');
+    : period.range.start > today
+      ? t('period.forecast')
+      : t('period.closed');
 
   const navButton = (direction: -1 | 1) => {
     // Forward stops at the current period (§6.15): what comes next is in «In arrivo» and the

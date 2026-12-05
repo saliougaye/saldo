@@ -127,7 +127,7 @@ git commit -m "feat(mobile): the data of the redesign v2 Statistics" -- apps/mob
 - Rewrite: `apps/mobile/app/(tabs)/stats.tsx`
 - Create: `FigureCards.tsx`, `CategoryBar.tsx`, `ExpenseList.tsx`
 
-- [ ] **Step 1: The screen**
+- [x] **Step 1: The screen**
 
 Top to bottom (mockup phone frame):
 
@@ -148,7 +148,7 @@ with `stats.emptyPeriod`, `stats.emptyBodyFull`, the action `stats.recordExpense
 State of the screen: `categoryId: string | null`, `openList: { kind: 'day'; date } | { kind: 'category'; id } |
 null`, the mode of «Periodi». A change of period closes the open list.
 
-- [ ] **Step 2: The figure cards** (mockup `kpiCards`)
+- [x] **Step 2: The figure cards** (mockup `kpiCards`)
 
 The same four cards and the same strings as plan 3.3b Task 3 Step 3: «Uscite finora» / «Uscite» with the gap and
 «Soprattutto …» (each category a tap target that opens the category list); «Entrate» with
@@ -157,7 +157,7 @@ The same four cards and the same strings as plan 3.3b Task 3 Step 3: «Uscite fi
 (`FigureCard` of `src/components`). **«Spese fisse» is a compact row**: the label and the share on one line, the
 bar and «Fisse … · Variabili …» under it.
 
-- [ ] **Step 3: The category bar and the expense list**
+- [x] **Step 3: The category bar and the expense list**
 
 `CategoryBar`: `stats.filteredOn`, a chip with the icon, the name and a remove button
 (`transactions.removeFilter`), `stats.amountItems`, and a button `stats.seeExpenses` that opens the category
@@ -171,7 +171,7 @@ category list) and the amount. A row opens `/transaction/[id]`. `stats.noExpense
 and leaves with the motion of `src/theme/motion`. Test ids `stats-list`, `stats-list-close`,
 `stats-list-row-<id>`.
 
-- [ ] **Step 4: Typecheck and commit**
+- [x] **Step 4: Typecheck and commit**
 
 ```bash
 git commit -m "feat(mobile): the figure cards and the expense list of Statistics" -- apps/mobile

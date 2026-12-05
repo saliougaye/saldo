@@ -3,6 +3,7 @@ import {
   accountBalances,
   type Category,
   type CurrencyCode,
+  type DateRange,
   FORECAST_PERIODS,
   type ForecastPeriod,
   forecastPeriods,
@@ -49,6 +50,8 @@ export interface StatsData {
   /** No row in the period up to today: the empty state. Never on a forecast period. */
   empty: boolean;
   kind: StatsKind;
+  /** The period on screen. */
+  range: DateRange;
   currency: CurrencyCode;
   /** A gap under this reads «come al solito» (`gapNoise`). */
   noise: MinorUnits;
@@ -65,6 +68,7 @@ export interface StatsData {
   /** The forecast period on screen, when `kind` is `forecast`. */
   forecast: ForecastPeriod | null;
   categories: Map<string, Category>;
+  accounts: Map<string, Account>;
   /** The live recurrences: «Ricorrenze attese» lists their occurrences in a forecast period. */
   recurrences: Recurrence[];
   /** The rows of the period, for the expense lists. */
@@ -95,13 +99,14 @@ export function useStatsData(categoryId: string | null): StatsData {
   const { accounts, loaded: accountsLoaded } = useAccountsQuery();
   const { rows: categoryRows, loaded: categoriesLoaded } = useCategoriesQuery();
 
-  const kind: StatsKind = period.isCurrent ? 'running' : range.start > today ? 'forecast' : 'closed';
+  const kind: StatsKind = period.isCurrent
+    ? 'running'
+    : range.start > today
+      ? 'forecast'
+      : 'closed';
   const noise = gapNoise(getCurrency(currency).minorDigits);
 
-  const balance = useMemo(
-    () => balanceToday(accounts, allRows, today),
-    [accounts, allRows, today],
-  );
+  const balance = useMemo(() => balanceToday(accounts, allRows, today), [accounts, allRows, today]);
   const forecasts = useMemo(
     () =>
       forecastPeriods({
@@ -119,14 +124,10 @@ export function useStatsData(categoryId: string | null): StatsData {
       ? (forecasts.find((candidate) => candidate.range.start === range.start) ?? null)
       : null;
 
-  const rows = useMemo(
-    () => allRows.filter((tx) => isWithin(range, tx.date)),
-    [allRows, range],
-  );
+  const rows = useMemo(() => allRows.filter((tx) => isWithin(range, tx.date)), [allRows, range]);
   const summary = useMemo(() => summarizePeriod(rows, range, today), [rows, range, today]);
   const gap = useMemo(
-    () =>
-      usualGap({ txs: allRows, def, period: range, today, categories: categoryRows, noise }),
+    () => usualGap({ txs: allRows, def, period: range, today, categories: categoryRows, noise }),
     [allRows, def, range, today, categoryRows, noise],
   );
   const periodEndValue = useMemo(
@@ -164,12 +165,17 @@ export function useStatsData(categoryId: string | null): StatsData {
     () => new Map(categoryRows.map((category) => [category.id, category])),
     [categoryRows],
   );
+  const accountById = useMemo(
+    () => new Map(accounts.map((account) => [account.id, account])),
+    [accounts],
+  );
   const empty = kind !== 'forecast' && !rows.some((tx) => tx.date <= today);
 
   return {
     loaded: rowsLoaded && recurrencesLoaded && accountsLoaded && categoriesLoaded,
     empty,
     kind,
+    range,
     currency,
     noise,
     gap,
@@ -182,6 +188,7 @@ export function useStatsData(categoryId: string | null): StatsData {
     flow,
     forecast,
     categories,
+    accounts: accountById,
     recurrences,
     rows,
   };

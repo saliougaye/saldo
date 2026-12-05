@@ -12,7 +12,7 @@ import Animated, {
 import { appearing, EASE, entering, useMotion } from '../theme/motion';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
-import { SecondaryButton } from './Button';
+import { SecondaryButton, SmallButton } from './Button';
 import { IconBox } from './ListRow';
 import { MascotPeek } from './Mascot';
 
@@ -29,6 +29,8 @@ interface Copy {
   body: string;
   /** Required: an empty state with no way forward is how Budgets became unreachable. */
   action: EmptyStateAction;
+  /** A second, quieter way forward under the first (Statistics: «Importa da CSV»). */
+  secondary?: EmptyStateAction;
 }
 
 /**
@@ -111,6 +113,11 @@ export function EmptyState(props: EmptyStateProps) {
           }
         />
       </Animated.View>
+      {props.secondary === undefined ? null : (
+        <Animated.View entering={beat(3)} style={{ marginTop: 10 }}>
+          <SmallButton label={props.secondary.label} onPress={props.secondary.onPress} />
+        </Animated.View>
+      )}
     </Animated.View>
   );
 }
