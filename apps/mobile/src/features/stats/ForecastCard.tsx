@@ -1,4 +1,4 @@
-import { type LocalDate, NEUTRAL_COLOR_INDEX, occurrenceDates } from '@saldo/core';
+import { forecastOccurrences, type LocalDate, NEUTRAL_COLOR_INDEX } from '@saldo/core';
 import { formatCycleRange, formatMoney } from '@saldo/i18n';
 import type { IconName } from '@saldo/ui';
 import { useMemo } from 'react';
@@ -32,19 +32,10 @@ export function ForecastCard({ data, today }: ForecastCardProps) {
 
   const occurrences = useMemo(
     () =>
-      data.recurrences
-        .filter(
-          (recurrence) =>
-            recurrence.deletedAt === null &&
-            recurrence.template.kind !== 'transfer' &&
-            !recurrence.template.excludeFromTotals,
-        )
-        .flatMap((recurrence) =>
-          occurrenceDates(recurrence, range.end)
-            .filter((date) => date >= range.start)
-            .map((date) => ({ recurrence, date, key: `${recurrence.id}-${date}` })),
-        )
-        .sort((a, b) => a.date.localeCompare(b.date) || a.key.localeCompare(b.key)),
+      forecastOccurrences({ recurrences: data.recurrences, range }).map((occurrence) => ({
+        ...occurrence,
+        key: `${occurrence.recurrence.id}-${occurrence.date}`,
+      })),
     [data.recurrences, range],
   );
 

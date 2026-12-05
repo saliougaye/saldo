@@ -124,21 +124,17 @@ export function useStatsData(categoryId: string | null): StatsData {
   const noise = gapNoise(getCurrency(currency).minorDigits);
 
   const balance = useMemo(() => balanceToday(accounts, allRows, today), [accounts, allRows, today]);
-  // `periodColumns` runs `forecastPeriods` itself and does not return the `ForecastPeriod`s. Only a forecast
-  // period on screen needs one of them (its scheduled part), so only then does it run a second time.
+  // One forecast for the screen: `periodColumns` takes it, and a forecast period on screen reads its own.
+  const forecasts = useMemo(
+    () => forecastPeriods({ txs: allRows, recurrences, def, period: current, today, balance }),
+    [allRows, recurrences, def, current, today, balance],
+  );
   const forecast = useMemo(
     () =>
       kind !== 'forecast'
         ? null
-        : (forecastPeriods({
-            txs: allRows,
-            recurrences,
-            def,
-            period: current,
-            today,
-            balance,
-          })?.find((candidate) => candidate.range.start === range.start) ?? null),
-    [kind, allRows, recurrences, def, current, today, balance, range],
+        : (forecasts?.find((candidate) => candidate.range.start === range.start) ?? null),
+    [kind, forecasts, range],
   );
 
   const rows = useMemo(() => allRows.filter((tx) => isWithin(range, tx.date)), [allRows, range]);
@@ -162,8 +158,9 @@ export function useStatsData(categoryId: string | null): StatsData {
         balance,
         categories: categoryRows,
         categoryId,
+        forecast: forecasts,
       }),
-    [allRows, recurrences, def, current, today, balance, categoryRows, categoryId],
+    [allRows, recurrences, def, current, today, balance, categoryRows, categoryId, forecasts],
   );
   const days = useMemo(
     () => periodDays(rows, range, today, categoryRows),
