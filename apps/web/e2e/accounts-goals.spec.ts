@@ -662,9 +662,13 @@ test('a goal from a preset is closed, and «Annulla» brings it back', async ({ 
     .check();
   await dialog.getByRole('button', { name: t('goals.close') }).click();
   await expect(row(goals, page, goal)).toHaveCount(0);
+  // The toast comes after the server's answer: the close is stored before the page leaves.
+  await expect(
+    page.getByRole('status').getByRole('button', { name: t('common.undo') }),
+  ).toBeVisible();
   await page.goto(`/profile/goals?g=${goalId}`);
   await expect(page).toHaveURL(new RegExp(`/accounts\\?g=${escapeRegExp(goalId)}$`));
-  await expect(card(page, goal).getByText(t('goals.closedBadge'))).toBeVisible();
+  await expect(card(page, goal).getByText(t('goals.closedBadge'), { exact: true })).toBeVisible();
   await expect(page.getByText(t('web.accounts.error_notFound'))).toHaveCount(0);
   await expect(page.getByRole('form')).toHaveCount(0);
 
