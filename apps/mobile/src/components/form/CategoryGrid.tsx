@@ -12,6 +12,9 @@ export interface CategoryOption {
   /** A hex colour. */
   colour: string;
   disabled?: boolean;
+  /** Under the name, muted: «Ha già un budget». */
+  note?: string;
+  testID?: string;
 }
 
 /** Categories in three columns (mockup `.cats` on the phone). One is chosen. */
@@ -32,6 +35,7 @@ export function CategoryGrid({
         return (
           <Pressable
             key={category.id}
+            testID={category.testID}
             onPress={() => onSelect(category.id)}
             disabled={category.disabled === true}
             accessibilityRole="radio"
@@ -66,9 +70,16 @@ export function CategoryGrid({
             >
               <Icon name={category.icon} size={14} color={category.colour} />
             </View>
-            <Text size="footnote" numberOfLines={1} style={{ flexShrink: 1 }}>
-              {category.name}
-            </Text>
+            <View style={{ flexShrink: 1 }}>
+              <Text size="footnote" numberOfLines={1}>
+                {category.name}
+              </Text>
+              {category.note === undefined ? null : (
+                <Text size="caption" color="textMuted" numberOfLines={1}>
+                  {category.note}
+                </Text>
+              )}
+            </View>
           </Pressable>
         );
       })}

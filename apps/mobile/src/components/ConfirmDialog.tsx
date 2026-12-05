@@ -20,6 +20,8 @@ export interface ConfirmDialogProps {
   children?: ReactNode;
   /** While the answer is in flight: the confirm spins and neither button can be pressed again. */
   busy?: boolean;
+  /** The confirm stays off until the question is answered: «Chiudi obiettivo» before a choice (redesign 3.5). */
+  confirmDisabled?: boolean;
   confirmTestID?: string;
   cancelTestID?: string;
 }
@@ -37,6 +39,7 @@ export function ConfirmDialog({
   onAlternative,
   children,
   busy = false,
+  confirmDisabled = false,
   confirmTestID,
   cancelTestID,
 }: ConfirmDialogProps) {
@@ -94,6 +97,7 @@ export function ConfirmDialog({
               testID={confirmTestID}
               label={confirmLabel}
               loading={busy}
+              disabled={confirmDisabled}
               onPress={onConfirm}
             />
             {alternativeLabel === undefined ? null : (

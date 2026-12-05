@@ -141,6 +141,16 @@ export default function RootLayout() {
                         name="transaction/edit/[id]"
                         options={{ presentation: 'modal' }}
                       />
+                      {/*
+                      Redesign 3.5 (D18): the account, goal and budget forms are sheets over the screen
+                      they change, as the transaction form is.
+                    */}
+                      <Stack.Screen name="account/new" options={{ presentation: 'modal' }} />
+                      <Stack.Screen name="account/edit/[id]" options={{ presentation: 'modal' }} />
+                      <Stack.Screen name="goal/new" options={{ presentation: 'modal' }} />
+                      <Stack.Screen name="goal/edit/[id]" options={{ presentation: 'modal' }} />
+                      <Stack.Screen name="budget/new" options={{ presentation: 'modal' }} />
+                      <Stack.Screen name="budget/[id]" options={{ presentation: 'modal' }} />
                     </Stack>
                     {/* Last child of `Ready`, so the cover draws over every screen (§18). */}
                     <PrivacyOverlay />

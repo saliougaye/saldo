@@ -12,6 +12,7 @@ export interface ChoiceTile<V extends string> {
   icon?: IconName;
   /** A hex colour for the icon. */
   colour?: string;
+  testID?: string;
 }
 
 /** Tiles that pick one value, two in a row (mockup `.kind` and `.ptile` on the phone). */
@@ -33,6 +34,7 @@ export function ChoiceTiles<V extends string>({
         return (
           <Pressable
             key={tile.value}
+            testID={tile.testID}
             onPress={() => onSelect(tile.value)}
             accessibilityRole="radio"
             accessibilityState={{ checked: on }}

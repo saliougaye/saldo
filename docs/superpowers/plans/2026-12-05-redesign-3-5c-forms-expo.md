@@ -693,7 +693,7 @@ git commit -m "feat(mobile): account service with the type lock" -- apps/mobile/
 - Modify: `apps/mobile/src/components/form/index.ts`, `apps/mobile/app/_layout.tsx`
 - Delete: `apps/mobile/src/components/form/FormSheet.tsx`
 
-- [ ] **Step 1: `SheetRoute`**
+- [x] **Step 1: `SheetRoute`**
 
 Move the header and the scroll of `FormSheet.tsx` into a component for a modal route, without the `Modal`:
 
@@ -740,7 +740,12 @@ export function SheetRoute({
 Copy the header styles of `FormSheet.tsx` (they use tokens only). Delete `FormSheet.tsx` and its export; export
 `SheetRoute` and `RichLine` from `index.ts`.
 
-- [ ] **Step 2: `RichLine`**
+(Changed while running the plan: an `AmountInput` needs the keypad host of `Screen`, so `SheetRoute` draws the
+header above a `<Screen sheet>`, not a plain `ScrollView`. The agent also added `FormAppearance` (the swatches and
+icons of D14 over `AppearancePicker`), a `testID` on `ChoiceTile` and `CategoryOption`, a `note` on
+`CategoryOption` («Ha già un budget»), and `confirmDisabled` on `ConfirmDialog` for the close confirm.)
+
+- [x] **Step 2: `RichLine`**
 
 ```tsx
 // apps/mobile/src/components/form/RichLine.tsx
@@ -759,7 +764,7 @@ export function RichLine({ message }: { message: RichMessage }) {
 }
 ```
 
-- [ ] **Step 3: The routes**
+- [x] **Step 3: The routes**
 
 In `app/_layout.tsx`, after the transaction routes:
 
@@ -779,7 +784,7 @@ In `app/_layout.tsx`, after the transaction routes:
 A modal route is its own native window: each of the six screens renders `<PrivacyOverlay />` last, as
 `transaction/new.tsx` does (§18).
 
-- [ ] **Step 4: Typecheck and commit**
+- [x] **Step 4: Typecheck and commit**
 
 ```bash
 git add apps/mobile/src/components/form/SheetRoute.tsx apps/mobile/src/components/form/RichLine.tsx
