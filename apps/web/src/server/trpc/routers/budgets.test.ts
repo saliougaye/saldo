@@ -100,6 +100,44 @@ describe('budgets router', () => {
     ).rejects.toMatchObject({ message: 'taken' });
   });
 
+  it('offers «Il solito» of the whole set for a budget of several categories (review 3.5)', async () => {
+    // Bug: an edit of «Spesa e Svago» offered the usual of Spesa alone.
+    const session = await onboarded();
+    const caller = await callerFor(session.bearer);
+    for (const month of ['06', '07', '08']) {
+      for (const [categoryId, buffer] of [
+        [session.food.id, '300'],
+        [session.fun.id, '100'],
+      ] as const) {
+        await caller.transactions.save({
+          id: null,
+          kind: 'expense',
+          buffer,
+          date: `2026-${month}-15`,
+          accountId: 'acc-main',
+          toAccountId: null,
+          categoryId,
+          description: '',
+          tagIds: [],
+          excludeFromTotals: false,
+        });
+      }
+    }
+    const { id } = await caller.budgets.save({
+      id: null,
+      categoryIds: [session.food.id, session.fun.id],
+      buffer: '500',
+    });
+    const form = await (await callerFor(session.bearer)).budgets.form({ id });
+    expect(form?.heldLimits?.usual).toBe(40000);
+    // One tile chosen: its own choices.
+    expect(form?.tiles.find((tile) => tile.id === session.food.id)?.limits?.usual).toBe(30000);
+    expect(form?.tiles.find((tile) => tile.id === session.fun.id)?.limits?.usual).toBe(10000);
+    expect((await (await callerFor(session.bearer)).budgets.form({ id: null }))?.heldLimits).toBe(
+      null,
+    );
+  });
+
   it('ignores a bad prefill of a link', async () => {
     const session = await onboarded();
     const caller = await callerFor(session.bearer);

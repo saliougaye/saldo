@@ -2,9 +2,9 @@ import {
   type BudgetLimitChoices,
   type BudgetView,
   budgetDraftSpent,
-  budgetLimitChoices,
   budgetRange,
   budgetSuggestions,
+  budgetUsualChoices,
   categorySpendHistory,
   type DateRange,
   getCurrency,
@@ -13,7 +13,6 @@ import {
   type MinorDigits,
   minorToAmountBuffer,
   periodHistory,
-  suggestBudgetAmount,
   takenCategoryIds,
 } from '@saldo/core';
 import { formatMoneyParts } from '@saldo/i18n/format';
@@ -73,6 +72,8 @@ export interface BudgetFormSection {
   tiles: BudgetTileView[];
   /** What the stored categories spent together, for an edit that keeps several. */
   heldSpent: number;
+  /** «Il solito» and «Un po' meno» of the stored categories together, for an edit that keeps several. */
+  heldLimits: BudgetLimitChoices | null;
   range: DateRange;
   today: LocalDate;
   minorDigits: MinorDigits;
@@ -123,10 +124,12 @@ export function budgetFormSection(
       colorIndex: row.colorIndex,
       taken: taken.has(row.id),
       spent: spentOf([row.id]),
-      limits: budgetLimitChoices(
-        suggestBudgetAmount(history, [row.id], data.categories),
+      limits: budgetUsualChoices({
+        history,
+        categoryIds: [row.id],
+        categories: data.categories,
         minorDigits,
-      ),
+      }),
     }));
   const free = tiles.find((tile) => tile.id === prefill.category && !tile.taken);
   const amount =
@@ -143,6 +146,15 @@ export function budgetFormSection(
     buffer: editing === undefined ? amount : minorToAmountBuffer(editing.amount, minorDigits),
     tiles,
     heldSpent: editing === undefined ? 0 : spentOf(editing.categoryIds),
+    heldLimits:
+      editing === undefined
+        ? null
+        : budgetUsualChoices({
+            history,
+            categoryIds: editing.categoryIds,
+            categories: data.categories,
+            minorDigits,
+          }),
     range,
     today,
     minorDigits,

@@ -1,7 +1,7 @@
 'use client';
 
 import { amountBufferToMinor, budgetDraftView, minorToAmountBuffer } from '@saldo/core';
-import { budgetDraftMessages, budgetPaceCaption } from '@saldo/i18n/formText';
+import { budgetDraftMessages, budgetPaceCaption, nameList } from '@saldo/i18n/formText';
 import type { IconName } from '@saldo/ui';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { TRPCClientError } from '@trpc/client';
@@ -37,13 +37,6 @@ type BudgetFormData = NonNullable<inferRouterOutputs<AppRouter>['budgets']['form
 function reasonOf(error: unknown): string | null {
   const reason = error instanceof TRPCClientError ? error.data?.reason : null;
   return typeof reason === 'string' ? reason : null;
-}
-
-/** «Uno, due e tre»: the names of the taken tiles, for `budgets.takenNote`. */
-function namesOf(names: readonly string[], and: string): string {
-  const last = names[names.length - 1];
-  if (names.length < 2 || last === undefined) return last ?? '';
-  return `${names.slice(0, -1).join(', ')} ${and} ${last}`;
 }
 
 /**
@@ -93,14 +86,12 @@ function BudgetFormBody({ data }: { data: BudgetFormData }) {
   }, [takeFocus]);
 
   const tile = data.tiles.find((entry) => entry.id === categoryIds[0]);
-  // An edit that keeps several categories names the budget; one category names itself.
+  // An edit that keeps several categories names the budget, and reads their spend and limits together; one
+  // category reads its own tile.
+  const held = categoryIds === data.categoryIds && categoryIds.length > 1;
   const categoryName = categoryIds.length > 1 ? data.name : (tile?.name ?? data.name);
-  const spent =
-    categoryIds.length === 0
-      ? null
-      : categoryIds === data.categoryIds && categoryIds.length > 1
-        ? data.heldSpent
-        : (tile?.spent ?? 0);
+  const spent = categoryIds.length === 0 ? null : held ? data.heldSpent : (tile?.spent ?? 0);
+  const limits = held ? data.heldLimits : (tile?.limits ?? null);
   const limit = amountBufferToMinor(buffer, data.minorDigits);
   const view = budgetDraftView({ spent, limit, range: data.range, today: data.today });
   const live = budgetDraftMessages(view, { t, money, category: categoryName });
@@ -116,21 +107,21 @@ function BudgetFormBody({ data }: { data: BudgetFormData }) {
   };
 
   const limitOptions =
-    tile?.limits === null || tile?.limits === undefined
+    limits === null
       ? []
       : [
           {
             value: 'usual' as const,
-            amount: tile.limits.usual,
-            label: t('budgets.usualChip', { amount: money(tile.limits.usual) }),
+            amount: limits.usual,
+            label: t('budgets.usualChip', { amount: money(limits.usual) }),
           },
-          ...(tile.limits.less === null
+          ...(limits.less === null
             ? []
             : [
                 {
                   value: 'less' as const,
-                  amount: tile.limits.less,
-                  label: t('budgets.lessChip', { amount: money(tile.limits.less) }),
+                  amount: limits.less,
+                  label: t('budgets.lessChip', { amount: money(limits.less) }),
                 },
               ]),
         ];
@@ -255,9 +246,9 @@ function BudgetFormBody({ data }: { data: BudgetFormData }) {
           {taken.length === 0 ? null : (
             <p className={formStyles.fieldNote}>
               {plural('budgets.takenNote', taken.length, {
-                names: namesOf(
+                names: nameList(
                   taken.map((entry) => entry.name),
-                  t('common.and'),
+                  t,
                 ),
               })}
             </p>
