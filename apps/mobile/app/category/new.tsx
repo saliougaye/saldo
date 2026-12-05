@@ -1,55 +1,21 @@
-import {
-  amountBufferToMinor,
-  type CategoryFormValues,
-  emptyCategoryForm,
-  getCurrency,
-} from '@saldo/core';
-import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { useRepositories } from '../../src/db/DatabaseProvider';
-import { useBudgets, useCategories, useSettings } from '../../src/db/hooks';
-import { CategoryForm } from '../../src/features/categories/CategoryForm';
+import { useLocalSearchParams } from 'expo-router';
+import { useCategoriesQuery } from '../../src/db/hooks';
+import { CategorySheet } from '../../src/features/categories/CategorySheet';
+import { PrivacyOverlay } from '../../src/features/lock/PrivacyOverlay';
 
+/**
+ * «Nuova categoria» (redesign 3.6). `?direction=income` opens the sheet on «Entrate»; any other value opens it on
+ * «Uscite» (F12: a route param is lenient).
+ */
 export default function NewCategory() {
-  const router = useRouter();
-  const repos = useRepositories();
-  const settings = useSettings();
-  const categories = useCategories();
-  const budgets = useBudgets();
-  const { minorDigits } = getCurrency(settings?.currency ?? 'EUR');
-  const [values, setValues] = useState<CategoryFormValues>(emptyCategoryForm);
-
+  const { direction: raw } = useLocalSearchParams<{ direction?: string | string[] }>();
+  const direction = raw === 'income' ? 'income' : 'expense';
+  const { rows: categories } = useCategoriesQuery();
   return (
-    <CategoryForm
-      values={values}
-      onChange={setValues}
-      mode="new"
-      onSubmit={() => {
-        const created = repos.categories.create({
-          name: values.name.trim(),
-          direction: values.direction,
-          parentId: values.parentId,
-          icon: values.icon,
-          colorIndex: values.colorIndex,
-          archivedAt: null,
-          sortOrder: categories.length,
-        });
-        const amount = amountBufferToMinor(values.budgetBuffer, minorDigits);
-        // "Budget mensile" creates a single-category cycle budget (§5.11).
-        if (values.budgetEnabled && amount > 0) {
-          repos.budgets.create({
-            name: created.name,
-            categoryIds: [created.id],
-            amount,
-            period: 'period',
-            alertThreshold: 90,
-            rollover: false,
-            icon: created.icon,
-            sortOrder: budgets.length,
-          });
-        }
-        router.back();
-      }}
-    />
+    <>
+      <CategorySheet category={null} direction={direction} categories={categories} row={null} />
+      {/* A modal route is its own native window, which the root layout's cover cannot reach. */}
+      <PrivacyOverlay />
+    </>
   );
 }

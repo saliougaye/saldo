@@ -1,87 +1,87 @@
-import { amountBufferToMinor, categoryFormFrom, getCurrency } from '@saldo/core';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import type { ArchiveCategoryUndo, CategoryListRow } from '@saldo/core';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { LoadingScreen } from '../../../src/components/LoadingScreen';
 import { NotFoundScreen } from '../../../src/components/NotFoundScreen';
+import { useToast } from '../../../src/components/Toast';
+import { undoArchiveCategory } from '../../../src/db/adminService';
+import { db } from '../../../src/db/client';
 import { useRepositories } from '../../../src/db/DatabaseProvider';
-import { useBudgets, useCategories, useSettings } from '../../../src/db/hooks';
-import { ArchiveCategorySheet } from '../../../src/features/categories/ArchiveCategorySheet';
-import { CategoryForm } from '../../../src/features/categories/CategoryForm';
+import { useCategoriesQuery } from '../../../src/db/hooks';
+import { CategorySheet } from '../../../src/features/categories/CategorySheet';
+import { useCategoryList } from '../../../src/features/categories/useCategoryList';
+import { PrivacyOverlay } from '../../../src/features/lock/PrivacyOverlay';
 import { useLeaveGone } from '../../../src/navigation/leave';
 
+/** The row of a category in the list: a top-level row, or a child row under its parent. */
+function findRow(rows: readonly CategoryListRow[], id: string): CategoryListRow | null {
+  for (const row of rows) {
+    if (row.category.id === id) return row;
+    const child = row.children.find((each) => each.category.id === id);
+    if (child !== undefined) return child;
+  }
+  return null;
+}
+
+/**
+ * «Modifica categoria» (redesign 3.6, F5). A missing, unknown or archived id shows `NotFoundScreen` (a route param
+ * is lenient). «Archivia» leaves every screen of the category and its children, with «Annulla» in the toast (D4).
+ */
 export default function EditCategory() {
-  const router = useRouter();
+  const { t } = useTranslation();
+  const toast = useToast();
   const leaveGone = useLeaveGone();
-  const { id } = useLocalSearchParams<{ id: string }>();
   const repos = useRepositories();
-  const settings = useSettings();
-  const budgets = useBudgets();
-  const categories = useCategories();
-  const { minorDigits } = getCurrency(settings?.currency ?? 'EUR');
-  const [archiveOpen, setArchiveOpen] = useState(false);
+  const { id } = useLocalSearchParams<{ id?: string | string[] }>();
+  const { rows: categories } = useCategoriesQuery();
+  const { view, loaded } = useCategoryList();
+  // Read once: after «Archivia» the live row is archived, and the sheet must not turn into «not found» while it goes.
+  const [category] = useState(() => (typeof id === 'string' ? repos.categories.byId(id) : null));
 
-  const [category] = useState(() => (id === undefined ? null : repos.categories.byId(id)));
-  const ownBudget =
-    category === null
-      ? null
-      : (budgets.find(
-          (budget) => budget.categoryIds.length === 1 && budget.categoryIds[0] === category.id,
-        ) ?? null);
-  const [values, setValues] = useState(() =>
-    category === null ? null : categoryFormFrom(category, ownBudget?.amount ?? null, minorDigits),
-  );
-
-  if (category === null || values === null) {
+  if (category === null || category.deletedAt !== null || category.archivedAt !== null) {
     return <NotFoundScreen />;
   }
 
+  const onArchived = (undo: ArchiveCategoryUndo | null) => {
+    if (undo === null) return;
+    // The children are archived with it: their screens go too.
+    leaveGone({ kind: 'category', ids: undo.archivedCategoryIds });
+    const target = categories.find((row) => row.id === undo.moveToId);
+    toast.show(
+      target === undefined
+        ? t('categories.archivedToast', { name: category.name })
+        : t('categories.movedArchivedToast', {
+            name: category.name,
+            count: undo.movedTransactionIds.length,
+          }),
+      {
+        label: t('common.undo'),
+        onPress: () => {
+          if (!undoArchiveCategory(db, repos, undo, Date.now())) {
+            toast.show(t('common.undoFailed'));
+          }
+        },
+      },
+    );
+  };
+
   return (
     <>
-      <CategoryForm
-        values={values}
-        onChange={setValues}
-        mode="edit"
-        editingCategoryId={category.id}
-        onArchive={() => setArchiveOpen(true)}
-        onSubmit={() => {
-          repos.categories.update(category.id, {
-            name: values.name.trim(),
-            parentId: values.parentId,
-            icon: values.icon,
-            colorIndex: values.colorIndex,
-          });
-          const amount = amountBufferToMinor(values.budgetBuffer, minorDigits);
-          if (values.budgetEnabled && amount > 0) {
-            if (ownBudget === null) {
-              repos.budgets.create({
-                name: values.name.trim(),
-                categoryIds: [category.id],
-                amount,
-                period: 'period',
-                alertThreshold: 90,
-                rollover: false,
-                icon: values.icon,
-                sortOrder: budgets.length,
-              });
-            } else {
-              repos.budgets.update(ownBudget.id, { amount });
-            }
-          } else if (ownBudget !== null) {
-            repos.budgets.remove(ownBudget.id);
-          }
-          router.back();
-        }}
-      />
-      <ArchiveCategorySheet
-        visible={archiveOpen}
-        onClose={() => setArchiveOpen(false)}
-        category={category}
-        onDone={() => {
-          setArchiveOpen(false);
-          // Its children are archived with it (`archiveCategory`), so their screens go too.
-          const children = categories.filter((child) => child.parentId === category.id);
-          leaveGone({ kind: 'category', ids: [category.id, ...children.map((child) => child.id)] });
-        }}
-      />
+      {/* The sheet reads the budget and the counts once: it waits for the list. */}
+      {loaded ? (
+        <CategorySheet
+          category={category}
+          direction={category.direction}
+          categories={categories}
+          row={findRow([...view.expense, ...view.income], category.id)}
+          onArchived={onArchived}
+        />
+      ) : (
+        <LoadingScreen />
+      )}
+      {/* A modal route is its own native window, which the root layout's cover cannot reach. */}
+      <PrivacyOverlay />
     </>
   );
 }

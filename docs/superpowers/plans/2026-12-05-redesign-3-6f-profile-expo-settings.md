@@ -1438,7 +1438,7 @@ git commit -m "feat(mobile): Categorie with subcategories and reorder" -m "Co-Au
 No unit test: the rules are core calls and the writes are the services of Task 3. Task 10 covers the sheet with
 Maestro.
 
-- [ ] **Step 1: `CategorySheet`**
+- [x] **Step 1: `CategorySheet`**
 
 Create `CategorySheet.tsx`. Props:
 
@@ -1512,7 +1512,7 @@ toast.show(
 `common.changesSaved` does not exist: use `transactions.changesSaved`. If the service throws, show the error with
 `ErrorNote` in the sheet and keep it open.
 
-- [ ] **Step 2: `ArchiveCategoryConfirm`**
+- [x] **Step 2: `ArchiveCategoryConfirm`**
 
 Create `ArchiveCategoryConfirm.tsx` (F9). Props: `visible`, `category: Category`, `uses: number`, `onCancel`,
 `onArchived(undo: ArchiveCategoryUndo | null)`. `uses` is the count of rows that the move takes: the category's own
@@ -1532,7 +1532,7 @@ transactions. `row.uses` folds the children in (A3), and `planArchiveCategory` m
 `movableTargets` keeps archived rows out with `archivedAt === null`. Use the live categories from
 `useCategoriesQuery()`.
 
-- [ ] **Step 3: The edit route**
+- [x] **Step 3: The edit route**
 
 Rewrite `app/category/edit/[id].tsx`: read `id` (lenient: a missing or unknown id shows `NotFoundScreen`), read the
 category from `useCategoriesQuery()`, and render `CategorySheet`. Wire the archive:
@@ -1566,7 +1566,7 @@ const onArchived = (undo: ArchiveCategoryUndo | null) => {
 `leaveGone` removes the sheet and any `category/[id]` behind it (`src/navigation/leave.ts`). If the sheet is still
 open after it, call `router.back()` first.
 
-- [ ] **Step 4: The new route**
+- [x] **Step 4: The new route**
 
 Rewrite `app/category/new.tsx`: read `direction` from the params leniently (F12):
 
@@ -1577,7 +1577,7 @@ const direction = raw === 'income' ? 'income' : 'expense';
 
 and render `<CategorySheet category={null} direction={direction} />`.
 
-- [ ] **Step 5: Delete the old form**
+- [x] **Step 5: Delete the old form**
 
 Search `apps/mobile` for `CategoryForm`, `ArchiveCategorySheet` and `ParentPickerSheet`. When only the deleted files
 read them:
@@ -1588,7 +1588,7 @@ git rm apps/mobile/src/features/categories/CategoryForm.tsx apps/mobile/src/feat
 
 `app/category/[id].tsx` keeps its «Modifica» button: it pushes `/category/edit/[id]`, which is a sheet now.
 
-- [ ] **Step 6: Typecheck, test and commit**
+- [x] **Step 6: Typecheck, test and commit**
 
 Run: `rtk proxy pnpm --filter mobile typecheck`
 Expected: no errors.
