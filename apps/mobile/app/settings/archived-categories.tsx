@@ -44,13 +44,18 @@ export default function ArchivedCategories() {
     if (parentId !== null && all.find((row) => row.id === parentId)?.archivedAt !== null) {
       restoreCategory(repos, parentId);
     }
-    restoreCategory(repos, categoryId);
+    // False only when the rows changed under the screen (a sync, another tap): say so.
+    if (!restoreCategory(repos, categoryId)) {
+      toast.show(t('common.undoFailed'));
+      return;
+    }
     toast.show(t('categories.restored', { name }));
   };
 
   if (!loaded) {
     return (
       <SettingScreen
+        backLabel={t('categories.title')}
         title={t('categories.archived')}
         subtitle={t('categories.archivedNote')}
         card={false}
@@ -63,6 +68,7 @@ export default function ArchivedCategories() {
   if (archived.length === 0) {
     return (
       <SettingScreen
+        backLabel={t('categories.title')}
         title={t('categories.archived')}
         subtitle={t('categories.archivedNote')}
         card={false}
@@ -75,7 +81,11 @@ export default function ArchivedCategories() {
   }
 
   return (
-    <SettingScreen title={t('categories.archived')} subtitle={t('categories.archivedNote')}>
+    <SettingScreen
+      backLabel={t('categories.title')}
+      title={t('categories.archived')}
+      subtitle={t('categories.archivedNote')}
+    >
       {archived.map((category) => (
         <ListRow
           key={category.id}

@@ -1346,7 +1346,7 @@ git commit -m "feat(mobile): Profilo as one grouped list" -m "Co-Authored-By: Cl
 - Modify: `apps/mobile/app/settings/categories.tsx`
 - Modify: `apps/mobile/app/settings/archived-categories.tsx`
 
-- [ ] **Step 1: The list hook**
+- [x] **Step 1: The list hook**
 
 Create `apps/mobile/src/features/categories/useCategoryList.ts`:
 
@@ -1378,7 +1378,7 @@ export function useCategoryList(): { view: CategoryListView; loaded: boolean } {
 }
 ```
 
-- [ ] **Step 2: The list screen**
+- [x] **Step 2: The list screen**
 
 Rewrite `app/settings/categories.tsx`:
 
@@ -1406,7 +1406,7 @@ Rewrite `app/settings/categories.tsx`:
 
 Use `useHiddenMoney` for every amount (lesson «hidden mode»). Read `currency` from `useSettings()`.
 
-- [ ] **Step 3: The archived list**
+- [x] **Step 3: The archived list**
 
 In `app/settings/archived-categories.tsx`:
 
@@ -1415,7 +1415,7 @@ In `app/settings/archived-categories.tsx`:
   screen restores the parent first, as it does today, then the child. Keep that order. When the call returns false,
   show `common.undoFailed` in a toast.
 
-- [ ] **Step 4: Typecheck and commit**
+- [x] **Step 4: Typecheck and commit**
 
 Run: `rtk proxy pnpm --filter mobile typecheck`
 Expected: no errors.
