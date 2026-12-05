@@ -3,6 +3,7 @@
 import {
   amountBufferToMinor,
   type BalancePreview,
+  type CloseGoalUndo,
   fillsFromBalances,
   type MissingField,
   missingForSave,
@@ -22,6 +23,9 @@ import type { FormView } from './formView';
 import { useWritesRefresh } from './useWritesRefresh';
 
 export type SaveInput = inferRouterInputs<AppRouter>['transactions']['save'];
+
+/** What «Annulla» after «Li ho spesi» sends back (D7): the close token, and the version the close wrote. */
+export type CloseUndoToken = { undo: CloseGoalUndo; expectedUpdatedAt: string };
 
 /** The form as the user left it: what a refused optimistic save brings back. */
 export interface FormDraft {
@@ -91,8 +95,8 @@ export function useTransactionForm(input: {
   view: FormView & { note: string };
   /** A form that a refused save brings back. */
   draft?: FormDraft;
-  /** Called with the saved id after the server accepts the write. */
-  onSaved: (id: string) => void;
+  /** After the server accepts the write. `closeUndo` is the token of «Li ho spesi» (D7), else null. */
+  onSaved: (id: string, closeUndo: CloseUndoToken | null) => void;
   /** The sentence for a refused write, by its reason. */
   failed: (reason: string | null) => string;
   optimistic?: {
@@ -213,7 +217,7 @@ export function useTransactionForm(input: {
       .mutateAsync(variables)
       .then(
         (result) => {
-          onSaved(result.id);
+          onSaved(result.id, result.closeUndo);
           // The cached form holds the values before this save: the next open must read the row again.
           if (view.id !== null) {
             queryClient.removeQueries({

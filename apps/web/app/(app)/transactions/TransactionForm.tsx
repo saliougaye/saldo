@@ -16,7 +16,10 @@ import { plural, type Translate } from '@saldo/i18n/translate';
 import type { IconName } from '@saldo/ui';
 import { type FormEvent, type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { accountsFor, type FormView } from '../../../src/features/transactions/formView';
-import { useTransactionForm } from '../../../src/features/transactions/useTransactionForm';
+import {
+  type CloseUndoToken,
+  useTransactionForm,
+} from '../../../src/features/transactions/useTransactionForm';
 import { writeFailed } from '../../../src/features/transactions/writeErrors';
 import { Alert } from '../../../src/ui/Alert';
 import { AmountField } from '../../../src/ui/AmountField';
@@ -36,8 +39,8 @@ interface Props {
   currency: CurrencyCode;
   /** «Annulla». */
   onCancel: () => void;
-  /** After the server accepts the write, with the saved id. */
-  onSaved: (id: string) => void;
+  /** After the server accepts the write, with the saved id and the close token of «Li ho spesi» (D7). */
+  onSaved: (id: string, closeUndo: CloseUndoToken | null) => void;
 }
 
 const KINDS: readonly TransactionKind[] = ['expense', 'income', 'transfer'];

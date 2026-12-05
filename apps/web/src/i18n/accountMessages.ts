@@ -2,20 +2,23 @@ import type { Messages } from '@saldo/i18n';
 
 /**
  * What the account, goal and archive components read (0.3e-1's decision 7): namespaces, not the catalog. Conti
- * (redesign 3.4) reads the figure cards, the rows, the line and the page status too.
+ * (redesign 3.4) reads the figure cards, the rows, the line and the page status too. Its forms (redesign 3.5) read
+ * the colour names, and the transaction form of the right card reads `txForm`, `kinds` and `web.form`.
  */
 export type AccountMessages = Pick<
   Messages,
-  'accounts' | 'accountTypes' | 'goals' | 'common' | 'kinds'
+  'accounts' | 'accountTypes' | 'goals' | 'common' | 'kinds' | 'colors' | 'txForm'
 > & {
   web: Pick<Messages['web'], 'accounts' | 'form' | 'status' | 'shell'>;
-  /** The card's day selects offer «Nessuno» as the phone's `day()` does. */
-  categories: Pick<Messages['categories'], 'noParent'>;
+  categories: Pick<Messages['categories'], 'noParent' | 'archivedBadge'>;
   home: Pick<Messages['home'], 'income' | 'expenses' | 'allTransactions' | 'calendarMonth'>;
-  transactions: Pick<Messages['transactions'], 'empty' | 'newTransaction'>;
-  targets: Pick<Messages['targets'], 'percent'>;
-  /** «Saldo» in the tooltip of the 8-month line. */
-  txForm: Pick<Messages['txForm'], 'balance'>;
+  transactions: Pick<
+    Messages['transactions'],
+    'empty' | 'newTransaction' | 'tags' | 'created' | 'changesSaved'
+  >;
+  targets: Pick<Messages['targets'], 'percent' | 'inLine'>;
+  /** «Cambia» of the type chip. */
+  recurrence: Pick<Messages['recurrence'], 'change'>;
 };
 
 export function accountMessages(catalog: Messages): AccountMessages {
@@ -25,13 +28,18 @@ export function accountMessages(catalog: Messages): AccountMessages {
     goals: catalog.goals,
     common: catalog.common,
     kinds: catalog.kinds,
+    colors: catalog.colors,
+    txForm: catalog.txForm,
     web: {
       accounts: catalog.web.accounts,
       form: catalog.web.form,
       status: catalog.web.status,
       shell: catalog.web.shell,
     },
-    categories: { noParent: catalog.categories.noParent },
+    categories: {
+      noParent: catalog.categories.noParent,
+      archivedBadge: catalog.categories.archivedBadge,
+    },
     home: {
       income: catalog.home.income,
       expenses: catalog.home.expenses,
@@ -41,8 +49,11 @@ export function accountMessages(catalog: Messages): AccountMessages {
     transactions: {
       empty: catalog.transactions.empty,
       newTransaction: catalog.transactions.newTransaction,
+      tags: catalog.transactions.tags,
+      created: catalog.transactions.created,
+      changesSaved: catalog.transactions.changesSaved,
     },
-    targets: { percent: catalog.targets.percent },
-    txForm: { balance: catalog.txForm.balance },
+    targets: { percent: catalog.targets.percent, inLine: catalog.targets.inLine },
+    recurrence: { change: catalog.recurrence.change },
   };
 }

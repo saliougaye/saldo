@@ -22,6 +22,8 @@ interface Props {
   subtitle?: string;
   trailing?: ReactNode;
   href?: string;
+  /** Without `href`: the row is a `<button type="button">` that calls it (the budgets island). */
+  onPress?: () => void;
   /** A dated-ahead row: a 2px leading border, as on the phone (§5.12). */
   upcoming?: boolean;
   /** Home's density: 12px above and below, no side padding, the hover painted past the row. */
@@ -49,6 +51,7 @@ export function ListRow({
   subtitle,
   trailing,
   href,
+  onPress,
   upcoming = false,
   open = false,
   selected = false,
@@ -78,6 +81,18 @@ export function ListRow({
   const className = `${styles.row} ${open ? styles.open : ''} ${upcoming ? styles.upcoming : ''} ${
     selected ? styles.selected : ''
   }`;
+  if (href === undefined && onPress !== undefined) {
+    return (
+      <button
+        type="button"
+        className={`${className} ${styles.button}`}
+        onClick={onPress}
+        aria-current={selected ? 'true' : undefined}
+      >
+        {body}
+      </button>
+    );
+  }
   if (href === undefined) return <div className={className}>{body}</div>;
   if (selectId !== undefined) {
     return (

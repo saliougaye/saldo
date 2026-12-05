@@ -14,8 +14,19 @@
   transition-timing-function: var(--motion-easing);
 }
 
-a.row:hover {
+a.row:hover,
+button.row:hover {
   background: var(--color-surface);
+}
+
+/* A row with `onPress`: a button that looks like the link row. */
+.button {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
 }
 
 .selected {
@@ -58,18 +69,21 @@ a.row:hover {
   padding: 12px 0;
 }
 
-a.open:hover {
+a.open:hover,
+button.open:hover {
   background: color-mix(in srgb, var(--color-raised) 60%, transparent);
   /* Painted 8px past the row, so the text does not move and the neighbours are not covered. */
   box-shadow: 0 0 0 8px color-mix(in srgb, var(--color-raised) 60%, transparent);
 }
 
-a.open:active {
+a.open:active,
+button.open:active {
   scale: 0.96;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  a.open:active {
+  a.open:active,
+  button.open:active {
     scale: 1;
   }
 }

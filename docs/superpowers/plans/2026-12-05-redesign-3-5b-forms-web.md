@@ -1728,7 +1728,7 @@ git commit -m "feat(web): the URL of the Conti forms, lenient" -- "apps/web/app/
 - Modify: `apps/web/src/ui/ListRow.tsx`
 - Modify: `apps/web/src/features/transactions/useTransactionForm.ts`, `apps/web/app/(app)/transactions/TransactionForm.tsx`
 
-- [ ] **Step 1: Messages**
+- [x] **Step 1: Messages**
 
 `AccountMessages` gains what the forms and the in-place transaction form read:
 
@@ -1770,13 +1770,13 @@ If `@saldo/i18n/formText` does not export the type `RichMessage`, import it from
 (`goalText.ts`) through `import type` of the root: `import type { RichMessage } from '@saldo/i18n'` (a type-only
 import pulls nothing into the bundle).
 
-- [ ] **Step 2: `ListRow` with `onPress`**
+- [x] **Step 2: `ListRow` with `onPress`**
 
 Add `onPress?: () => void` to the props. With it (and no `href`), render the row's content in a
 `<button type="button" className={…the classes of the link row…} onClick={onPress} aria-current={selected ? 'true' : undefined}>`.
 Keep the other cases as they are.
 
-- [ ] **Step 3: `onSaved` with the close token**
+- [x] **Step 3: `onSaved` with the close token**
 
 In `useTransactionForm.ts`, change `onSaved: (id: string) => void` to:
 
@@ -1789,7 +1789,7 @@ with `export type CloseUndoToken = { undo: CloseGoalUndo; expectedUpdatedAt: str
 `onSaved(result.id, result.closeUndo)`. Change the prop type in `TransactionForm.tsx` the same way. The other
 callers pass a function of one argument: they need no change.
 
-- [ ] **Step 4: Test and commit**
+- [x] **Step 4: Test and commit**
 
 Run: `rtk proxy pnpm --filter web test src/i18n` and `rtk proxy pnpm --filter web typecheck`.
 
