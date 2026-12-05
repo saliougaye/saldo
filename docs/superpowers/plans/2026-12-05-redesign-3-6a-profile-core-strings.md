@@ -374,7 +374,7 @@ git commit -m "feat(i18n): strings of the redesign v2 profile" -m "Co-Authored-B
 
 No test: a constant and a clamp (AGENTS.md «Tests»).
 
-- [ ] **Step 1: Add the cycle constant**
+- [x] **Step 1: Add the cycle constant**
 
 In `packages/core/src/cycle.ts`, under `assertCycleStartDay`, add:
 
@@ -391,7 +391,7 @@ export function shownCycleStartDay(stored: number): number {
 }
 ```
 
-- [ ] **Step 2: Add the menu token**
+- [x] **Step 2: Add the menu token**
 
 In `packages/ui/src/tokens.ts`, in the `layout` object, under `menuAsideMd: 260,`, add:
 
@@ -406,7 +406,7 @@ In `packages/ui/src/tokens.ts`, in the `layout` object, under `menuAsideMd: 260,
 Run: `rg -n "Object.entries\(layout\)" packages/ui/src/css.ts`
 Expected: one line. If it is gone, stop and report.
 
-- [ ] **Step 3: Typecheck and commit**
+- [x] **Step 3: Typecheck and commit**
 
 Run: `rtk proxy pnpm --filter @saldo/core typecheck` and `rtk proxy pnpm --filter @saldo/ui typecheck`
 Expected: no errors.

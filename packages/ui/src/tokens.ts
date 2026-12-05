@@ -371,6 +371,8 @@ export const layout = {
   figuresAsideMd: 260,
   menuAside: 300,
   menuAsideMd: 260,
+  /** Profilo's menu column at 834 px (redesign 3.6): the menu keeps two columns there. */
+  menuAsideSm: 232,
   listAside: 400,
   listAsideMd: 340,
   /** Redesign v2 figure card: the icon circle on the desktop and on the phone. */

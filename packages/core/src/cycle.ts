@@ -24,6 +24,17 @@ export function assertCycleStartDay(startDay: number): void {
   }
 }
 
+/** The last start day the app offers (§5.2, redesign 3.6 D9): a day that every month has. */
+export const CYCLE_START_DAY_MAX = 28;
+
+/**
+ * The day that the stepper shows (redesign 3.6, A10). An older build could store 29–31; the stepper shows 28 for
+ * it and never writes a day above 28.
+ */
+export function shownCycleStartDay(stored: number): number {
+  return Math.min(Math.max(Math.trunc(stored), 1), CYCLE_START_DAY_MAX);
+}
+
 /** Effective start date in a month: the start day clamped to the month length. */
 function cycleStartIn(ym: YearMonth, startDay: number): LocalDate {
   return makeLocalDate(ym.year, ym.month, Math.min(startDay, daysInMonth(ym.year, ym.month)));
