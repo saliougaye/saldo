@@ -3480,7 +3480,7 @@ git commit -m "feat(web): admin instance on tRPC" -m "Co-Authored-By: Claude Opu
 - Create: `apps/web/app/(app)/admin/settings/SettingsView.tsx`
 - Delete: `apps/web/app/(app)/admin/settings/{NamePanel.tsx,RegistrationPanel.tsx,SmtpPanel.tsx,actions.ts}`
 
-- [ ] **Step 1: The page**
+- [x] **Step 1: The page**
 
 ```tsx
 // apps/web/app/(app)/admin/settings/page.tsx
@@ -3510,7 +3510,7 @@ export default async function AdminSettingsPage() {
 }
 ```
 
-- [ ] **Step 2: The view**
+- [x] **Step 2: The view**
 
 ```tsx
 // apps/web/app/(app)/admin/settings/SettingsView.tsx
@@ -3982,7 +3982,7 @@ Check before you go on:
 - `settingsView.ts` imports only types from the server. `rtk proxy rg -n "^import" apps/web/src/features/admin/settingsView.ts`
   must show `import type` on each server line, so that this client file can import `DEFAULT_SMTP_PORT`.
 
-- [ ] **Step 3: Delete the old pieces**
+- [x] **Step 3: Delete the old pieces**
 
 ```bash
 git rm "apps/web/app/(app)/admin/settings/NamePanel.tsx" "apps/web/app/(app)/admin/settings/RegistrationPanel.tsx" "apps/web/app/(app)/admin/settings/SmtpPanel.tsx" "apps/web/app/(app)/admin/settings/actions.ts"
@@ -3991,7 +3991,7 @@ git rm "apps/web/app/(app)/admin/settings/NamePanel.tsx" "apps/web/app/(app)/adm
 Run: `rtk proxy rg -n "NamePanel|RegistrationPanel|SmtpPanel|settings/actions" apps/web/app apps/web/src`
 Expected: no output.
 
-- [ ] **Step 4: Typecheck, lint and commit**
+- [x] **Step 4: Typecheck, lint and commit**
 
 Run: `rtk proxy pnpm --filter web typecheck` and `rtk proxy pnpm lint`
 Expected: no errors; no `lint/…` lines in `app/(app)/admin/`.
