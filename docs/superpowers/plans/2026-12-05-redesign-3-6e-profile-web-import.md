@@ -9,9 +9,9 @@ to «Crea nuovo» (D15). The server reads the file again and plans the import ag
 empty states of Transazioni and Statistiche at the new page.
 
 **Architecture:** The client reads the file only to show the columns and their samples. Two tRPC mutations,
-`profile.import.preview` and `profile.import.apply`, take the file text, the mapping and the choices of «Valori nel
+`profile.import.preview` and `profile.import.confirm`, take the file text, the mapping and the choices of «Valori nel
 file». The server checks the byte size before it parses, runs `checkImportLimits`, and plans with the session
-user's own rows (A8). `apply` plans again inside one `writeInTransaction` and writes exactly what that plan says.
+user's own rows (A8). `confirm` plans again inside one `writeInTransaction` and writes exactly what that plan says.
 One query, `profile.import.start`, gives the accounts for the default-account chips. The page is a tRPC island in
 the Profile frame of 3.6b, with the crumb «‹ Dati».
 
@@ -74,7 +74,7 @@ This plan carries every value that the code needs.
   - `rtk proxy pnpm lint`. Expected: no `lint/…` lines and no `× Some errors were emitted while running checks.`
   - `rtk proxy pnpm --filter web typecheck`
   - `rtk proxy pnpm --filter web test`
-  - `rtk proxy pnpm --filter web e2e -- import.spec.ts empty-states.spec.ts`
+  - `rtk proxy pnpm --filter web e2e import.spec.ts empty-states.spec.ts`
   - Then `rtk proxy pnpm typecheck --force` and `rtk proxy pnpm test --force`.
   - If you do not have `rtk`, drop the `rtk proxy` prefix.
   - If Biome reports only the format of our own files, run `rtk proxy pnpm exec biome check --write <our files>`.
@@ -166,8 +166,9 @@ These are the planner's decisions too. **The user has not confirmed them.**
   that the write sees. The server creates every name in `newAccounts`, `newCategories` and `newTags`. It does not
   match by name again: that would undo a «Crea nuovo» of A8. A row uses `accountId`, or else the account that the
   import created. New accounts are `checking`, with an opening balance of 0, as the Profile import of the phone.
-- **E4 Fingerprints of the existing rows.** `existingFingerprints(data)` in `write/import.ts` copies the function of
-  the phone (`apps/mobile/src/io/importService.ts`). Two copies of one rule break «No rule in two apps». «Report»
+- **E4 Fingerprints of the existing rows.** `knownFingerprints(data)` in `write/import.ts` is a private stand-in for
+  the function of the phone (`apps/mobile/src/io/importService.ts`). The rule is pure: core must own it. Swap the
+  stand-in for the core function when core exports it. Two copies of one rule break «No rule in two apps». «Report»
   names it as a candidate to move into core (3.6h or later).
 - **E5 The choices travel as arrays.** The client sends only the choices that the user changed, as
   `{ key, target }[]` for the accounts and for each direction of the categories. The server turns them into the
@@ -229,7 +230,7 @@ These are the planner's decisions too. **The user has not confirmed them.**
 No unit test: a pick of namespaces (AGENTS.md «Tests»). The test `keysResolve.test.ts` checks every literal key
 that the page asks for.
 
-- [ ] **Step 1: Check the keys**
+- [x] **Step 1: Check the keys**
 
 Run:
 
@@ -245,7 +246,7 @@ rtk proxy rg -n "^    data: \{" -A3 packages/i18n/src/locales/en.ts
 
 Expected: a `data` block with `title: 'Data'` (the crumb «‹ Dati»). If a name is missing, stop and report.
 
-- [ ] **Step 2: Write the module**
+- [x] **Step 2: Write the module**
 
 ```ts
 // apps/web/src/i18n/importMessages.ts
@@ -269,12 +270,12 @@ export function importMessages(catalog: Messages): ImportMessages {
 }
 ```
 
-- [ ] **Step 3: Typecheck**
+- [x] **Step 3: Typecheck**
 
 Run: `rtk proxy pnpm --filter web typecheck`
 Expected: no error in `importMessages.ts`. An error in a file of another plan is not ours: write it in «Report».
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add apps/web/src/i18n/importMessages.ts
@@ -288,7 +289,7 @@ git commit -m "feat(web): import page messages" -m "Co-Authored-By: Claude Opus 
 **Files:**
 - Create: `apps/web/src/server/trpc/routers/profile/import.test.ts`
 
-- [ ] **Step 1: Write the tests**
+- [x] **Step 1: Write the tests**
 
 ```ts
 // apps/web/src/server/trpc/routers/profile/import.test.ts
@@ -372,7 +373,7 @@ describe('profile.import (redesign 3.6e, D15, D19)', () => {
       anonymous.profile.import.preview({ text: CSV, mapping: spendeeMapping(CSV), matches: NO_MATCHES }),
     ).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
     await expect(
-      anonymous.profile.import.apply({ text: CSV, mapping: spendeeMapping(CSV), matches: NO_MATCHES }),
+      anonymous.profile.import.confirm({ text: CSV, mapping: spendeeMapping(CSV), matches: NO_MATCHES }),
     ).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
   });
 
@@ -422,7 +423,7 @@ describe('profile.import (redesign 3.6e, D15, D19)', () => {
     const ada = await onboarded('Ada');
     const input = { text: CSV, mapping: spendeeMapping(CSV), matches: ADA_MATCHES };
 
-    const first = await (await callerFor(ada.bearer)).profile.import.apply(input);
+    const first = await (await callerFor(ada.bearer)).profile.import.confirm(input);
     expect(first).toEqual({ ok: true, imported: 3, duplicates: 0, errors: 1 });
 
     const data = await readUserData(harness.db, ada.userId);
@@ -442,7 +443,7 @@ describe('profile.import (redesign 3.6e, D15, D19)', () => {
     expect(groceries?.tagIds).toEqual([tag?.id]);
 
     // A new caller: the context of the first one holds the rows it read.
-    const second = await (await callerFor(ada.bearer)).profile.import.apply(input);
+    const second = await (await callerFor(ada.bearer)).profile.import.confirm(input);
     expect(second).toEqual({ ok: true, imported: 0, duplicates: 3, errors: 1 });
     expect((await readUserData(harness.db, ada.userId)).transactions).toHaveLength(3);
   });
@@ -485,12 +486,12 @@ describe('profile.import (redesign 3.6e, D15, D19)', () => {
     const input = { text: CSV, mapping: spendeeMapping(CSV), matches };
 
     // The same choice works for its owner.
-    await (await callerFor(bob.bearer)).profile.import.apply(input);
+    await (await callerFor(bob.bearer)).profile.import.confirm(input);
     const bobData = await readUserData(harness.db, bob.userId);
     expect(new Set(bobData.transactions.map((row) => row.accountId))).toEqual(new Set(['acc-bob']));
 
     // For Ada the choice is ignored: «Conto BPM» is a new account of hers.
-    await (await callerFor(ada.bearer)).profile.import.apply(input);
+    await (await callerFor(ada.bearer)).profile.import.confirm(input);
     const adaData = await readUserData(harness.db, ada.userId);
     const bpm = adaData.accounts.find((row) => row.name === 'Conto BPM');
     expect(bpm).toBeDefined();
@@ -526,7 +527,7 @@ describe('profile.import (redesign 3.6e, D15, D19)', () => {
       Array.from({ length: IMPORT_LIMITS.columns + 1 }, () => '1').join(','),
     ].join('\n');
     await expect(
-      caller.profile.import.apply({ text: wide, mapping, matches: NO_MATCHES }),
+      caller.profile.import.confirm({ text: wide, mapping, matches: NO_MATCHES }),
     ).rejects.toMatchObject({ code: 'BAD_REQUEST', message: 'limit_columns' });
   });
 
@@ -536,7 +537,7 @@ describe('profile.import (redesign 3.6e, D15, D19)', () => {
     const mapping = spendeeMapping(CSV);
 
     await expect(
-      caller.profile.import.apply({
+      caller.profile.import.confirm({
         text: CSV,
         mapping: { ...mapping, columns: { ...mapping.columns, amount: null } },
         matches: NO_MATCHES,
@@ -557,16 +558,16 @@ describe('profile.import (redesign 3.6e, D15, D19)', () => {
       caller.profile.import.preview({ text: CSV, mapping: spendeeMapping(CSV), matches: NO_MATCHES }),
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });
     await expect(
-      caller.profile.import.apply({ text: CSV, mapping: spendeeMapping(CSV), matches: NO_MATCHES }),
+      caller.profile.import.confirm({ text: CSV, mapping: spendeeMapping(CSV), matches: NO_MATCHES }),
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 });
 ```
 
-- [ ] **Step 2: Run the tests and see them fail**
+- [x] **Step 2: Run the tests and see them fail**
 
-Run: `rtk proxy pnpm --filter web test -- src/server/trpc/routers/profile/import.test.ts`
-Expected: FAIL. The stub router has no `start`, `preview` or `apply`, so each test fails with a TypeError
+Run: `rtk proxy pnpm --filter web test src/server/trpc/routers/profile/import.test.ts`
+Expected: FAIL. The stub router has no `start`, `preview` or `confirm`, so each test fails with a TypeError
 (`… is not a function`). Do not commit yet.
 
 ---
@@ -576,7 +577,7 @@ Expected: FAIL. The stub router has no `start`, `preview` or `apply`, so each te
 **Files:**
 - Create: `apps/web/src/server/write/import.ts`
 
-- [ ] **Step 1: Write the module**
+- [x] **Step 1: Write the module**
 
 ```ts
 // apps/web/src/server/write/import.ts
@@ -713,10 +714,14 @@ export function readImportFile(text: string, mapping: ImportMapping): FileRead {
 }
 
 /**
- * The fingerprints of the rows that exist (§11.3), as the phone's `existingFingerprints` (E4). A transfer has no
- * importable equivalent: the importer makes only expenses and income.
+ * The fingerprints of the rows that exist (§11.3). A transfer has no importable equivalent: the importer makes only
+ * expenses and income.
+ *
+ * A STAND-IN, not the rule's home: the phone has the same rule (`existingFingerprints` in
+ * `apps/mobile/src/io/importService.ts`), and «no rule in two apps» puts it in `@saldo/core` io. When core exports
+ * it, delete this function and call core's in `contextOf`, the one caller.
  */
-export function existingFingerprints(data: UserData): Set<string> {
+function knownFingerprints(data: UserData): Set<string> {
   const accountName = new Map(data.accounts.map((account) => [account.id, account.name]));
   const fingerprints = new Set<string>();
   for (const row of data.transactions) {
@@ -757,7 +762,7 @@ function contextOf(
     accounts: data.accounts,
     categories: data.categories,
     tags: data.tags,
-    existingFingerprints: existingFingerprints(data),
+    existingFingerprints: knownFingerprints(data),
     matches: matches === undefined ? undefined : matchesOf(matches),
   };
 }
@@ -982,7 +987,7 @@ error. A difference in a field means the schema is wrong: fix the schema, not th
 import list does not exist (`ImportFileValues`, `ImportMatchCandidates`, `UserData`), run
 `rtk proxy rg -n "export (type|interface) <Name>" packages/core/src` and use the real name.
 
-- [ ] **Step 2: Typecheck**
+- [x] **Step 2: Typecheck**
 
 Run: `rtk proxy pnpm --filter web typecheck`
 Expected: no error in `write/import.ts`. The test file of Task 2 still fails: the router is the stub.
@@ -994,13 +999,13 @@ Expected: no error in `write/import.ts`. The test file of Task 2 still fails: th
 **Files:**
 - Modify: `apps/web/src/server/trpc/routers/profile/import.ts`
 
-- [ ] **Step 1: Read the stub**
+- [x] **Step 1: Read the stub**
 
 Run: `rtk proxy cat apps/web/src/server/trpc/routers/profile/import.ts`
 Expected: `export const profileImportRouter = router({});`. If the file is missing, plan 3.6b is not done: stop and
 report.
 
-- [ ] **Step 2: Replace the body of the stub**
+- [x] **Step 2: Replace the body of the stub**
 
 ```ts
 // apps/web/src/server/trpc/routers/profile/import.ts
@@ -1012,7 +1017,7 @@ import { unwrapWrite } from '../../writeFailed';
 
 /**
  * Profilo → Dati → Importa (redesign 3.6e, A15). The server never takes a plan from the client (D19): `preview` and
- * `apply` read the file again and plan with the session user's own rows (A8).
+ * `confirm` read the file again and plan with the session user's own rows (A8).
  *
  * `preview` is a mutation (E1): a query would put the file (up to 2 MB) in the URL and in the query key.
  */
@@ -1027,7 +1032,8 @@ export const profileImportRouter = router({
     .mutation(async ({ ctx, input }) =>
       unwrapWrite(await previewImport(ctx.db, ctx.user.id, input)),
     ),
-  apply: userProcedure
+  /** «Importa». `apply` is a reserved word of a tRPC router. */
+  confirm: userProcedure
     .input(importInputSchema)
     .mutation(async ({ ctx, input }) =>
       unwrapWrite(await applyImport(ctx.db, ctx.user.id, input, ctx.now)),
@@ -1035,13 +1041,13 @@ export const profileImportRouter = router({
 });
 ```
 
-- [ ] **Step 3: Run the tests and see them pass**
+- [x] **Step 3: Run the tests and see them pass**
 
-Run: `rtk proxy pnpm --filter web test -- src/server/trpc/routers/profile/import.test.ts`
+Run: `rtk proxy pnpm --filter web test src/server/trpc/routers/profile/import.test.ts`
 Expected: PASS, 7 tests. If the test of the limits fails on `limit_bytes` with a zod error, check that
 `'é'.repeat(IMPORT_LIMITS.bytes / 2 + 1)` has 1 000 001 UTF-16 units (under the zod limit) and 2 000 002 bytes.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add apps/web/src/server/write/import.ts apps/web/src/server/trpc/routers/profile/import.test.ts
@@ -1057,7 +1063,7 @@ git commit -m "feat(web): CSV import preview and apply on the server" -m "Co-Aut
 
 No unit test: it calls the core parser and copies cells. The Playwright spec of Task 9 loads a real file.
 
-- [ ] **Step 1: Write the module**
+- [x] **Step 1: Write the module**
 
 ```ts
 // apps/web/src/features/import/importFile.ts
@@ -1151,7 +1157,7 @@ export function targetOf(value: string): ImportMatchTarget {
 }
 ```
 
-- [ ] **Step 2: Typecheck and commit**
+- [x] **Step 2: Typecheck and commit**
 
 Run: `rtk proxy pnpm --filter web typecheck`
 Expected: no error in `features/import/`.
@@ -1171,7 +1177,7 @@ git commit -m "feat(web): read a CSV file for the import columns" -m "Co-Authore
 
 The step components of Task 7 do not exist yet. Write this task and Task 7, then typecheck once.
 
-- [ ] **Step 1: The page**
+- [x] **Step 1: The page**
 
 ```tsx
 // apps/web/app/(app)/profile/import/page.tsx
@@ -1207,7 +1213,7 @@ export default async function ImportPage({
 }
 ```
 
-- [ ] **Step 2: The island**
+- [x] **Step 2: The island**
 
 ```tsx
 // apps/web/app/(app)/profile/import/ImportView.tsx
@@ -1231,6 +1237,7 @@ import {
 } from '../../../../src/features/import/importFile';
 import { reasonOf } from '../../../../src/features/transactions/useTransactionForm';
 import type { ImportMessages } from '../../../../src/i18n/importMessages';
+import type { ImportPreview } from '../../../../src/server/write/import';
 import { AsyncSection } from '../../../../src/ui/AsyncSection';
 import { FormFrame } from '../../../../src/ui/form/FormFrame';
 import { Crumb } from '../../../../src/ui/profile/Crumb';
@@ -1303,7 +1310,7 @@ function ImportFlow({ env }: { env: ImportEnv }) {
   const { profile } = useProfileInvalidation();
   const { data: start } = useSuspenseQuery(trpc.profile.import.start.queryOptions());
   const preview = useMutation(trpc.profile.import.preview.mutationOptions());
-  const apply = useMutation(trpc.profile.import.apply.mutationOptions());
+  const apply = useMutation(trpc.profile.import.confirm.mutationOptions());
 
   const [step, setStep] = useState<ImportStep>('file');
   const [file, setFile] = useState<LoadedImportFile | null>(null);
@@ -1311,6 +1318,8 @@ function ImportFlow({ env }: { env: ImportEnv }) {
   const [choices, setChoices] = useState<ImportChoices>(NO_CHOICES);
   const [error, setError] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<ImportOutcome | null>(null);
+  // The answer of the last preview that succeeded. Not `preview.data`: a new `mutate` empties it while it runs.
+  const [shown, setShown] = useState<ImportPreview | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   // The heading of each step takes the focus when the step opens (Lessons: focus on open).
@@ -1337,25 +1346,34 @@ function ImportFlow({ env }: { env: ImportEnv }) {
     setFile(loaded.file);
     setMapping(loaded.mapping);
     setChoices(NO_CHOICES);
+    setShown(null);
     setStep('columns'); // E7
   };
 
-  const runPreview = (nextChoices: ImportChoices) => {
+  const runPreview = (nextChoices: ImportChoices, onFailed?: () => void) => {
     if (file === null || mapping === null) return;
     setError(null);
     preview.mutate(
       { text: file.text, mapping, matches: matchesOf(nextChoices) },
       {
-        onSuccess: () => setStep('preview'),
-        onError: (caught) => setError(errorText(t, reasonOf(caught))),
+        onSuccess: (result) => {
+          setShown(result.preview);
+          setStep('preview');
+        },
+        onError: (caught) => {
+          onFailed?.();
+          setError(errorText(t, reasonOf(caught)));
+        },
       },
     );
   };
 
+  /** A choice of «Valori nel file»: the preview plans again with it. A failed preview keeps the last choices. */
   const choose = (group: ImportChoiceGroup, key: string, target: ImportMatchTarget) => {
+    const previous = choices;
     const next = { ...choices, [group]: { ...choices[group], [key]: target } };
     setChoices(next);
-    runPreview(next);
+    runPreview(next, () => setChoices(previous));
   };
 
   const confirm = () => {
@@ -1382,7 +1400,6 @@ function ImportFlow({ env }: { env: ImportEnv }) {
     return <ResultStep env={env} outcome={outcome} headingRef={headingRef} />;
   }
 
-  const shown = preview.data?.preview;
   const errorLine =
     error === null ? null : (
       <p className={styles.error} role="alert">
@@ -1390,7 +1407,7 @@ function ImportFlow({ env }: { env: ImportEnv }) {
       </p>
     );
 
-  if (step === 'preview' && shown !== undefined) {
+  if (step === 'preview' && shown !== null) {
     return (
       <FormFrame
         title={t('csvImport.title')}
@@ -1466,8 +1483,9 @@ function ImportFlow({ env }: { env: ImportEnv }) {
 
 Notes for the implementer:
 
-- `preview.data` holds the answer of the last preview that succeeded. A failed preview keeps the step and shows the
-  error under the form.
+- `shown` holds the answer of the last preview that succeeded. `preview.data` cannot: TanStack Query empties it when a
+  new `mutate` starts, and the page fell back to File during each re-preview. A failed preview keeps the step, keeps
+  the last choices and shows the error under the form.
 - If Biome reports the `biome-ignore` comment as unused, remove the comment.
 - If `useFinanceInvalidation` or `useProfileInvalidation` has another name in `src/client/invalidate.ts`, read that
   file and use the real names. Do not change it (3.6b owns it).
@@ -1486,7 +1504,7 @@ Notes for the implementer:
 
 No component test (AGENTS.md «Tests»): the Playwright spec of Task 9 covers the steps.
 
-- [ ] **Step 1: The step list**
+- [x] **Step 1: The step list**
 
 ```tsx
 // apps/web/app/(app)/profile/import/StepList.tsx
@@ -1532,7 +1550,7 @@ export function StepList({ env, current }: { env: ImportEnv; current: Exclude<Im
 }
 ```
 
-- [ ] **Step 2: File**
+- [x] **Step 2: File**
 
 ```tsx
 // apps/web/app/(app)/profile/import/FileStep.tsx
@@ -1630,7 +1648,7 @@ If Biome reports a `lint/a11y/…` rule on the drag handlers of the `<label>`, r
 label and add one `biome-ignore` line above it, with the reason «the drop zone is the label of the file input;
 the input is the keyboard path». Write the deviation in «Report».
 
-- [ ] **Step 3: Colonne**
+- [x] **Step 3: Colonne**
 
 ```tsx
 // apps/web/app/(app)/profile/import/ColumnsStep.tsx
@@ -1737,7 +1755,7 @@ export function ColumnsStep({
 }
 ```
 
-- [ ] **Step 4: Anteprima**
+- [x] **Step 4: Anteprima**
 
 ```tsx
 // apps/web/app/(app)/profile/import/PreviewStep.tsx
@@ -1818,21 +1836,30 @@ export function PreviewStep({
   const picker = (
     group: ImportChoiceGroup,
     value: { key: string; name: string; match: string | null },
-    options: SelectOption[],
-  ) => (
-    <div key={`${group}:${value.key}`} className={styles.valueRow} aria-disabled={busy || undefined}>
-      <Select
-        label={value.name}
-        value={pickerValue(choices[group][value.key], value.match)}
-        options={options}
-        placeholder={t('csvImport.createNewCategory')}
-        hintInTrigger={false}
-        onChange={(next) => {
-          if (!busy) onChoose(group, value.key, targetOf(next));
-        }}
-      />
-    </div>
-  );
+    candidates: SelectOption[],
+  ) => {
+    // A value can match an archived row by name: it is not a candidate, but the import uses it.
+    const options =
+      value.match === null || candidates.some((option) => option.value === value.match)
+        ? candidates
+        : [...candidates, { value: value.match, label: value.name }];
+    return (
+      <div key={`${group}:${value.key}`} className={styles.valueRow} aria-disabled={busy || undefined}>
+        <Select
+          label={value.name}
+          value={pickerValue(choices[group][value.key], value.match)}
+          options={options}
+          placeholder={
+            group === 'accounts' ? t('csvImport.createNewAccount') : t('csvImport.createNewCategory')
+          }
+          hintInTrigger={false}
+          onChange={(next) => {
+            if (!busy) onChoose(group, value.key, targetOf(next));
+          }}
+        />
+      </div>
+    );
+  };
 
   return (
     <>
@@ -1843,10 +1870,9 @@ export function PreviewStep({
           errors: summary.errors,
         })}
       </p>
-      <p className={styles.note}>
-        {what === null ? '' : `${t('csvImport.willCreate', { what })} `}
-        {t('csvImport.nothingSaved')}
-      </p>
+      {/* Two lines: `willCreate` is a sentence without a full stop. */}
+      {what === null ? null : <p className={styles.note}>{t('csvImport.willCreate', { what })}</p>}
+      <p className={styles.note}>{t('csvImport.nothingSaved')}</p>
 
       {preview.rows.length === 0 ? null : (
         <div className={styles.tableWrap}>
@@ -1924,7 +1950,7 @@ E14 says the pickers are disabled while a preview runs. `Select` has no `disable
 to 3.6b. So the picker ignores a change while `busy` is true. Write this in «Report» as a request to 3.6h: add
 `disabled` to `Select`.
 
-- [ ] **Step 5: The result**
+- [x] **Step 5: The result**
 
 ```tsx
 // apps/web/app/(app)/profile/import/ResultStep.tsx
@@ -1984,7 +2010,7 @@ export function ResultStep({
 }
 ```
 
-- [ ] **Step 6: The styles**
+- [x] **Step 6: The styles**
 
 ```css
 /* apps/web/app/(app)/profile/import/import.module.css */
@@ -2321,7 +2347,7 @@ Then, for each name, run `rtk proxy rg -n -- "--<name>:" packages/ui/src/css.ts 
 does not exist with the nearest token that `apps/web/src/ui/form/form.module.css` uses. AGENTS.md: no hard-coded
 colours, radii or font sizes.
 
-- [ ] **Step 7: Typecheck, lint and test**
+- [x] **Step 7: Typecheck, lint and test**
 
 Run: `rtk proxy pnpm --filter web typecheck`
 Expected: no error in `profile/import/` or `features/import/`.
@@ -2329,10 +2355,10 @@ Expected: no error in `profile/import/` or `features/import/`.
 Run: `rtk proxy pnpm lint`
 Expected: no `lint/…` line in our files and no `× Some errors were emitted while running checks.`
 
-Run: `rtk proxy pnpm --filter web test -- src/i18n/keysResolve.test.ts`
+Run: `rtk proxy pnpm --filter web test src/i18n/keysResolve.test.ts`
 Expected: PASS. A missing key is a typo in our code: fix the code, never the catalog.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add "apps/web/app/(app)/profile/import"
@@ -2348,7 +2374,7 @@ git commit -m "feat(web): CSV import page at /profile/import" -m "Co-Authored-By
 - Modify: `apps/web/app/(app)/stats/EmptyStats.tsx`
 - Modify: `apps/web/e2e/empty-states.spec.ts` (two assertions only)
 
-- [ ] **Step 1: EmptyList**
+- [x] **Step 1: EmptyList**
 
 Replace these lines:
 
@@ -2364,7 +2390,7 @@ with:
 const IMPORT_HREF = '/profile/import';
 ```
 
-- [ ] **Step 2: EmptyStats**
+- [x] **Step 2: EmptyStats**
 
 Replace these lines:
 
@@ -2380,7 +2406,7 @@ with:
 const IMPORT_HREF = '/profile/import';
 ```
 
-- [ ] **Step 3: The two assertions**
+- [x] **Step 3: The two assertions**
 
 In `apps/web/e2e/empty-states.spec.ts`, find the two assertions on the link `t('transactions.importCsv')`:
 
@@ -2389,7 +2415,7 @@ Expected: two lines (about lines 115 and 224).
 
 In each of the two, replace `'/profile/data',` with `'/profile/import',`. Change nothing else in the file.
 
-- [ ] **Step 4: Typecheck and commit**
+- [x] **Step 4: Typecheck and commit**
 
 Run: `rtk proxy pnpm --filter web typecheck`
 Expected: no new error.
@@ -2405,7 +2431,7 @@ git commit -m "feat(web): the empty states link to the CSV import" -m "Co-Author
 **Files:**
 - Create: `apps/web/e2e/import.spec.ts`
 
-- [ ] **Step 1: Write the spec**
+- [x] **Step 1: Write the spec**
 
 ```ts
 // apps/web/e2e/import.spec.ts
@@ -2438,7 +2464,7 @@ test('import a CSV: columns, values, preview, result, and a second run that find
   browser,
   t,
 }) => {
-  const member = await createMember(browser, t, { name: 'Importa', email: 'import@e2e.test' });
+  const member = await createMember(browser, t, { name: 'Importa', email: 'import-csv@e2e.test' });
   const { page } = member;
   const file = spendeeFile();
   const summary = (imported: number, skipped: number, errors: number) =>
@@ -2486,16 +2512,16 @@ test('import a CSV: columns, values, preview, result, and a second run that find
 });
 ```
 
-- [ ] **Step 2: Run the two specs**
+- [x] **Step 2: Run the two specs**
 
 Run: `pgrep -f "playwright test"`
 Expected: no output. If it prints a process id, wait until the other run stops, then run it again.
 
-Run: `rtk proxy pnpm --filter web e2e -- import.spec.ts empty-states.spec.ts`
+Run: `rtk proxy pnpm --filter web e2e import.spec.ts empty-states.spec.ts`
 Expected: every test passes. If the combobox of «Food & Drink» is not found, the Select label is not the value
 name: read `PreviewStep.tsx` and fix the code, not the spec.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add apps/web/e2e/import.spec.ts
@@ -2511,13 +2537,13 @@ git commit -m "test(web): e2e import a CSV" -m "Co-Authored-By: Claude Opus 5.5 
 
 This plan deletes no key (Lessons: 3.6h deletes keys).
 
-- [ ] **Step 1: The keys of the empty states**
+- [x] **Step 1: The keys of the empty states**
 
 Run: `rtk proxy rg -n "transactions.importCsv(Prompt)?'" apps/web/app`
 Expected: `EmptyList.tsx` reads `transactions.importCsvPrompt` and `transactions.importCsv`. `EmptyStats.tsx` reads
 `transactions.importCsv`. These keys stay read: only the href changed.
 
-- [ ] **Step 2: The `csvImport` keys that the web does not read**
+- [x] **Step 2: The `csvImport` keys that the web does not read**
 
 Run:
 
@@ -2530,7 +2556,7 @@ Expected: `pick`, `reading` and `preview` give 1 or more: the web reads them. `d
 them before. The phone reads them (`apps/mobile/src/features/import/ImportWizard.tsx`). Plan 3.6g changes that
 file, so 3.6h decides after 3.6g.
 
-- [ ] **Step 3: Write the result in «Report»**
+- [x] **Step 3: Write the result in «Report»**
 
 Expected result: **no key stops being read because of this plan.** Write the keys of Step 2 in «Report» under
 «Keys not read by the web», for 3.6h.
@@ -2539,12 +2565,12 @@ Expected result: **no key stops being read because of this plan.** Write the key
 
 ### Task 11: Gates and screens
 
-- [ ] **Step 1: Lint**
+- [x] **Step 1: Lint**
 
 Run: `rtk proxy pnpm lint`
 Expected: no `lint/…` line and no `× Some errors were emitted while running checks.`
 
-- [ ] **Step 2: Typecheck and tests of the web**
+- [x] **Step 2: Typecheck and tests of the web**
 
 Run: `rtk proxy pnpm --filter web typecheck`
 Expected: no error.
@@ -2552,15 +2578,15 @@ Expected: no error.
 Run: `rtk proxy pnpm --filter web test`
 Expected: PASS. The count is the count before this plan plus 7 (write both numbers in «Report»).
 
-- [ ] **Step 3: Playwright**
+- [x] **Step 3: Playwright**
 
 Run: `pgrep -f "playwright test"`
 Expected: no output.
 
-Run: `rtk proxy pnpm --filter web e2e -- import.spec.ts empty-states.spec.ts`
+Run: `rtk proxy pnpm --filter web e2e import.spec.ts empty-states.spec.ts`
 Expected: every test passes.
 
-- [ ] **Step 4: The whole repository**
+- [x] **Step 4: The whole repository**
 
 Run: `rtk proxy pnpm typecheck --force`
 Expected: no error. An error in a file of another plan is not ours: write it in «Report».
@@ -2568,7 +2594,7 @@ Expected: no error. An error in a file of another plan is not ours: write it in 
 Run: `rtk proxy pnpm test --force`
 Expected: PASS.
 
-- [ ] **Step 5: A large file (E16)**
+- [x] **Step 5: A large file (E16)**
 
 Make a file of 20 000 rows in the scratch folder of your session (not in the repository):
 
@@ -2580,7 +2606,7 @@ Start the web app for a local run, as `docs/self-hosting.md` says. Sign in with 
 the file at `/profile/import`. Write the time from «Importa» to the result in
 «Report». If it is above 30 seconds, write it as a risk for 3.6h. Do not change `writeChanges.ts`.
 
-- [ ] **Step 6: Screens**
+- [x] **Step 6: Screens**
 
 Open `/profile/import` at 1440 px and at 500 px, in the light and the dark theme. Do each step. Make sure that:
 
@@ -2592,20 +2618,45 @@ Open `/profile/import` at 1440 px and at 500 px, in the light and the dark theme
 
 ## Report
 
-Fill this section when the plan is done.
-
-- **Commits:** (hash and subject of each commit)
-- **Tests:** web tests before / after (expected +7), full `pnpm test --force` result.
-- **Playwright:** result of `import.spec.ts` and `empty-states.spec.ts`.
-- **Keys that stop being read:** none expected (Task 10). Keys not read by the web, for 3.6h: (Task 10 Step 2).
+- **Commits:** `a4dd0871` feat(web): import page messages; `51b01acb` feat(web): CSV import preview and apply on the
+  server; `a9ca9b84` feat(web): read a CSV file for the import columns; `f709ddf8` feat(web): CSV import page at
+  /profile/import; `23d47c20` feat(web): the empty states link to the CSV import; `d578754d` test(web): e2e import a
+  CSV; `b09ca25f` fix(web): the import preview says what it creates on a line of its own; this commit (the plan).
+- **Tests:** web 722 passed, 3 skipped with this plan's 7 tests (the other plans add tests at the same time, so a
+  clean «before» count does not exist). At the end: web 733 passed, 3 skipped. `pnpm test --force`: core 573, ui 34,
+  i18n 43, mobile 260 (39 suites), web 733: all pass. `pnpm typecheck --force`: 6 of 6. `pnpm lint`: clean.
+- **Playwright:** `import.spec.ts` and `empty-states.spec.ts`: 9 of 9 passed. Full suite: 113 passed, 1 skipped.
+- **Keys that stop being read:** none. Keys not read by the web, for 3.6h: `csvImport.detected` and
+  `csvImport.preset_{spendee,saldo,generic}` (read by no app now); `csvImport.defaultCategory`,
+  `csvImport.defaultCategoryPlaceholder` and `csvImport.backToMapping` (read by the phone only, `ImportWizard.tsx`).
 - **Dead code for 3.6h:**
-  - `existingFingerprints` in `apps/web/src/server/write/import.ts` copies the phone's function in
-    `apps/mobile/src/io/importService.ts` (E4). Candidate: move it into `@saldo/core` io.
+  - `knownFingerprints` in `apps/web/src/server/write/import.ts` stands in for the phone's `existingFingerprints`
+    in `apps/mobile/src/io/importService.ts` (E4). The rule is pure. Move it into `@saldo/core` io; both apps call it.
   - `Select` has no `disabled` prop (Task 7 Step 4). Candidate: add it in `src/ui/Select.tsx`.
+  - Dati's «Scegli un file» link keeps `prefetch={false}` (a 3.6b file). 3.6h removes it.
 - **Core gaps:**
   - `planImport` does not check the schema limits of names, descriptions and notes (E10). One long value refuses the
     whole import with `invalid`.
   - The web has no control for the date format, the decimal separator or a default category (E8).
-- **Large file:** time of the import of 20 000 rows (Task 11 Step 5).
-- **Deviations:** (each step that did not go as written, and why)
-- **Errors outside the allowlist:** (file, error, and the plan that owns the file)
+- **Large file:** 20 000 rows (1.46 MB) through the e2e stack (Next production build, PGlite over a socket): preview
+  0.3 s, «Importa» to the result 18.6 s. Under 30 s, but PGlite is not the production Postgres. Measure again on
+  Postgres before a release.
+- **Screens:** 1440 px and 500 px, light and dark, each step: no clipped text, no horizontal scroll, no console
+  error. The menu marks Dati as current. The crumb goes to `/profile/data`. At 500 px the frame shows «‹ Profilo»
+  over «‹ Dati» (3.6b frame).
+- **Deviations:**
+  - `apply` is a reserved word of a tRPC router (`Reserved words used in router({}) call: apply`). The procedure is
+    `profile.import.confirm`. The server function keeps the name `applyImport`.
+  - E4: the duplicate check is a private stand-in (`knownFingerprints`), not an exported copy. Core must own it.
+  - `ImportView` keeps the last preview in state. `preview.data` is empty while a new `mutate` runs, so the page fell
+    back to File during each re-preview. A failed re-preview restores the last choices.
+  - `PreviewStep`: a value that matches an archived row by name shows that row as an option (it is not a
+    candidate, but the import uses it). The placeholder names an account or a category, by group.
+  - «Verranno creati: …» and «Non salviamo niente…» are two lines: `willCreate` has no full stop.
+  - The test of A8 also points a value at a category of another user. The test of A9 also checks `limit_cell` and
+    `limit_rows`, and that nothing is written.
+  - The e2e member is `import-csv@e2e.test`. `pnpm --filter web test` and `e2e` take the path without `--`.
+  - Task 11 Step 5 ran through the e2e stack (a temporary test, not committed), not a manual local run.
+- **Errors outside the allowlist:** during the run, `src/server/write/categories.ts` (syntax error),
+  `profile/categories.test.ts` (TS2339) and `profile/categories/CategoryFormCard.tsx` (TS2741), all plan 3.6c and all
+  gone at the end. The full Playwright run logs a failed `admin.accounts.list` query (plan 3.6d); its test passes.
