@@ -1820,7 +1820,7 @@ function AppearanceCard({ settings, t }: { settings: Shown; t: T }) {
   const theme = useSaveSetting(settings.theme);
   const error = language.error ?? theme.error;
   return (
-    <SettingsCard title={t('profile.appearanceSection')}>
+    <SettingsCard title={t('common.appearance')}>
       {error === null ? null : <Alert body={error} />}
       <SettingsRow title={t('profile.language')}>
         <Select
@@ -2344,7 +2344,7 @@ translator, the locale and the period from it (check: the download links need th
 gives `today`, `def` and `period` through `pageState`). Draw two `SettingsCard`s:
 
 1. «Esporta» (`io.exportSection`): the three download rows of today, each a `SettingsRow` with its link.
-2. «Importa» (`io.importSection`): one row «Importa da CSV» (`web.data.csvImport`, value `web.data.csvImportHint`)
+2. «Importa» (`io.importSection`): one row «Importa da CSV» (`transactions.importCsv`, value `web.data.csvImportHint`)
    with a link «Scegli un file» (`web.data.chooseFile`) to `/profile/import`. Plan 3.6e makes that page.
 
 Keep the note `web.data.phoneNote` under the cards. Remove `SettingsSection`, `SettingsBox` and `SummaryRow` from
