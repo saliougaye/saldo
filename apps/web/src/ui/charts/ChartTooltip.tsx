@@ -177,3 +177,63 @@ export function HitRect({
 }) {
   return <rect className={styles.hit} {...rect} {...hitProps(handlers, label, onActivate)} />;
 }
+
+const percent = (part: number, whole: number) => `${(part / whole) * 100}%`;
+
+/**
+ * A real `<button>` over a mark of a chart that does something (a column that opens a period, a day that opens
+ * its list, a node that filters): drawn as a transparent box at the mark's place, so it keeps the native focus,
+ * Enter and Space. `view` is the SVG's `viewBox` size; the box is in the same units. `onIntent` runs on hover
+ * and focus (a prefetch, tRPC spec §04).
+ */
+export function HitButton({
+  view,
+  box,
+  handlers,
+  label,
+  pressed,
+  current = false,
+  onActivate,
+  onIntent,
+}: {
+  view: { width: number; height: number };
+  box: { x: number; y: number; width: number; height: number };
+  handlers: HoverHandlers;
+  label: string;
+  /** `aria-pressed`: a mark that toggles a filter or a list. */
+  pressed?: boolean;
+  /** `aria-current`: the mark of what the page shows. */
+  current?: boolean;
+  onActivate: () => void;
+  onIntent?: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={styles.hitButton}
+      style={{
+        left: percent(box.x, view.width),
+        top: percent(box.y, view.height),
+        width: percent(box.width, view.width),
+        height: percent(box.height, view.height),
+      }}
+      aria-label={label}
+      aria-pressed={pressed}
+      aria-current={current ? 'true' : undefined}
+      onPointerEnter={() => {
+        handlers.onPointerEnter();
+        onIntent?.();
+      }}
+      onPointerLeave={handlers.onPointerLeave}
+      onFocus={() => {
+        handlers.onFocus();
+        onIntent?.();
+      }}
+      onBlur={handlers.onBlur}
+      onClick={() => {
+        handlers.onClick();
+        onActivate();
+      }}
+    />
+  );
+}

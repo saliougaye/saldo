@@ -39,6 +39,7 @@ import { foldOthers } from '@saldo/ui';
 import type { FinanceScope } from '../../server/trpc/scope';
 import { periodFromParam, type WebPeriodView } from '../period/periodParams';
 import { forecastView } from './forecastView';
+import { OTHERS_KEY } from './statsKeys';
 
 export interface StatsCategory {
   id: string;
@@ -323,9 +324,6 @@ export function statsPeriods(scope: StatsScope, categoryId?: string | null): Sta
 
 /** How many categories «Giorno per giorno» colours: the rest is «Altre». */
 const DAILY_SERIES = 5;
-
-/** The key of «Altre» in the segments of a day. */
-export const OTHERS_KEY = 'others';
 
 export interface StatsDaily {
   days: {

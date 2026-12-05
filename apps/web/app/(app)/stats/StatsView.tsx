@@ -10,9 +10,9 @@ import {
   type SignDisplay,
 } from '@saldo/i18n/format';
 import { makeTranslator } from '@saldo/i18n/translate';
-import { type QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTRPC } from '../../../src/client/trpc';
 import { periodHref } from '../../../src/features/period/periodParams';
 import type { StatsMessages } from '../../../src/i18n/statsMessages';
@@ -26,8 +26,15 @@ import { SplitLayout } from '../../../src/ui/SplitLayout';
 import { useIntentPrefetch } from '../../../src/ui/useIntentPrefetch';
 import { CategoryBar, CategoryBarSkeleton } from './CategoryBar';
 import { CATEGORY_PARAM } from './categoryParam';
+import { DailyCard } from './DailyCard';
 import { EmptyStats } from './EmptyStats';
+import { ExpenseList, ExpenseListSkeleton } from './ExpenseList';
 import { FigureCards, FigureCardsSkeleton } from './FigureCards';
+import { FlowCard } from './FlowCard';
+import { ForecastCard } from './ForecastCard';
+import { GapCard } from './GapCard';
+import { PeriodsCard } from './PeriodsCard';
+import { CardSkeleton } from './StatsCard';
 import styles from './stats.module.css';
 import {
   type OpenList,
@@ -36,8 +43,11 @@ import {
   type StatsEnv,
   type StatsPeriod,
   sameList,
+  useStats,
 } from './statsContext';
+import { TagCard } from './TagCard';
 import { useCategoryFilter } from './useCategoryFilter';
+import { WhereCard } from './WhereCard';
 
 type Trpc = ReturnType<typeof useTRPC>;
 
@@ -119,21 +129,25 @@ export function StatsView(props: StatsViewProps) {
     setList((open) => (sameList(open, next) ? null : next));
   }, []);
 
-  const closeList = useCallback(() => setList(null), []);
+  // A closed list gives the focus back to the control that opened it, if that control is still there.
+  const closeList = useCallback(() => {
+    setList(null);
+    const from = opener.current;
+    if (from?.isConnected === true) from.focus();
+  }, []);
 
-  // Esc closes the open list and gives the focus back to the control that opened it.
+  // Esc closes the open list.
   useEffect(() => {
     if (list === null) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
       if (document.querySelector('[role="dialog"]') !== null) return;
       event.preventDefault();
-      setList(null);
-      opener.current?.focus();
+      closeList();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [list]);
+  }, [list, closeList]);
 
   const queryClient = useQueryClient();
   // The hover of a column runs often: `prefetchQuery` reads the cache first.
@@ -223,11 +237,6 @@ export function StatsView(props: StatsViewProps) {
   const sectionStrings = { sectionError: t('web.status.sectionError'), retry: t('common.retry') };
   const forecast = period.ahead > 0;
 
-  // The empty card replaces the charts (mockup `emptyCard`). It reads the figures without suspending: until
-  // they come, the sections show their skeletons.
-  const { data: figures } = useQuery(trpc.stats.figures.queryOptions(env.input));
-  const empty = figures !== undefined && figures.kind !== 'forecast' ? figures.empty : null;
-
   return (
     <StatsContext.Provider value={env}>
       <div className={styles.page}>
@@ -263,30 +272,113 @@ export function StatsView(props: StatsViewProps) {
             />
           }
         />
-        {empty === null ? (
-          <SplitLayout
-            kind="figures"
-            first={
-              <div className={styles.figures}>
-                <AsyncSection skeleton={<FigureCardsSkeleton />} strings={sectionStrings}>
-                  <FigureCards />
-                </AsyncSection>
-              </div>
-            }
-            second={
-              <div className={styles.charts}>
-                {!forecast && category !== null ? (
-                  <AsyncSection skeleton={<CategoryBarSkeleton />} strings={sectionStrings}>
-                    <CategoryBar />
+        <AsyncSection skeleton={<StatsSkeleton forecast={forecast} />} strings={sectionStrings}>
+          <EmptySwitch label={props.periodLabel}>
+            <SplitLayout
+              kind="figures"
+              first={
+                <div className={styles.figures}>
+                  <AsyncSection skeleton={<FigureCardsSkeleton />} strings={sectionStrings}>
+                    <FigureCards />
                   </AsyncSection>
-                ) : null}
-              </div>
-            }
-          />
-        ) : (
-          <EmptyStats label={props.periodLabel} nearest={empty.nearest} />
-        )}
+                </div>
+              }
+              second={
+                <div className={styles.charts}>
+                  {!forecast && category !== null ? (
+                    <AsyncSection skeleton={<CategoryBarSkeleton />} strings={sectionStrings}>
+                      <CategoryBar />
+                    </AsyncSection>
+                  ) : null}
+                  {!forecast && list?.kind === 'category' ? (
+                    <section className={`${styles.card} ${styles.drillCard}`}>
+                      <AsyncSection skeleton={<ExpenseListSkeleton />} strings={sectionStrings}>
+                        <ExpenseList list={list} />
+                      </AsyncSection>
+                    </section>
+                  ) : null}
+                  <AsyncSection skeleton={<CardSkeleton height={170} />} strings={sectionStrings}>
+                    <PeriodsCard />
+                  </AsyncSection>
+                  {forecast ? (
+                    <AsyncSection skeleton={<CardSkeleton height={250} />} strings={sectionStrings}>
+                      <ForecastCard />
+                    </AsyncSection>
+                  ) : (
+                    <>
+                      <AsyncSection
+                        skeleton={<CardSkeleton height={200} />}
+                        strings={sectionStrings}
+                      >
+                        <DailyCard sectionStrings={sectionStrings} />
+                      </AsyncSection>
+                      <AsyncSection
+                        skeleton={<CardSkeleton height={320} />}
+                        strings={sectionStrings}
+                      >
+                        <FlowCard />
+                      </AsyncSection>
+                      <div className={styles.pair}>
+                        <AsyncSection
+                          skeleton={<CardSkeleton height={240} />}
+                          strings={sectionStrings}
+                        >
+                          <WhereCard />
+                        </AsyncSection>
+                        <AsyncSection
+                          skeleton={<CardSkeleton height={240} />}
+                          strings={sectionStrings}
+                        >
+                          <GapCard />
+                        </AsyncSection>
+                      </div>
+                      <AsyncSection
+                        skeleton={<CardSkeleton height={120} />}
+                        strings={sectionStrings}
+                      >
+                        <TagCard />
+                      </AsyncSection>
+                    </>
+                  )}
+                </div>
+              }
+            />
+          </EmptySwitch>
+        </AsyncSection>
       </div>
     </StatsContext.Provider>
+  );
+}
+
+/**
+ * The empty card in place of the whole layout (mockup `emptyCard`). It waits for the figures, so the server
+ * and the browser draw the same first screen; the other sections load at the same time (one prefetch each).
+ */
+function EmptySwitch({ label, children }: { label: string; children: ReactNode }) {
+  const { input } = useStats();
+  const trpc = useTRPC();
+  const { data } = useSuspenseQuery(trpc.stats.figures.queryOptions(input));
+  const empty = data.kind === 'forecast' ? null : data.empty;
+  if (empty !== null) return <EmptyStats label={label} nearest={empty.nearest} />;
+  return <>{children}</>;
+}
+
+/** The layout of the page while its figures load (mockup «Caricamento»). */
+function StatsSkeleton({ forecast }: { forecast: boolean }) {
+  return (
+    <SplitLayout
+      kind="figures"
+      first={
+        <div className={styles.figures}>
+          <FigureCardsSkeleton />
+        </div>
+      }
+      second={
+        <div className={styles.charts}>
+          <CardSkeleton height={170} />
+          <CardSkeleton height={forecast ? 250 : 200} />
+        </div>
+      }
+    />
   );
 }

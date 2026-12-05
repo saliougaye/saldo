@@ -8,8 +8,10 @@ export type StatsMessages = Pick<Messages, 'stats' | 'period' | 'common' | 'tabs
   web: Pick<Messages['web'], 'status' | 'shell'>;
   /** «Togli il filtro», «Importa da CSV». */
   transactions: Pick<Messages['transactions'], 'removeFilter' | 'importCsv'>;
-  /** «Importo» in a tooltip of the money flow. */
-  txForm: Pick<Messages['txForm'], 'amount'>;
+  /** «Importo» in a tooltip of the money flow; «oggi» under «Giorno per giorno». */
+  txForm: Pick<Messages['txForm'], 'amount' | 'today'>;
+  /** «meno», «più»: the scale of the calendar of «Giorno per giorno» on the phone. */
+  home: Pick<Messages['home'], 'heatLess' | 'heatMore'>;
   /** «{{count}} voci»: the rows of a category (plan 3.3a, «Reused keys»). */
   categories: Pick<Messages['categories'], 'uses_one' | 'uses_other'>;
   /** «Periodi precedenti». */
@@ -27,7 +29,8 @@ export function statsMessages(catalog: Messages): StatsMessages {
       removeFilter: catalog.transactions.removeFilter,
       importCsv: catalog.transactions.importCsv,
     },
-    txForm: { amount: catalog.txForm.amount },
+    txForm: { amount: catalog.txForm.amount, today: catalog.txForm.today },
+    home: { heatLess: catalog.home.heatLess, heatMore: catalog.home.heatMore },
     categories: {
       uses_one: catalog.categories.uses_one,
       uses_other: catalog.categories.uses_other,

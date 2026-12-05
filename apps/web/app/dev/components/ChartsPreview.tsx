@@ -220,6 +220,9 @@ export function ChartsPreview() {
   const [day, setDay] = useState<string | null>('2026-11-12');
   const [donut, setDonut] = useState<string | null>(null);
   const [delta, setDelta] = useState<string | null>(null);
+  const [period, setPeriod] = useState<string>('11');
+  const [series, setSeries] = useState<string | null>(null);
+  const toggle = (current: string | null, key: string) => (current === key ? null : key);
 
   const totals: Record<LocalDate, number> = {};
   const topCategory: Record<LocalDate, string> = {};
@@ -248,13 +251,101 @@ export function ChartsPreview() {
           }}
         />
       </Section>
+      <Section title="Periodi — colonne cliccabili, stima tratteggiata">
+        <PeriodsChart
+          periods={PERIODS.map((entry) =>
+            entry.current
+              ? { ...entry, forecast: null, outline: eur(2058), title: '27 ott – 26 nov' }
+              : entry,
+          )}
+          usual={eur(1617)}
+          format={format}
+          selectedKey={period}
+          onSelect={setPeriod}
+          strings={{
+            title: 'Periodi',
+            spent: 'Uscite',
+            income: 'Entrate',
+            usual: 'Il solito 1617 €',
+            forecast: 'Previsione',
+            forecastLabel: (formatted) => `≈ ${formatted}`,
+            range: 'Tra',
+          }}
+        />
+      </Section>
+      <Section title="Periodi — Restano">
+        <PeriodsChart
+          periods={PERIODS.map((entry) => {
+            const left = (entry.tick ?? 0) - (entry.value ?? entry.forecast?.value ?? 0);
+            return entry.value === null
+              ? {
+                  ...entry,
+                  value: null,
+                  tick: null,
+                  forecast: { value: left, low: left, high: left },
+                }
+              : entry.current
+                ? { ...entry, value: eur(252), tick: null, forecast: null, outline: eur(743) }
+                : { ...entry, value: left, tick: null, forecast: null };
+          })}
+          usual={null}
+          format={signed}
+          mode="left"
+          selectedKey={period}
+          onSelect={setPeriod}
+          strings={{
+            title: 'Periodi',
+            spent: 'Uscite',
+            income: 'Entrate',
+            usual: 'Il solito',
+            forecast: 'Previsione',
+            forecastLabel: (formatted) => `≈ ${formatted}`,
+            range: 'Tra',
+            left: 'restano',
+            short: 'mancano',
+            estimate: 'stima',
+          }}
+        />
+      </Section>
+      <Section title="Periodi — una categoria">
+        <PeriodsChart
+          periods={PERIODS.map((entry) => ({
+            ...entry,
+            tick: null,
+            value: entry.value === null ? null : Math.round(entry.value / 5),
+            forecast:
+              entry.forecast === null || entry.current
+                ? null
+                : { value: eur(310), low: eur(310), high: eur(310) },
+          }))}
+          usual={eur(302)}
+          format={format}
+          colour={category(0)}
+          selectedKey={period}
+          onSelect={setPeriod}
+          strings={{
+            title: 'Spesa per periodo',
+            spent: 'Uscite',
+            income: 'Entrate',
+            usual: 'Il solito 302 €',
+            forecast: 'Previsione',
+            forecastLabel: (formatted) => `≈ ${formatted}`,
+            range: 'Tra',
+            series: 'Spesa',
+          }}
+        />
+      </Section>
       <Section title="Giorno per giorno">
         <DailyBarsChart
           days={DAYS}
-          series={SERIES}
+          series={SERIES.map((entry) =>
+            entry.key === 'other' ? { ...entry, toggles: false } : entry,
+          )}
           format={format}
           selectedDay={day}
-          onSelectDay={setDay}
+          onSelectDay={(key) => setDay(toggle(day, key))}
+          onToggleSeries={(key) => setSeries(toggle(series, key))}
+          pressedSeries={series}
           strings={{
             title: 'Giorno per giorno',
             total: 'Totale',
@@ -341,6 +432,89 @@ export function ChartsPreview() {
           }}
         />
       </Section>
+      <Section title="Dove vanno i soldi — fisse e variabili, risparmi, filtro">
+        <SankeyChart
+          income={{
+            label: 'Entrate + risparmi',
+            value: eur(1400),
+            savings: { label: 'Dai risparmi', value: eur(167) },
+          }}
+          middle={[
+            { key: 'fixed', label: 'Fisse', value: eur(728) },
+            { key: 'variable', label: 'Variabili', value: eur(839) },
+          ]}
+          categories={[
+            {
+              key: 'home',
+              label: 'Casa',
+              value: eur(650),
+              colour: category(1),
+              fixed: eur(650),
+              variable: 0,
+            },
+            {
+              key: 'transport',
+              label: 'Trasporti',
+              value: eur(166),
+              colour: category(2),
+              fixed: eur(78),
+              variable: eur(88),
+            },
+            {
+              key: 'groceries',
+              label: 'Spesa',
+              value: eur(309),
+              colour: category(0),
+              fixed: 0,
+              variable: eur(309),
+            },
+            {
+              key: 'shopping',
+              label: 'Shopping',
+              value: eur(230),
+              colour: category(7),
+              fixed: 0,
+              variable: eur(230),
+            },
+            {
+              key: 'other',
+              label: 'Altre (4)',
+              value: eur(212),
+              colour: OTHER,
+              fixed: 0,
+              variable: eur(212),
+              selectable: false,
+              note: 'Ristoranti, Salute, Regali, Utenze',
+            },
+          ]}
+          format={format}
+          selected={donut}
+          onSelect={(key) => setDonut(toggle(donut, key))}
+          height={320}
+          strings={{
+            title: 'Dove vanno i soldi',
+            from: 'Da',
+            to: 'A',
+            amount: 'Importo',
+            ofTotal: 'Sul totale',
+            includes: 'Comprende',
+          }}
+        />
+      </Section>
+      <Section title="Dove sono andati — 128 px, 6 righe" narrow>
+        <DonutChart
+          items={DONUT.map((item) =>
+            item.key === 'other' ? { ...item, selectable: false } : item,
+          )}
+          total={eur(1567)}
+          format={format}
+          selected={donut}
+          onSelect={(key) => setDonut(toggle(donut, key))}
+          size={128}
+          listLimit={6}
+          strings={{ title: 'Dove sono andati', centre: 'uscite' }}
+        />
+      </Section>
       <Section title="Dove sono andati" narrow>
         <DonutChart
           items={DONUT}
@@ -355,6 +529,9 @@ export function ChartsPreview() {
         <DeltaBars
           rows={DELTAS}
           format={signed}
+          noise={eur(5)}
+          total={eur(190)}
+          more="e altre 2 categorie"
           selected={delta}
           onSelect={(key) => setDelta(delta === key ? null : key)}
           strings={{
@@ -371,7 +548,7 @@ export function ChartsPreview() {
       <Section title="Per tag" narrow>
         <TagBars
           rows={[
-            { key: 'car', label: '#auto', count: '3 voci', value: eur(127) },
+            { key: 'car', label: '#auto', count: '3 voci', value: eur(127), href: '/transactions' },
             { key: 'friends', label: '#amici', count: '2 voci', value: eur(83) },
             { key: 'work', label: '#lavoro', count: '1 voce', value: eur(39) },
           ]}

@@ -3,7 +3,7 @@
 import { dailyStackGeometry, niceTick, roundedTop } from '@saldo/ui';
 import { ChartLegend } from './ChartLegend';
 import { ChartTable } from './ChartTable';
-import { ChartTooltip, HitRect, useChartHover, useChartWidth } from './ChartTooltip';
+import { ChartTooltip, HitButton, HitRect, useChartHover, useChartWidth } from './ChartTooltip';
 import styles from './chartsV2.module.css';
 
 const MAX_W = 680;
@@ -31,12 +31,18 @@ export interface DailyBarsSeries {
   key: string;
   label: string;
   colour: string;
+  /** With `onToggleSeries`: false keeps the legend item a plain label («Altre» is no category). */
+  toggles?: boolean;
 }
 
 /**
  * «Giorno per giorno» on the desktop (docs/redesign.md 2.7): one slot per day of the period, its expenses stacked
  * by category. A day far above the others is cut: its bar fills the plot, it shows its total above it, and a
  * break crosses the bar.
+ *
+ * With `onSelectDay`, a past day with expenses is a button (`aria-pressed` on `selectedDay`); a day without
+ * expenses opens nothing. With `onToggleSeries`, the legend items are buttons (`pressedSeries` is the chosen
+ * one).
  */
 export function DailyBarsChart({
   days,
@@ -44,6 +50,9 @@ export function DailyBarsChart({
   format,
   onSelectDay,
   selectedDay = null,
+  onToggleSeries,
+  pressedSeries = null,
+  hideLegend = false,
   strings,
 }: {
   days: readonly DailyBarsDay[];
@@ -51,7 +60,11 @@ export function DailyBarsChart({
   format: (minor: number) => string;
   onSelectDay?: (key: string) => void;
   selectedDay?: string | null;
-  strings: { title: string; total: string; hint: string };
+  onToggleSeries?: (key: string) => void;
+  pressedSeries?: string | null;
+  hideLegend?: boolean;
+  /** `hint` '' shows no hint; `legend` names the legend's buttons. */
+  strings: { title: string; total: string; hint: string; legend?: string };
 }) {
   const [plotRef, W] = useChartWidth(MAX_W);
   const INNER_W = W - LEFT;
@@ -73,15 +86,25 @@ export function DailyBarsChart({
 
   return (
     <div className={styles.chart}>
-      <ChartLegend
-        items={series.map((entry) => ({
-          key: entry.key,
-          label: entry.label,
-          colour: entry.colour,
-        }))}
-      />
+      {hideLegend ? null : (
+        <ChartLegend
+          items={series.map((entry) => ({
+            key: entry.key,
+            label: entry.label,
+            colour: entry.colour,
+            pressed: entry.key === pressedSeries,
+            toggles: entry.toggles,
+          }))}
+          onToggle={onToggleSeries}
+          label={strings.legend}
+        />
+      )}
       <div className={styles.plot} ref={plotRef}>
-        <svg className={styles.svg} viewBox={`0 0 ${W} ${H}`}>
+        <svg
+          className={styles.svg}
+          viewBox={`0 0 ${W} ${H}`}
+          aria-hidden={onSelectDay !== undefined}
+        >
           <title>{strings.title}</title>
           <g transform={`translate(${LEFT} 0)`}>
             {days.map((day, index) => {
@@ -161,7 +184,7 @@ export function DailyBarsChart({
                       {day.label}
                     </text>
                   )}
-                  {day.future ? null : (
+                  {day.future || onSelectDay !== undefined ? null : (
                     <HitRect
                       x={column.center - slot / 2}
                       y={0}
@@ -169,7 +192,6 @@ export function DailyBarsChart({
                       height={H}
                       label={`${day.title} ${format(totalOf(day))}`}
                       handlers={hit}
-                      onActivate={() => onSelectDay?.(day.key)}
                     />
                   )}
                 </g>
@@ -183,6 +205,24 @@ export function DailyBarsChart({
             {format(0)}
           </text>
         </svg>
+        {onSelectDay === undefined
+          ? null
+          : geometry.columns.map((column, index) => {
+              const day = days[index];
+              if (day === undefined || day.future || totalOf(day) <= 0) return null;
+              const highest = column.segments.reduce((min, s) => Math.min(min, s.y), PLOT_H);
+              return (
+                <HitButton
+                  key={column.key}
+                  view={{ width: W, height: H }}
+                  box={{ x: LEFT + column.center - slot / 2, y: 0, width: slot, height: H }}
+                  handlers={bind({ key: day.key, x: LEFT + column.center, y: y(highest) })}
+                  label={`${day.title}, ${format(totalOf(day))}`}
+                  pressed={day.key === selectedDay}
+                  onActivate={() => onSelectDay(day.key)}
+                />
+              );
+            })}
         <ChartTooltip
           target={active}
           width={W}
@@ -204,7 +244,9 @@ export function DailyBarsChart({
           }
         />
       </div>
-      {onSelectDay === undefined ? null : <p className={styles.hint}>{strings.hint}</p>}
+      {onSelectDay === undefined || strings.hint === '' ? null : (
+        <p className={styles.hint}>{strings.hint}</p>
+      )}
       <ChartTable
         caption={strings.title}
         columns={['', ...series.map((entry) => entry.label), strings.total]}

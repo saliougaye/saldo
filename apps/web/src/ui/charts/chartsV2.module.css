@@ -367,6 +367,9 @@ button.row {
 }
 
 .deltaTotal {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
   margin-top: 8px;
   font-size: var(--font-size-figure-note);
   font-weight: var(--font-weight-semibold);
@@ -385,4 +388,94 @@ button.row {
 
 .tagRow .track {
   grid-column: 1 / -1;
+}
+
+/* ── Buttons over the marks (`HitButton`) ──────────────────────────────── */
+.hitButton {
+  position: absolute;
+  -webkit-tap-highlight-color: transparent;
+  border-radius: var(--radius-icon-box);
+  background: transparent;
+  cursor: pointer;
+}
+
+.hitButton:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: -2px;
+}
+
+/* A phone has no hover: the numbers are in the list that a tap opens (docs/redesign.md 2.7). */
+@media (max-width: 759px) {
+  .tooltip {
+    display: none;
+  }
+}
+
+/* ── Legend items that filter (`ChartLegend` with `onToggle`) ──────────── */
+.legendButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--radius-chip-small);
+  color: var(--color-text-muted);
+  transition: opacity var(--motion-press) var(--motion-easing);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .legendButton:hover {
+    background: var(--color-raised);
+    color: var(--color-text);
+  }
+}
+
+.legendButton[aria-pressed="true"] {
+  background: var(--color-raised);
+  color: var(--color-text);
+  font-weight: var(--font-weight-medium);
+}
+
+.legend:has(.legendButton[aria-pressed="true"]) .legendButton[aria-pressed="false"] {
+  opacity: 0.5;
+}
+
+.calendarDay:disabled {
+  cursor: default;
+}
+
+/* A hover area over a mark that does nothing on a click («Altre (n)» of the money flow): its tooltip only. */
+.hitArea {
+  position: absolute;
+}
+
+/* A row of the donut list that filters nothing («Altre»). */
+.rowStatic {
+  padding: 0 4px;
+}
+
+/* A category is chosen: the other rows step back (mockup `.has-sel`). */
+.rowsChosen .row[aria-pressed="false"],
+.rowsChosen .rowStatic {
+  opacity: 0.5;
+}
+
+.deltaMore {
+  margin-right: auto;
+  font-weight: var(--font-weight-regular);
+}
+
+/* A tag row that opens Transactions. */
+.tagLink {
+  padding-inline: 6px;
+  margin-inline: -6px;
+  border-radius: var(--radius-icon-box);
+  color: inherit;
+  text-decoration: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tagLink:hover {
+    background: var(--color-raised);
+  }
 }

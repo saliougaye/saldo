@@ -1,6 +1,6 @@
 'use client';
 
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import styles from './chartsV2.module.css';
 
 /** A gap smaller than this (3 €, in minor units) reads as «the same as usual»: «=», no bar. */
@@ -21,12 +21,18 @@ export interface DeltaRow {
  * «Rispetto al solito» (docs/redesign.md 2.7): for each category the gap to the usual so far, as a bar from a
  * centre line: right (above, `accent`) or left (below, `positive`). The numbers are in the row, so there is no
  * tooltip. A click on a row filters the page by that category.
+ *
+ * `noise` replaces the 3 € of «the same as usual» (Statistics passes `gapNoise` of `@saldo/core`), `total` the sum
+ * of the rows (the gap of the whole period, not only of the rows shown), and `more` names the rows left out.
  */
 export function DeltaBars({
   rows,
   format,
   selected,
   onSelect,
+  noise = SAME_BELOW,
+  total,
+  more,
   strings,
 }: {
   rows: readonly DeltaRow[];
@@ -34,9 +40,13 @@ export function DeltaBars({
   format: (minor: number) => string;
   selected: string | null;
   onSelect: (key: string) => void;
+  noise?: number;
+  total?: number;
+  /** «e altre 3 categorie», at the start of the foot. */
+  more?: string;
   strings: {
     title: string;
-    total: (formatted: string) => string;
+    total: (formatted: string) => ReactNode;
     isNew: string;
     same: string;
     soFar: string;
@@ -46,14 +56,14 @@ export function DeltaBars({
 }) {
   const deltas = rows.flatMap((row) => (row.delta === null ? [] : [row.delta]));
   const longest = Math.max(1, ...deltas.map((delta) => Math.abs(delta)));
-  const sum = deltas.reduce((total, delta) => total + delta, 0);
+  const sum = total ?? deltas.reduce((all, delta) => all + delta, 0);
 
   return (
     <div className={styles.chart}>
-      <ul className={styles.rows}>
+      <ul className={`${styles.rows} ${selected === null ? '' : styles.rowsChosen}`}>
         {rows.map((row) => {
           const isNew = row.delta === null;
-          const same = row.delta !== null && Math.abs(row.delta) < SAME_BELOW;
+          const same = row.delta !== null && Math.abs(row.delta) < noise;
           const above = row.delta !== null && row.delta > 0;
           const length = row.delta === null ? 0 : (Math.abs(row.delta) / longest) * 50;
           const text = isNew ? strings.isNew : same ? strings.same : format(row.delta ?? 0);
@@ -98,7 +108,10 @@ export function DeltaBars({
           );
         })}
       </ul>
-      <p className={styles.deltaTotal}>{strings.total(format(sum))}</p>
+      <p className={styles.deltaTotal}>
+        {more === undefined ? null : <span className={styles.deltaMore}>{more}</span>}
+        <span>{strings.total(format(sum))}</span>
+      </p>
     </div>
   );
 }

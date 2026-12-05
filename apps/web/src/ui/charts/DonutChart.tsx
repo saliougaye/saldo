@@ -6,6 +6,9 @@ import { ChartTooltip, hitProps, useChartHover } from './ChartTooltip';
 import styles from './chartsV2.module.css';
 
 const SIZE = 160;
+/** The ring's radii, as a share of the size (64 and 42 at 160 px). */
+const OUTER = 0.4;
+const INNER = 0.2625;
 
 export interface DonutItem {
   key: string;
@@ -15,11 +18,14 @@ export interface DonutItem {
   colour: string;
   /** «+7 €» under the label on the phone. */
   note?: string;
+  /** False: the slice and the row filter nothing («Altre» is no category). */
+  selectable?: boolean;
 }
 
 /**
  * «Dove sono andati» (docs/redesign.md 2.7): a donut of the categories with 2 px gaps, and under it the list that
- * is its legend and its table. A click on a slice or a row filters the page by that category.
+ * is its legend and its table. A click on a slice or a row filters the page by that category. The chosen
+ * category shows in the centre. `listLimit` keeps the first rows of the list (the donut keeps every slice).
  */
 export function DonutChart({
   items,
@@ -27,6 +33,8 @@ export function DonutChart({
   format,
   selected,
   onSelect,
+  size = SIZE,
+  listLimit,
   strings,
 }: {
   items: readonly DonutItem[];
@@ -34,18 +42,29 @@ export function DonutChart({
   format: (minor: number) => string;
   selected: string | null;
   onSelect: (key: string) => void;
+  /** The ring's width and height, in px. */
+  size?: number;
+  listLimit?: number;
   /** `centre`: «uscite». */
   strings: { title: string; centre: string };
 }) {
-  const arcs = donutArcs(items, { cx: SIZE / 2, cy: SIZE / 2, outer: 64, inner: 42, gap: 2 });
+  const arcs = donutArcs(items, {
+    cx: size / 2,
+    cy: size / 2,
+    outer: size * OUTER,
+    inner: size * INNER,
+    gap: 2,
+  });
   const { active, bind } = useChartHover();
   const share = (value: number) => (total > 0 ? Math.round((value / total) * 100) : 0);
   const activeItem = items.find((item) => item.key === active?.key);
+  const chosen = items.find((item) => item.key === selected);
+  const rows = listLimit === undefined ? items : items.slice(0, listLimit);
 
   return (
     <div className={styles.chart}>
-      <div className={styles.donut}>
-        <svg className={styles.svg} viewBox={`0 0 ${SIZE} ${SIZE}`}>
+      <div className={styles.donut} style={{ width: size }}>
+        <svg className={styles.svg} viewBox={`0 0 ${size} ${size}`}>
           <title>{strings.title}</title>
           {arcs.map((arc) => {
             const item = items.find((entry) => entry.key === arc.key);
@@ -58,25 +77,34 @@ export function DonutChart({
                 fillRule="evenodd"
                 fill={item.colour}
                 opacity={selected === null || selected === arc.key ? 1 : 0.35}
-                {...hitProps(
-                  bind({ key: arc.key, x: arc.anchor.x, y: arc.anchor.y }),
-                  `${item.label} ${format(item.value)}`,
-                  () => onSelect(arc.key),
-                )}
+                {...(item.selectable === false
+                  ? {
+                      ...bind({ key: arc.key, x: arc.anchor.x, y: arc.anchor.y }),
+                      tabIndex: -1,
+                      'aria-hidden': true,
+                    }
+                  : {
+                      ...hitProps(
+                        bind({ key: arc.key, x: arc.anchor.x, y: arc.anchor.y }),
+                        `${item.label}, ${format(item.value)}`,
+                        () => onSelect(arc.key),
+                      ),
+                      'aria-pressed': selected === arc.key,
+                    })}
               />
             );
           })}
-          <text className={styles.donutTotal} x={SIZE / 2} y={SIZE / 2 + 2} textAnchor="middle">
-            {format(total)}
+          <text className={styles.donutTotal} x={size / 2} y={size / 2 + 2} textAnchor="middle">
+            {format(chosen?.value ?? total)}
           </text>
-          <text className={styles.donutCentre} x={SIZE / 2} y={SIZE / 2 + 18} textAnchor="middle">
-            {strings.centre}
+          <text className={styles.donutCentre} x={size / 2} y={size / 2 + 18} textAnchor="middle">
+            {chosen?.label ?? strings.centre}
           </text>
         </svg>
         <ChartTooltip
           target={active}
-          width={SIZE}
-          height={SIZE}
+          width={size}
+          height={size}
           title={activeItem?.label ?? ''}
           rows={
             activeItem === undefined
@@ -91,15 +119,10 @@ export function DonutChart({
           }
         />
       </div>
-      <ul className={styles.rows}>
-        {items.map((item) => (
-          <li key={item.key}>
-            <button
-              type="button"
-              className={styles.row}
-              aria-pressed={selected === item.key}
-              onClick={() => onSelect(item.key)}
-            >
+      <ul className={`${styles.rows} ${selected === null ? '' : styles.rowsChosen}`}>
+        {rows.map((item) => {
+          const content = (
+            <>
               <span
                 className={styles.swatch}
                 style={{ '--series-colour': item.colour } as CSSProperties}
@@ -112,9 +135,25 @@ export function DonutChart({
               </span>
               <span className={styles.rowMuted}>{share(item.value)}%</span>
               <span className={styles.rowValue}>{format(item.value)}</span>
-            </button>
-          </li>
-        ))}
+            </>
+          );
+          return (
+            <li key={item.key}>
+              {item.selectable === false ? (
+                <div className={`${styles.row} ${styles.rowStatic}`}>{content}</div>
+              ) : (
+                <button
+                  type="button"
+                  className={styles.row}
+                  aria-pressed={selected === item.key}
+                  onClick={() => onSelect(item.key)}
+                >
+                  {content}
+                </button>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

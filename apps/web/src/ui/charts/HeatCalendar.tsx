@@ -21,6 +21,7 @@ export function HeatCalendar({
   format,
   onSelectDay,
   selectedDay = null,
+  selectable,
   strings,
 }: {
   start: LocalDate;
@@ -33,6 +34,9 @@ export function HeatCalendar({
   format: (minor: number) => string;
   onSelectDay?: (date: LocalDate) => void;
   selectedDay?: LocalDate | null;
+  /** The days a tap opens (Statistics: a past day with expenses). Without it every day is a button. */
+  selectable?: (date: LocalDate) => boolean;
+  /** `hint` '' shows no hint. */
   strings: {
     title: string;
     less: string;
@@ -101,6 +105,7 @@ export function HeatCalendar({
                 }
                 aria-label={`${strings.dayLabel(date)} ${format(total)}`}
                 aria-pressed={date === selectedDay}
+                disabled={selectable === undefined ? undefined : !selectable(date)}
                 onClick={() => onSelectDay?.(date)}
               >
                 <span>{day}</span>
@@ -113,7 +118,9 @@ export function HeatCalendar({
           }),
         )}
       </div>
-      {onSelectDay === undefined ? null : <p className={styles.hint}>{strings.hint}</p>}
+      {onSelectDay === undefined || strings.hint === '' ? null : (
+        <p className={styles.hint}>{strings.hint}</p>
+      )}
     </div>
   );
 }

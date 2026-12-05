@@ -382,8 +382,8 @@ subtitle, a bar in proportion to the largest row, the amount; a row is a link to
 `stats.noExpenses` when empty. Foot: «Apri in Transazioni ›». At most 320 px high, then it scrolls. The day list
 opens inside «Giorno per giorno»; the category list opens as a card under the category bar.
 
-- [ ] **Step 1: Write the cards and the chart changes**
-- [ ] **Step 2: Check in the browser**
+- [x] **Step 1: Write the cards and the chart changes**
+- [x] **Step 2: Check in the browser**
 
 Start the app as the memory of the machine says (a Postgres, `pnpm --filter web dev`) and look at it through
 Playwright screenshots (there is no WebAuthn authenticator for a manual sign-in). Check at 1440, 1024, 834 and
@@ -391,7 +391,7 @@ Playwright screenshots (there is no WebAuthn authenticator for a manual sign-in)
 period, the category filter from each chart, a day list and a category list, Esc. The console has no error.
 Delete the temporary spec.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git commit -m "feat(web): the charts of the redesign v2 Statistics" -- apps/web
