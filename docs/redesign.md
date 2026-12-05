@@ -75,7 +75,7 @@ tRPC, one procedure for each section, so each section loads on its own. The spec
       shows only when the cache has no data.
 - [ ] **1.6 Remove the server-rendered pieces** after each page moves (spec §07): `readPage`, `PanelSwitch`,
       `NavPending`, `refreshAfterWrite` and the Server Actions that nothing uses. The page of each feature moves
-      in its phase 3 pull request. Moved: Home (3.1).
+      in its phase 3 pull request. Moved: Home (3.1), Transactions (3.2).
 
 ## 2. Shared components (web and Expo, in parallel)
 
@@ -142,15 +142,20 @@ Places. Core: `packages/core/src/home.ts`, `gettingStarted` in `firstSteps.ts`. 
 
 ### 3.2 Transactions — `transazioni.html`
 
-- [ ] **Web.** Facet column (search, type, top 5 categories with «Mostra tutte», accounts, tags as checkboxes);
+- [x] **Web.** Facet column (search, type, top 5 categories with «Mostra tutte», accounts, tags as checkboxes);
       list by day with the summary line and filter tokens; edit inline in the row; composer with popovers.
       Keyboard: ↑ ↓ / J K, ↵, N, /, ⌘↵, Esc. Facets 220 px at 1024; at 834 they fold into a «Filtri» popover.
-- [ ] **Expo** (`app/(tabs)/transactions.tsx`, `app/transaction/`). Search, «Filtri» sheet with the same facets,
+- [x] **Expo** (`app/(tabs)/transactions.tsx`, `app/transaction/`). Search, «Filtri» sheet with the same facets,
       list by day, edit sheet.
-- [ ] **Both.** States: full, loading, no results (shows the periods where the search matches), empty. Delete
+- [x] **Both.** States: full, loading, no results (shows the periods where the search matches), empty. Delete
       with «Annulla».
 - [ ] **Tests.** Playwright: filter, edit, delete and undo. Maestro: `transfer-and-settlement.yaml`,
-      `edit-recurring-following.yaml`.
+      `edit-recurring-following.yaml`. (Playwright passes. The Maestro flows are updated; run them on a
+      device, then tick this line.)
+
+Places: `apps/web/app/(app)/transactions/`, `apps/mobile/app/(tabs)/transactions.tsx`,
+`apps/mobile/src/features/transactions/`, `packages/core/src/facets.ts`. Plans:
+`docs/superpowers/plans/2026-12-04-redesign-3-2{a,b,c}-*.md`.
 
 ### 3.3 Statistics — `statistiche.html`
 
