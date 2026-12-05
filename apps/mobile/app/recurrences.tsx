@@ -1,10 +1,10 @@
-import { NEUTRAL_COLOR_INDEX, type Recurrence, recurringMonthlyTotals } from '@saldo/core';
-import { cadenceLabel, formatDayMonth } from '@saldo/i18n';
+import { NEUTRAL_COLOR_INDEX, type RecurrenceListRow, recurrenceListView } from '@saldo/core';
+import { formatDayMonth } from '@saldo/i18n';
 import type { IconName } from '@saldo/ui';
 import { useRouter } from 'expo-router';
-import { useMemo } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { AmountText } from '../src/components/AmountText';
 import { Card } from '../src/components/Card';
 import { EmptyState } from '../src/components/EmptyState';
@@ -14,136 +14,154 @@ import { Screen } from '../src/components/Screen';
 import { BackButton } from '../src/components/ScreenHeader';
 import { SkeletonList } from '../src/components/Skeleton';
 import { useDelayed } from '../src/components/useDelayed';
-import { useCategories, useRecurrencesQuery, useSettings } from '../src/db/hooks';
+import { useAccounts, useCategories, useRecurrencesQuery, useSettings } from '../src/db/hooks';
+import { useHiddenMoney } from '../src/features/hidden/hiddenAmounts';
 import { usePeriod } from '../src/features/period/PeriodProvider';
-import {
-  byNext,
-  type RecurrenceView,
-  recurrenceViews,
-} from '../src/features/recurrences/recurrenceViews';
+import { useRecurrencesBackLabel } from '../src/features/recurrences/backLabel';
+import { recurrenceTitle } from '../src/features/recurrences/recurrenceViews';
 import { useAppLocale } from '../src/i18n/useAppLocale';
+import { Icon } from '../src/theme/Icon';
 import { Text } from '../src/theme/Text';
 import { useTheme } from '../src/theme/ThemeProvider';
 
-const FREQUENCY_ORDER: Record<Recurrence['frequency'], number> = {
-  monthly: 0,
-  weekly: 1,
-  daily: 2,
-  yearly: 3,
-};
-
-/** One card per cadence: "Ogni mese", "Ogni 2 settimane", … */
-function groupKey(recurrence: Recurrence): string {
-  return `${recurrence.frequency}:${recurrence.interval}`;
-}
-
-/** §6.33. */
+/**
+ * Ricorrenti (§6.33, redesign 3.6): the summary of an average month, one card for each cadence, «Finite» folded
+ * under them. The groups, the totals and the order are core `recurrenceListView` (A7). Every money string follows
+ * hidden mode.
+ */
 export default function RecurrencesScreen() {
   const theme = useTheme();
   const router = useRouter();
   const { t } = useTranslation();
+  const backLabel = useRecurrencesBackLabel();
   const locale = useAppLocale();
+  const { format: money } = useHiddenMoney();
   const settings = useSettings();
   const categories = useCategories();
+  const accounts = useAccounts();
   const { rows: recurrences, loaded } = useRecurrencesQuery();
   const slow = useDelayed(!loaded);
   const { today } = usePeriod();
+  const [endedOpen, setEndedOpen] = useState(false);
   const currency = settings?.currency ?? 'EUR';
 
-  const views = useMemo(
-    () =>
-      recurrenceViews(
-        recurrences,
-        today,
-        (id) => categories.find((row) => row.id === id)?.name ?? '',
-        t('kinds.transfer'),
-      ).sort(byNext),
-    [recurrences, today, categories, t],
-  );
-  const live = useMemo(() => views.filter((view) => view.next !== null), [views]);
-  const ended = useMemo(() => views.filter((view) => view.next === null), [views]);
-  const totals = useMemo(() => recurringMonthlyTotals(live.map((view) => view.recurrence)), [live]);
-  const share = totals.income > 0 ? totals.expense / totals.income : null;
+  const view = useMemo(() => recurrenceListView(recurrences, today), [recurrences, today]);
+  const accountName = (id: string | null) => accounts.find((row) => row.id === id)?.name ?? '';
 
-  const groups = useMemo(() => {
-    const map = new Map<string, RecurrenceView[]>();
-    for (const view of live) {
-      const key = groupKey(view.recurrence);
-      map.set(key, [...(map.get(key) ?? []), view]);
-    }
-    return [...map.entries()].sort(([, a], [, b]) => {
-      const ra = a[0]?.recurrence;
-      const rb = b[0]?.recurrence;
-      if (ra === undefined || rb === undefined) return 0;
-      return (
-        FREQUENCY_ORDER[ra.frequency] - FREQUENCY_ORDER[rb.frequency] || ra.interval - rb.interval
-      );
-    });
-  }, [live]);
-
-  const rowFor = (view: RecurrenceView) => {
-    const { template } = view.recurrence;
-    const category = categories.find((row) => row.id === template.categoryId);
+  const rowFor = (row: RecurrenceListRow) => {
+    const { recurrence, next } = row;
+    const { template } = recurrence;
+    const category = categories.find((each) => each.id === template.categoryId);
     const icon = (template.kind === 'transfer' ? 'swap' : (category?.icon ?? 'grip')) as IconName;
     const colour = theme.categoryColor(category?.colorIndex ?? NEUTRAL_COLOR_INDEX);
     const signed = template.kind === 'income' ? template.amount : -template.amount;
+    const where =
+      template.kind === 'transfer'
+        ? `${accountName(template.accountId)} → ${accountName(template.toAccountId)}`
+        : accountName(template.accountId);
     const when =
-      view.next === null
+      next === null
         ? t('recurrence.ended', {
-            date: formatDayMonth(view.recurrence.endDate ?? today, locale),
+            date: formatDayMonth(recurrence.endDate ?? today, locale),
           })
-        : t('recurrence.next', { date: formatDayMonth(view.next, locale) });
+        : t('recurrence.next', { date: formatDayMonth(next, locale) });
+    const monthly = recurrence.frequency === 'monthly' && recurrence.interval === 1;
     return (
       <ListRow
-        key={view.recurrence.id}
-        testID={`recurrence-${view.recurrence.id}`}
-        title={view.title}
-        subtitle={`${cadenceLabel(view.recurrence, view.recurrence.startDate, t, locale)} · ${when}`}
+        key={recurrence.id}
+        testID={`recurrence-${recurrence.id}`}
+        title={recurrenceTitle(
+          recurrence,
+          (id) => categories.find((each) => each.id === id)?.name ?? '',
+          t('kinds.transfer'),
+        )}
+        subtitle={where.length > 0 ? `${when} · ${where}` : when}
         leading={<IconBox name={icon} colour={colour} badge="repeat" />}
         trailing={
-          <AmountText
-            plain
-            align="end"
-            minor={template.kind === 'transfer' ? template.amount : signed}
-            currency={currency}
-            locale={locale}
-            signDisplay={template.kind === 'transfer' ? 'never' : 'always'}
-            color={view.next === null ? 'textMuted' : signed > 0 ? 'positive' : undefined}
-          />
+          <View style={{ alignItems: 'flex-end' }}>
+            <AmountText
+              align="end"
+              minor={template.kind === 'transfer' ? template.amount : signed}
+              currency={currency}
+              locale={locale}
+              signDisplay={template.kind === 'transfer' ? 'never' : 'always'}
+              color={
+                next === null
+                  ? 'textMuted'
+                  : signed > 0 && template.kind !== 'transfer'
+                    ? 'positive'
+                    : undefined
+              }
+            />
+            {monthly || next === null ? null : (
+              <Text size="caption" color="textFaint" tabular>
+                {t('recurrence.perMonth', { amount: money(row.perMonth, currency, locale) })}
+              </Text>
+            )}
+          </View>
         }
         chevron
-        onPress={() =>
-          router.push({ pathname: '/recurrence/[id]', params: { id: view.recurrence.id } })
-        }
+        onPress={() => router.push({ pathname: '/recurrence/[id]', params: { id: recurrence.id } })}
       />
     );
   };
 
-  const section = (key: string, label: string, rows: RecurrenceView[]) => (
+  const card = (key: string, head: ReactNode, rows: RecurrenceListRow[]) => (
     <Card key={key} padded={false}>
       <View style={{ paddingHorizontal: theme.layout.cardPadding, paddingBottom: 6 }}>
-        <Text size="footnote" color="textMuted" style={{ paddingTop: 14, paddingBottom: 2 }}>
-          {label}
-        </Text>
+        {head}
         {rows.map(rowFor)}
       </View>
     </Card>
   );
 
-  return (
-    <Screen refreshable>
+  const groupHead = (label: string, meta: string | null) => (
+    <View
+      style={{
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'baseline',
+        gap: 8,
+        paddingTop: 14,
+        paddingBottom: 2,
+      }}
+    >
+      <Text size="footnote" color="textMuted">
+        {label}
+      </Text>
+      {meta === null ? null : (
+        <Text size="caption" color="textFaint" tabular numberOfLines={1} style={{ flexShrink: 1 }}>
+          {meta}
+        </Text>
+      )}
+    </View>
+  );
+
+  const header = (
+    <>
+      {backLabel === undefined ? null : <BackButton label={backLabel} />}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <BackButton />
+        {backLabel === undefined ? <BackButton /> : null}
         <Text size="display" weight="semibold" tracking="tighter" style={{ flex: 1 }}>
           {t('recurrence.title')}
         </Text>
       </View>
+    </>
+  );
 
-      {!loaded ? (
-        slow ? (
-          <SkeletonList rows={4} label={t('common.loading')} />
-        ) : null
-      ) : views.length === 0 ? (
+  if (!loaded) {
+    return (
+      <Screen>
+        {header}
+        {slow ? <SkeletonList rows={4} label={t('common.loading')} /> : null}
+      </Screen>
+    );
+  }
+
+  if (view.activeCount === 0 && view.ended.length === 0) {
+    return (
+      <Screen refreshable>
+        {header}
         <EmptyState
           kind="yet"
           ghost="row"
@@ -155,70 +173,114 @@ export default function RecurrencesScreen() {
             onPress: () => router.push('/transaction/new'),
           }}
         />
-      ) : (
-        <>
-          <Card>
-            <View
-              style={{
-                flexDirection: 'row',
-                justifyContent: 'space-between',
-                alignItems: 'baseline',
-              }}
-            >
-              <Text size="footnote" color="textMuted">
-                {t('recurrence.monthlyAverage')}
-              </Text>
-              <Text size="caption" color="textFaint">
-                {t('recurrence.count', { count: live.length })}
-              </Text>
-            </View>
-            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, marginTop: 4 }}>
+      </Screen>
+    );
+  }
+
+  const { summary } = view;
+  return (
+    <Screen refreshable>
+      {header}
+
+      <Card>
+        <View
+          style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}
+        >
+          <Text size="footnote" color="textMuted">
+            {t('recurrence.monthlyAverage')}
+          </Text>
+          <Text size="caption" color="textFaint">
+            {t('recurrence.count', { count: view.activeCount })}
+          </Text>
+        </View>
+        <View style={{ marginTop: 8, gap: 4 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+            <AmountText
+              minor={-summary.expense}
+              currency={currency}
+              locale={locale}
+              size="amountMd"
+              weight="semibold"
+              tracking="tighter"
+            />
+            <Text size="footnote" color="textMuted">
+              {t('recurrence.fixedExpenses')}
+            </Text>
+          </View>
+          {summary.income > 0 ? (
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
               <AmountText
-                align="end"
-                minor={-totals.expense}
+                minor={summary.income}
                 currency={currency}
                 locale={locale}
-                size="amountMd"
+                signDisplay="always"
                 weight="semibold"
-                tracking="tighter"
+                color="positive"
               />
-              {totals.income === 0 ? null : (
-                <AmountText
-                  align="end"
-                  minor={totals.income}
-                  currency={currency}
-                  locale={locale}
-                  signDisplay="always"
-                  size="footnote"
-                  color="positive"
-                />
-              )}
+              <Text size="footnote" color="textMuted">
+                {t('recurrence.fixedIncome')}
+              </Text>
             </View>
-            {share === null ? null : (
-              <View style={{ marginTop: 12, gap: 6 }}>
-                <ProgressBar ratio={share} />
-                <Text size="caption" color="textFaint">
-                  {t('recurrence.shareOfIncome', { percent: Math.round(share * 100) })}
-                </Text>
-              </View>
-            )}
-          </Card>
+          ) : null}
+        </View>
+        {summary.sharePercent === null ? null : (
+          <View style={{ marginTop: 12, gap: 6 }}>
+            <ProgressBar ratio={summary.sharePercent / 100} hideable />
+            <Text size="caption" color="textFaint">
+              {t('recurrence.shareOfIncome', { percent: summary.sharePercent })}
+            </Text>
+          </View>
+        )}
+      </Card>
 
-          {groups.map(([key, rows]) => {
-            const head = rows[0];
-            if (head === undefined) return null;
-            return section(
-              key,
-              t(`recurrence.every_${head.recurrence.frequency}`, {
-                count: head.recurrence.interval,
-              }),
-              rows,
-            );
-          })}
-
-          {ended.length === 0 ? null : section('ended', t('recurrence.endedSection'), ended)}
-        </>
+      {view.groups.map((group) =>
+        card(
+          `${group.frequency}:${group.interval}`,
+          groupHead(
+            t(`recurrence.every_${group.frequency}`, { count: group.interval }),
+            group.expensePerMonth > 0
+              ? t('recurrence.groupMeta', {
+                  amount: money(group.expensePerMonth, currency, locale),
+                })
+              : null,
+          ),
+          group.rows,
+        ),
       )}
+
+      {view.ended.length === 0
+        ? null
+        : card(
+            'ended',
+            <Pressable
+              testID="recurrences-ended-toggle"
+              accessibilityRole="button"
+              accessibilityState={{ expanded: endedOpen }}
+              accessibilityLabel={`${t('recurrence.endedSection')} · ${view.ended.length}`}
+              onPress={() => setEndedOpen((open) => !open)}
+              style={({ pressed }) => ({
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 6,
+                minHeight: theme.layout.minHitTarget,
+                opacity: pressed ? 0.6 : 1,
+              })}
+            >
+              <Icon
+                name={endedOpen ? 'chevD' : 'chevR'}
+                size={14}
+                color={theme.palette.textMuted}
+              />
+              <Text size="footnote" color="textMuted">
+                {`${t('recurrence.endedSection')} · ${view.ended.length}`}
+              </Text>
+            </Pressable>,
+            endedOpen ? view.ended : [],
+          )}
+
+      <Text size="caption" color="textFaint" style={{ paddingHorizontal: 4 }}>
+        {t('recurrence.createHint')}
+      </Text>
     </Screen>
   );
 }

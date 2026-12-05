@@ -826,7 +826,7 @@ git commit -m "feat(mobile): the import writes the matched accounts and categori
 No unit test: the grouping, the totals and the order are core `recurrenceListView` (3.6a tests them). Task 8 covers
 the screen with Maestro.
 
-- [ ] **Step 1: The back label (G1)**
+- [x] **Step 1: The back label (G1)**
 
 Create `apps/mobile/src/features/recurrences/backLabel.ts`:
 
@@ -854,7 +854,7 @@ export function useRecurrencesBackLabel(): string | undefined {
 Plan 3.6f pushes `{ pathname: '/recurrences', params: { back: 'profile' } }` from Profilo. In
 `RecurrencesCard.tsx`, push `{ pathname: '/recurrences', params: recurrencesBack('transactions') }`.
 
-- [ ] **Step 2: The title helper**
+- [x] **Step 2: The title helper**
 
 In `recurrenceViews.ts`, keep only a title helper and remove `RecurrenceView`, `recurrenceViews` and `byNext` once
 no file reads them (`RecurrencesCard` and the list read the title):
@@ -878,7 +878,7 @@ export function recurrenceTitle(
 the first row of the group with the soonest `next` gives the name and the date, and `activeCount` gives the count.
 If the card reads a rule that core does not have, keep its current code and say so in the report.
 
-- [ ] **Step 3: The list screen**
+- [x] **Step 3: The list screen**
 
 Rewrite `app/recurrences.tsx` on `const view = useMemo(() => recurrenceListView(recurrences, today), [...])`:
 
@@ -906,7 +906,7 @@ Rewrite `app/recurrences.tsx` on `const view = useMemo(() => recurrenceListView(
 
 Every amount and every money string uses hidden mode (the old rows used `plain`: remove it).
 
-- [ ] **Step 4: Typecheck, test and commit**
+- [x] **Step 4: Typecheck, test and commit**
 
 Run: `rtk proxy pnpm --filter mobile typecheck`
 Expected: no errors.
