@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, addMonths, daysInMonth, diffDays, isLocalDate, todayLocal } from './dates';
+import {
+  addDays,
+  addMonths,
+  daysInMonth,
+  diffDays,
+  isLocalDate,
+  monthEndAfter,
+  todayLocal,
+} from './dates';
 
 describe('daysInMonth', () => {
   it('handles 28, 29, 30 and 31 day months', () => {
@@ -47,5 +55,17 @@ describe('todayLocal', () => {
   it('uses the local calendar day of the given instant', () => {
     expect(todayLocal(new Date(2026, 3, 18, 23, 59))).toBe('2026-04-18');
     expect(todayLocal(new Date(2026, 0, 1, 0, 0))).toBe('2026-01-01');
+  });
+});
+
+describe('monthEndAfter', () => {
+  it('is the last day of the month N months later (redesign 3.5, the «Entro» chips)', () => {
+    expect(monthEndAfter('2026-11-19', 6)).toBe('2027-05-31');
+    expect(monthEndAfter('2026-11-19', 12)).toBe('2027-11-30');
+    expect(monthEndAfter('2026-11-19', 24)).toBe('2028-11-30');
+  });
+
+  it('knows a leap February', () => {
+    expect(monthEndAfter('2027-08-31', 6)).toBe('2028-02-29');
   });
 });

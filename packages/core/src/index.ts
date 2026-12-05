@@ -41,6 +41,7 @@ export * from './sync/hlc';
 export * from './sync/merge';
 export * from './sync/protocol';
 export * from './timeZonePicker';
+export * from './undo';
 export * from './userData';
 export * from './views/accountForm';
 export * from './views/accountViews';

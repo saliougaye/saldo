@@ -297,7 +297,7 @@ git commit -m "feat(i18n): strings of the redesign v2 forms" -- packages/i18n/sr
 - Create: `packages/core/src/undo.ts`, `packages/core/src/undo.test.ts`
 - Modify: `packages/core/src/index.ts`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Add `monthEndAfter` to the import of `./dates` in `dates.test.ts`, and add this block at the end:
 
@@ -336,12 +336,12 @@ describe('withinUndoWindow', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests and make sure that they fail**
+- [x] **Step 2: Run the tests and make sure that they fail**
 
 Run: `rtk proxy pnpm --filter @saldo/core test dates undo`
 Expected: FAIL, `monthEndAfter is not a function` and `Cannot find module './undo'`.
 
-- [ ] **Step 3: Write the rules**
+- [x] **Step 3: Write the rules**
 
 Add to `packages/core/src/dates.ts`, after `addMonths`:
 
@@ -371,12 +371,12 @@ export function withinUndoWindow(at: string, nowMs: number): boolean {
 
 Add `export * from './undo';` to `packages/core/src/index.ts`, in alphabetical order (after `./timeZonePicker`).
 
-- [ ] **Step 4: Run the tests and make sure that they pass**
+- [x] **Step 4: Run the tests and make sure that they pass**
 
 Run: `rtk proxy pnpm --filter @saldo/core test dates undo`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add packages/core/src/undo.ts packages/core/src/undo.test.ts

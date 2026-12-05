@@ -63,6 +63,13 @@ export function addMonths(ym: YearMonth, delta: number): YearMonth {
   return { year: Math.floor(index / 12), month: (((index % 12) + 12) % 12) + 1 };
 }
 
+/** The last day of the month `months` months after the month of `date`: «Tra 6 mesi» of a goal (redesign 3.5). */
+export function monthEndAfter(date: LocalDate, months: number): LocalDate {
+  const { year, month } = parseLocalDate(date);
+  const target = addMonths({ year, month }, months);
+  return makeLocalDate(target.year, target.month, daysInMonth(target.year, target.month));
+}
+
 export function compareLocalDate(a: LocalDate, b: LocalDate): -1 | 0 | 1 {
   if (a < b) return -1;
   if (a > b) return 1;
