@@ -275,7 +275,7 @@ export const en = {
     web: {
       name: 'Web app',
       caption:
-        'The same data in a browser on your own server: the list, with the detail beside it.',
+        'The same data in a browser on your own server: the list by day, with the filters beside it.',
     },
     mcp: {
       terminalPath: 'terminal',
