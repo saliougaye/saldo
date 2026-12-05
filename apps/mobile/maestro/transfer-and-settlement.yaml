@@ -105,10 +105,11 @@ name: Transfer between accounts, then pay off a credit card
     below: "Left to spend"
 - assertTrue: ${maestro.copiedText == output.leftBefore}
 
-# 4. The cash account is empty now. The row label is «name, institution, balance».
+# 4. The cash account is empty now. The row label is «name, type, balance, period net»: the balance is
+#    followed by the period net, hence the trailing «.*».
 - tapOn:
     id: "tab-accounts"
-- assertVisible: "Contanti, .*€0\\.00"
+- assertVisible: "Contanti, .*€0\\.00.*"
 
 # 5. The transfer is in the list, as a «Transfer» row. The row label is «description, subtitle,
 #    amount». The description is text this flow typed.

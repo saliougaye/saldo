@@ -151,8 +151,63 @@ name: Amount keypad keys, then a credit card with a negative balance
 - tapOn: "Save"
 
 # 7. Back on the Accounts tab, the card is listed with its debt: a minus sign, not a credit.
-#    Each row is one accessible element, labelled "<name>, <type>, <balance>", hence the regex.
+#    Each row is one accessible element, labelled "<name>, <subtitle>, <balance>, <sub-amount>", hence the regex.
 - extendedWaitUntil:
     visible: "Maestro card.*−€2,500.50.*"
     timeout: 10000
 - takeScreenshot: credit-card-listed
+
+# 8. The detail of the card (redesign 3.4): «To repay» and the 8-month line.
+- tapOn: "Maestro card.*"
+- extendedWaitUntil:
+    visible: "To repay"
+    timeout: 10000
+- assertVisible: "Last 8 months"
+
+# 9. «Archive account», then «Undo» in the toast: the card is back in the list.
+#    The confirm button has an id: its text «Archive» is also a word of the title.
+- scrollUntilVisible:
+    element: "Archive account"
+- tapOn: "Archive account"
+- extendedWaitUntil:
+    visible: "Archive “Maestro card”\\?"
+    timeout: 10000
+- tapOn:
+    id: "account-archive-confirm"
+- extendedWaitUntil:
+    visible: "Undo"
+    timeout: 10000
+- tapOn: "Undo"
+- extendedWaitUntil:
+    visible: "Maestro card.*"
+    timeout: 10000
+
+# 10. Archive it again. It leaves the list and shows in «Archive», read-only.
+- tapOn: "Maestro card.*"
+- scrollUntilVisible:
+    element: "Archive account"
+- tapOn: "Archive account"
+- tapOn:
+    id: "account-archive-confirm"
+- extendedWaitUntil:
+    notVisible: "Maestro card.*"
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: "accounts-archive"
+- tapOn:
+    id: "accounts-archive"
+- extendedWaitUntil:
+    visible: "Maestro card.*"
+    timeout: 10000
+- tapOn: "Maestro card.*"
+- assertVisible: "Archived"
+- assertVisible: "It still counts in your net worth\\..*"
+
+# 11. «Restore account» brings it back to the Accounts list, with its debt.
+- tapOn:
+    id: "account-restore"
+- extendedWaitUntil:
+    visible: "Maestro card.*−€2,500.50.*"
+    timeout: 10000
+- takeScreenshot: credit-card-restored
