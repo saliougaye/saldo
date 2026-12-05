@@ -416,7 +416,7 @@ git commit -m "feat(core): the account groups of Conti and the credit card box" 
 - Modify: `packages/core/src/pockets.ts`, `packages/core/src/accountSeries.ts`,
   `packages/core/src/accountSeries.test.ts`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Add to `packages/core/src/accountSeries.test.ts` (keep its own `tx` helper; it defaults to `accountId: 'acc-1'`,
 so every row below names its account). Extend the import of `./accountSeries` with `accountPeriodFlows`,
@@ -529,12 +529,12 @@ describe('monthEndDates', () => {
 
 The test file already imports `monthEndBalances`. Biome formats the long lines: do not wrap them by hand.
 
-- [ ] **Step 2: Run the tests and make sure that they fail**
+- [x] **Step 2: Run the tests and make sure that they fail**
 
 Run: `rtk proxy pnpm --filter @saldo/core test accountSeries`
 Expected: FAIL, `netWorthSeries is not a function`.
 
-- [ ] **Step 3: Write the rules**
+- [x] **Step 3: Write the rules**
 
 Add to `packages/core/src/pockets.ts`, after `bankBalance`:
 
@@ -720,12 +720,12 @@ Notes for the implementer:
 - If `Account['type']` makes `type: 'pocket' as const` in the test fail to match, use `satisfies` on the
   array, or type the array as `GroupAccount & AccountRef` objects. Keep the values.
 
-- [ ] **Step 4: Run the tests and make sure that they pass**
+- [x] **Step 4: Run the tests and make sure that they pass**
 
 Run: `rtk proxy pnpm --filter @saldo/core test accountSeries`
 Expected: PASS. The old `monthEndBalances` tests still pass.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git commit -m "feat(core): the 8-month lines of Conti and the flows of one account" -- packages/core/src/pockets.ts packages/core/src/accountSeries.ts packages/core/src/accountSeries.test.ts

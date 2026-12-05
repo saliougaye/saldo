@@ -36,6 +36,19 @@ export function bankBalance(
   return total;
 }
 
+/**
+ * The account and every pocket it ever held, open or closed (§5.14): what its bank balance is made of over time.
+ * A closed pocket holds zero today, but it held money in the past months of the 8-month line.
+ */
+export function bankAccountIds(accounts: readonly PocketFields[], accountId: string): string[] {
+  return [
+    accountId,
+    ...accounts
+      .filter((account) => isPocket(account) && account.parentAccountId === accountId)
+      .map((account) => account.id),
+  ];
+}
+
 /** Accounts a new goal may live in: live cash, current, debit and savings accounts. */
 export function pocketParentCandidates<T extends PocketFields>(accounts: readonly T[]): T[] {
   return accounts.filter(

@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { monthEndBalances, openingBalanceForCurrent } from './accountSeries';
+import {
+  accountPeriodFlows,
+  bankBalanceSeries,
+  lastMovementDate,
+  monthEndBalances,
+  monthEndDates,
+  netWorthSeries,
+  openingBalanceForCurrent,
+} from './accountSeries';
+import { accountBalances, netWorth } from './accounts';
 import type { LedgerTx } from './ledger';
 
 function tx(overrides: Partial<LedgerTx> & Pick<LedgerTx, 'date' | 'amount'>): LedgerTx {
@@ -118,5 +127,149 @@ describe('openingBalanceForCurrent', () => {
       today: '2026-04-18',
     });
     expect(opening).toBe(100000);
+  });
+});
+
+const base = {
+  includeInSpendable: true,
+  archivedAt: null,
+  creditCloseDay: null,
+  creditChargeDay: null,
+  parentAccountId: null,
+} as const;
+/** A checking account with an open goal, a closed goal, a savings account and an archived cash account. */
+const ACCOUNTS = [
+  { ...base, id: 'main', type: 'checking' as const, openingBalance: 100000 },
+  {
+    ...base,
+    id: 'goal',
+    type: 'pocket' as const,
+    openingBalance: 0,
+    includeInSpendable: false,
+    parentAccountId: 'main',
+  },
+  {
+    ...base,
+    id: 'closed',
+    type: 'pocket' as const,
+    openingBalance: 0,
+    includeInSpendable: false,
+    parentAccountId: 'main',
+    archivedAt: '2026-03-15T10:00:00.000Z',
+  },
+  { ...base, id: 'save', type: 'savings' as const, openingBalance: 0, includeInSpendable: false },
+  {
+    ...base,
+    id: 'old',
+    type: 'cash' as const,
+    openingBalance: 5000,
+    archivedAt: '2026-02-01T10:00:00.000Z',
+  },
+];
+const move = (date: string, amount: number, from: string, to: string) =>
+  tx({ date, amount, kind: 'transfer', categoryId: null, accountId: from, toAccountId: to });
+
+/** Feb: −20 000 and 10 000 into the goal that closes in March. Mar: 30 000 into the open goal. Apr: +50 000. */
+const HISTORY = [
+  tx({ date: '2026-02-10', amount: 20000, accountId: 'main' }),
+  move('2026-02-20', 10000, 'main', 'closed'),
+  move('2026-03-05', 30000, 'main', 'goal'),
+  move('2026-03-15', 10000, 'closed', 'main'),
+  tx({ date: '2026-04-01', amount: 50000, kind: 'income', accountId: 'main' }),
+];
+
+describe('netWorthSeries', () => {
+  it('sums every account, archived ones included, and ends on the net worth of today', () => {
+    const series = netWorthSeries({
+      accounts: ACCOUNTS,
+      txs: HISTORY,
+      today: '2026-04-18',
+      months: 3,
+    });
+    // Feb: main 70 000 + closed goal 10 000 + old 5 000. Moves between accounts change nothing.
+    expect(series).toEqual([85000, 85000, 135000]);
+    const today = netWorth(ACCOUNTS, accountBalances(ACCOUNTS, HISTORY, '2026-04-18'));
+    expect(series[series.length - 1]).toBe(today);
+  });
+});
+
+describe('bankBalanceSeries', () => {
+  it('sums the account and every pocket it ever held, so a closed goal makes no dip', () => {
+    const own = monthEndBalances({
+      accountId: 'main',
+      openingBalance: 100000,
+      txs: HISTORY,
+      today: '2026-04-18',
+      months: 3,
+    });
+    expect(own).toEqual([70000, 50000, 100000]);
+    expect(
+      bankBalanceSeries({
+        accounts: ACCOUNTS,
+        accountId: 'main',
+        txs: HISTORY,
+        today: '2026-04-18',
+        months: 3,
+      }),
+    ).toEqual([80000, 80000, 130000]);
+  });
+});
+
+describe('accountPeriodFlows', () => {
+  const APRIL = { start: '2026-03-27', end: '2026-04-26' };
+  const rows = [
+    tx({ date: '2026-03-20', amount: 1000, accountId: 'main' }),
+    tx({ date: '2026-04-01', amount: 50000, kind: 'income', accountId: 'main' }),
+    move('2026-04-02', 10000, 'main', 'goal'),
+    tx({ date: '2026-04-05', amount: 3000, accountId: 'main' }),
+    move('2026-04-06', 20000, 'main', 'save'),
+    move('2026-04-07', 7000, 'save', 'main'),
+    tx({ date: '2026-04-08', amount: 9000, accountId: 'main', excludeFromTotals: true }),
+    tx({ date: '2026-04-20', amount: 4000, accountId: 'main' }),
+  ];
+
+  it('counts the transfers in and out, and not a move to its own goal (redesign 3.4)', () => {
+    // In: the salary 50 000 and 7 000 back from savings. Out: 3 000 and 20 000 to savings. The excluded row,
+    // the row after today and the row before the period do not count.
+    expect(
+      accountPeriodFlows({
+        accounts: ACCOUNTS,
+        accountId: 'main',
+        txs: rows,
+        range: APRIL,
+        today: '2026-04-18',
+      }),
+    ).toEqual({ income: 57000, expenses: 23000, net: 34000 });
+  });
+
+  it('gives a savings account fed by a transfer its «Entrate»', () => {
+    expect(
+      accountPeriodFlows({
+        accounts: ACCOUNTS,
+        accountId: 'save',
+        txs: rows,
+        range: APRIL,
+        today: '2026-04-18',
+      }),
+    ).toEqual({ income: 20000, expenses: 7000, net: 13000 });
+  });
+});
+
+describe('lastMovementDate', () => {
+  it('is the latest row in or out of the account, up to today', () => {
+    const rows = [
+      tx({ date: '2026-01-20', amount: 1000, accountId: 'old' }),
+      move('2026-01-25', 4000, 'old', 'main'),
+      tx({ date: '2026-02-03', amount: 500, accountId: 'main' }),
+      tx({ date: '2026-05-01', amount: 500, accountId: 'old' }),
+    ];
+    expect(lastMovementDate('old', rows, '2026-04-18')).toBe('2026-01-25');
+    expect(lastMovementDate('save', rows, '2026-04-18')).toBeNull();
+  });
+});
+
+describe('monthEndDates', () => {
+  it('gives the month ends, the current month cut at today, across a year end', () => {
+    expect(monthEndDates('2026-02-10', 3)).toEqual(['2025-12-31', '2026-01-31', '2026-02-10']);
   });
 });

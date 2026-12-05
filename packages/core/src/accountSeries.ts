@@ -1,6 +1,9 @@
+import { type DateRange, isWithin } from './cycle';
 import { addMonths, daysInMonth, type LocalDate, makeLocalDate, parseLocalDate } from './dates';
+import type { Account } from './entities';
 import type { LedgerTx } from './ledger';
 import type { MinorUnits } from './money';
+import { bankAccountIds } from './pockets';
 
 /** Signed effect of one transaction on one account, both legs of a transfer included (§5.3). */
 export function accountEffect(tx: LedgerTx, accountId: string): MinorUnits {
@@ -25,17 +28,7 @@ export interface MonthEndBalancesInput {
  */
 export function monthEndBalances(input: MonthEndBalancesInput): MinorUnits[] {
   const { accountId, openingBalance, txs, today, months } = input;
-  const { year, month } = parseLocalDate(today);
-
-  const cutoffs: LocalDate[] = [];
-  for (let back = months - 1; back >= 0; back -= 1) {
-    const ym = addMonths({ year, month }, -back);
-    const monthEnd = makeLocalDate(ym.year, ym.month, daysInMonth(ym.year, ym.month));
-    // The current month is cut at today, not at its last day.
-    cutoffs.push(monthEnd > today ? today : monthEnd);
-  }
-
-  return cutoffs.map((cutoff) => {
+  return monthEndDates(today, months).map((cutoff) => {
     let balance = openingBalance;
     for (const tx of txs) {
       if (tx.date > cutoff) continue;
@@ -43,6 +36,133 @@ export function monthEndBalances(input: MonthEndBalancesInput): MinorUnits[] {
     }
     return balance;
   });
+}
+
+/**
+ * The last day of each of the last `months` months, the current month cut at today: the dates of the points of
+ * `monthEndBalances`, `netWorthSeries` and `bankBalanceSeries`, for their month labels.
+ */
+export function monthEndDates(today: LocalDate, months: number): LocalDate[] {
+  const { year, month } = parseLocalDate(today);
+  const cutoffs: LocalDate[] = [];
+  for (let back = months - 1; back >= 0; back -= 1) {
+    const ym = addMonths({ year, month }, -back);
+    const monthEnd = makeLocalDate(ym.year, ym.month, daysInMonth(ym.year, ym.month));
+    cutoffs.push(monthEnd > today ? today : monthEnd);
+  }
+  return cutoffs;
+}
+
+/** The pocket fields that tell which accounts belong to a bank account. */
+type GroupAccount = Pick<Account, 'id' | 'type' | 'archivedAt' | 'openingBalance'> & {
+  parentAccountId?: string | null;
+};
+
+/** Signed effect of one row on a group of accounts: a transfer between two accounts of the group is 0. */
+function groupEffect(tx: LedgerTx, ids: ReadonlySet<string>): MinorUnits {
+  let effect = 0;
+  if (ids.has(tx.accountId)) effect += tx.kind === 'income' ? tx.amount : -tx.amount;
+  if (tx.kind === 'transfer' && tx.toAccountId !== null && ids.has(tx.toAccountId)) {
+    effect += tx.amount;
+  }
+  return effect;
+}
+
+/** The month-end balances of a group of accounts, summed. */
+function groupMonthEnds(
+  members: readonly GroupAccount[],
+  txs: readonly LedgerTx[],
+  today: LocalDate,
+  months: number,
+): MinorUnits[] {
+  const ids = new Set(members.map((account) => account.id));
+  const opening = members.reduce((sum, account) => sum + account.openingBalance, 0);
+  return monthEndDates(today, months).map((cutoff) => {
+    let balance = opening;
+    for (const tx of txs) {
+      if (tx.date > cutoff) continue;
+      balance += groupEffect(tx, ids);
+    }
+    return balance;
+  });
+}
+
+/**
+ * «Patrimonio complessivo» at the end of each of the last `months` months (redesign 3.4): every account,
+ * archived ones included, as `netWorth`. The last point is the net worth of today.
+ */
+export function netWorthSeries(input: {
+  accounts: readonly GroupAccount[];
+  txs: readonly LedgerTx[];
+  today: LocalDate;
+  months: number;
+}): MinorUnits[] {
+  return groupMonthEnds(input.accounts, input.txs, input.today, input.months);
+}
+
+/**
+ * «Ultimi 8 mesi» of an account detail (§6.10): its bank balance at each month end, the account and every pocket
+ * it ever held (`bankAccountIds`). The last point is `bankBalance` of today.
+ */
+export function bankBalanceSeries(input: {
+  accounts: readonly GroupAccount[];
+  accountId: string;
+  txs: readonly LedgerTx[];
+  today: LocalDate;
+  months: number;
+}): MinorUnits[] {
+  const ids = new Set(bankAccountIds(input.accounts, input.accountId));
+  const members = input.accounts.filter((account) => ids.has(account.id));
+  return groupMonthEnds(members, input.txs, input.today, input.months);
+}
+
+export interface AccountFlows {
+  /** «Entrate»: income on the account and transfers into it. */
+  income: MinorUnits;
+  /** «Uscite»: expenses from the account and transfers out of it. */
+  expenses: MinorUnits;
+  /** `income − expenses`: «{±x} in questo periodo» on the account row. */
+  net: MinorUnits;
+}
+
+/**
+ * «Entrate» and «Uscite» of one account (redesign 3.4): the money in and out of it in `range`, up to `today`.
+ * Transfers count: this is the account's own flow, not a total (§5.3 keeps transfers out of the totals). A row
+ * with `excludeFromTotals` does not count. The account and its pockets are one bank account
+ * (`bankAccountIds`), so a move between them is not a flow.
+ */
+export function accountPeriodFlows(input: {
+  accounts: readonly GroupAccount[];
+  accountId: string;
+  txs: readonly LedgerTx[];
+  range: DateRange;
+  today: LocalDate;
+}): AccountFlows {
+  const ids = new Set(bankAccountIds(input.accounts, input.accountId));
+  let income = 0;
+  let expenses = 0;
+  for (const tx of input.txs) {
+    if (tx.excludeFromTotals || tx.date > input.today || !isWithin(input.range, tx.date)) continue;
+    const effect = groupEffect(tx, ids);
+    if (effect > 0) income += effect;
+    else expenses -= effect;
+  }
+  return { income, expenses, net: income - expenses };
+}
+
+/** «Ultimo movimento il …» (redesign 3.4): the latest date, up to today, of a row in or out of the account. */
+export function lastMovementDate(
+  accountId: string,
+  txs: readonly LedgerTx[],
+  today: LocalDate,
+): LocalDate | null {
+  let last: LocalDate | null = null;
+  for (const tx of txs) {
+    if (tx.date > today) continue;
+    if (tx.accountId !== accountId && tx.toAccountId !== accountId) continue;
+    if (last === null || tx.date > last) last = tx.date;
+  }
+  return last;
 }
 
 export interface OpeningBalanceInput {
