@@ -77,7 +77,7 @@ function ArchiveLists() {
                   data-row={`a:${row.id}`}
                   onClick={() => {
                     if (narrow) focus.requestDetail();
-                    url.select({ kind: 'account', id: row.id, edit: false });
+                    url.select({ kind: 'account', id: row.id, view: 'detail' });
                   }}
                 >
                   <span className={styles.faded}>
@@ -121,7 +121,7 @@ function ArchiveLists() {
                     data-row={`g:${goal.id}`}
                     onClick={() => {
                       if (narrow) focus.requestDetail();
-                      url.select({ kind: 'goal', id: goal.id });
+                      url.select({ kind: 'goal', id: goal.id, view: 'detail' });
                     }}
                   >
                     <span className={styles.faded}>

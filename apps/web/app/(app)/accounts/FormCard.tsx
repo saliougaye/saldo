@@ -40,12 +40,12 @@ export function FormCard({ id, type }: { id: string | null; type: string | null 
         messages={messages}
         onClose={() => {
           focus.requestDetail();
-          url.select(id === null ? null : { kind: 'account', id, edit: false });
+          url.select(id === null ? null : { kind: 'account', id, view: 'detail' });
         }}
         onSaved={async (saved) => {
           await invalidate();
           focus.requestDetail();
-          url.select({ kind: 'account', id: saved, edit: false });
+          url.select({ kind: 'account', id: saved, view: 'detail' });
         }}
         archive={
           data.canArchive && data.view.id !== null ? (

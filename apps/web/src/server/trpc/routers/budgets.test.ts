@@ -126,7 +126,7 @@ describe('budgets router', () => {
         id,
         categoryIds: [stranger.fun.id],
         buffer: '1',
-        expectedUpdatedAt: form?.updatedAt,
+        expectedUpdatedAt: form?.updatedAt ?? undefined,
       }),
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });
     await expect(

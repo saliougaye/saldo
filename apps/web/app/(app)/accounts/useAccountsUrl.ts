@@ -2,13 +2,16 @@
 
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  keyOf,
+  OWN_PARAMS,
+  queryOf,
+  type Selection,
+  stateOf,
+  type UrlState,
+} from './accountsUrlState';
 
-/** What the right card shows. */
-export type Selection =
-  | { kind: 'account'; id: string; edit: boolean }
-  | { kind: 'goal'; id: string }
-  | { kind: 'new'; type: string | null }
-  | null;
+export type { Selection } from './accountsUrlState';
 
 export interface AccountsUrl {
   /** What the URL names. Null: nothing (the desktop shows `firstId`). */
@@ -18,62 +21,6 @@ export interface AccountsUrl {
   /** Selects a card. `archiveOpen` changes «Archivio» in the same write; without it «Archivio» stays as it is. */
   select: (next: Selection, options?: { archiveOpen?: boolean }) => void;
   setArchiveOpen: (open: boolean) => void;
-}
-
-/** The parameters this page reads. The others (a period of another page, for one) stay in the URL. */
-const OWN_PARAMS = ['a', 'g', 'new', 'type', 'edit', 'archive', 'archived'];
-
-interface UrlState {
-  selection: Selection;
-  archiveOpen: boolean;
-}
-
-function nonEmpty(value: string | null): string | null {
-  return value === null || value === '' ? null : value;
-}
-
-/** The precedence of the page before 3.4: `?new` wins, then `?g=` over `?a=`. */
-function stateOf(search: URLSearchParams): UrlState {
-  const archiveOpen = search.has('archive') || search.has('archived');
-  const goal = nonEmpty(search.get('g'));
-  const account = nonEmpty(search.get('a'));
-  let selection: Selection = null;
-  if (search.has('new')) selection = { kind: 'new', type: nonEmpty(search.get('type')) };
-  else if (goal !== null) selection = { kind: 'goal', id: goal };
-  else if (account !== null) selection = { kind: 'account', id: account, edit: search.has('edit') };
-  return { selection, archiveOpen };
-}
-
-function keyOf(state: UrlState): string {
-  const { selection } = state;
-  const part =
-    selection === null
-      ? ''
-      : selection.kind === 'account'
-        ? `a:${selection.id}:${selection.edit ? 'edit' : ''}`
-        : selection.kind === 'goal'
-          ? `g:${selection.id}`
-          : `new:${selection.type ?? ''}`;
-  return `${part}|${state.archiveOpen ? 'archive' : ''}`;
-}
-
-/** The query of a state, in a fixed order: `?a=…&edit`, `?g=…`, `?new&type=…`, then `archive`. */
-function queryOf(state: UrlState, rest: URLSearchParams): string {
-  const parts: string[] = [];
-  const { selection } = state;
-  if (selection?.kind === 'account') {
-    parts.push(`a=${encodeURIComponent(selection.id)}`);
-    if (selection.edit) parts.push('edit');
-  } else if (selection?.kind === 'goal') {
-    parts.push(`g=${encodeURIComponent(selection.id)}`);
-  } else if (selection?.kind === 'new') {
-    parts.push('new');
-    if (selection.type !== null) parts.push(`type=${encodeURIComponent(selection.type)}`);
-  }
-  if (state.archiveOpen) parts.push('archive');
-  const others = rest.toString();
-  if (others !== '') parts.push(others);
-  return parts.join('&');
 }
 
 /**

@@ -131,7 +131,7 @@ export function AccountsView(props: AccountsViewProps) {
 
 /** The key of a row of the list (`data-row`): «‹ Conti» gives it the focus back. */
 function rowKey(selection: Selection): string | null {
-  if (selection === null || selection.kind === 'new') return null;
+  if (selection === null || selection.kind === 'new' || selection.kind === 'newGoal') return null;
   return selection.kind === 'account' ? `a:${selection.id}` : `g:${selection.id}`;
 }
 
@@ -221,15 +221,19 @@ function RightCard({ overview, onBack }: { overview: OverviewSection; onBack: ()
         <AccountDetail id={overview.firstId} />
       );
   } else if (selection.kind === 'account') {
-    key = `a:${selection.id}:${selection.edit ? 'edit' : ''}`;
-    content = selection.edit ? (
-      <FormCard id={selection.id} type={null} />
-    ) : (
-      <AccountDetail id={selection.id} />
-    );
+    key = `a:${selection.id}:${selection.view}`;
+    content =
+      selection.view === 'edit' ? (
+        <FormCard id={selection.id} type={null} />
+      ) : (
+        <AccountDetail id={selection.id} />
+      );
   } else if (selection.kind === 'goal') {
-    key = `g:${selection.id}`;
+    key = `g:${selection.id}:${selection.view}`;
     content = <GoalCard id={selection.id} />;
+  } else if (selection.kind === 'newGoal') {
+    key = 'newGoal';
+    content = null;
   } else {
     key = `new:${selection.type ?? ''}`;
     content = <FormCard id={null} type={selection.type} />;

@@ -109,7 +109,7 @@ export function useAccountWrites(
           onUndo: () =>
             undo(
               () => restoreAccountMutation.mutateAsync({ id }),
-              () => select({ kind: 'account', id, edit: false }),
+              () => select({ kind: 'account', id, view: 'detail' }),
             ),
         },
       });
@@ -135,7 +135,7 @@ export function useAccountWrites(
         return failed(error);
       }
       await invalidate();
-      select({ kind: 'account', id, edit: false }, { archiveOpen: false });
+      select({ kind: 'account', id, view: 'detail' }, { archiveOpen: false });
       toast.show({
         message: t('accounts.restored', { name }),
         undo: {
@@ -144,7 +144,7 @@ export function useAccountWrites(
           onUndo: () =>
             undo(
               () => archiveMutation.mutateAsync({ id }),
-              () => select({ kind: 'account', id, edit: false }),
+              () => select({ kind: 'account', id, view: 'detail' }),
             ),
         },
       });
@@ -171,7 +171,7 @@ export function useAccountWrites(
         return failed(error);
       }
       await invalidate();
-      select({ kind: 'goal', id }, { archiveOpen: false });
+      select({ kind: 'goal', id, view: 'detail' }, { archiveOpen: false });
       toast.show({
         message: t('accounts.restored', { name }),
         undo:
@@ -183,7 +183,7 @@ export function useAccountWrites(
                 onUndo: () =>
                   undo(
                     () => undoGoalMutation.mutateAsync({ id, ...undoInput }),
-                    () => select({ kind: 'goal', id }),
+                    () => select({ kind: 'goal', id, view: 'detail' }),
                   ),
               },
       });

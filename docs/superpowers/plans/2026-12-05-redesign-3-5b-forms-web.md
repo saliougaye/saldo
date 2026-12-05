@@ -1570,7 +1570,7 @@ git commit -m "feat(web): budgets router" -- apps/web/src/server/trpc/routers/bu
 
 The URL is user input (3.4 review, fix 2): a test is a security guard here.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```ts
 // apps/web/app/(app)/accounts/accountsUrlState.test.ts
@@ -1606,12 +1606,12 @@ describe('the URL of Conti (redesign 3.5)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the test and make sure that it fails**
+- [x] **Step 2: Run the test and make sure that it fails**
 
 Run: `rtk proxy pnpm --filter web test "app/(app)/accounts/accountsUrlState.test.ts"`
 Expected: FAIL: the module does not exist.
 
-- [ ] **Step 3: Write the URL state**
+- [x] **Step 3: Write the URL state**
 
 Move `Selection`, `UrlState`, `OWN_PARAMS`, `nonEmpty`, `stateOf`, `keyOf` and `queryOf` from `useAccountsUrl.ts` to
 `accountsUrlState.ts` (no `'use client'`), and change them:
@@ -1701,14 +1701,14 @@ export function queryOf(state: UrlState, rest: URLSearchParams): string {
 `ACCOUNT_TYPES` has no `pocket` (core `views/accountForm.ts`). `GOAL_PRESET_KEYS` comes from plan 3.5a. In
 `useAccountsUrl.ts`, import these and re-export `type Selection`.
 
-- [ ] **Step 4: Change the readers**
+- [x] **Step 4: Change the readers**
 
 Search: `grep -rn "edit: false\|edit: true\|selection.edit\|kind: 'goal', id" "apps/web/app/(app)/accounts"`.
 Replace `edit: false` with `view: 'detail'`, `edit: true` with `view: 'edit'`, and `{ kind: 'goal', id }` with
 `{ kind: 'goal', id, view: 'detail' }`. In `AccountsView.tsx`, `rowKey` reads `kind` only; the `new` and
 `newGoal` kinds have no row.
 
-- [ ] **Step 5: Run the tests, typecheck and commit**
+- [x] **Step 5: Run the tests, typecheck and commit**
 
 Run: `rtk proxy pnpm --filter web test "app/(app)/accounts"` and `rtk proxy pnpm --filter web typecheck`.
 Expected: the test passes; the type errors left are in the files of Tasks 8–12.

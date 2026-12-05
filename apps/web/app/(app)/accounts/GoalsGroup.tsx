@@ -104,7 +104,7 @@ function GoalRow({ goal, pressed }: { goal: GoalRowView; pressed: boolean }) {
       data-row={`g:${goal.id}`}
       onClick={() => {
         if (narrow) focus.requestDetail();
-        url.select({ kind: 'goal', id: goal.id });
+        url.select({ kind: 'goal', id: goal.id, view: 'detail' });
       }}
       {...intent}
     >

@@ -100,7 +100,7 @@ function AccountRow({ row, pressed }: { row: OverviewRowView; pressed: boolean }
       onClick={() => {
         // The detail replaces the list at 959 px and less: its heading takes the focus.
         if (narrow) focus.requestDetail();
-        url.select({ kind: 'account', id: row.id, edit: false });
+        url.select({ kind: 'account', id: row.id, view: 'detail' });
       }}
       {...intent}
     >

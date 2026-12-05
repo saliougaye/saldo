@@ -85,7 +85,7 @@ function LiveDetail({ detail }: { detail: DetailSection }) {
             aria-label={t('accounts.editAccount')}
             onClick={() => {
               focus.requestDetail();
-              url.select({ kind: 'account', id: detail.id, edit: true });
+              url.select({ kind: 'account', id: detail.id, view: 'edit' });
             }}
           >
             <Icon name="pencil" size={16} />
