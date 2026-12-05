@@ -1,4 +1,5 @@
 import {
+  accountsOverview,
   type Budget,
   budgetSchema,
   categorySchema,
@@ -19,7 +20,6 @@ import {
 } from '@saldo/core';
 import { catalogs, makeTranslator } from '@saldo/i18n';
 import { describe, expect, it } from 'vitest';
-import { accountsView } from '../accounts/accountsView';
 import { budgetsView } from '../budgets/budgetsView';
 import { periodFromParam } from '../period/periodParams';
 import {
@@ -198,7 +198,12 @@ describe('the read tools say what the pages say', () => {
   });
 
   it('list_accounts matches Conti', () => {
-    const page = accountsView({ data: data(), today: CTX.today, def: DEF });
+    const page = accountsOverview({
+      accounts: data().accounts,
+      txs: data().transactions,
+      today: CTX.today,
+      def: DEF,
+    });
     const tool = listAccountsTool.run(data(), CTX, { includeArchived: false });
     expect(tool.netWorth.minor).toBe(page.netWorth);
     expect(tool.spendable.minor).toBe(page.spendable);
@@ -207,7 +212,9 @@ describe('the read tools say what the pages say', () => {
       expect(mirrored?.balance.minor).toBe(row.balance);
       expect(mirrored?.free.minor).toBe(row.free);
       expect(mirrored?.pockets.map((pocket) => [pocket.id, pocket.saved.minor])).toEqual(
-        row.pockets.map((pocket) => [pocket.account.id, pocket.saved]),
+        page.goals
+          .filter((goal) => goal.parent?.id === row.account.id)
+          .map((goal) => [goal.account.id, goal.progress.saved]),
       );
     }
   });

@@ -1,4 +1,5 @@
 import {
+  archiveList,
   emergencyFundTarget,
   type GoalView,
   getCurrency,
@@ -8,7 +9,7 @@ import {
 } from '@saldo/core';
 import { catalogs, formatMoney, formatMoneyParts, type GoalTextDeps, goalOf } from '@saldo/i18n';
 import type { IconName } from '@saldo/ui';
-import { archivedView } from '../../../../src/features/accounts/archivedView';
+import { dayOfFor } from '../../../../src/features/accounts/accountsSections';
 import {
   type GoalFormView,
   goalFormView,
@@ -66,7 +67,20 @@ export default async function ProfileGoalsPage({
   const page = await readPage(searchParams);
   const { t, locale, currency, today, def, settings, params } = page;
   const items = goalViews(page.data.accounts, page.data.transactions, today, def);
-  const closed = archivedView(page.data).goals;
+  // The closed goals, newest first: the list of «Archivio» in Conti (core `archiveList`).
+  const closed = archiveList({
+    accounts: page.data.accounts,
+    txs: page.data.transactions,
+    today,
+    dayOf: dayOfFor(settings),
+  }).goals.map((goal) => ({
+    id: goal.account.id,
+    name: goal.account.name,
+    icon: goal.account.icon,
+    colorIndex: goal.account.colorIndex,
+    parentName: goal.parent?.name ?? '',
+    canRestore: goal.canRestore,
+  }));
   const canCreate = pocketParentCandidates(page.data.accounts).length > 0;
 
   const money = (minor: number) => formatMoney(minor, currency, locale);

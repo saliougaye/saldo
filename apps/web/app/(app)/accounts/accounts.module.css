@@ -321,10 +321,11 @@
 
 .rowText {
   display: flex;
-  flex: 1;
+  flex: 1 1 0;
   flex-direction: column;
   gap: 3px;
-  min-width: 0;
+  /* The name wins over the sub-line of the amount: «Conto principale» stays whole at 1440 px. */
+  min-width: min(128px, 40%);
 }
 
 .rowName,
@@ -374,10 +375,11 @@
 
 .rowAmount {
   display: flex;
+  flex: 0 1 auto;
   flex-direction: column;
   align-items: flex-end;
   gap: 3px;
-  min-width: 104px;
+  min-width: 0;
 }
 
 .rowAmount b {
@@ -388,9 +390,12 @@
 }
 
 .rowSubAmount {
+  max-width: 100%;
+  overflow: hidden;
   color: var(--color-text-muted);
   font-size: var(--font-size-choice-note);
   font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 

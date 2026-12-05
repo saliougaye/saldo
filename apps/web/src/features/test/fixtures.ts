@@ -48,7 +48,7 @@ export const ACCOUNT_2: Account = accountSchema.parse({
   sortOrder: 1,
 });
 
-// Shared by `accountsView.test.ts` and `detailView.test.ts` (§17.1.2): a full row a test can bend
+// Shared by the view tests (§17.1.2): a full row a test can bend
 // into a credit card or a pocket without ever going through `as`.
 export function account(over: Partial<Account> & { id: string; name: string }): Account {
   return accountSchema.parse({

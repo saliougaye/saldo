@@ -106,6 +106,24 @@ The planner took these decisions on 2026-12-05. The user has not confirmed them 
 
 ---
 
+## Decisions made while implementing this plan
+
+These differ from the tasks above. The code follows them.
+
+- Tasks 4 to 7 are one commit. The island imports every card, so a commit for each task does not build.
+- With no selection, the server page waits for `accounts.overview` and prefetches `detail` and `trend` of
+  `firstId`. A query that the server render did not start fails in that render.
+- The server formats the goal sentences. A client component cannot import the root of `@saldo/i18n`.
+- «Salda carta» names the month with `formatMonthYear`, as the phone does.
+- `firstId` is the first spendable account, else the first savings account.
+- With no account and no selection, «Che conto vuoi aggiungere?» fills the page. The split starts at a selection.
+- `accounts.form` takes `type` as a string. An unknown type opens the form with the default type.
+- `restoreGoal` returns `before: null` when the goal has no `archivedAt`.
+- `PageTitleBar` takes `trailing`, not `actions`.
+- `FormFoot` gets `onCancel`. `Sparkline` gets `tone` and an end dot.
+- `CloseGoal` keeps `useNavTransition` for «Registra la spesa». The link leaves the page.
+- The `formView` tests had no prefill case. Task 1 adds four.
+
 ## File structure
 
 | Path | Change |
@@ -1088,7 +1106,7 @@ git commit -m "test(web): the redesign v2 Conti end to end" -- apps/web
 
 ### Task 9: Remove the server-rendered Conti
 
-- [ ] **Step 1: Delete what nothing imports**
+- [x] **Step 1: Delete what nothing imports**
 
 Search the whole of `apps/web` (the MCP tools, the dev preview and the tests too) before you delete a file. The
 candidates:
@@ -1111,17 +1129,17 @@ List in your report the i18n keys that the web no longer reads. The expected one
 `profile.archivedAccounts` (check it: Profilo can still read it). Check each with `grep -rn` in `apps/web` and
 `apps/mobile`. Do not delete them: plan 3.4c reads the same catalogs, and the cleanup comes after both plans.
 
-- [ ] **Step 2: Update the roadmap**
+- [x] **Step 2: Update the roadmap**
 
 In `docs/redesign.md` §1.6, change «Moved: Home (3.1), Transactions (3.2), Statistics (3.3).» to «Moved: Home
 (3.1), Transactions (3.2), Statistics (3.3), Accounts (3.4).» Change nothing else in that file.
 
-- [ ] **Step 3: The site**
+- [x] **Step 3: The site**
 
 `apps/site/src/components/` has no web screen of Conti (`WebHome.astro` and `WebTransactions.astro` only). Do not
 change the site. Say so in your report.
 
-- [ ] **Step 4: Gates**
+- [x] **Step 4: Gates**
 
 ```bash
 eval "$(fnm env)" && fnm use 22
@@ -1138,7 +1156,7 @@ continue.
 Open `/accounts` in a browser at 1440, 1024 and 834 px, in the light and the dark theme. Make sure that no text
 clips, that the sparklines hide at 1024, and that the console shows no errors.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git commit -m "chore(web): remove the server-rendered Conti" -- apps/web docs/redesign.md docs/superpowers/plans/2026-12-05-redesign-3-4b-accounts-web.md

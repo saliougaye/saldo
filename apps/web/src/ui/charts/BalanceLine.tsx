@@ -6,8 +6,11 @@ import { ChartTable } from './ChartTable';
 import { ChartTooltip, HitRect, useChartHover, useChartWidth } from './ChartTooltip';
 import styles from './chartsV2.module.css';
 
-/** The widest the line draws, and its height (mockup `conti.js` `lineChart`, desktop detail). */
-const MAX_W = 520;
+/**
+ * The widest the line draws, and its height (mockup `conti.js` `lineChart`). The detail is 520 px wide on a
+ * desktop and up to 900 px as a page of its own (959 px and less): the line measures it, so its text keeps its size.
+ */
+const MAX_W = 960;
 const HEIGHT = 130;
 
 /**
