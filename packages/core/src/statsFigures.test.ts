@@ -1,13 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { APRIL_CYCLE, CATEGORIES, TODAY, tx } from './__tests__/fixtures';
+import { UNCATEGORIZED } from './ledger';
 import type { PeriodDef } from './period';
 import {
+  dailySeries,
   daySpike,
   expenseList,
+  foldFlowCategories,
   gapNoise,
   moneyFlow,
   periodColumns,
   periodEnd,
+  periodIsEmpty,
   usualGap,
 } from './statsFigures';
 
@@ -71,10 +75,11 @@ describe('usualGap', () => {
   it('gives each category its gap, and the gaps add up to the total gap', () => {
     const { rows, gap: total } = gap();
     expect(rows).toEqual([
-      { categoryId: 'cat-groceries', spent: 45000, usual: 20000, gap: 25000 },
+      { categoryId: 'cat-groceries', spent: 45000, usual: 20000, gap: 25000, asUsual: false },
       // Never seen in the history: no usual, and all of its spend is a gap.
-      { categoryId: 'cat-health', spent: 3000, usual: null, gap: 3000 },
-      { categoryId: 'cat-home', spent: 80000, usual: 80000, gap: 0 },
+      { categoryId: 'cat-health', spent: 3000, usual: null, gap: 3000, asUsual: false },
+      // Under the noise: «come al solito».
+      { categoryId: 'cat-home', spent: 80000, usual: 80000, gap: 0, asUsual: true },
     ]);
     expect(rows.reduce((sum, row) => sum + row.gap, 0)).toBe(total);
   });
@@ -101,6 +106,42 @@ describe('usualGap', () => {
     expect(under.gap).toBe(-11000);
     // Health is above its usual, groceries under it: only groceries explains a total under the usual.
     expect(under.explains.map((row) => row.categoryId)).toEqual(['cat-groceries']);
+  });
+
+  // Regression: a closed period cut each earlier period at its own length, so the rent of a longer month,
+  // paid after that day, fell out of the usual («+1.000 €, soprattutto Affitto» on a closed February).
+  describe('on a closed period, compares whole periods', () => {
+    const MONTH: PeriodDef = { kind: 'month', startDay: 1 };
+    const month = (ym: string, rentDay: string) => [
+      tx({ date: `${ym}-${rentDay}`, amount: 100000, categoryId: 'cat-home' }),
+      tx({ date: `${ym}-10`, amount: 20000, categoryId: 'cat-groceries' }),
+    ];
+    const closedGap = (txs: ReturnType<typeof tx>[], period: { start: string; end: string }) =>
+      usualGap({
+        txs,
+        def: MONTH,
+        period,
+        today: '2026-10-15',
+        categories: CATEGORIES,
+        noise: EUR_NOISE,
+      });
+
+    it('a February after months of 31 days', () => {
+      const txs = [...month('2025-12', '30'), ...month('2026-01', '30'), ...month('2026-02', '28')];
+      const result = closedGap(txs, { start: '2026-02-01', end: '2026-02-28' });
+      expect(result).toMatchObject({ usual: 120000, gap: 0, explains: [] });
+    });
+
+    it('a month of 30 days after months of 31 days', () => {
+      const txs = [
+        ...month('2026-05', '31'),
+        ...month('2026-07', '31'),
+        ...month('2026-08', '31'),
+        ...month('2026-09', '30'),
+      ];
+      const result = closedGap(txs, { start: '2026-09-01', end: '2026-09-30' });
+      expect(result).toMatchObject({ usual: 120000, gap: 0, explains: [] });
+    });
   });
 
   it('has no usual before the first closed period', () => {
@@ -325,6 +366,16 @@ describe('expenseList', () => {
     });
     expect(list.map((row) => row.amount)).toEqual([4500, 1200]);
   });
+  it('lists the expenses without a category under UNCATEGORIZED', () => {
+    const list = expenseList({
+      txs: [...rows, tx({ date: '2026-04-04', amount: 2500, categoryId: null })],
+      range: APRIL_CYCLE,
+      today: TODAY,
+      categoryId: UNCATEGORIZED,
+      categories: CATEGORIES,
+    });
+    expect(list.map((row) => row.amount)).toEqual([2500]);
+  });
 });
 
 describe('daySpike', () => {
@@ -338,5 +389,85 @@ describe('daySpike', () => {
   it('says nothing for an ordinary day, or before the first day', () => {
     expect(daySpike({ dayTotal: 1400, spent: 23000, elapsed: 23 })).toBeNull();
     expect(daySpike({ dayTotal: 1500, spent: 0, elapsed: 0 })).toBeNull();
+  });
+});
+
+describe('periodIsEmpty', () => {
+  it('is empty until the first row on or before today', () => {
+    // Only a scheduled rent after today: the statistics start from the first row (mockup `emptyCard`).
+    const scheduled = [tx({ date: '2026-04-20', amount: 80000, categoryId: 'cat-rent' })];
+    expect(periodIsEmpty({ txs: scheduled, range: APRIL_CYCLE, today: TODAY })).toBe(true);
+    expect(periodIsEmpty({ txs: [], range: APRIL_CYCLE, today: TODAY })).toBe(true);
+  });
+
+  it('is not empty with a row of the period on or before today, whatever its kind', () => {
+    const rows = [
+      tx({ date: '2026-03-20', amount: 1000 }),
+      tx({ date: '2026-04-18', amount: 500, kind: 'transfer', categoryId: null }),
+    ];
+    expect(periodIsEmpty({ txs: rows, range: APRIL_CYCLE, today: TODAY })).toBe(false);
+    expect(periodIsEmpty({ txs: rows.slice(0, 1), range: APRIL_CYCLE, today: TODAY })).toBe(true);
+  });
+});
+
+describe('foldFlowCategories', () => {
+  const entry = (categoryId: string, fixed: number, variable: number) => ({
+    categoryId,
+    amount: fixed + variable,
+    fixed,
+    variable,
+  });
+
+  it('keeps the largest categories, the most fixed first, and folds the rest into «Altre»', () => {
+    const folded = foldFlowCategories(
+      [
+        entry('cat-groceries', 0, 40000),
+        entry('cat-home', 80000, 0),
+        entry('cat-transport', 7800, 3000),
+        entry('cat-health', 1000, 2000),
+        entry('cat-fun', 0, 1500),
+        entry('cat-none', 0, 0),
+      ],
+      3,
+    );
+    expect(folded.kept.map((row) => row.categoryId)).toEqual([
+      'cat-home',
+      'cat-transport',
+      'cat-groceries',
+    ]);
+    expect(folded.others).toEqual({
+      count: 2,
+      amount: 4500,
+      fixed: 1000,
+      variable: 3500,
+      categoryIds: ['cat-health', 'cat-fun'],
+    });
+  });
+
+  it('folds nothing when the categories fit', () => {
+    const folded = foldFlowCategories([entry('cat-home', 80000, 0)], 3);
+    expect(folded).toEqual({ kept: [entry('cat-home', 80000, 0)], others: null });
+  });
+});
+
+describe('dailySeries', () => {
+  it('names the largest parent categories of the period, and says when «Altre» has the rest', () => {
+    const rows = [
+      tx({ date: '2026-04-02', amount: 4500, categoryId: 'cat-supermarket' }),
+      tx({ date: '2026-04-03', amount: 3000, categoryId: 'cat-groceries' }),
+      tx({ date: '2026-04-04', amount: 9000, categoryId: 'cat-home' }),
+      tx({ date: '2026-04-05', amount: 2000, categoryId: 'cat-transport' }),
+      // After today: not in the series.
+      tx({ date: '2026-04-20', amount: 99000, categoryId: 'cat-health' }),
+    ];
+    const input = { txs: rows, range: APRIL_CYCLE, today: TODAY, categories: CATEGORIES };
+    expect(dailySeries({ ...input, max: 2 })).toEqual({
+      categoryIds: ['cat-home', 'cat-groceries'],
+      hasOthers: true,
+    });
+    expect(dailySeries(input)).toEqual({
+      categoryIds: ['cat-home', 'cat-groceries', 'cat-transport'],
+      hasOthers: false,
+    });
   });
 });

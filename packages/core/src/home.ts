@@ -30,7 +30,7 @@ export interface UsualToDate {
 /**
  * «Il solito» at the same day (docs/redesign.md 3.1 and 3.3). For each parent category: the median, over the
  * last `count` used periods, of the counted spend from the start of the period to the same day index. On a
- * closed period the day index is the whole length, so each period counts in full.
+ * closed period each earlier period counts in full, whatever its length.
  */
 export function usualToDate(input: {
   txs: readonly LedgerTx[];
@@ -46,12 +46,15 @@ export function usualToDate(input: {
   if (history.length === 0 || days === 0) {
     return { byCategory: new Map(), total: 0, periods: history.length };
   }
+  // A closed period compares whole periods: a cut at its own length would drop the end of a longer one (the
+  // rent on the 30th, against a February).
+  const closed = today > period.end;
   const perPeriod = history.map((entry) => {
     const sameDay = addDays(entry.period.start, days - 1);
     const until: DateRange = {
       start: entry.period.start,
       // A short period (February) ends before the day index of a long one.
-      end: sameDay < entry.period.end ? sameDay : entry.period.end,
+      end: closed || sameDay >= entry.period.end ? entry.period.end : sameDay,
     };
     return rollupToParents(spendingByCategory(entry.txs, until, today), categories);
   });

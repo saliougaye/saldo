@@ -35,6 +35,8 @@ export interface CategoryGap {
   usual: MinorUnits | null;
   /** `spent − usual`, with a usual of 0 for a new category. */
   gap: MinorUnits;
+  /** The gap is under the noise: the row reads «come al solito». */
+  asUsual: boolean;
 }
 
 export interface UsualGap {
@@ -88,17 +90,19 @@ export function usualGap(input: {
     .map((categoryId): CategoryGap => {
       const categorySpent = spentBy.get(categoryId) ?? 0;
       const categoryUsual = usual.byCategory.get(categoryId) ?? (seen.has(categoryId) ? 0 : null);
+      const gap = categorySpent - (categoryUsual ?? 0);
       return {
         categoryId,
         spent: categorySpent,
         usual: categoryUsual,
-        gap: categorySpent - (categoryUsual ?? 0),
+        gap,
+        asUsual: Math.abs(gap) < noise,
       };
     })
     .filter((row) => row.spent !== 0 || row.usual !== 0)
     .sort((a, b) => Math.abs(b.gap) - Math.abs(a.gap) || a.categoryId.localeCompare(b.categoryId));
   const gap = spent - usual.total;
-  const notable = rows.filter((row) => Math.abs(row.gap) >= noise);
+  const notable = rows.filter((row) => !row.asUsual);
   const explains =
     Math.abs(gap) < noise
       ? []
@@ -342,7 +346,8 @@ export function moneyFlow(input: {
 
 /**
  * The expense list under a chart (docs/redesign.md 3.3): the counted expenses of `range` up to `today`, of a
- * parent category and its children when `categoryId` is set, the largest first.
+ * parent category and its children when `categoryId` is set, the largest first. `UNCATEGORIZED` lists the
+ * expenses without a category.
  */
 export function expenseList<T extends LedgerTx>(input: {
   txs: readonly T[];
@@ -361,6 +366,7 @@ export function expenseList<T extends LedgerTx>(input: {
         countsInTotals(tx, today) &&
         (categoryId === null ||
           tx.categoryId === categoryId ||
+          (categoryId === UNCATEGORIZED && tx.categoryId === null) ||
           (tx.categoryId !== null && parentOf.get(tx.categoryId) === categoryId)),
     )
     .sort(
@@ -383,4 +389,87 @@ export function daySpike(input: {
   const ratio = dayTotal / average;
   if (ratio <= SPIKE_RATIO) return null;
   return { ratio: Math.round(ratio * 10) / 10, average: Math.round(average) };
+}
+
+/**
+ * A period without statistics yet (mockup `emptyCard`, «… non ha ancora transazioni»): no row of the period on or
+ * before `today`. The statistics start from the first row, so a period with only scheduled rows is empty. Each app
+ * shows the empty card on a period that is not a forecast.
+ */
+export function periodIsEmpty(input: {
+  txs: readonly Pick<LedgerTx, 'date'>[];
+  range: DateRange;
+  today: LocalDate;
+}): boolean {
+  const { txs, range, today } = input;
+  return !txs.some((tx) => tx.date <= today && isWithin(range, tx.date));
+}
+
+export type FlowCategory = MoneyFlow['categories'][number];
+
+export interface FoldedFlowCategories {
+  /** The `max` largest categories, the most fixed first, then the largest. */
+  kept: FlowCategory[];
+  /** The other categories in one node, «Altre (n)». Null when nothing was folded. */
+  others: {
+    count: number;
+    amount: MinorUnits;
+    fixed: MinorUnits;
+    variable: MinorUnits;
+    /** The largest first. */
+    categoryIds: string[];
+  } | null;
+}
+
+/**
+ * The categories of «Dove vanno i soldi» (docs/redesign.md 3.3, mockup `sankey`): the `max` largest, ordered so
+ * that the ribbons from «Fisse» come first, and the rest folded into «Altre (n)». A category without spend is
+ * left out.
+ */
+export function foldFlowCategories(
+  categories: readonly FlowCategory[],
+  max: number,
+): FoldedFlowCategories {
+  // `sort` is stable: equal amounts keep the order of `moneyFlow`.
+  const ranked = categories.filter((entry) => entry.amount > 0).sort((a, b) => b.amount - a.amount);
+  const kept = ranked.slice(0, max).sort((a, b) => b.fixed - a.fixed || b.amount - a.amount);
+  const rest = ranked.slice(max);
+  if (rest.length === 0) return { kept, others: null };
+  const total = (pick: (entry: FlowCategory) => MinorUnits) =>
+    rest.reduce((sum, entry) => sum + pick(entry), 0);
+  return {
+    kept,
+    others: {
+      count: rest.length,
+      amount: total((entry) => entry.amount),
+      fixed: total((entry) => entry.fixed),
+      variable: total((entry) => entry.variable),
+      categoryIds: rest.map((entry) => entry.categoryId),
+    },
+  };
+}
+
+/** How many categories «Giorno per giorno» colours: the rest is «Altre». */
+export const DAILY_SERIES_MAX = 5;
+
+/**
+ * The colours of «Giorno per giorno» (docs/redesign.md 3.3): the parent categories with the largest counted spend
+ * of the period up to `today`, `max` at most. `hasOthers`: more categories spent, and their part of a day is
+ * «Altre».
+ */
+export function dailySeries(input: {
+  txs: readonly LedgerTx[];
+  range: DateRange;
+  today: LocalDate;
+  categories: readonly CategoryRef[];
+  max?: number;
+}): { categoryIds: string[]; hasOthers: boolean } {
+  const { txs, range, today, categories, max = DAILY_SERIES_MAX } = input;
+  const ranked = [...rollupToParents(spendingByCategory(txs, range, today), categories)]
+    .filter(([, amount]) => amount > 0)
+    .sort(([a, x], [b, y]) => y - x || a.localeCompare(b));
+  return {
+    categoryIds: ranked.slice(0, max).map(([id]) => id),
+    hasOthers: ranked.length > max,
+  };
 }
