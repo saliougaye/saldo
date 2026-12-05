@@ -3011,7 +3011,7 @@ git commit -m "feat(core): import value matching and limits" -m "Co-Authored-By:
 Plans 3.6c (category archive, tag merge and delete, recurrence stop) sign each undo payload with this helper. A
 security guard: a unit test is right here (AGENTS.md «Tests», 3).
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```ts
 import { describe, expect, it } from 'vitest';
@@ -3060,12 +3060,12 @@ describe('undo tokens (redesign 3.6, D4)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the test to see it fail**
+- [x] **Step 2: Run the test to see it fail**
 
 Run: `rtk proxy pnpm --filter web test -- undoToken`
 Expected: FAIL, `Cannot find module './undoToken'`.
 
-- [ ] **Step 3: Write the helper**
+- [x] **Step 3: Write the helper**
 
 ```ts
 import { createHmac, timingSafeEqual } from 'node:crypto';
@@ -3126,12 +3126,12 @@ export function undoIsGenuine<T>(label: UndoLabel, userId: string, token: Signed
 }
 ```
 
-- [ ] **Step 4: Run the test to see it pass**
+- [x] **Step 4: Run the test to see it pass**
 
 Run: `rtk proxy pnpm --filter web test -- undoToken`
 Expected: PASS, 4 tests.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git commit -m "feat(web): signed undo tokens for the profile writes" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- apps/web/src/server/trpc/undoToken.ts apps/web/src/server/trpc/undoToken.test.ts
