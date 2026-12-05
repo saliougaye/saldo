@@ -115,10 +115,9 @@ export function PreviewStep({
           errors: summary.errors,
         })}
       </p>
-      <p className={styles.note}>
-        {what === null ? '' : `${t('csvImport.willCreate', { what })} `}
-        {t('csvImport.nothingSaved')}
-      </p>
+      {/* Two lines: `willCreate` is a sentence without a full stop. */}
+      {what === null ? null : <p className={styles.note}>{t('csvImport.willCreate', { what })}</p>}
+      <p className={styles.note}>{t('csvImport.nothingSaved')}</p>
 
       {preview.rows.length === 0 ? null : (
         <div className={styles.tableWrap}>
