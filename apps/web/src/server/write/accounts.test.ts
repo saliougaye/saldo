@@ -150,3 +150,36 @@ describe('saveAccount — a null buffer keeps the opening balance (§17.4.2)', (
     });
   });
 });
+
+describe('saveAccount — the type does not change (redesign 3.5, D10)', () => {
+  it('refuses a new type on an edit, and keeps the account as it was', async () => {
+    await onboarded();
+    const data = await readUserData(harness.db, userId);
+    const main = data.accounts.find((row) => row.id === 'acc-main');
+    if (main === undefined) throw new Error('no main account');
+    const result = await saveAccount(
+      harness.db,
+      userId,
+      {
+        id: 'acc-main',
+        name: main.name,
+        institution: '',
+        type: 'savings',
+        buffer: null,
+        includeInSpendable: false,
+        colorIndex: main.colorIndex,
+        icon: main.icon,
+        creditCloseDay: null,
+        creditChargeDay: null,
+        creditPaymentAccountId: null,
+        expectedUpdatedAt: main.updatedAt,
+      },
+      FIXTURE_NOW,
+    );
+    expect(result).toEqual({ ok: false, error: 'invalid' });
+    const after = (await readUserData(harness.db, userId)).accounts.find(
+      (row) => row.id === 'acc-main',
+    );
+    expect(after?.type).toBe(main.type);
+  });
+});

@@ -20,6 +20,7 @@ import {
   transactionSchema,
   transferOverdrawsSource,
   type UserData,
+  withinUndoWindow,
 } from '@saldo/core';
 import { z } from 'zod';
 import type { ServerDatabase } from '../db/types';
@@ -74,13 +75,6 @@ export type SaveResult =
   | { ok: false; error: WriteError };
 
 export type Result = { ok: true } | { ok: false; error: WriteError };
-
-/**
- * §5.12: the undo toast that follows a delete lasts 5s. This window is not the timer for it — it
- * only guards against a stray «Annulla» resurrecting a deletion from long before, e.g. a replayed
- * or stale request.
- */
-const RESTORE_WINDOW_MS = 10 * 60 * 1000;
 
 const live = <T extends { id: string; archivedAt: string | null }>(
   rows: readonly T[],
@@ -332,8 +326,7 @@ export async function restoreTransaction(
         return { writes: [], result: { ok: false, error: 'notFound' } };
       }
       const row = found.row;
-      const deletedAt = row.deletedAt === null ? Number.NaN : new Date(row.deletedAt).getTime();
-      if (Number.isNaN(deletedAt) || now.getTime() - deletedAt > RESTORE_WINDOW_MS) {
+      if (row.deletedAt === null || !withinUndoWindow(row.deletedAt, now.getTime())) {
         return { writes: [], result: { ok: false, error: 'notFound' } };
       }
       const data = await readUserData(tx, userId);

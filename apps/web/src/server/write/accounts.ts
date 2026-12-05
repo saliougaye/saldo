@@ -4,7 +4,7 @@ import {
   accountBalances,
   accountFormFrom,
   accountMissingForSave,
-  accountTypesFor,
+  accountTypeChangeAllowed,
   canArchiveAccount,
   getCurrency,
   isPocket,
@@ -106,8 +106,8 @@ export async function saveAccount(
       if (input.buffer !== null && !signedBufferOk(input.buffer, minorDigits, stored)) {
         return fail('invalid');
       }
-      // §5.14: an account that holds goals stays one that can.
-      if (!accountTypesFor(data.accounts, input.id).includes(input.type)) return fail('invalid');
+      // D10: the type of an account does not change (§4.1). This also covers §5.14.
+      if (!accountTypeChangeAllowed(existing?.type ?? null, input.type)) return fail('invalid');
 
       const card = input.type === 'credit_card';
       if (card && input.creditPaymentAccountId !== null) {
