@@ -179,15 +179,21 @@ Places. Core: `packages/core/src/statsFigures.ts`, `forecastOccurrences` in `for
 
 ### 3.4 Accounts and archive — `conti.html`
 
-- [ ] **Core.** Archived accounts count in the net worth; restore; an account with open goals cannot be archived.
-- [ ] **Web.** «Dettaglio accanto»: left card with net worth in short, spendable total, groups, goals; right card
+- [x] **Core.** Archived accounts count in the net worth; restore; an account with open goals cannot be archived.
+- [x] **Web.** «Dettaglio accanto»: left card with net worth in short, spendable total, groups, goals; right card
       with the chosen account's detail (balance, goals split, Entrate / Uscite figure cards, credit card cycle and
       «Salda carta», 8-month line, last transactions). «Archivio» at the bottom of the list opens in place.
       List 340 px without sparklines at 1024; at 834 one column, and the detail opens as a page with «‹ Conti».
-- [ ] **Expo** (`app/(tabs)/accounts.tsx`, `app/account/`, `app/settings/archived-accounts.tsx`). Worth card
+- [x] **Expo** (`app/(tabs)/accounts.tsx`, `app/account/`, `app/settings/archived-accounts.tsx`). Worth card
       without the group bar, groups, goals; full-screen detail; «Archivio» page with closed goals.
-- [ ] **Both.** Archive detail is read-only, with «Ripristina» and «Annulla».
-- [ ] **Tests.** Playwright: open an account, archive and restore. Maestro: `amount-keypad-and-credit-card.yaml`.
+- [x] **Both.** Archive detail is read-only, with «Ripristina» and «Annulla».
+- [ ] **Tests.** Playwright: open an account, archive and restore. Maestro: `amount-keypad-and-credit-card.yaml`. (Playwright passes.
+      The Maestro flows are updated, and `hidden-amounts.yaml` checks the goals; run them on a device, then tick
+      this line.)
+
+Places. Core: `packages/core/src/views/accountViews.ts`, `accountSeries.ts`, `goalPlans.ts`, `views/goalPresets.ts`.
+UI: `packages/ui/src/charts/balanceLine.ts`. Web: `apps/web/app/(app)/accounts/`, `src/server/trpc/routers/accounts.ts`.
+Expo: `apps/mobile/src/features/accounts/`. Plans: `docs/superpowers/plans/2026-12-05-redesign-3-4{a,b,c}-*.md`.
 
 ### 3.5 Create, edit, archive, close, delete — `nuovo.html`
 
