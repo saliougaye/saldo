@@ -49,11 +49,14 @@ const PICK = 'pick';
 export function GoalFormCard({ id, preset }: { id: string | null; preset: string | null }) {
   const { t } = useAccounts();
   const trpc = useTRPC();
+  // The preset that the card opened with. A preset chip writes `&preset=` to the URL, but the query keeps its first
+  // input: a new key would suspend the card, show the skeleton and drop the focus.
+  const [openedWith] = useState(preset);
   const { data } = useSuspenseQuery(
-    trpc.accounts.goalForm.queryOptions(preset === null ? { id } : { id, preset }),
+    trpc.accounts.goalForm.queryOptions(openedWith === null ? { id } : { id, preset: openedWith }),
   );
   if (data === null) return <EmptyState title={t('web.accounts.error_notFound')} />;
-  return <GoalFormBody key={data.id ?? 'new'} data={data} preset={preset} />;
+  return <GoalFormBody key={data.id ?? 'new'} data={data} preset={openedWith} />;
 }
 
 function GoalFormBody({ data, preset }: { data: GoalFormSectionOf; preset: string | null }) {
