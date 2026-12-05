@@ -314,7 +314,7 @@ git commit -m "feat(mobile): undo of a goal close" -- apps/mobile/src/db/goalSer
 **Files:**
 - Create: `apps/mobile/src/db/budgetService.ts`, `apps/mobile/src/db/budgetService.test.ts`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts
 // apps/mobile/src/db/budgetService.test.ts
@@ -401,12 +401,12 @@ describe('restoreBudget (D8)', () => {
 Check the fields of `repos.categories.create` against `packages/core/src/entities.ts` (`categorySchema`) and fill
 the missing ones.
 
-- [ ] **Step 2: Run the tests and make sure that they fail**
+- [x] **Step 2: Run the tests and make sure that they fail**
 
 Run: `rtk proxy pnpm --filter mobile test -- src/db/budgetService.test.ts`
 Expected: FAIL: the module does not exist.
 
-- [ ] **Step 3: Write the service**
+- [x] **Step 3: Write the service**
 
 ```ts
 // apps/mobile/src/db/budgetService.ts
@@ -439,7 +439,7 @@ export function saveBudgetForm(
       throw new Error(`No budget ${input.id}`);
     }
     const taken = takenCategoryIds(budgets, categories, existing?.id ?? null);
-    if (expandCategoryIds(input.categoryIds, categories).some((id) => taken.has(id))) {
+    if ([...expandCategoryIds(input.categoryIds, categories)].some((id) => taken.has(id))) {
       throw new Error('A category already has a budget');
     }
     const fields = budgetSaveFields({
@@ -481,12 +481,12 @@ export function restoreBudget(
 `repos.categories.list()` must return the archived categories too (an edit keeps an archived one it holds): check
 it, and use the method that returns them all if `list()` does not.
 
-- [ ] **Step 4: Run the tests and make sure that they pass**
+- [x] **Step 4: Run the tests and make sure that they pass**
 
 Run: `rtk proxy pnpm --filter mobile test -- src/db/budgetService.test.ts`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/mobile/src/db/budgetService.ts apps/mobile/src/db/budgetService.test.ts
