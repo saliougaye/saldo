@@ -2437,7 +2437,7 @@ A planned row gets the id of the existing account and category that it lands in 
 it). Plans 3.6e (web) and 3.6g (phone) must write a row with that id when it is not null. A row with `null` uses the
 id of the row that the import creates for its name.
 
-- [ ] **Step 1: Write the failing test of the values**
+- [x] **Step 1: Write the failing test of the values**
 
 Create `packages/core/src/io/importValues.test.ts`:
 
@@ -2657,7 +2657,7 @@ describe('checkImportLimits (§18)', () => {
 });
 ```
 
-- [ ] **Step 2: Add the cases of files from other apps**
+- [x] **Step 2: Add the cases of files from other apps**
 
 Append to `packages/core/src/io/csvParse.test.ts` (it imports `describe`, `expect`, `it` and `parseCsv` already;
 add `describe` to the import if it is missing):
@@ -2694,13 +2694,13 @@ describe('parseCsv: files from other apps (redesign 3.6)', () => {
 });
 ```
 
-- [ ] **Step 3: Run the tests to see them fail**
+- [x] **Step 3: Run the tests to see them fail**
 
 Run: `rtk proxy pnpm --filter @saldo/core test -- io/`
 Expected: FAIL, `Cannot find module './importValues'`. The four parser cases pass already: they record how the
 parser reads those files.
 
-- [ ] **Step 4: Change `importPlan.ts`**
+- [x] **Step 4: Change `importPlan.ts`**
 
 Make these five edits in `packages/core/src/io/importPlan.ts`.
 
@@ -2873,7 +2873,7 @@ and replace `.map((name) => tags.resolve(name)),` with `.map((name) => tags.reso
 `PlannedTransaction`. Add `accountId: null,` after `accountName,` and `categoryId: null,` after
 `categoryName: 'Varie',`.
 
-- [ ] **Step 5: Write `importValues.ts`**
+- [x] **Step 5: Write `importValues.ts`**
 
 ```ts
 import type { Account, Category } from '../entities';
@@ -2985,7 +2985,7 @@ export function checkImportLimits(parsed: ParsedCsv, byteLength: number): Import
 
 In `packages/core/src/io/index.ts`, add `export * from './importValues';` after `export * from './importPlan';`.
 
-- [ ] **Step 6: Run the tests and the typecheck**
+- [x] **Step 6: Run the tests and the typecheck**
 
 Run: `rtk proxy pnpm --filter @saldo/core test -- io/`
 Expected: PASS. The old `importPlan` tests pass unchanged: they use `toMatchObject` or read single fields.
@@ -2994,7 +2994,7 @@ Run: `rtk proxy pnpm typecheck --force`
 Expected: no errors. The phone reads `PlannedTransaction` (`apps/mobile/src/io/importService.ts`) but builds none,
 so it compiles. If a phone or web file fails, stop and report: this plan may not change it.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git commit -m "feat(core): import value matching and limits" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- packages/core/src/io

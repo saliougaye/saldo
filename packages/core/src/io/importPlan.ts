@@ -19,7 +19,11 @@ export interface PlannedTransaction {
   /** Always positive; the kind carries the sign. */
   amount: MinorUnits;
   accountName: string;
+  /** The existing account the row lands in; null when the import creates `accountName`. */
+  accountId: string | null;
   categoryName: string;
+  /** The existing category of the row; null when the import creates `categoryName`. */
+  categoryId: string | null;
   description: string;
   note: string | null;
   tagNames: string[];
@@ -53,6 +57,18 @@ export interface ImportPlan {
   newTags: string[];
 }
 
+/** What the user chose for one value of the file (redesign 3.6, «Valori nel file»). */
+export type ImportMatchTarget = { kind: 'existing'; id: string } | { kind: 'new' };
+
+/**
+ * The choices of «Valori nel file», by `normalizeText` of the file value (the `key` of `importFileValues`). A value
+ * without a choice keeps the automatic match: the existing row with the same name, else a new one.
+ */
+export interface ImportValueMatches {
+  accounts: ReadonlyMap<string, ImportMatchTarget>;
+  categories: Record<ImportedKind, ReadonlyMap<string, ImportMatchTarget>>;
+}
+
 export interface ImportContext {
   currency: CurrencyCode;
   accounts: readonly Account[];
@@ -60,6 +76,8 @@ export interface ImportContext {
   tags: readonly Tag[];
   /** Fingerprints already in the database, so a second run of the same file adds nothing. */
   existingFingerprints: ReadonlySet<string>;
+  /** The choices of «Valori nel file» (redesign 3.6). Absent: every value keeps the automatic match. */
+  matches?: ImportValueMatches;
 }
 
 function cell(row: readonly string[], index: number | null): string | null {
@@ -118,22 +136,50 @@ function readExcluded(raw: string | null): boolean {
   return raw !== null && EXCLUDED_VALUES.has(normalizeText(raw));
 }
 
-/** Matches an existing name case- and accent-insensitively, and remembers what it has invented. */
+interface Resolved {
+  name: string;
+  id: string | null;
+}
+
+/**
+ * Matches an existing name case- and accent-insensitively, and remembers what it has invented. A choice of «Valori
+ * nel file» wins over the name: `existing` points the value at that row, `new` makes a row under the file's name.
+ * A choice that points at a row outside `targets` (archived, a pocket, the other direction) is ignored.
+ */
 class NameRegistry {
-  private readonly known = new Map<string, string>();
+  private readonly known = new Map<string, Resolved>();
   readonly created: string[] = [];
 
-  constructor(existing: readonly { name: string }[]) {
-    for (const row of existing) this.known.set(normalizeText(row.name), row.name);
+  constructor(
+    existing: readonly { id: string; name: string }[],
+    targets: readonly { id: string; name: string }[] = existing,
+    matches: ReadonlyMap<string, ImportMatchTarget> = new Map(),
+  ) {
+    for (const row of existing)
+      this.known.set(normalizeText(row.name), { name: row.name, id: row.id });
+    for (const [key, target] of matches) {
+      if (target.kind === 'new') {
+        this.known.delete(key);
+        continue;
+      }
+      const row = targets.find((candidate) => candidate.id === target.id);
+      if (row !== undefined) this.known.set(key, { name: row.name, id: row.id });
+    }
   }
 
-  resolve(name: string): string {
+  /** The name a value resolves to, without registering anything. */
+  peek(name: string): string {
+    return this.known.get(normalizeText(name))?.name ?? name;
+  }
+
+  resolve(name: string): Resolved {
     const key = normalizeText(name);
     const found = this.known.get(key);
     if (found !== undefined) return found;
-    this.known.set(key, name);
+    const created = { name, id: null };
+    this.known.set(key, created);
     this.created.push(name);
-    return name;
+    return created;
   }
 }
 
@@ -151,15 +197,23 @@ export function planImport(
 ): ImportPlan {
   const { minorDigits } = getCurrency(context.currency);
   // A pocket is a goal, not a wallet (§5.14): an imported row never lands in one.
+  const wallets = context.accounts.filter((account) => account.type !== 'pocket');
   const accounts = new NameRegistry(
-    context.accounts.filter((account) => account.type !== 'pocket'),
+    wallets,
+    wallets.filter((account) => account.archivedAt === null && account.deletedAt === null),
+    context.matches?.accounts,
   );
   const tags = new NameRegistry(context.tags);
   // Categories live in two namespaces: "Money Back" as income and as expense are different rows.
-  const categories = {
-    expense: new NameRegistry(context.categories.filter((row) => row.direction === 'expense')),
-    income: new NameRegistry(context.categories.filter((row) => row.direction === 'income')),
+  const categoriesOf = (direction: ImportedKind) => {
+    const rows = context.categories.filter((row) => row.direction === direction);
+    return new NameRegistry(
+      rows,
+      rows.filter((row) => row.archivedAt === null && row.deletedAt === null),
+      context.matches?.categories[direction],
+    );
   };
+  const categories = { expense: categoriesOf('expense'), income: categoriesOf('income') };
 
   const plan: ImportPlan = {
     transactions: [],
@@ -232,7 +286,15 @@ export function planImport(
     // The fingerprint is computed *before* anything is registered as "to create": resolving a
     // name normalises it the same way, so a duplicate row must not leave an unused account or
     // category behind in the plan.
-    const fingerprint = transactionFingerprint({ date, amount, kind, description, accountName });
+    // It uses the account the value resolves to: a value pointed at an existing account must find the rows
+    // already in it.
+    const fingerprint = transactionFingerprint({
+      date,
+      amount,
+      kind,
+      description,
+      accountName: accounts.peek(accountName),
+    });
     if (seen.has(fingerprint)) {
       plan.duplicates += 1;
       return;
@@ -242,13 +304,17 @@ export function planImport(
     const rawTags = cell(row, mapping.columns.tags);
     const note = cell(row, mapping.columns.note);
 
+    const account = accounts.resolve(accountName);
+    const category = categories[kind].resolve(categoryName);
     plan.transactions.push({
       rowNumber,
       date,
       kind,
       amount,
-      accountName: accounts.resolve(accountName),
-      categoryName: categories[kind].resolve(categoryName),
+      accountName: account.name,
+      accountId: account.id,
+      categoryName: category.name,
+      categoryId: category.id,
       description,
       note: note === null || note === '' ? null : note,
       tagNames:
@@ -258,7 +324,7 @@ export function planImport(
               .split(mapping.tagSeparator)
               .map((name) => name.trim())
               .filter((name) => name !== '')
-              .map((name) => tags.resolve(name)),
+              .map((name) => tags.resolve(name).name),
       excluded: readExcluded(cell(row, mapping.columns.excluded)),
       fingerprint,
     });

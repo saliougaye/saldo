@@ -99,3 +99,33 @@ describe('formula guard', () => {
     expect(parseCsv("a,b\n'90s playlist,l'estate").rows[1]).toEqual(["'90s playlist", "l'estate"]);
   });
 });
+
+describe('parseCsv: files from other apps (redesign 3.6)', () => {
+  it('ends a row on a lone carriage return, as old Mac exports do', () => {
+    expect(parseCsv('a,b\r1,2\r').rows).toEqual([
+      ['a', 'b'],
+      ['1', '2'],
+    ]);
+  });
+
+  it('keeps a CRLF inside a quoted field as part of the text', () => {
+    expect(parseCsv('note,amount\r\n"line one\r\nline two",5\r\n').rows).toEqual([
+      ['note', 'amount'],
+      ['line one\r\nline two', '5'],
+    ]);
+  });
+
+  it('reads an unterminated quote at the end of the file up to the end, without a crash', () => {
+    expect(parseCsv('a,b\n1,"open').rows).toEqual([
+      ['a', 'b'],
+      ['1', 'open'],
+    ]);
+  });
+
+  it('reads a semicolon file with comma decimals as two cells, not three', () => {
+    expect(parseCsv('Data;Importo\n18/04/2026;-1.234,56\n').rows).toEqual([
+      ['Data', 'Importo'],
+      ['18/04/2026', '-1.234,56'],
+    ]);
+  });
+});
