@@ -9,6 +9,8 @@ import {
   accountFormMissing,
   balanceEntryOf,
   bufferOfDebt,
+  CREDIT_CHARGE_DAY_DEFAULT,
+  CREDIT_CLOSE_DAY_DEFAULT,
   debtOfBuffer,
   type MinorDigits,
   paymentAccountCandidates,
@@ -322,7 +324,7 @@ function AccountFormBody({ data, type }: { data: FormSectionOf; type: string | n
                 {t('accounts.closesOn')}
               </span>
               <DayStepper
-                value={values.creditCloseDay ?? 28}
+                value={values.creditCloseDay ?? CREDIT_CLOSE_DAY_DEFAULT}
                 onChange={(day) => set({ creditCloseDay: day })}
                 min={1}
                 max={28}
@@ -336,7 +338,7 @@ function AccountFormBody({ data, type }: { data: FormSectionOf; type: string | n
                 {t('accounts.chargedOnLabel')}
               </span>
               <DayStepper
-                value={values.creditChargeDay ?? 15}
+                value={values.creditChargeDay ?? CREDIT_CHARGE_DAY_DEFAULT}
                 onChange={(day) => set({ creditChargeDay: day })}
                 min={1}
                 max={28}

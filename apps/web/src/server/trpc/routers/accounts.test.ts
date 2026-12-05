@@ -2,6 +2,7 @@ import { TRPCError } from '@trpc/server';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { createTestDatabase, type TestDatabase } from '../../test/harness';
 import { createTestSession } from '../../test/session';
+import { readUserData } from '../../userData/read';
 import { saveAccount } from '../../write/accounts';
 import { FIXTURE_NOW, seedOnboarded } from '../../write/fixtures';
 import { saveGoal } from '../../write/goals';
@@ -286,6 +287,45 @@ describe('accounts router — the forms of 3.5', () => {
     expect(form.initial).toMatchObject({ name: 'Contanti', type: 'cash', buffer: '50' });
     const edit = { ...form.initial, id, buffer: null, expectedUpdatedAt: 'stale' };
     await expect(caller.accounts.save(edit)).rejects.toMatchObject({ code: 'CONFLICT' });
+  });
+
+  it('saves the days that the form shows for a card stored without days (review 3.5)', async () => {
+    // Bug: the steppers showed 28 and 15 for a card with null days, and a rename saved null.
+    const session = await onboarded();
+    const created = await saveAccount(
+      harness.db,
+      session.userId,
+      {
+        id: null,
+        name: 'Carta',
+        institution: '',
+        type: 'credit_card',
+        buffer: '0',
+        includeInSpendable: true,
+        colorIndex: 1,
+        icon: 'card',
+        creditCloseDay: null,
+        creditChargeDay: null,
+        creditPaymentAccountId: null,
+      },
+      FIXTURE_NOW,
+    );
+    if (!created.ok) throw new Error('card');
+    const caller = await callerFor(session.bearer);
+    const form = await caller.accounts.form({ id: created.id });
+    if (form === null) throw new Error('form');
+    expect(form.initial).toMatchObject({ creditCloseDay: 28, creditChargeDay: 15 });
+    await caller.accounts.save({
+      ...form.initial,
+      id: created.id,
+      name: 'Carta Visa',
+      buffer: null,
+      expectedUpdatedAt: form.updatedAt ?? '',
+    });
+    const stored = (await readUserData(harness.db, session.userId)).accounts.find(
+      (row) => row.id === created.id,
+    );
+    expect(stored).toMatchObject({ name: 'Carta Visa', creditCloseDay: 28, creditChargeDay: 15 });
   });
 
   it('refuses to edit another user’s account that its owner can edit', async () => {
