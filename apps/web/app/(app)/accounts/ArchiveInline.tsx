@@ -73,7 +73,7 @@ function ArchiveLists() {
                 <button
                   type="button"
                   className={styles.row}
-                  aria-pressed={selection?.kind === 'account' && selection.id === row.id}
+                  aria-pressed={!narrow && selection?.kind === 'account' && selection.id === row.id}
                   data-row={`a:${row.id}`}
                   onClick={() => {
                     if (narrow) focus.requestDetail();
@@ -117,7 +117,7 @@ function ArchiveLists() {
                   <button
                     type="button"
                     className={styles.row}
-                    aria-pressed={selection?.kind === 'goal' && selection.id === goal.id}
+                    aria-pressed={!narrow && selection?.kind === 'goal' && selection.id === goal.id}
                     data-row={`g:${goal.id}`}
                     onClick={() => {
                       if (narrow) focus.requestDetail();

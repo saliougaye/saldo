@@ -2382,7 +2382,7 @@ git commit -m "feat(web): new transaction and «Li ho spesi» in the Conti right
   `apps/web/src/server/mcp/urls.ts`, `apps/web/app/(app)/home/HomeStart.tsx`
 - Modify: `apps/web/app/(app)/profile/goals/page.tsx`
 
-- [ ] **Step 1: Focus (3.4 review, fix 3)**
+- [x] **Step 1: Focus (3.4 review, fix 3)**
 
 Every way into a form calls `focus.requestDetail()` before `url.select`, and the form's `h2` takes the focus
 (`useDetailHeading`). Every way out (Annulla, Esc, ✕, save) calls `focus.requestDetail()` and selects the card
@@ -2390,13 +2390,13 @@ that the form came from: its heading takes the focus. At 959 px and less, «‹ 
 list; the row of the account or goal takes the focus (`rowKey` returns `a:<id>` / `g:<id>` for every `view`).
 The «+» of «Obiettivi» and a preset tile select `{ kind: 'newGoal', preset }`.
 
-- [ ] **Step 2: No pressed state on hidden rows (3.4 review, fix 4)**
+- [x] **Step 2: No pressed state on hidden rows (3.4 review, fix 4)**
 
 At 959 px and less with a form open, the list is not on screen. Make sure that no row of the list carries
 `aria-pressed="true"` or `aria-current` while `narrow` is true, and that no card of the list mounts a query that
 only the right card needs.
 
-- [ ] **Step 3: The links**
+- [x] **Step 3: The links**
 
 `goalLinks.ts`:
 
@@ -2420,7 +2420,7 @@ export function goalPresetHref(preset: GoalPreset): string {
 `/accounts?newGoal`. `searchView.ts` and `mcp/urls.ts`: a goal → `/accounts?g=<id>`. `HomeStart.tsx`: `goal` →
 `/accounts?newGoal`. Search for `/profile/goals?` in `apps/web` and change each one; `/profile/goals` alone stays.
 
-- [ ] **Step 4: `/profile/goals`**
+- [x] **Step 4: `/profile/goals`**
 
 The page keeps its list. Each row links to `/accounts?g=<id>`; «Nuovo obiettivo» and the presets link to Conti
 (`NEW_GOAL_HREF`, `goalPresetHref`). Remove its form panels and the `goalPrefill` read. At the top of the page,
@@ -2434,7 +2434,7 @@ redirect an old link:
 
 (`redirect` from `next/navigation`.)
 
-- [ ] **Step 5: Typecheck and commit**
+- [x] **Step 5: Typecheck and commit**
 
 ```bash
 git commit -m "feat(web): goal forms open in Conti; focus and links" -- "apps/web/app/(app)/accounts" apps/web/src/features/accounts apps/web/src/features/search apps/web/src/server/mcp/urls.ts "apps/web/app/(app)/home/HomeStart.tsx" "apps/web/app/(app)/profile/goals/page.tsx"

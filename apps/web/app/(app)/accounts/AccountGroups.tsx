@@ -19,8 +19,9 @@ import { useAccounts } from './accountsContext';
 export function useShownAccount(firstId: string | null): string | null {
   const { url, narrow } = useAccounts();
   const { selection } = url;
-  // At 959 px and less nothing is shown beside the list: no row is pressed without a choice.
-  if (selection === null) return narrow ? null : firstId;
+  // At 959 px and less the list and the card are two pages: no row of the list is pressed.
+  if (narrow) return null;
+  if (selection === null) return firstId;
   return selection.kind === 'account' ? selection.id : null;
 }
 

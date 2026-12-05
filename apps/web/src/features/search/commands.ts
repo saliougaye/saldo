@@ -38,7 +38,7 @@ export function paletteCommands(t: Translate): PaletteCommands {
     actions: [
       action('new-transaction', 'web.shell.newTransaction', NEW_TRANSACTION),
       action('new-account', 'accounts.newAccount', '/accounts?new'),
-      action('new-goal', 'goals.newGoal', '/profile/goals?new'),
+      action('new-goal', 'goals.newGoal', '/accounts?newGoal'),
       action('new-budget', 'budgets.newBudget', '/profile/budgets?new'),
       action('new-category', 'categories.newCategory', '/profile/categories?new'),
       action('new-tag', 'tags.newTag', '/profile/tags?new'),

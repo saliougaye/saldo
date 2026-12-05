@@ -1,4 +1,4 @@
-import { type GoalPreset, goalPresetParams } from '@saldo/core';
+import type { GoalPreset } from '@saldo/core';
 
 /**
  * The links «Metti da parte», «Preleva» and «Registra la spesa» follow (decision 7): the ordinary
@@ -16,9 +16,9 @@ export function goalExpenseHref(goalId: string, amount: number, description: str
   return `${NEW}&closeGoal=${encodeURIComponent(goalId)}&amount=${encodeURIComponent(String(amount))}&description=${encodeURIComponent(description)}`;
 }
 
-/** A goal's form, in Profilo → Obiettivi (§17.1.7): where Conti's «Modifica» goes. */
+/** A goal's form, in Conti's right card (D15). */
 export function goalEditHref(goalId: string): string {
-  return `/profile/goals?g=${encodeURIComponent(goalId)}`;
+  return `/accounts?g=${encodeURIComponent(goalId)}&edit`;
 }
 
 /** A goal's detail in Conti: movements, «Metti da parte», «Preleva» and «Chiudi» live there. */
@@ -26,10 +26,10 @@ export function goalAccountsHref(goalId: string): string {
   return `/accounts?g=${encodeURIComponent(goalId)}`;
 }
 
-/** «Nuovo obiettivo» in Profilo → Obiettivi. */
-export const NEW_GOAL_HREF = '/profile/goals?new';
+/** «Nuovo obiettivo», in Conti's right card. */
+export const NEW_GOAL_HREF = '/accounts?newGoal';
 
-/** A preset's link (W11): the new goal form, with the params that core `goalPrefill` reads back. */
-export function goalPresetHref(preset: GoalPreset): string {
-  return `${NEW_GOAL_HREF}&${new URLSearchParams(goalPresetParams(preset)).toString()}`;
+/** A preset's link: the new goal form with the preset chosen. */
+export function goalPresetHref(preset: Pick<GoalPreset, 'key'>): string {
+  return `${NEW_GOAL_HREF}&preset=${encodeURIComponent(preset.key)}`;
 }

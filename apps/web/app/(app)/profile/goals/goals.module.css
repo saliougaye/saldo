@@ -35,10 +35,10 @@
   white-space: nowrap;
 }
 
-/* The link out of the form: movements and «Chiudi» stay in Conti. */
-.panelLinks {
-  display: flex;
-  margin-top: 20px;
+/* A closed goal's icon. */
+.faded {
+  display: inline-flex;
+  opacity: 0.5;
 }
 
 /* W11: the three presets of a page with no goal, under the lead text, then «Something else?». */

@@ -2,11 +2,10 @@
 
 import type { IconName } from '@saldo/ui';
 import type { QueryClient } from '@tanstack/react-query';
-import { useCallback, useId } from 'react';
+import { type MouseEvent, useCallback, useId } from 'react';
 import { useTRPC } from '../../../src/client/trpc';
 import type { GoalRowView, OverviewSection } from '../../../src/features/accounts/accountsSections';
 import { NEW_GOAL_HREF } from '../../../src/features/accounts/goalLinks';
-import { AppLink as Link } from '../../../src/ui/AppLink';
 import { Icon } from '../../../src/ui/Icon';
 import { MoreRow, MoreRowLabel, moreRowLinkClassName } from '../../../src/ui/MoreRow';
 import { PickTileBody, pickTileClassName } from '../../../src/ui/PickTile';
@@ -21,10 +20,18 @@ const GOAL_ROW_RING = 40;
 
 /** «Obiettivi» (mockup `goalsBox`, `goalRow`): the open goals, or the presets of a first goal. */
 export function GoalsGroup({ overview }: { overview: OverviewSection }) {
-  const { t, plural, url } = useAccounts();
+  const { t, plural, url, narrow, focus } = useAccounts();
   const titleId = useId();
   const { behind, reached } = overview.goalStatus;
-  const selected = url.selection?.kind === 'goal' ? url.selection.id : null;
+  // At 959 px and less the list is hidden while a card is open: no row is pressed there.
+  const selected = !narrow && url.selection?.kind === 'goal' ? url.selection.id : null;
+  // «Nuovo obiettivo» and a preset open the form in the right card; a modified click keeps the link.
+  const newGoal = (event: MouseEvent<HTMLAnchorElement>, preset: string | null) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+    event.preventDefault();
+    focus.requestDetail();
+    url.select({ kind: 'newGoal', preset });
+  };
   return (
     <section className={styles.group} aria-labelledby={titleId}>
       <div className={styles.groupHead}>
@@ -41,10 +48,14 @@ export function GoalsGroup({ overview }: { overview: OverviewSection }) {
           </span>
         )}
         {overview.goals.length === 0 || !overview.canAddGoal ? null : (
-          <Link className={styles.headLink} href={NEW_GOAL_HREF}>
+          <a
+            className={styles.headLink}
+            href={NEW_GOAL_HREF}
+            onClick={(event) => newGoal(event, null)}
+          >
             <Icon name="plus" size={14} />
             {t('goals.newGoal')}
-          </Link>
+          </a>
         )}
       </div>
       {overview.goals.length === 0 ? (
@@ -54,7 +65,12 @@ export function GoalsGroup({ overview }: { overview: OverviewSection }) {
             <>
               <div className={styles.tilesOne}>
                 {overview.presets.map((preset) => (
-                  <Link key={preset.key} className={pickTileClassName} href={preset.href}>
+                  <a
+                    key={preset.key}
+                    className={pickTileClassName}
+                    href={preset.href}
+                    onClick={(event) => newGoal(event, preset.key)}
+                  >
                     <PickTileBody
                       icon={preset.icon}
                       colorIndex={preset.colorIndex}
@@ -62,13 +78,17 @@ export function GoalsGroup({ overview }: { overview: OverviewSection }) {
                       title={preset.name}
                       hint={preset.hint}
                     />
-                  </Link>
+                  </a>
                 ))}
               </div>
               <MoreRow prompt={t('goals.somethingElse')}>
-                <Link className={moreRowLinkClassName} href={NEW_GOAL_HREF}>
+                <a
+                  className={moreRowLinkClassName}
+                  href={NEW_GOAL_HREF}
+                  onClick={(event) => newGoal(event, null)}
+                >
                   <MoreRowLabel label={t('goals.create')} />
-                </Link>
+                </a>
               </MoreRow>
             </>
           ) : null}

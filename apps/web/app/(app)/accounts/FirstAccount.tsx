@@ -23,7 +23,7 @@ const TYPE_TILE_COLORS: Record<AccountType, number> = {
  * tiles are links to `?new&type=`, so a modified click opens the form in a new tab.
  */
 export function FirstAccount({ types, columns }: { types: AccountType[]; columns: 1 | 3 }) {
-  const { t, url } = useAccounts();
+  const { t, url, focus } = useAccounts();
   const headingId = useId();
   return (
     <section className={styles.first} aria-labelledby={headingId}>
@@ -40,6 +40,7 @@ export function FirstAccount({ types, columns }: { types: AccountType[]; columns
             onClick={(event) => {
               if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
               event.preventDefault();
+              focus.requestDetail();
               url.select({ kind: 'new', type });
             }}
           >
