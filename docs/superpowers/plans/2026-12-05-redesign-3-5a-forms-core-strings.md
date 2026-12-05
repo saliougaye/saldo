@@ -621,7 +621,7 @@ export function goalDraftPreview(input: {
 }
 ```
 
-Add `export * from './views/goalDraft';` to `packages/core/src/index.ts`, after `./views/goalForm`.
+Add `export * from './views/goalDraft';` to `packages/core/src/index.ts`, before `./views/goalForm` (alphabetical order).
 
 If `goals.ts` imports from `views/` one day, move `firstSpendingAccount` to avoid a cycle; today it does not.
 
@@ -1468,7 +1468,7 @@ export function budgetDraftSpent(input: {
 }): MinorUnits {
   const spending = spendingByCategory(input.transactions, input.range, input.today);
   return budgetProgress(
-    { categoryIds: input.categoryIds, amount: 1, alertThreshold: null },
+    { categoryIds: [...input.categoryIds], amount: 1, alertThreshold: null },
     spending,
     input.categories,
     0,
@@ -1602,7 +1602,7 @@ export function budgetSaveFields(input: {
 Check the key of «e» in `it.ts`: if `common.and` does not exist, find the conjunction key that the web
 `BudgetForm` passes to `autoBudgetName` today and name it in the doc comment.
 
-Add `export * from './views/budgetDraft';` to `packages/core/src/index.ts`, after `./views/accountViews`.
+Add `export * from './views/budgetDraft';` to `packages/core/src/index.ts`, after `./views/accountViews` and before `./views/budgetForm`.
 
 - [x] **Step 4: Run the tests and make sure that they pass**
 
@@ -2288,7 +2288,7 @@ git commit -m "docs(spec): forms of redesign 3.5: type lock, budget and goal for
 
 ### Task 11: Gates
 
-- [ ] **Step 1: Run the gates, forced and without the filter**
+- [x] **Step 1: Run the gates, forced and without the filter**
 
 ```bash
 eval "$(fnm env)" && fnm use 22
@@ -2301,7 +2301,7 @@ Expected: no `lint/…` line and no `× Some errors were emitted while running c
 TypeScript error; every test passes. `apps/web` and `apps/mobile` call `planCloseGoal` and `goalPresets`: their
 tests must still pass. A failure that `main` also has is not from this plan: name it in your report and continue.
 
-- [ ] **Step 2: Tick the steps of this plan and commit**
+- [x] **Step 2: Tick the steps of this plan and commit**
 
 ```bash
 git commit -m "docs(plans): tick redesign 3.5a" -- docs/superpowers/plans/2026-12-05-redesign-3-5a-forms-core-strings.md
