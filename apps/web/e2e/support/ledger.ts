@@ -66,10 +66,17 @@ export async function addTransaction(
   await saveTransaction(page, t);
 }
 
-/** The fields of the form, for a form a link has already opened (a goal's «Accantona»). */
-export async function fillTransaction(page: Page, t: Translate, tx: NewTransaction): Promise<void> {
-  // The form is a dialog: Transazioni with no row also has the quick add in the page (W11), with its own amount.
-  const form = page.getByRole('dialog');
+/**
+ * The fields of the form, for a form a link has already opened (a goal's «Accantona»). The form is a dialog:
+ * Transazioni with no row also has the quick add in the page (W11), with its own amount. Conti opens it in the
+ * right card: pass that card as `form`.
+ */
+export async function fillTransaction(
+  page: Page,
+  t: Translate,
+  tx: NewTransaction,
+  form: Locator = page.getByRole('dialog'),
+): Promise<void> {
   const amount = form.getByRole('textbox', { name: t('txForm.amount') });
   await expect(amount).toBeVisible();
   const kind = tx.kind ?? 'expense';
@@ -122,10 +129,8 @@ export async function saveTransaction(
   page: Page,
   t: Translate,
   landing: RegExp = /\/transactions$/,
+  form: Locator = page.getByRole('dialog'),
 ): Promise<void> {
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: t('txForm.create'), exact: true })
-    .click();
+  await form.getByRole('button', { name: t('txForm.create'), exact: true }).click();
   await expect(page).toHaveURL(landing);
 }

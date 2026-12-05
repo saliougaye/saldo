@@ -7,13 +7,24 @@ import { txRow } from './support/txPage';
 
 const SHOPPING = 'Shopping';
 
-// The yearly pace is 100 % only on the last day of the year, and the steps below need it under 100 %.
-const lastDayOfYear = new Date().getMonth() === 11 && new Date().getDate() === 31;
+// The pace of a budget reaches 100 % on the last day of its period (a month), and the steps below need it under.
+const today = new Date();
+const lastDayOfMonth =
+  new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate() === today.getDate();
+
+/** A budget row of Profilo → Budget: a button that opens its form in place of the list. */
+function budgetRow(page: Page, name: string): Locator {
+  return page
+    .getByRole('main')
+    .getByRole('button')
+    .filter({ has: page.getByText(name, { exact: true }) });
+}
+
 test('a budget reads on track, over pace and over its limit as the spending grows, and it is deleted', async ({
   browser,
   t,
 }) => {
-  test.skip(lastDayOfYear, 'the yearly pace reaches the limit on 31 December');
+  test.skip(lastDayOfMonth, 'the pace reaches the limit on the last day of the month');
   const member = await createMember(browser, t, {
     name: 'Giorgia',
     email: 'giorgia-budget@e2e.test',
@@ -21,36 +32,46 @@ test('a budget reads on track, over pace and over its limit as the spending grow
   const { page } = member;
 
   await page.goto('/profile/budgets');
+  await page.waitForLoadState('networkidle');
   await expect(page.getByText(t('budgets.empty'), { exact: true })).toBeVisible();
-  await page.getByRole('link', { name: t('budgets.newBudget') }).click();
-  const form = page.getByRole('dialog', { name: t('budgets.newBudget') });
+  await page.getByRole('button', { name: t('budgets.newBudget') }).click();
+  await expect(page).toHaveURL(/\/profile\/budgets\?new$/);
+  const form = page.getByRole('form', { name: t('budgets.newBudget') });
+  await expect(form.getByRole('heading', { name: t('budgets.newBudget') })).toBeFocused();
 
-  // Both gaps are named at once, the category first.
-  await form.getByRole('button', { name: t('budgets.create') }).click();
-  await expect(form.getByRole('alert')).toContainText(t('budgets.missing_categories'));
-  const tile = form.getByRole('button', { name: SHOPPING, exact: true });
+  // The live box names what is missing, the category first; «Crea» waits for both.
+  const create = form.getByRole('button', { name: t('common.create') });
+  await expect(create).toBeDisabled();
+  const live = form.getByRole('status');
+  await expect(live).toContainText(t('budgets.missing_categories'));
+  const tile = form.getByRole('radio', { name: SHOPPING, exact: true });
   await tile.click();
-  await expect(tile).toHaveAttribute('aria-pressed', 'true');
-  await form.getByRole('button', { name: t('budgets.create') }).click();
-  await expect(form.getByRole('alert')).toContainText(t('budgets.missing_amount'));
+  await expect(tile).toHaveAttribute('aria-checked', 'true');
+  await expect(live).toContainText(t('budgets.missing_amount'));
+  await expect(create).toBeDisabled();
 
-  // A yearly budget: the pace is the share of the year gone, so the steps below hold on any day but the last.
-  await form.getByRole('textbox', { name: t('budgets.amount') }).fill('100');
-  await form.getByRole('radio', { name: t('budgets.periodYear') }).click();
-  await form.getByRole('button', { name: t('budgets.create') }).click();
+  await form.getByRole('textbox', { name: t('budgets.limitLabel') }).fill('100');
+  await expect(live).toContainText(t('targets.inLine'));
+  await create.click();
+  await expect(
+    page.getByText(t('budgets.createdToast', { name: SHOPPING, amount: money(10000) })),
+  ).toBeVisible();
   await expect(page).toHaveURL(/\/profile\/budgets$/);
 
-  // Nothing spent yet: on track, the whole limit left.
-  const row = listRow(page, SHOPPING);
+  // Nothing spent yet: on track, the whole limit left. The closed form gives the focus back to the row.
+  const row = budgetRow(page, SHOPPING);
+  await expect(row).toBeFocused();
   await expect(row).toContainText(t('targets.inLine'));
   await expect(row).toContainText(t('targets.left', { amount: money(10000) }));
 
-  // A category belongs to one budget: its tile is off in a second one.
-  await page.getByRole('link', { name: t('budgets.newBudget') }).click();
-  const second = page.getByRole('dialog', { name: t('budgets.newBudget') });
-  await expect(second.getByRole('button', { name: SHOPPING, exact: true })).toBeDisabled();
+  // A category belongs to one budget: its tile is off in a second one, and the form says why.
+  await page.getByRole('button', { name: t('budgets.newBudget') }).click();
+  const second = page.getByRole('form', { name: t('budgets.newBudget') });
+  await expect(second.getByRole('radio', { name: new RegExp(`^${SHOPPING}`) })).toBeDisabled();
+  await expect(second).toContainText(t('budgets.takenNote_one', { names: SHOPPING }));
+  await second.getByRole('button', { name: t('common.cancel') }).click();
 
-  // The whole limit spent, early in the year: the ratio is ahead of the pace, still under the limit.
+  // The whole limit spent, early in the month: the ratio is ahead of the pace, still under the limit.
   await addTransaction(page, t, {
     amount: '100',
     description: 'Scarpe',
@@ -64,18 +85,33 @@ test('a budget reads on track, over pace and over its limit as the spending grow
   // 20 more is over the limit, and the row says by how much.
   await addTransaction(page, t, { amount: '20', description: 'Cintura', category: SHOPPING });
   await page.goto('/profile/budgets');
+  await page.waitForLoadState('networkidle');
   await expect(row).toContainText(t('targets.overLimitMeta'));
   await expect(row).toContainText(t('targets.overLimitBy', { amount: money(2000) }));
 
-  // Deleting asks first; the transactions stay.
+  // Deleting asks first; the transactions stay. «Annulla» brings the budget back, with its form.
   await row.click();
-  const edit = page.getByRole('dialog', { name: t('budgets.editBudget') });
+  const edit = page.getByRole('form', { name: t('budgets.editBudget') });
   await edit.getByRole('button', { name: t('budgets.deleteBudget') }).click();
   const dialog = page.getByRole('alertdialog');
   await expect(dialog).toContainText(t('budgets.deleteTitle', { name: SHOPPING }));
   await dialog.getByRole('button', { name: t('common.delete'), exact: true }).click();
   await expect(page).toHaveURL(/\/profile\/budgets$/);
-  await expect(page.getByText(t('budgets.empty'), { exact: true })).toBeVisible();
+  await expect(page.getByText(t('budgets.deletedToast', { name: SHOPPING }))).toBeVisible();
+  await expect(row).toHaveCount(0);
+  await page
+    .getByRole('status')
+    .getByRole('button', { name: t('common.undo') })
+    .click();
+  await expect(page).toHaveURL(/\/profile\/budgets\?b=/);
+  await edit.getByRole('button', { name: t('common.cancel') }).click();
+  await expect(row).toBeVisible();
+
+  // Deleted for good this time.
+  await row.click();
+  await edit.getByRole('button', { name: t('budgets.deleteBudget') }).click();
+  await dialog.getByRole('button', { name: t('common.delete'), exact: true }).click();
+  await expect(row).toHaveCount(0);
   await page.goto('/transactions');
   await expect(txRow(page, 'Scarpe')).toBeVisible();
 

@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { type CurrencyCode, getCurrency, minorToAmountBuffer } from '@saldo/core';
 import { expect, test } from './fixtures';
-import { addTransaction, listRow, money } from './support/ledger';
+import { addTransaction, money, startsWith } from './support/ledger';
 import { monthOf, previousMonth, readLedger, shiftDate } from './support/ledgerRows';
 import { createMember } from './support/members';
 import { literal } from './support/txPage';
@@ -51,9 +51,12 @@ test('Home: a new member sees «Per iniziare» with four steps, and an account m
   await expect(addAccount).toHaveAttribute('href', '/accounts?new');
 
   await addAccount.click();
-  const form = page.getByRole('region', { name: t('accounts.newAccount'), exact: true });
+  // «Nuovo conto» starts with the type tiles (redesign 3.5).
+  await page.waitForLoadState('networkidle');
+  await page.getByRole('radio', { name: startsWith(t('accountTypes.cash')) }).click();
+  const form = page.getByRole('form', { name: t('accounts.newAccount'), exact: true });
   await form.getByLabel(t('accounts.name'), { exact: true }).fill('Contanti in tasca');
-  await form.getByRole('button', { name: t('common.save') }).click();
+  await form.getByRole('button', { name: t('common.create') }).click();
   await expect(page).toHaveURL(/\/accounts\?a=/);
 
   await page.goto('/home');
@@ -254,10 +257,9 @@ test('Accounts: a member with none picks a type, and the form opens with it', as
   const label = (await tile.locator('b').innerText()).trim();
   await tile.click();
 
-  const form = page.getByRole('region', { name: t('accounts.newAccount'), exact: true });
-  await expect(form.getByRole('combobox', { name: t('accounts.type'), exact: true })).toContainText(
-    label,
-  );
+  // The form opens on that type: its chip names it.
+  const form = page.getByRole('form', { name: t('accounts.newAccount'), exact: true });
+  await expect(form).toContainText(label);
 
   await member.context.close();
 });
@@ -277,10 +279,16 @@ test('Budgets: a member with spending and no budget gets suggestions, each one a
 
   // The seed has budgets: delete them through the page.
   await page.goto('/profile/budgets');
+  await page.waitForLoadState('networkidle');
+  const budgetRow = (name: string) =>
+    page
+      .getByRole('main')
+      .getByRole('button')
+      .filter({ has: page.getByText(name, { exact: true }) });
   for (const budget of ledger.budgets) {
-    await listRow(page, budget.name).click();
+    await budgetRow(budget.name).click();
     await page
-      .getByRole('dialog', { name: t('budgets.editBudget') })
+      .getByRole('form', { name: t('budgets.editBudget') })
       .getByRole('button', { name: t('budgets.deleteBudget') })
       .click();
     await page
@@ -288,27 +296,30 @@ test('Budgets: a member with spending and no budget gets suggestions, each one a
       .getByRole('button', { name: t('common.delete'), exact: true })
       .click();
     await expect(page).toHaveURL(/\/profile\/budgets$/);
-    await expect(listRow(page, budget.name)).toHaveCount(0);
+    await expect(budgetRow(budget.name)).toHaveCount(0);
   }
 
   const main = page.getByRole('main');
   await expect(main.getByText(t('budgets.suggestTitle'))).toBeVisible();
-  const create = main.getByRole('link', { name: t('budgets.create'), exact: true }).first();
-  const href = (await create.getAttribute('href')) ?? '';
-  const link = new URL(href, page.url()).searchParams;
+  // «Crea» opens the form in place of the list, with the suggestion's category and amount (in the URL too).
+  await main
+    .getByRole('button', { name: t('budgets.create'), exact: true })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/profile\/budgets\?new&category=[^&]+&amount=\d+$/);
+  const link = new URL(page.url()).searchParams;
   const categoryId = link.get('category');
   const amount = Number(link.get('amount'));
   expect(amount).toBeGreaterThan(0);
   const category = ledger.categories.find((row) => row.id === categoryId);
   expect(category).toBeDefined();
 
-  await create.click();
-  const form = page.getByRole('dialog', { name: t('budgets.newBudget') });
+  const form = page.getByRole('form', { name: t('budgets.newBudget') });
   await expect(
-    form.getByRole('button', { name: category?.name ?? '', exact: true }),
-  ).toHaveAttribute('aria-pressed', 'true');
+    form.getByRole('radio', { name: category?.name ?? '', exact: true }),
+  ).toHaveAttribute('aria-checked', 'true');
   // The suggestion's figure, in the form's own buffer.
-  await expect(form.getByRole('textbox', { name: t('budgets.amount') })).toHaveValue(
+  await expect(form.getByRole('textbox', { name: t('budgets.limitLabel') })).toHaveValue(
     minorToAmountBuffer(amount, getCurrency(ledger.currency as CurrencyCode).minorDigits),
   );
 

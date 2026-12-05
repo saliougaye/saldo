@@ -308,10 +308,11 @@ test.describe('Home', () => {
       [health, '500'],
     ] as const) {
       await page.goto('/profile/budgets?new');
-      const form = page.getByRole('dialog', { name: t('budgets.newBudget') });
-      await form.getByRole('button', { name: category, exact: true }).click();
-      await form.getByRole('textbox', { name: t('budgets.amount') }).fill(limit);
-      await form.getByRole('button', { name: t('budgets.create') }).click();
+      await page.waitForLoadState('networkidle');
+      const form = page.getByRole('form', { name: t('budgets.newBudget') });
+      await form.getByRole('radio', { name: category, exact: true }).click();
+      await form.getByRole('textbox', { name: t('budgets.limitLabel') }).fill(limit);
+      await form.getByRole('button', { name: t('common.create') }).click();
       await expect(page).toHaveURL(/\/profile\/budgets$/);
     }
     await addTransaction(page, t, { amount: '120', description: 'Scarpe', category: shopping });

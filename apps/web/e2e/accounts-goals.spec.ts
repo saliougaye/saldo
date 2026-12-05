@@ -8,7 +8,6 @@ import {
   listRow,
   localToday,
   money,
-  pickOption,
   saveTransaction,
 } from './support/ledger';
 import { createMember } from './support/members';
@@ -29,6 +28,19 @@ function row(scope: Page | Locator, page: Page, name: string): Locator {
 /** The right card of an account or a goal: a region named by its heading. */
 function card(page: Page, name: string): Locator {
   return page.getByRole('region', { name, exact: true });
+}
+
+/** A redesign v2 form in the right card (redesign 3.5): a form named by its title. */
+function form(page: Page, name: string): Locator {
+  return page.getByRole('form', { name, exact: true });
+}
+
+/** A day stepper of the card form: `+` from the day it shows to `to`, wrapping after 28. */
+async function stepDay(scope: Locator, t: Translate, label: string, from: number, to: number) {
+  const increase = scope
+    .getByRole('group', { name: label, exact: true })
+    .getByRole('button', { name: t('accounts.dayIncrease') });
+  for (let step = 0; step < (to - from + 28) % 28; step += 1) await increase.click();
 }
 
 /** «Archivio» at the end of the list: its button carries the count. */
@@ -135,7 +147,8 @@ test('an account with goals says what is free, and cannot be archived; «Modific
   // «Modifica conto» changes the right card into the form (`?a=ID&edit`); «Annulla» goes back to the detail.
   await risparmi.getByRole('button', { name: t('accounts.editAccount') }).click();
   await expect(page).toHaveURL(/\/accounts\?a=[^&]+&edit$/);
-  const edit = card(page, t('accounts.editAccount'));
+  const edit = form(page, t('accounts.editAccount'));
+  await expect(edit.getByRole('heading', { name: t('accounts.editAccount') })).toBeFocused();
   await expect(edit.getByLabel(t('accounts.name'), { exact: true })).toHaveValue('Risparmi');
   await edit.getByRole('button', { name: t('common.cancel'), exact: true }).click();
   await expect(risparmi).toBeVisible();
@@ -263,19 +276,25 @@ test('a credit card shows what it owes, its next charge, «Salda carta», and th
   await openAccounts(page);
   await page.getByRole('button', { name: t('accounts.newAccount'), exact: true }).click();
   await expect(page).toHaveURL(/\/accounts\?new$/);
-  const form = card(page, t('accounts.newAccount'));
+  // «Nuovo conto» starts with the type tiles; a tile opens the form of that type.
+  await page
+    .getByRole('radio', { name: new RegExp(escapeRegExp(t('accountTypes.credit_card'))) })
+    .click();
+  await expect(page).toHaveURL(/\/accounts\?new&type=credit_card$/);
+  const newCard = form(page, t('accounts.newAccount'));
+  await expect(newCard.getByRole('heading', { name: t('accounts.newAccount') })).toBeFocused();
 
-  // The name is required.
-  await form.getByRole('button', { name: t('common.save') }).click();
-  await expect(form.getByRole('alert')).toContainText(t('accounts.missing_name'));
-
-  await form.getByRole('textbox', { name: t('accounts.balance') }).fill('-200');
-  await form.getByLabel(t('accounts.name'), { exact: true }).fill('Visa');
-  await pickOption(page, t('accounts.type'), t('accountTypes.credit_card'));
-  await pickOption(page, t('accounts.creditCloseDay'), String(closeDay));
-  await pickOption(page, t('accounts.creditChargeDay'), '20');
-  await pickOption(page, t('accounts.creditPaymentAccount'), MAIN);
-  await form.getByRole('button', { name: t('common.save') }).click();
+  // The name is required: «Crea» waits for it.
+  const create = newCard.getByRole('button', { name: t('common.create') });
+  await expect(create).toBeDisabled();
+  await newCard.getByLabel(t('accounts.name'), { exact: true }).fill('Visa');
+  // A card takes what it owes today as a positive amount; it is stored below zero.
+  await newCard.getByRole('textbox', { name: t('accounts.toRepayToday') }).fill('200');
+  await stepDay(newCard, t, t('accounts.closesOn'), 28, closeDay);
+  await stepDay(newCard, t, t('accounts.chargedOnLabel'), 15, 20);
+  await expect(newCard.getByRole('button', { name: MAIN })).toHaveAttribute('aria-pressed', 'true');
+  await create.click();
+  await expect(page.getByText(t('accounts.created', { name: 'Visa' }))).toBeVisible();
 
   // The saved card opens in the right card: it owes the 200 it started with.
   await expect(page).toHaveURL(/\/accounts\?a=/);
@@ -349,34 +368,27 @@ test('a goal goes from creation through a top up to its close, and a closed goal
 
   await page.goto('/profile/goals');
   await expect(page.getByText(t('goals.emptyBody'))).toBeVisible();
+  // «Nuovo obiettivo» of Profilo opens the form in Conti's right card (D15).
   await page.getByRole('link', { name: t('goals.newGoal') }).click();
-  const form = page.getByRole('dialog', { name: t('goals.newGoal') });
+  await expect(page).toHaveURL(/\/accounts\?newGoal$/);
+  await page.waitForLoadState('networkidle');
+  const newGoal = form(page, t('goals.newGoal'));
 
-  // Each gap is named in the order of the form: name, target, deadline, account.
-  await form.getByRole('button', { name: t('goals.create') }).click();
-  await expect(form.getByRole('alert')).toContainText(t('goals.missing_name'));
-  await form.getByLabel(t('goals.name'), { exact: true }).fill(goal);
-  await form.getByRole('button', { name: t('goals.create') }).click();
-  await expect(form.getByRole('alert')).toContainText(t('goals.missing_target'));
-  await form.getByRole('textbox', { name: t('goals.target') }).fill('500');
-  await form.getByLabel(t('goals.deadline'), { exact: true }).fill(localToday());
-  await form.getByRole('button', { name: t('goals.create') }).click();
-  await expect(form.getByRole('alert')).toContainText(t('goals.missing_deadline'));
-  await form.getByLabel(t('goals.deadline'), { exact: true }).fill(localToday(365));
-  await form.getByRole('button', { name: t('goals.create') }).click();
-  await expect(form.getByRole('alert')).toContainText(t('goals.missing_parent'));
-  await pickOption(page, t('goals.parent'), MAIN);
-  await form.getByRole('button', { name: t('goals.create') }).click();
+  // The gaps are named in the order of the form: name, then target. The deadline and the account have defaults.
+  const create = newGoal.getByRole('button', { name: t('common.create') });
+  await expect(create).toBeDisabled();
+  await newGoal.getByLabel(t('goals.name'), { exact: true }).fill(goal);
+  await expect(newGoal.getByText(t('goals.missing_target'))).toBeVisible();
+  await newGoal.getByRole('textbox', { name: t('goals.targetLabel') }).fill('500');
+  await expect(
+    newGoal.getByRole('radio', { name: new RegExp(`^${escapeRegExp(MAIN)}`) }),
+  ).toHaveAttribute('aria-checked', 'true');
+  await create.click();
 
-  // The goal is saved: it opens for editing and is listed with nothing set aside.
-  await expect(page).toHaveURL(/\/profile\/goals\?g=/);
-  await expect(listRow(page, goal)).toContainText(money(0));
-
-  // In Conti it sits in «Obiettivi», with nothing in it yet.
-  await openAccounts(page);
-  const goals = page.getByRole('region', { name: t('goals.title'), exact: true });
-  await row(goals, page, goal).click();
+  // The goal is saved: its card opens, with nothing in it yet.
+  await expect(page.getByText(t('goals.createdToast', { name: goal }))).toBeVisible();
   await expect(page).toHaveURL(/\/accounts\?g=/);
+  const goals = page.getByRole('region', { name: t('goals.title'), exact: true });
   const panel = card(page, goal);
   await expect(panel.getByText(t('goals.noMovements'))).toBeVisible();
 
@@ -404,12 +416,17 @@ test('a goal goes from creation through a top up to its close, and a closed goal
   await expect(funded).toContainText(money(15000));
   await expect(funded.getByText(t('goals.noMovements'))).toHaveCount(0);
 
-  // Closing a funded goal asks what happened to the money; «Riporta» closes it and gives it back.
+  // Closing a funded goal asks what happened to the money; «Tornano liberi» closes it and gives it back.
   await funded.getByRole('button', { name: t('goals.close') }).click();
   const dialog = page.getByRole('alertdialog');
-  await expect(dialog).toContainText(t('goals.closeTitle'));
-  await expect(dialog).toContainText(t('goals.closeBody', { amount: money(15000) }));
-  await dialog.getByRole('button', { name: t('goals.returnTo', { name: MAIN }) }).click();
+  await expect(dialog).toContainText(t('goals.closeConfirmTitle', { name: goal }));
+  await expect(dialog).toContainText(t('goals.closeQuestion', { amount: money(15000) }));
+  const confirmClose = dialog.getByRole('button', { name: t('goals.close') });
+  await expect(confirmClose).toBeDisabled();
+  await dialog
+    .getByRole('radio', { name: new RegExp(escapeRegExp(t('goals.closeFree', { name: MAIN }))) })
+    .check();
+  await confirmClose.click();
   await expect(page).toHaveURL(/\/accounts$/);
   await expect(row(goals, page, goal)).toHaveCount(0);
   await expect(row(page.getByRole('main'), page, MAIN)).toContainText(money(100000));
@@ -456,31 +473,36 @@ test('closing a funded goal with «Registra la spesa» records the expense and c
   const { page } = member;
   const goal = 'Bici';
 
+  // An old link of Profilo opens the form in Conti.
   await page.goto('/profile/goals?new');
-  const form = page.getByRole('dialog', { name: t('goals.newGoal') });
-  await form.getByLabel(t('goals.name'), { exact: true }).fill(goal);
-  await form.getByRole('textbox', { name: t('goals.target') }).fill('300');
-  await pickOption(page, t('goals.parent'), MAIN);
-  // «Già da parte» moves that much from the account into the goal at creation.
-  await form.getByRole('textbox', { name: t('goals.alreadySaved') }).fill('120');
-  await form.getByRole('button', { name: t('goals.create') }).click();
-  await expect(page).toHaveURL(/\/profile\/goals\?g=/);
+  await expect(page).toHaveURL(/\/accounts\?newGoal$/);
+  await page.waitForLoadState('networkidle');
+  const newGoal = form(page, t('goals.newGoal'));
+  await newGoal.getByLabel(t('goals.name'), { exact: true }).fill(goal);
+  await newGoal.getByRole('textbox', { name: t('goals.targetLabel') }).fill('300');
+  // «Già messi da parte» moves that much from the account into the goal at creation.
+  await newGoal.getByRole('textbox', { name: t('goals.alreadySaved') }).fill('120');
+  await newGoal.getByRole('button', { name: t('common.create') }).click();
+  await expect(page).toHaveURL(/\/accounts\?g=/);
 
-  await openAccounts(page);
   const goals = page.getByRole('region', { name: t('goals.title'), exact: true });
-  await row(goals, page, goal).click();
   const panel = card(page, goal);
   await expect(panel).toContainText(money(12000));
   await panel.getByRole('button', { name: t('goals.close') }).click();
-  await page
-    .getByRole('alertdialog')
-    .getByRole('button', { name: t('goals.recordExpense') })
-    .click();
+  const dialog = page.getByRole('alertdialog');
+  await dialog
+    .getByRole('radio', { name: new RegExp(escapeRegExp(t('goals.closeSpentHint'))) })
+    .check();
+  await dialog.getByRole('button', { name: t('goals.close') }).click();
 
-  // The expense form opens from the goal, for everything it holds. Saving it closes the goal.
-  await expect(page.getByRole('textbox', { name: t('txForm.amount') })).toHaveValue(/^120/);
-  await fillTransaction(page, t, { amount: '120', category: 'Shopping' });
-  await saveTransaction(page, t, /\/accounts$/);
+  // «Li ho spesi» opens the expense in the right card, from the goal, for everything it holds. Saving it closes
+  // the goal; the toast offers «Annulla».
+  await expect(page).toHaveURL(/\/accounts\?g=[^&]+&spend$/);
+  const spend = card(page, t('goals.close'));
+  await expect(spend.getByRole('textbox', { name: t('txForm.amount') })).toHaveValue(/^120/);
+  await fillTransaction(page, t, { amount: '120', category: 'Shopping' }, spend);
+  await saveTransaction(page, t, /\/accounts$/, spend);
+  await expect(page.getByText(t('goals.closedSpentToast', { amount: money(12000) }))).toBeVisible();
 
   await openAccounts(page);
   await expect(row(goals, page, goal)).toHaveCount(0);
@@ -534,6 +556,100 @@ test('at 834 px the list and the detail are one page each, with «‹ Conti» be
   await expect(card(page, 'Contanti')).toHaveCount(0);
   // The focus goes back to the row the detail came from.
   await expect(row(spending, page, 'Contanti')).toBeFocused();
+
+  await member.context.close();
+});
+
+test('the type of an account is locked on edit', async ({ browser, t }) => {
+  const member = await createMember(browser, t, {
+    name: 'Marta',
+    email: 'marta-accounts@e2e.test',
+  });
+  const { page } = member;
+  await openAccounts(page);
+  await card(page, MAIN)
+    .getByRole('button', { name: t('accounts.editAccount') })
+    .click();
+  const edit = form(page, t('accounts.editAccount'));
+  await expect(edit.getByText(t('accounts.typeLockedHint'))).toBeVisible();
+  await expect(edit.getByRole('button', { name: t('recurrence.change') })).toHaveCount(0);
+
+  await member.context.close();
+});
+
+test('a goal from a preset is closed, and «Annulla» brings it back', async ({ browser, t }) => {
+  const member = await createMember(browser, t, {
+    name: 'Nadia',
+    email: 'nadia-goal@e2e.test',
+  });
+  const { page } = member;
+  const goal = 'Giappone';
+  await openAccounts(page, '?newGoal&preset=trip');
+  const newGoal = form(page, t('goals.newGoal'));
+  await expect(newGoal.getByRole('button', { name: t('goals.presetTrip') })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await newGoal.getByLabel(t('goals.name'), { exact: true }).fill(goal);
+  await newGoal.getByRole('textbox', { name: t('goals.targetLabel') }).fill('2400');
+  await newGoal.getByRole('textbox', { name: t('goals.alreadySaved') }).fill('100');
+  await newGoal.getByRole('button', { name: t('common.create') }).click();
+  await expect(page.getByText(t('goals.createdToast', { name: goal }))).toBeVisible();
+
+  const goals = page.getByRole('region', { name: t('goals.title'), exact: true });
+  await card(page, goal)
+    .getByRole('button', { name: t('goals.close') })
+    .click();
+  const dialog = page.getByRole('alertdialog');
+  await dialog
+    .getByRole('radio', { name: new RegExp(escapeRegExp(t('goals.closeFreeHint'))) })
+    .check();
+  await dialog.getByRole('button', { name: t('goals.close') }).click();
+  await expect(dialog).toBeHidden();
+  await expect(row(goals, page, goal)).toHaveCount(0);
+  // The toast's «Annulla», not the dialog's (the same word).
+  await page
+    .getByRole('status')
+    .getByRole('button', { name: t('common.undo') })
+    .click();
+  await expect(row(goals, page, goal)).toBeVisible();
+  await expect(card(page, goal)).toBeVisible();
+
+  await member.context.close();
+});
+
+test('«Nuova transazione» of an account opens in the right card', async ({ browser, t }) => {
+  const member = await createMember(browser, t, {
+    name: 'Ottavio',
+    email: 'ottavio-accounts@e2e.test',
+  });
+  const { page } = member;
+  await openAccounts(page);
+  await card(page, MAIN)
+    .getByRole('button', { name: t('transactions.newTransaction') })
+    .click();
+  await expect(page).toHaveURL(/\/accounts\?a=[^&]+&tx$/);
+  const newTx = card(page, t('transactions.newTransaction'));
+  // The new form opens on the amount, as it does in Transazioni.
+  await expect(newTx.getByRole('textbox', { name: t('txForm.amount') })).toBeFocused();
+  await fillTransaction(page, t, { amount: '12', category: 'Shopping' }, newTx);
+  await saveTransaction(page, t, /\/accounts\?a=[^&]+$/, newTx);
+  await expect(page.getByText(t('transactions.created'))).toBeVisible();
+  await expect(card(page, MAIN)).toContainText(money(98800));
+
+  await member.context.close();
+});
+
+test('a bad value in a form link opens the form without it', async ({ browser, t }) => {
+  const member = await createMember(browser, t, {
+    name: 'Piero',
+    email: 'piero-accounts@e2e.test',
+  });
+  const { page } = member;
+  await openAccounts(page, '?newGoal&preset=boat');
+  await expect(form(page, t('goals.newGoal'))).toBeVisible();
+  await openAccounts(page, '?new&type=boat');
+  await expect(page.getByRole('heading', { name: t('accounts.whichType') })).toBeVisible();
 
   await member.context.close();
 });
