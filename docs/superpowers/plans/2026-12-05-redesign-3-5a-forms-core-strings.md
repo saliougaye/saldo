@@ -2017,7 +2017,7 @@ git commit -m "feat(core): undo of a goal close; a close leaves an ended recurre
 These functions only pick a key and fill its variables, from a core result. AGENTS.md «Tests»: no test for a
 mapping; `tsc` checks them.
 
-- [ ] **Step 1: Write the file**
+- [x] **Step 1: Write the file**
 
 ```ts
 // packages/i18n/src/formText.ts
@@ -2143,12 +2143,12 @@ export function budgetPaceCaption(view: Pick<BudgetDraftView, 'day' | 'days'>, t
 Check the signature of `Translate` in `translate.ts` (it takes `(key, vars?)`) and the variables type
 `TranslationVars` (a `count` of type `number` is allowed). Fix the calls to match it.
 
-- [ ] **Step 2: Export it**
+- [x] **Step 2: Export it**
 
 In `packages/i18n/package.json` add `"./formText": "./src/formText.ts"` to `exports`. In `packages/i18n/src/index.ts`
 add `export * from './formText';` after `./format`.
 
-- [ ] **Step 3: Check and commit**
+- [x] **Step 3: Check and commit**
 
 Run: `rtk proxy pnpm --filter @saldo/i18n typecheck` and `rtk proxy pnpm --filter @saldo/i18n test`.
 Expected: no error; PASS.

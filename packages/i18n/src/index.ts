@@ -11,6 +11,7 @@ import { withManyPlurals } from './plurals';
 
 export * from './currencyNames';
 export * from './format';
+export * from './formText';
 export * from './goalText';
 export * from './languageNames';
 export type { Messages } from './locales/it';
