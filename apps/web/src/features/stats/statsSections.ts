@@ -8,6 +8,7 @@ import {
   expenseList,
   type ForecastPeriod,
   foldFlowCategories,
+  forecastOccurrences,
   forecastPeriods,
   gapNoise,
   getCurrency,
@@ -26,6 +27,7 @@ import {
   periodDays,
   periodEnd,
   periodIsEmpty,
+  type Recurrence,
   sharePercent,
   summarizePeriod,
   type Transaction,
@@ -38,7 +40,6 @@ import {
 import { formatDayMonth, formatPeriodTick } from '@saldo/i18n/format';
 import type { FinanceScope } from '../../server/trpc/scope';
 import { periodFromParam, type WebPeriodView } from '../period/periodParams';
-import { forecastView } from './forecastView';
 import { OTHERS_KEY } from './statsKeys';
 
 export interface StatsCategory {
@@ -328,6 +329,7 @@ export function statsPeriods(scope: StatsScope, categoryId?: string | null): Sta
     balance: scope.balance,
     categories: data.categories,
     categoryId: category?.id ?? null,
+    forecast: scope.forecast,
   });
   return {
     columns: columns.map((column) => ({
@@ -678,25 +680,39 @@ export interface StatsForecast {
 
 export function statsForecast(scope: StatsScope): StatsForecast {
   const selected = forecastOf(scope);
-  if (selected === null || scope.forecast === null) return { rows: [] };
-  const view = forecastView({
+  if (selected === null) return { rows: [] };
+  // One row for each recurrence, with how many times it falls in the period: the heaviest first, an expense
+  // before an income on a tie.
+  const byRecurrence = new Map<string, { recurrence: Recurrence; count: number }>();
+  for (const { recurrence } of forecastOccurrences({
     recurrences: scope.data.recurrences,
-    periods: scope.forecast,
-    selected,
-  });
-  return {
-    rows: view.recurrences.map((row) => {
+    range: selected.range,
+  })) {
+    const entry = byRecurrence.get(recurrence.id) ?? { recurrence, count: 0 };
+    byRecurrence.set(recurrence.id, { ...entry, count: entry.count + 1 });
+  }
+  const rows = [...byRecurrence.values()]
+    .map(({ recurrence, count }) => {
+      const { template } = recurrence;
       const category =
-        row.categoryId === null ? null : (scope.categories.get(row.categoryId) ?? null);
+        template.categoryId === null ? null : (scope.categories.get(template.categoryId) ?? null);
       return {
-        id: row.recurrenceId,
+        id: recurrence.id,
         title:
-          row.description === '' ? (category?.name ?? scope.t('common.missing')) : row.description,
+          template.description === ''
+            ? (category?.name ?? scope.t('common.missing'))
+            : template.description,
         category,
-        kind: row.kind,
-        count: row.count,
-        total: row.total,
+        kind: template.kind === 'income' ? ('income' as const) : ('expense' as const),
+        count,
+        total: template.amount * count,
       };
-    }),
-  };
+    })
+    .sort(
+      (a, b) =>
+        b.total - a.total ||
+        (a.kind === b.kind ? 0 : a.kind === 'expense' ? -1 : 1) ||
+        a.id.localeCompare(b.id),
+    );
+  return { rows };
 }
