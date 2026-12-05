@@ -50,8 +50,7 @@ export const profileCategoriesRouter = router({
     const result = unwrapWrite(await archiveCategoryWithUndo(ctx.db, ctx.user.id, input, ctx.now));
     return {
       moved: result.moved,
-      undo:
-        result.undo === null ? null : signUndo('category-archive', ctx.user.id, result.undo),
+      undo: result.undo === null ? null : signUndo('category-archive', ctx.user.id, result.undo),
     };
   }),
   undoArchive: userProcedure

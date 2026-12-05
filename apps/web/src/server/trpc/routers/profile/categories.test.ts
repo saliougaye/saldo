@@ -114,7 +114,9 @@ describe('profile.categories (redesign 3.6)', () => {
       { archivedCategoryIds: [] },
       { movedTransactionIds: [] },
       { movedRecurrenceIds: ['rec-x'] },
-      { budgets: [{ id: 'b', categoryIdsBefore: ['cat-sport'], categoryIdsAfter: ['cat-health'] }] },
+      {
+        budgets: [{ id: 'b', categoryIdsBefore: ['cat-sport'], categoryIdsAfter: ['cat-health'] }],
+      },
     ];
     for (const change of changes) {
       await expect(
@@ -150,9 +152,9 @@ describe('profile.categories (redesign 3.6)', () => {
     await expect(
       caller.profile.categories.archive({ id: 'cat-sport', moveToId: null }),
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });
-    await expect(
-      caller.profile.categories.restore({ id: 'cat-sport' }),
-    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(caller.profile.categories.restore({ id: 'cat-sport' })).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
     await expect(
       caller.profile.categories.save({
         id: 'cat-sport',
