@@ -1,4 +1,11 @@
-import { type AccountsOverview, accountsOverview, addDays } from '@saldo/core';
+import {
+  type AccountsOverview,
+  accountsOverview,
+  addDays,
+  emergencyFundTarget,
+  type MinorUnits,
+  pocketParentCandidates,
+} from '@saldo/core';
 import { useMemo } from 'react';
 import { useAccountsQuery, useTransactionsInRangeQuery } from '../../db/hooks';
 import { usePeriod } from '../period/PeriodProvider';
@@ -18,12 +25,40 @@ export function useAccountsLedger() {
   return { accounts, rows, today, def, loaded: accountsLoaded && rowsLoaded };
 }
 
+export interface AccountsData {
+  overview: AccountsOverview | null;
+  /** The live account names, for «Addebito il {date} su {account}». */
+  names: ReadonlyMap<string, string>;
+  /** «Nuovo obiettivo»: a live account can hold a goal. */
+  canAddGoal: boolean;
+  /** The target of the «Fondo emergenza» preset, or null without a history. */
+  emergency: MinorUnits | null;
+  loaded: boolean;
+}
+
 /** Conti (redesign 3.4): the totals, the groups, the goals and the count of «Archivio». */
-export function useAccountsData(): { overview: AccountsOverview | null; loaded: boolean } {
+export function useAccountsData(): AccountsData {
   const { accounts, rows, today, def, loaded } = useAccountsLedger();
   const overview = useMemo(
     () => (loaded ? accountsOverview({ accounts, txs: rows, today, def }) : null),
     [accounts, rows, today, def, loaded],
   );
-  return { overview, loaded };
+  const names = useMemo(
+    () => new Map(accounts.map((account) => [account.id, account.name])),
+    [accounts],
+  );
+  const emergency = useMemo(
+    () =>
+      loaded && overview !== null && overview.goals.length === 0
+        ? emergencyFundTarget({ txs: rows, def, today })
+        : null,
+    [rows, def, today, loaded, overview],
+  );
+  return {
+    overview,
+    names,
+    canAddGoal: pocketParentCandidates(accounts).length > 0,
+    emergency,
+    loaded,
+  };
 }

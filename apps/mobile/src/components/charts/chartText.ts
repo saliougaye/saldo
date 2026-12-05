@@ -1,5 +1,5 @@
 import type { CurrencyCode } from '@saldo/core';
-import { type AppLocale, formatMajor, formatMoneyParts } from '@saldo/i18n';
+import { type AppLocale, formatMajor, formatMoneyParts, type SignDisplay } from '@saldo/i18n';
 import { MASK } from '../../features/hidden/mask';
 
 /** The families `Text` loads: SVG text takes the family name, not a component. */
@@ -12,9 +12,13 @@ export function chartMoney(
   currency: CurrencyCode,
   locale: AppLocale,
   hidden: boolean,
+  signDisplay: SignDisplay = 'negative',
 ): string {
   if (hidden) return MASK;
-  const digits = formatMajor(minor, currency, locale, 'negative');
+  // The sign goes before the symbol: «−€2,058», «+2058 €».
+  const digits = formatMajor(minor, currency, locale, 'never');
+  const signed = formatMajor(minor, currency, locale, signDisplay);
+  const sign = signed.slice(0, signed.length - digits.length);
   const { symbol, symbolPosition } = formatMoneyParts(0, currency, locale, 'never');
-  return symbolPosition === 'prefix' ? `${symbol}${digits}` : `${digits} ${symbol}`;
+  return symbolPosition === 'prefix' ? `${sign}${symbol}${digits}` : `${sign}${digits} ${symbol}`;
 }

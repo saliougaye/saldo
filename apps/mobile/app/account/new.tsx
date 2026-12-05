@@ -1,10 +1,11 @@
 import {
+  ACCOUNT_TYPES,
   type AccountFormValues,
   amountBufferToMinor,
   emptyAccountForm,
   getCurrency,
 } from '@saldo/core';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useRepositories } from '../../src/db/DatabaseProvider';
 import { useAccounts, useSettings } from '../../src/db/hooks';
@@ -16,7 +17,12 @@ export default function NewAccount() {
   const settings = useSettings();
   const accounts = useAccounts();
   const { minorDigits } = getCurrency(settings?.currency ?? 'EUR');
-  const [values, setValues] = useState<AccountFormValues>(emptyAccountForm);
+  // A tile of «Che conto vuoi aggiungere?» (redesign 3.4) opens the form on its type. Read once.
+  const { type } = useLocalSearchParams<{ type?: string }>();
+  const [values, setValues] = useState<AccountFormValues>(() => {
+    const picked = ACCOUNT_TYPES.find((candidate) => candidate === type);
+    return picked === undefined ? emptyAccountForm() : { ...emptyAccountForm(), type: picked };
+  });
 
   return (
     <AccountForm

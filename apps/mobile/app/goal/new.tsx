@@ -1,5 +1,5 @@
 import { amountBufferToMinor, emptyGoalForm, type GoalFormValues, getCurrency } from '@saldo/core';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useToast } from '../../src/components/Toast';
@@ -8,6 +8,7 @@ import { useRepositories } from '../../src/db/DatabaseProvider';
 import { createGoal } from '../../src/db/goalService';
 import { useAccounts, useSettings } from '../../src/db/hooks';
 import { GoalForm } from '../../src/features/goals/GoalForm';
+import { goalPrefill } from '../../src/features/goals/goalLinks';
 import { usePeriod } from '../../src/features/period/PeriodProvider';
 
 /** §6.37. */
@@ -20,7 +21,12 @@ export default function NewGoal() {
   const accounts = useAccounts();
   const { today } = usePeriod();
   const { minorDigits } = getCurrency(settings?.currency ?? 'EUR');
-  const [values, setValues] = useState<GoalFormValues>(emptyGoalForm);
+  // A preset of the empty «Obiettivi» card (redesign 3.4) opens the form with a name and a target. Read once.
+  const params = useLocalSearchParams();
+  const [values, setValues] = useState<GoalFormValues>(() => ({
+    ...emptyGoalForm(),
+    ...goalPrefill(params, minorDigits),
+  }));
 
   return (
     <GoalForm
