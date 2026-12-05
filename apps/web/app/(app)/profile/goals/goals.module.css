@@ -1,15 +1,15 @@
-.newGoal {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 36px;
-  padding: 0 14px;
-  border-radius: var(--radius-button);
-  background: var(--color-raised);
-  color: var(--color-text);
-  font-size: var(--font-size-footnote);
-  font-weight: var(--font-weight-medium);
-  white-space: nowrap;
+/* Profilo → Obiettivi (redesign 3.6): what the rows and the presets add to the Profile kit. */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 8px 0 12px;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 0 10px;
 }
 
 .note {
@@ -28,6 +28,12 @@
   text-align: end;
 }
 
+.rowSaved {
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .rowOf {
   font-size: var(--font-size-caption);
   color: var(--color-text-faint);
@@ -41,12 +47,11 @@
   opacity: 0.5;
 }
 
-/* W11: the three presets of a page with no goal, under the lead text, then «Something else?». */
+/* W11: the three presets of a page with no goal, then «Something else?». */
 .presets {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin-top: 12px;
 }
 
 /* «Ripristina» of a closed goal, with the reason it is off or the error under it. */

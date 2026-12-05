@@ -123,7 +123,6 @@ function List({ t }: { t: Translate }) {
 
   return (
     <SettingsCard
-      title={t('web.passkeys.title')}
       lead={t('web.passkeys.lead')}
       action={
         <Button
