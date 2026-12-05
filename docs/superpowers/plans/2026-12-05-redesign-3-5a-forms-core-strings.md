@@ -2392,10 +2392,16 @@ Round 1 of the 3.5 review (core only). The app agents adopt these changes after 
 
 Run this section only after plans 3.5b and 3.5c are committed. It changes `packages/**` only.
 
-- [ ] **Step 1:** Search `apps/` for each of these exports. Delete each one that no app and no core file reads,
+- [x] **Step 1:** Search `apps/` for each of these exports. Delete each one that no app and no core file reads,
   with its tests: `accountTypesFor`, `GOAL_STEPS`, `GoalStep` (keep `goalStepMissing` if the web server still
   calls it), `BUDGET_STEPS`, `budgetStepReady`.
-- [ ] **Step 2:** Delete the i18n keys that plans 3.5b and 3.5c list as unread in their reports, after a
+- [x] **Step 2:** Delete the i18n keys that plans 3.5b and 3.5c list as unread in their reports, after a
   `grep -rn` in `apps/` and `packages/` for each one, in the seven catalogs.
-- [ ] **Step 3:** Run the gates of Task 11 and commit:
+- [x] **Step 3:** Run the gates of Task 11 and commit:
   `git commit -m "chore: remove what the redesign v2 forms replaced" -- packages`
+
+Result (2026-12-05): `accountTypesFor` and `budgetStepReady` are deleted. `GOAL_STEPS`, `GoalStep` and
+`BUDGET_STEPS` are no longer exported: `goalStepMissing` and `budgetStepMissing` still use them, and the web
+server and both apps still call those two. 43 keys are deleted in the seven catalogs. These keys have no reader but
+stay, because no form of 3.5 replaced them: `budgets.averagePeriods`, `accounts.empty`, `goals.all`,
+`web.budgets.allBudgets`.

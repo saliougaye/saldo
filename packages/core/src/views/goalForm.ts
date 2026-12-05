@@ -39,8 +39,8 @@ export function goalFormFrom(account: Account, minorDigits: MinorDigits): GoalFo
 }
 
 /** §6.37: four steps for a new goal; an edit is one page without the account. */
-export const GOAL_STEPS = ['look', 'target', 'deadline', 'account'] as const;
-export type GoalStep = (typeof GOAL_STEPS)[number];
+const GOAL_STEPS = ['look', 'target', 'deadline', 'account'] as const;
+type GoalStep = (typeof GOAL_STEPS)[number];
 
 export type GoalMissing = 'name' | 'target' | 'deadline' | 'parent';
 

@@ -47,7 +47,7 @@ export function budgetFormFrom(budget: Budget, minorDigits: MinorDigits): Budget
  * screen the ones below the fold were routinely missed. The order also fixes a smaller absurdity:
  * the median suggestion is computed *from* the categories, and it used to be offered above them.
  */
-export const BUDGET_STEPS = ['categories', 'amount', 'details'] as const;
+const BUDGET_STEPS = ['categories', 'amount', 'details'] as const;
 export type BudgetStep = (typeof BUDGET_STEPS)[number];
 
 /** What a budget still needs, named so the footer can say it rather than only greying the button. */
@@ -69,13 +69,4 @@ export function budgetStepMissing(
   if (step === 'amount') return hasAmount ? null : 'amount';
   if (values.categoryIds.length === 0) return 'categories';
   return step === 'details' && !hasAmount ? 'amount' : null;
-}
-
-/** Whether the step the user is on lets them move to the next one. */
-export function budgetStepReady(
-  step: BudgetStep,
-  values: BudgetFormValues,
-  minorDigits: MinorDigits,
-): boolean {
-  return budgetStepMissing(step, values, minorDigits) === null;
 }

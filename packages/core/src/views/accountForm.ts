@@ -13,7 +13,6 @@ import {
   type MinorUnits,
   minorToAmountBuffer,
 } from '../money';
-import { POCKET_PARENT_TYPES, pocketsOf } from '../pockets';
 
 /** A pocket is a goal (§5.14): made by the goal form, never picked as a type. */
 export const ACCOUNT_TYPES = accountTypeSchema.options.filter((type) => type !== 'pocket');
@@ -111,18 +110,6 @@ export function openingBalanceFrom(
  */
 export function accountMissingForSave(values: Pick<AccountFormValues, 'name'>): 'name' | null {
   return values.name.trim().length > 0 ? null : 'name';
-}
-
-/** An account that holds goals stays one that can (§5.14, D24): no card, no investments. */
-export function accountTypesFor(
-  accounts: readonly (Pick<Account, 'id' | 'type' | 'archivedAt'> & {
-    parentAccountId?: string | null;
-  })[],
-  accountId: string | null,
-): Account['type'][] {
-  return accountId !== null && pocketsOf(accounts, accountId).length > 0
-    ? ACCOUNT_TYPES.filter((type) => POCKET_PARENT_TYPES.includes(type))
-    : [...ACCOUNT_TYPES];
 }
 
 /** A type the account form offers (§4.1): every type but `pocket`. */
