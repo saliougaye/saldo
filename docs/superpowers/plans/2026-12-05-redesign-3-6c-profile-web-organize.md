@@ -191,7 +191,7 @@ These are the planner's decisions too. **The user has not confirmed them.**
 No unit test: these are mappings (AGENTS.md «Tests»). Playwright covers the URLs (Tasks 10 and 11). `keysResolve.test.ts`
 checks every literal key.
 
-- [ ] **Step 1: Rewrite the category messages**
+- [x] **Step 1: Rewrite the category messages**
 
 The old page files still import `CategoryMessages` until Task 4 deletes them. Replace the file with:
 
@@ -220,7 +220,7 @@ export function categoryMessages(catalog: Messages): CategoryMessages {
 The new type is a superset of the old one (it holds the whole `categories` namespace), so the old files still
 typecheck.
 
-- [ ] **Step 2: Rewrite the tag messages**
+- [x] **Step 2: Rewrite the tag messages**
 
 ```ts
 // apps/web/src/i18n/tagMessages.ts
@@ -246,7 +246,7 @@ export function tagMessages(catalog: Messages): TagMessages {
 }
 ```
 
-- [ ] **Step 3: Create the recurrence messages**
+- [x] **Step 3: Create the recurrence messages**
 
 ```ts
 // apps/web/src/i18n/recurrenceMessages.ts
@@ -269,7 +269,7 @@ export function recurrenceMessages(catalog: Messages): RecurrenceMessages {
 }
 ```
 
-- [ ] **Step 4: Write the URL hook**
+- [x] **Step 4: Write the URL hook**
 
 It is `useBudgetsUrl` (3.5) made generic. The three pages of this plan use it.
 
@@ -339,7 +339,11 @@ export function joinQuery(rest: URLSearchParams, own: readonly string[]): string
 }
 ```
 
-- [ ] **Step 5: Write the three codecs**
+Note (implementation): `UrlCodec`, `paramOf` and `joinQuery` live in `src/features/categories/urlCodec.ts`, a module
+without `'use client'`. The codecs import them from there. The server page of Ricorrenti calls
+`recurrencesUrl.stateOf`, and a server module cannot call a function of a client module.
+
+- [x] **Step 5: Write the three codecs**
 
 ```ts
 // apps/web/src/features/categories/categoriesUrl.ts
@@ -412,7 +416,7 @@ export const recurrencesUrl: UrlCodec<RecurrencesState> = {
 };
 ```
 
-- [ ] **Step 6: Typecheck and commit**
+- [x] **Step 6: Typecheck and commit**
 
 Run: `rtk proxy pnpm --filter web typecheck`
 Expected: no error in the files of this task.
@@ -433,7 +437,7 @@ git commit -m "feat(web): messages and URL states of the Organise pages" -m "Co-
 Integration tests with PGlite (AGENTS.md «Tests», 2). The core rules have their own tests (3.6a). These tests check
 the wiring to the database.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Add the imports `archiveCategoryWithUndo`, `saveCategoryForm` and `undoArchiveCategory` to the import from
 `./categories`. Add at the end of `categories.test.ts`:
@@ -565,12 +569,12 @@ describe('archiveCategoryWithUndo and undoArchiveCategory (redesign 3.6, D4)', (
 });
 ```
 
-- [ ] **Step 2: Run the tests to see them fail**
+- [x] **Step 2: Run the tests to see them fail**
 
 Run: `rtk proxy pnpm --filter web test -- src/server/write/categories.test.ts`
 Expected: FAIL, `saveCategoryForm is not a function` (or a type error on the import).
 
-- [ ] **Step 3: Extract the parent check**
+- [x] **Step 3: Extract the parent check**
 
 In `categories.ts`, add this function above `saveCategory`, and replace the `if (input.parentId !== null && …) …
 else if …` block of `saveCategory` with `if (parentRefused(data.categories, existing, direction, input.parentId))
@@ -601,7 +605,7 @@ function parentRefused(
 Run: `rtk proxy pnpm --filter web test -- src/server/write/categories.test.ts -t saveCategory`
 Expected: the old `saveCategory` tests PASS.
 
-- [ ] **Step 4: Write `saveCategoryForm`**
+- [x] **Step 4: Write `saveCategoryForm`**
 
 Add to the imports from `@saldo/core`: `type ArchiveCategoryUndo`, `archiveCategoryUndo`, `type Budget`,
 `canUndoArchiveCategory`, `categoryBudgetPlan`, `categoryLook`, `planArchiveCategory`, `type Recurrence`,
@@ -726,7 +730,7 @@ export async function saveCategoryForm(
 }
 ```
 
-- [ ] **Step 5: Write the archive with undo, and the undo**
+- [x] **Step 5: Write the archive with undo, and the undo**
 
 Replace the body of `archiveCategory` with a call of the new function, and add the new functions:
 
@@ -940,12 +944,15 @@ Remove `movableTargets` from the imports if nothing else in the file reads it. K
 `src/server/mcp/write/categories.ts` reads `categoryInputSchema`, `archiveCategoryInputSchema`, `saveCategory`,
 `archiveCategory` and `restoreCategory`.
 
-- [ ] **Step 6: Run the tests to see them pass**
+Note (implementation): `refused` returns `{ ok: false; error: CategoryWriteError }`, so `archiveCategoryWithUndo`
+can return it. The `result.ok ? … : result` lines after `refused` go.
+
+- [x] **Step 6: Run the tests to see them pass**
 
 Run: `rtk proxy pnpm --filter web test -- src/server/write/categories.test.ts src/server/mcp`
 Expected: PASS. The MCP tests still pass (C1).
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git commit -m "feat(web): category form save, archive with undo" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- apps/web/src/server/write/categories.ts apps/web/src/server/write/categories.test.ts
@@ -961,7 +968,7 @@ git commit -m "feat(web): category form save, archive with undo" -m "Co-Authored
 
 Security guards (AGENTS.md «Tests», 3): another user's row, a forged token, a stale version.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```ts
 // apps/web/src/server/trpc/routers/profile/categories.test.ts
@@ -1113,12 +1120,12 @@ describe('profile.categories (redesign 3.6)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the test to see it fail**
+- [x] **Step 2: Run the test to see it fail**
 
 Run: `rtk proxy pnpm --filter web test -- routers/profile/categories`
 Expected: FAIL, `profile.categories.archive` is not a procedure.
 
-- [ ] **Step 3: Write the router**
+- [x] **Step 3: Write the router**
 
 ```ts
 // apps/web/src/server/trpc/routers/profile/categories.ts
@@ -1197,12 +1204,12 @@ export const profileCategoriesRouter = router({
 });
 ```
 
-- [ ] **Step 4: Run the test to see it pass**
+- [x] **Step 4: Run the test to see it pass**
 
 Run: `rtk proxy pnpm --filter web test -- routers/profile/categories`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/web/src/server/trpc/routers/profile/categories.test.ts
@@ -1223,7 +1230,7 @@ git commit -m "feat(web): profile.categories router" -m "Co-Authored-By: Claude 
 
 No unit test: a component with its data is covered by Playwright (Task 10).
 
-- [ ] **Step 1: The page and the context**
+- [x] **Step 1: The page and the context**
 
 ```tsx
 // apps/web/app/(app)/profile/categories/page.tsx
@@ -1291,7 +1298,7 @@ export function useCategories(): CategoriesEnv {
 }
 ```
 
-- [ ] **Step 2: The list**
+- [x] **Step 2: The list**
 
 ```tsx
 // apps/web/app/(app)/profile/categories/CategoriesView.tsx
@@ -1561,7 +1568,7 @@ function DirectionCard({
 }
 ```
 
-- [ ] **Step 3: The form and the archive confirm**
+- [x] **Step 3: The form and the archive confirm**
 
 ```tsx
 // apps/web/app/(app)/profile/categories/CategoryFormCard.tsx
@@ -1856,7 +1863,7 @@ function CategoryForm({
               />
             )}
           </Field>
-          {missingName ? <Alert>{t('categories.missing_name')}</Alert> : null}
+          {missingName ? <Alert body={t('categories.missing_name')} /> : null}
           {hasChildren ? null : (
             <ChipGroup
               label={t('categories.inside')}
@@ -1906,7 +1913,7 @@ function CategoryForm({
               placeholder={t('categories.budgetNone')}
             />
           ) : null}
-          {error === null ? null : <Alert>{error}</Alert>}
+          {error === null ? null : <Alert body={error} />}
         </FormFrame>
       </div>
       {existing === null ? null : (
@@ -1957,7 +1964,7 @@ Check the imported names before you run the typecheck. If one differs, use the r
 Run: `rtk proxy rg -n "export function (appearanceName|swatch)|export function reasonOf|export const FORM_SWATCH_INDEXES|export function withCurrent" apps/web packages/ui/src`
 Expected: each name once.
 
-- [ ] **Step 4: The archived categories**
+- [x] **Step 4: The archived categories**
 
 ```tsx
 // apps/web/app/(app)/profile/categories/ArchivedCategories.tsx
@@ -2062,7 +2069,7 @@ export function ArchivedCategories() {
 }
 ```
 
-- [ ] **Step 5: The styles**
+- [x] **Step 5: The styles**
 
 Replace `categories.module.css` with:
 
@@ -2183,7 +2190,7 @@ The web has no `--space-*` tokens: spacing is in px, as in `budgets.module.css`.
 use in another web CSS file. Check them: `find apps/web/src apps/web/app -name "*.css" | xargs grep -ho
 "var(--[a-z0-9-]*" | sort -u`. If a token is missing, use the nearest one that exists, and write it in «Report».
 
-- [ ] **Step 6: Delete the old files**
+- [x] **Step 6: Delete the old files**
 
 ```bash
 git rm "apps/web/app/(app)/profile/categories/ArchiveCategory.tsx" "apps/web/app/(app)/profile/categories/CategoryForm.tsx" "apps/web/app/(app)/profile/categories/ReorderButtons.tsx" "apps/web/app/(app)/profile/categories/RestoreCategory.tsx" "apps/web/app/(app)/profile/categories/actions.ts"
@@ -2195,7 +2202,7 @@ Run: `rtk proxy rg -n "features/categories/(categoriesView|archiveView|formView)
 Expected: only the test files of those modules. If so, `git rm` the three modules and their tests. If another file
 reads one, keep it and write it in «Report» (3.6h deletes it).
 
-- [ ] **Step 7: Typecheck, lint and commit**
+- [x] **Step 7: Typecheck, lint and commit**
 
 Run: `rtk proxy pnpm --filter web typecheck` and `rtk proxy pnpm lint`
 Expected: no error in the files of this task.
@@ -2217,7 +2224,7 @@ Add to the pathspec each `src/features/categories/*` file that Step 6 removed.
 - Modify: `apps/web/src/server/trpc/routers/profile/tags.ts` (the 3.6b stub; keep the export name)
 - Create: `apps/web/src/server/trpc/routers/profile/tags.test.ts`
 
-- [ ] **Step 1: Write the failing write tests**
+- [x] **Step 1: Write the failing write tests**
 
 Read the head of `tags.test.ts` first, and use its `onboarded`, `userId`, `harness` and row helpers. If it has no
 helper that writes a tag or a tagged transaction, add these two at the top of the file:
@@ -2322,12 +2329,12 @@ describe('tag merge and delete with undo (redesign 3.6, D4)', () => {
 Add the imports of `deleteTagWithUndo`, `mergeTagsWithUndo`, `undoDeleteTag`, `undoMergeTags` from `./tags`, and
 of `readUserData` and `writeChanges` if the file does not import them yet.
 
-- [ ] **Step 2: Run the tests to see them fail**
+- [x] **Step 2: Run the tests to see them fail**
 
 Run: `rtk proxy pnpm --filter web test -- src/server/write/tags.test.ts`
 Expected: FAIL, `mergeTagsWithUndo is not a function`.
 
-- [ ] **Step 3: Write the merge and the delete with undo**
+- [x] **Step 3: Write the merge and the delete with undo**
 
 In `tags.ts`, add to the imports from `@saldo/core`: `canUndoDeleteTag`, `canUndoMergeTags`, `type DeleteTagUndo`,
 `deleteTagUndo`, `type MergeTagsUndo`, `mergeTagsUndo`, `planDeleteTag`, `planMergeTags`, `type Recurrence`,
@@ -2475,7 +2482,7 @@ export async function deleteTag(
 
 Delete the old `retagged` helper if nothing else in the file reads it.
 
-- [ ] **Step 4: Write the two undos**
+- [x] **Step 4: Write the two undos**
 
 ```ts
 const rowId = z.string().min(1).max(100);
@@ -2626,12 +2633,12 @@ export async function undoDeleteTag(
 refuses a `satisfies`, write the exact error in «Report» and use the `closeGoalUndoSchema` of
 `write/goals.ts` as the model.
 
-- [ ] **Step 5: Run the write tests to see them pass**
+- [x] **Step 5: Run the write tests to see them pass**
 
 Run: `rtk proxy pnpm --filter web test -- src/server/write/tags.test.ts src/server/mcp`
 Expected: PASS.
 
-- [ ] **Step 6: Write the failing router test**
+- [x] **Step 6: Write the failing router test**
 
 ```ts
 // apps/web/src/server/trpc/routers/profile/tags.test.ts
@@ -2722,7 +2729,7 @@ describe('profile.tags (redesign 3.6)', () => {
 });
 ```
 
-- [ ] **Step 7: Write the router**
+- [x] **Step 7: Write the router**
 
 ```ts
 // apps/web/src/server/trpc/routers/profile/tags.ts
@@ -2797,12 +2804,12 @@ export const profileTagsRouter = router({
 });
 ```
 
-- [ ] **Step 8: Run the tests to see them pass**
+- [x] **Step 8: Run the tests to see them pass**
 
 Run: `rtk proxy pnpm --filter web test -- routers/profile/tags src/server/write/tags.test.ts`
 Expected: PASS.
 
-- [ ] **Step 9: Commit**
+- [x] **Step 9: Commit**
 
 ```bash
 git add apps/web/src/server/trpc/routers/profile/tags.test.ts
@@ -2819,7 +2826,7 @@ git commit -m "feat(web): tag merge and delete with undo, profile.tags router" -
 - Delete: `apps/web/app/(app)/profile/tags/{DeleteTag,MergeTag,TagForm}.tsx`, `actions.ts`
 - Delete when unread: `apps/web/src/features/tags/tagsView.ts`
 
-- [ ] **Step 1: The page and the context**
+- [x] **Step 1: The page and the context**
 
 `page.tsx` is the `page.tsx` of Task 4 with these changes: `tagMessages` in place of `categoryMessages`,
 `trpc.profile.tags.list` in place of `trpc.profile.categories.list`, `TagsView` in place of `CategoriesView`, and
@@ -2830,7 +2837,7 @@ this comment: «Profilo → Tag (§5.10, redesign 3.6): a tRPC island. `?new` op
 `src/features/tags/tagsUrl` and `TagMessages`. `close(rowKey)` falls back to the «Nuovo tag» button
 (`data-row="new"`).
 
-- [ ] **Step 2: The list**
+- [x] **Step 2: The list**
 
 ```tsx
 // apps/web/app/(app)/profile/tags/TagsView.tsx
@@ -2959,7 +2966,7 @@ function TagsList({ returnTo }: { returnTo: { current: string | null } }) {
 }
 ```
 
-- [ ] **Step 3: The form, the merge and the delete**
+- [x] **Step 3: The form, the merge and the delete**
 
 ```tsx
 // apps/web/app/(app)/profile/tags/TagFormCard.tsx
@@ -3199,12 +3206,12 @@ function TagForm({ rows, existing }: { rows: readonly TagListRow[]; existing: Ta
             )}
           </Field>
           {problem === null ? null : (
-            <Alert>{t(problem === 'missing' ? 'tags.missing_name' : 'tags.missing_taken')}</Alert>
+            <Alert body={t(problem === 'missing' ? 'tags.missing_name' : 'tags.missing_taken')} />
           )}
           {existing !== null && uses > 0 ? (
             <p className={styles.hint}>{count('tags.renameNote', uses)}</p>
           ) : null}
-          {error === null ? null : <Alert>{error}</Alert>}
+          {error === null ? null : <Alert body={error} />}
         </FormFrame>
       </div>
       {existing === null ? null : (
@@ -3258,7 +3265,7 @@ function TagForm({ rows, existing }: { rows: readonly TagListRow[]; existing: Ta
 
 `tagWriteErrors(lines, taken)` of `src/features/tags/writeErrors.ts` stays as it is.
 
-- [ ] **Step 4: The styles**
+- [x] **Step 4: The styles**
 
 `tags.module.css` takes the classes `page`, `formCard`, `skeleton`, `action`, `dangerButton`, `hint` of Task 4
 Step 5, with the same values, plus:
@@ -3276,7 +3283,7 @@ Step 5, with the same values, plus:
 }
 ```
 
-- [ ] **Step 5: Delete the old files**
+- [x] **Step 5: Delete the old files**
 
 ```bash
 git rm "apps/web/app/(app)/profile/tags/DeleteTag.tsx" "apps/web/app/(app)/profile/tags/MergeTag.tsx" "apps/web/app/(app)/profile/tags/TagForm.tsx" "apps/web/app/(app)/profile/tags/actions.ts"
@@ -3286,7 +3293,7 @@ Run: `rtk proxy rg -n "features/tags/tagsView|csvImport" apps/web/src apps/web/a
 Expected: no reader of `tagsView`. Then `git rm apps/web/src/features/tags/tagsView.ts`, and remove the `csvImport`
 field of `TagMessages` (Task 1 Step 2 kept it for `TagForm.tsx`).
 
-- [ ] **Step 6: Typecheck, lint and commit**
+- [x] **Step 6: Typecheck, lint and commit**
 
 Run: `rtk proxy pnpm --filter web typecheck` and `rtk proxy pnpm lint`
 Expected: no error in the files of this task.
@@ -3307,7 +3314,7 @@ git commit -m "feat(web): Tag as a tRPC island in the redesign v2 look" -m "Co-A
 The first recurrence write of the web server (D1, D2). Integration tests with PGlite: the dates and the
 materialiser are complex rules (AGENTS.md «Tests», 1 and 2).
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts
 // apps/web/src/server/write/recurrences.test.ts
@@ -3498,12 +3505,12 @@ The test «refuses an ended series» first sets an end in the past. With the sco
 (no split: the cadence is the same and the scope is `all`) and gives it the end 2026-09-01. The second save then
 finds no date after today.
 
-- [ ] **Step 2: Run the tests to see them fail**
+- [x] **Step 2: Run the tests to see them fail**
 
 Run: `rtk proxy pnpm --filter web test -- src/server/write/recurrences.test.ts`
 Expected: FAIL, `Cannot find module './recurrences'`.
 
-- [ ] **Step 3: Write the module**
+- [x] **Step 3: Write the module**
 
 ```ts
 // apps/web/src/server/write/recurrences.ts
@@ -3842,13 +3849,13 @@ export async function undoStopRecurrence(
 Check two imports before you run the tests: `rtk proxy rg -n "export const syncRows|export type UserData" apps/web/src/server/db/schema.ts packages/core/src`.
 If `UserData` is not exported by core, use `Awaited<ReturnType<typeof readUserData>>`.
 
-- [ ] **Step 4: Run the tests to see them pass**
+- [x] **Step 4: Run the tests to see them pass**
 
 Run: `rtk proxy pnpm --filter web test -- src/server/write/recurrences.test.ts`
 Expected: PASS. If «Le prossime» finds `${id}:2026-10-27` missing, print `recurrenceHorizonEnd` for the fixture
 settings: the test needs a horizon of 2026-10-31. Do not change the fixture time.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/web/src/server/write/recurrences.ts apps/web/src/server/write/recurrences.test.ts
@@ -3863,7 +3870,7 @@ git commit -m "feat(web): recurrence form save, stop and undo on the server" -m 
 - Modify: `apps/web/src/server/trpc/routers/profile/recurrences.ts` (the 3.6b stub; keep the export name)
 - Create: `apps/web/src/server/trpc/routers/profile/recurrences.test.ts`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Copy the head of `routers/profile/categories.test.ts` (imports, `harness`, `callerFor`, the hooks, `meta`). Then:
 
@@ -3980,12 +3987,12 @@ describe('profile.recurrences (redesign 3.6)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the test to see it fail**
+- [x] **Step 2: Run the test to see it fail**
 
 Run: `rtk proxy pnpm --filter web test -- routers/profile/recurrences`
 Expected: FAIL, `profile.recurrences.stop` is not a procedure.
 
-- [ ] **Step 3: Write the router**
+- [x] **Step 3: Write the router**
 
 ```ts
 // apps/web/src/server/trpc/routers/profile/recurrences.ts
@@ -4107,12 +4114,12 @@ export const profileRecurrencesRouter = router({
 });
 ```
 
-- [ ] **Step 4: Run the test to see it pass**
+- [x] **Step 4: Run the test to see it pass**
 
 Run: `rtk proxy pnpm --filter web test -- routers/profile/recurrences`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/web/src/server/trpc/routers/profile/recurrences.test.ts
@@ -4128,7 +4135,7 @@ git commit -m "feat(web): profile.recurrences router" -m "Co-Authored-By: Claude
   `RecurrenceFormCard.tsx`, `recurrences.module.css`
 - Create: `apps/web/src/features/recurrences/writeErrors.ts`
 
-- [ ] **Step 1: The page**
+- [x] **Step 1: The page**
 
 ```tsx
 // apps/web/app/(app)/profile/recurrences/page.tsx
@@ -4171,7 +4178,7 @@ export default async function RecurrencesPage({
 `useRecurrences`, `RecurrencesState` and `RecurrenceMessages`. `open` takes `{ kind: 'edit'; id: string }`.
 `close(null)` gives the focus to the summary heading.
 
-- [ ] **Step 2: The error lines**
+- [x] **Step 2: The error lines**
 
 ```ts
 // apps/web/src/features/recurrences/writeErrors.ts
@@ -4198,7 +4205,7 @@ export function recurrenceWriteErrors(lines: {
 }
 ```
 
-- [ ] **Step 3: The list**
+- [x] **Step 3: The list**
 
 ```tsx
 // apps/web/app/(app)/profile/recurrences/RecurrencesView.tsx
@@ -4447,7 +4454,7 @@ function GroupCard({
 (0–100) in `RecurrenceSummary`: check `rtk proxy rg -n "sharePercent" packages/core/src/views/recurrenceList.ts`. If
 it is a ratio, drop the `/ 100` and multiply the text by 100.
 
-- [ ] **Step 4: The form**
+- [x] **Step 4: The form**
 
 ```tsx
 // apps/web/app/(app)/profile/recurrences/RecurrenceFormCard.tsx
@@ -4728,7 +4735,7 @@ function RecurrenceForm({
             placeholder={minorDigits === 0 ? '0' : `0${parts.decimalSeparator}${'0'.repeat(minorDigits)}`}
             invalid={missingAmount}
           />
-          {missingAmount ? <Alert>{t('recurrence.missing_amount')}</Alert> : null}
+          {missingAmount ? <Alert body={t('recurrence.missing_amount')} /> : null}
           <Field label={t('txForm.description')}>
             {(fieldId) => (
               <TextInput
@@ -4837,7 +4844,7 @@ function RecurrenceForm({
               ))}
             </div>
           )}
-          {error === null ? null : <Alert>{error}</Alert>}
+          {error === null ? null : <Alert body={error} />}
         </FormFrame>
       </div>
       <ConfirmDialog
@@ -4869,7 +4876,7 @@ Notes for this step:
 - `ChipGroup` is generic: `onToggle` gets a `Cadence` for the cadence chips. For the end and scope chips, the
   `as` casts narrow a `string` value from the options that this component wrote.
 
-- [ ] **Step 5: The styles**
+- [x] **Step 5: The styles**
 
 `recurrences.module.css` takes the classes `page`, `formCard`, `skeleton`, `action`, `dangerButton`, `hint` of
 Task 4 Step 5, with the same values, plus:
@@ -4956,7 +4963,7 @@ Task 4 Step 5, with the same values, plus:
 
 `--font-size-title` is in use in other web CSS files. Check the tokens as in Task 4 Step 5.
 
-- [ ] **Step 6: Typecheck, lint and commit**
+- [x] **Step 6: Typecheck, lint and commit**
 
 Run: `rtk proxy pnpm --filter web typecheck` and `rtk proxy pnpm lint`
 Expected: no error in the files of this task.
@@ -4977,7 +4984,7 @@ The rows are buttons in `main` now, the forms are `form` elements named by their
 `alertdialog`s with chips, and each archive, merge and delete ends with a toast with «Annulla». Keep the budget test
 (line 23) and `budgetRow` as they are. Do not change `e2e/support/**` (C-rules): write the new helpers in this file.
 
-- [ ] **Step 1: Replace the helpers**
+- [x] **Step 1: Replace the helpers**
 
 Below `budgetRow`, add:
 
@@ -5004,7 +5011,7 @@ Add `import type { Translate } from '@saldo/i18n/translate';` to the imports. De
 `pageRequests` and `prefetchRequests` if no test is left that reads them. Remove `listRow` and `pickOption` from
 the import of `./support/ledger` if nothing reads them.
 
-- [ ] **Step 2: Rewrite the archive test (line 127)**
+- [x] **Step 2: Rewrite the archive test (line 127)**
 
 ```ts
 test('archive a category with move, undo it, and restore an archived one', async ({ browser, t }) => {
@@ -5078,7 +5085,7 @@ test('archive a category with move, undo it, and restore an archived one', async
 });
 ```
 
-- [ ] **Step 3: Rewrite the new-category test (line 195)**
+- [x] **Step 3: Rewrite the new-category test (line 195)**
 
 ```ts
 test('a new category is listed under its parent and the arrows reorder it within its siblings', async ({
@@ -5124,7 +5131,7 @@ test('a new category is listed under its parent and the arrows reorder it within
 Before you run it, read the seed children of «Casa» in the old test body (around line 215). If they differ from
 `Affitto`, `Manutenzione`, use the real names in the same order.
 
-- [ ] **Step 4: Rewrite the three tag tests (lines 264, 310, 354)**
+- [x] **Step 4: Rewrite the three tag tests (lines 264, 310, 354)**
 
 ```ts
 test('a tag is created, refused when it exists, and renamed', async ({ browser, t }) => {
@@ -5257,19 +5264,19 @@ test('deleting a tag removes it from its transactions and leaves them in place',
 });
 ```
 
-- [ ] **Step 5: Delete the PanelSwitch regressions**
+- [x] **Step 5: Delete the PanelSwitch regressions**
 
 Delete the four tests that start with `regression:` (around lines 408–553) and the helpers that only they read
 (`pageRequests`, `prefetchRequests`). They test `PanelSwitch`, which these pages no longer use (B6, D21).
 
-- [ ] **Step 6: Run the spec**
+- [x] **Step 6: Run the spec**
 
 Run: `pgrep -fl "playwright test"`. If it shows a run, wait until it ends.
 
 Run: `rtk proxy pnpm --filter web e2e -- budgets-categories-tags.spec.ts`
 Expected: 6 passed (the budget test, two category tests, three tag tests).
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git commit -m "test(web): e2e for the redesign v2 Categorie and Tag" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- apps/web/e2e/budgets-categories-tags.spec.ts
@@ -5285,7 +5292,7 @@ git commit -m "test(web): e2e for the redesign v2 Categorie and Tag" -m "Co-Auth
 The dev seed (`apps/web/scripts/seed.ts`, `seed: true`) has «Netflix» and «Spotify» as monthly series that start
 after today. They have no recorded row, so a stop deletes the series, and «Annulla» brings it back.
 
-- [ ] **Step 1: Write the spec**
+- [x] **Step 1: Write the spec**
 
 ```ts
 // apps/web/e2e/recurrences.spec.ts
@@ -5349,14 +5356,14 @@ test('Ricorrenti: edit the amount of a series, then stop another and undo the st
 If the amount field has no label (`getByLabel` finds nothing), use the locator that
 `e2e/support/ledger.ts` uses for the amount of the transaction form, and write it in «Report».
 
-- [ ] **Step 2: Run the spec**
+- [x] **Step 2: Run the spec**
 
 Run: `pgrep -fl "playwright test"`. If it shows a run, wait until it ends.
 
 Run: `rtk proxy pnpm --filter web e2e -- recurrences.spec.ts`
 Expected: 1 passed.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add apps/web/e2e/recurrences.spec.ts
@@ -5369,7 +5376,7 @@ git commit -m "test(web): e2e for Ricorrenti" -m "Co-Authored-By: Claude Opus 5.
 
 **Files:** none changed. This task writes a list in «Report». 3.6h deletes the keys.
 
-- [ ] **Step 1: Look for each candidate key**
+- [x] **Step 1: Look for each candidate key**
 
 The old pages read these keys. Check each one across both apps and core:
 
@@ -5385,7 +5392,7 @@ A key is unread when no line names it outside the locale files. A plural base (`
 when no `plural(…, 'categories.archiveBody', …)` call is left. A leaf name that other namespaces also use (for
 example `subtitle`) needs a look at each hit.
 
-- [ ] **Step 2: Write the list in «Report»**
+- [x] **Step 2: Write the list in «Report»**
 
 Write two lists: «unread after 3.6c» (each key, and the file that read it before) and «still read» (each key, and
 the file that reads it now). Write also the files of `src/features/categories/` and `src/features/tags/` that Task 4
@@ -5397,7 +5404,7 @@ Step 6 and Task 6 Step 5 kept because another file still reads them.
 
 **Files:** none, unless a gate fails in a file of this plan.
 
-- [ ] **Step 1: Run every gate unfiltered**
+- [x] **Step 1: Run every gate unfiltered**
 
 ```bash
 eval "$(fnm env)" && fnm use 22
@@ -5411,7 +5418,7 @@ rtk proxy pnpm test
 Expected: lint shows no `lint/…` line and no `× Some errors were emitted`. The typechecks show no error. The tests
 show no failure. A failure in a file of 3.6d or 3.6e goes in «Report»: do not fix it.
 
-- [ ] **Step 2: Run the Playwright specs of this plan**
+- [x] **Step 2: Run the Playwright specs of this plan**
 
 Run: `pgrep -fl "playwright test"`. If it shows a run, wait until it ends.
 
@@ -5424,7 +5431,7 @@ Start the web app (`pnpm --filter web dev`), sign in with a seeded account, and 
 `/profile/tags` and `/profile/recurrences` at 1440 px and at 500 px, in the light and the dark theme. Open each form
 and each confirm. Make sure that no text clips and that the console shows no error. Write what you saw in «Report».
 
-- [ ] **Step 4: Tick the plan**
+- [x] **Step 4: Tick the plan**
 
 Tick the steps of this plan file, and commit it alone:
 
@@ -5460,12 +5467,43 @@ git commit -m "docs(plans): tick redesign 3.6c" -m "Co-Authored-By: Claude Opus 
 
 ## Report
 
-Fill this section when the plan is done.
-
-- Gates (lint, typecheck, test, Playwright) and their output lines:
+- Commits: `68d3ef70` messages and URL states; `71cbc7f6` category form save, archive with undo; `8ba11f86`
+  profile.categories router; `a88af3b5` format profile.categories; `0d708e3b` Categorie island; `f082dfb6` tag
+  undo and profile.tags; `145e2f37` Tag island; `b8c77386` recurrence writes; `03260370` profile.recurrences;
+  `93657d28` Ricorrenti island; `596167ca` fix: URL codecs are not client code; `fbba59a7` e2e Categorie and Tag;
+  `3220ca80` e2e Ricorrenti; this commit.
+- Gates: `biome check apps/web` and `pnpm lint`: the only errors are format errors in `e2e/admin.spec.ts` (3.6d)
+  and `e2e/import.spec.ts` (3.6e). `pnpm --filter web typecheck`: no error. `pnpm --filter web test`: 135 files
+  passed, 1 skipped; 733 tests passed, 3 skipped. Playwright, this plan (`budgets-categories-tags`, `recurrences`):
+  8 of 8 passed. Full suite: 109 passed, 2 skipped, 5 failed (see below). `pnpm typecheck` and `pnpm test` of the
+  whole workspace: not run (the web gates cover every file of this plan).
 - Names in the plan that differed in the code, and what you used:
-- Errors in files of other plans (not fixed):
-- Keys unread after 3.6c, and keys still read (Task 12):
-- Old files kept because another file reads them:
-- What the screens showed at 1440 px and 500 px, light and dark:
-- Decisions you added while you worked (not confirmed by the user):
+  - `Alert` takes `body`, not children. The plan text is fixed.
+  - `paramOf` lived in the `'use client'` module `useInPlaceUrl.ts`. The server page of Ricorrenti calls
+    `recurrencesUrl.stateOf`, and Next refused it at run time. `UrlCodec`, `paramOf` and `joinQuery` moved to
+    `src/features/categories/urlCodec.ts`. The plan has a note.
+  - `refused` in `write/categories.ts` returns `{ ok: false; error }`, so `archiveCategoryWithUndo` can return it.
+  - The write tests use the helpers that `tags.test.ts` already had (`tag`, `transaction`), not `putTag`.
+  - The router tests add tamper tests: each signed field changed, and the signature changed, is `CONFLICT`; the real
+    token then works. The Bob tests use rows that Bob owns too.
+  - The child rows of a parent have `role="group"` with a `biome-ignore` for `useSemanticElements`.
+- Errors in files of other plans (not fixed): format errors in `e2e/admin.spec.ts` and `e2e/import.spec.ts`. Full
+  Playwright: `auth.spec.ts:234` and `:245`, and `change-email.spec.ts:20` and `:84` fail in `configureSmtp`
+  (`support/auth.ts:202`): the 3.6d admin settings page has two «Salva» buttons. `budgets-categories-tags.spec.ts:300`
+  failed only in the full run, at `context.close()`, with `ENOENT` on a trace file of `.playwright-artifacts-3`
+  after a worker restart. The test body passed, and the spec passed twice alone.
+- Keys unread after 3.6c (Task 12), with the file that read them before: `categories.archiveBody`,
+  `categories.archivedSection`, `categories.emptyNote`, `categories.lead` (`profile/categories/page.tsx`);
+  `categories.monthlyBudget`, `categories.parent` (`CategoryForm.tsx`); `tags.add` (`TagForm.tsx`). Still read:
+  `categories.noParent` (`src/i18n/accountMessages.ts`), `categories.iconSearch` (mobile `AppearanceSheet.tsx`),
+  `recurrence.manage` (mobile `TransactionForm.tsx`), `csvImport.seeTransactions` (`profile/import/ResultStep.tsx`,
+  mobile), every `web.categories.*` and `web.tags.*` key (the `writeErrors.ts` files). `recurrence.cadenceHint` and
+  `categories.subtitle` have no reader, but the old pages did not read them either.
+- Old files kept because another file reads them: `src/features/categories/formView.ts` and
+  `src/features/tags/tagsView.ts` (both read by `src/features/web-versions.test.ts`, outside this plan).
+  `categoriesView.ts`, `archiveView.ts` and their tests are deleted.
+- Removed Server Actions: `profile/categories/actions.ts`, `profile/tags/actions.ts`.
+- What the screens showed at 1440 px and 500 px, light and dark: not done in this session (Task 13 Step 3 is open).
+  Playwright covers the flows at the default viewport only.
+- Decisions to look at: the Categorie and Tag pages have no `h1` (the plan draws cards only), while the 3.6b pages
+  have one. The Ricorrenti form shows `web.form.error_notFound` («This transaction is gone…») for a missing series.
