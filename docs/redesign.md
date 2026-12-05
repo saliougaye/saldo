@@ -224,7 +224,7 @@ Plans: `docs/superpowers/plans/2026-12-05-redesign-3-5{a,b,c}-*.md`.
       extend the existing CSV parser tests.
 - [ ] **Web.** Menu left in groups (Account, Organizza, Connessioni e dati, Admin for admins), page right, opens on
       Preferenze. Categories, tags, recurrences, import and admin details open in place of the page.
-- [ ] **Expo** (`app/(tabs)/profile.tsx`, `app/settings/`, `app/profile/`, `app/(tabs)/recurrences.tsx`). Grouped
+- [ ] **Expo** (`apps/mobile/app/profile.tsx`, `app/settings/`, `app/profile/`, `apps/mobile/app/recurrences.tsx`). Grouped
       list with a hint under each item; pages and form sheets.
 - [ ] **Both.** Preferenze: theme (applies at once), language, period kind and cycle start day with «Il periodo in
       corso», currency, time zone.

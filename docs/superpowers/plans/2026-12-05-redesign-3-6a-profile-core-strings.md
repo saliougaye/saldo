@@ -3147,7 +3147,7 @@ git commit -m "feat(web): signed undo tokens for the profile writes" -m "Co-Auth
 
 Write the new text in STE (AGENTS.md «Writing docs»). Do not rewrite old text that this task does not change.
 
-- [ ] **Step 1: §5.9 Recurring transactions**
+- [x] **Step 1: §5.9 Recurring transactions**
 
 At the end of §5.9, add:
 
@@ -3165,7 +3165,7 @@ the fixed ids `${recurrenceId}:${date}` (`pendingOccurrences`). The phone uses t
 create two rows for one date.
 ```
 
-- [ ] **Step 2: §5.10 Tags**
+- [x] **Step 2: §5.10 Tags**
 
 Find the sentence of §5.10 that says that a merge (or a delete) cannot be undone. Replace it with:
 
@@ -3177,7 +3177,7 @@ row its old tags. It is refused when a row changed since, or when a new tag took
 
 If §5.10 has no such sentence, add the paragraph at the end of §5.10.
 
-- [ ] **Step 3: §5.11 Categories**
+- [x] **Step 3: §5.11 Categories**
 
 At the end of §5.11, add:
 
@@ -3190,7 +3190,7 @@ own transactions, recurrence templates and budgets move (`planArchiveCategory`).
 minutes (`canUndoArchiveCategory`).
 ```
 
-- [ ] **Step 4: §6 screen table**
+- [x] **Step 4: §6 screen table**
 
 In the §6 table, change these rows. Keep the other columns of each row as they are.
 
@@ -3201,7 +3201,7 @@ In the §6 table, change these rows. Keep the other columns of each row as they 
 - 6.33 Ricorrenti: say «Summary of an average month, one card for each cadence, Finite.»
 - 6.34 Ricorrenza: say «The detail is the edit form: amount, name, cadence, end, scope. Interrompi with Annulla.»
 
-- [ ] **Step 5: §11.3 CSV import**
+- [x] **Step 5: §11.3 CSV import**
 
 At the end of §11.3, add:
 
@@ -3213,7 +3213,7 @@ Tags stay automatic. A file is refused above 2 MB, 20 000 data rows, 40 columns 
 (`IMPORT_LIMITS`, `checkImportLimits`).
 ```
 
-- [ ] **Step 6: §17.1.7, §17.1.8 and §17.1.9**
+- [x] **Step 6: §17.1.7, §17.1.8 and §17.1.9**
 
 - §17.1.7 (web Profile): add «Redesign 3.6: Profile is one frame with a grouped menu on the left and the page on the
   right. `/profile` opens on Preferenze. Admin pages keep their `/admin/*` URLs inside the same frame. The web edits
@@ -3225,7 +3225,7 @@ Tags stay automatic. A file is refused above 2 MB, 20 000 data rows, 40 columns 
   occurrences after a web recurrence edit (§5.9).» where the list said that the server never materialises
   occurrences, if it says so.
 
-- [ ] **Step 7: The phone paths of redesign 3.6**
+- [x] **Step 7: The phone paths of redesign 3.6**
 
 In `docs/redesign.md`, section 3.6, replace `app/(tabs)/profile.tsx` with `apps/mobile/app/profile.tsx`, and
 `app/(tabs)/recurrences.tsx` with `apps/mobile/app/recurrences.tsx`. Check with:
@@ -3233,7 +3233,7 @@ In `docs/redesign.md`, section 3.6, replace `app/(tabs)/profile.tsx` with `apps/
 Run: `rg -n "\(tabs\)/(profile|recurrences)" docs/redesign.md`
 Expected: no output.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git commit -m "docs: spec amendments of redesign 3.6" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- docs/superpowers/specs/2026-09-10-saldo-poc-spec.md docs/redesign.md
