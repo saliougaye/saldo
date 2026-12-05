@@ -1313,7 +1313,7 @@ git commit -m "feat(core): account form type defaults, card debt, type lock and 
 - Create: `packages/core/src/views/budgetDraft.ts`, `packages/core/src/views/budgetDraft.test.ts`
 - Modify: `packages/core/src/index.ts`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts
 // packages/core/src/views/budgetDraft.test.ts
@@ -1435,12 +1435,12 @@ describe('budgetSaveFields (D1)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests and make sure that they fail**
+- [x] **Step 2: Run the tests and make sure that they fail**
 
 Run: `rtk proxy pnpm --filter @saldo/core test budgetDraft`
 Expected: FAIL, `Cannot find module './budgetDraft'`.
 
-- [ ] **Step 3: Write the rules**
+- [x] **Step 3: Write the rules**
 
 ```ts
 // packages/core/src/views/budgetDraft.ts
@@ -1604,12 +1604,12 @@ Check the key of «e» in `it.ts`: if `common.and` does not exist, find the conj
 
 Add `export * from './views/budgetDraft';` to `packages/core/src/index.ts`, after `./views/accountViews`.
 
-- [ ] **Step 4: Run the tests and make sure that they pass**
+- [x] **Step 4: Run the tests and make sure that they pass**
 
 Run: `rtk proxy pnpm --filter @saldo/core test budgetDraft`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add packages/core/src/views/budgetDraft.ts packages/core/src/views/budgetDraft.test.ts

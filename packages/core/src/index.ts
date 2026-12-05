@@ -45,6 +45,7 @@ export * from './undo';
 export * from './userData';
 export * from './views/accountForm';
 export * from './views/accountViews';
+export * from './views/budgetDraft';
 export * from './views/budgetForm';
 export * from './views/budgetViews';
 export * from './views/categoryForm';
