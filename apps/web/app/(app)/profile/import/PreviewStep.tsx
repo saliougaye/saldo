@@ -1,0 +1,191 @@
+'use client';
+
+import type { ImportMatchTarget } from '@saldo/core';
+import { formatDayMonth, formatMoney } from '@saldo/i18n/format';
+import { plural } from '@saldo/i18n/translate';
+import {
+  type ImportChoiceGroup,
+  type ImportChoices,
+  NEW_VALUE,
+  pickerValue,
+  targetOf,
+} from '../../../../src/features/import/importFile';
+import type { ImportPreview } from '../../../../src/server/write/import';
+import { Select, type SelectOption } from '../../../../src/ui/Select';
+import type { ImportEnv } from './ImportView';
+import styles from './import.module.css';
+
+/** «1 conto, 3 categorie e 2 tag»: only what there is (the phone's sentence). */
+function willCreate(env: ImportEnv, preview: ImportPreview): string | null {
+  const { t, locale } = env;
+  const parts = [
+    preview.newAccounts.length > 0
+      ? plural(t, locale, 'csvImport.willCreateAccounts', preview.newAccounts.length)
+      : null,
+    preview.newCategories.length > 0
+      ? plural(t, locale, 'csvImport.willCreateCategories', preview.newCategories.length)
+      : null,
+    preview.newTags.length > 0
+      ? plural(t, locale, 'csvImport.willCreateTags', preview.newTags.length)
+      : null,
+  ].filter((part): part is string => part !== null);
+  if (parts.length === 0) return null;
+  const last = parts.pop() ?? '';
+  return parts.length === 0 ? last : `${parts.join(', ')} ${t('common.and')} ${last}`;
+}
+
+/**
+ * Anteprima (mockup `.isum`, `.itab`, `.ivals`): the summary, what the import creates, the first rows and errors,
+ * and «Valori nel file» (D15). A change of a value runs the preview again (E14).
+ */
+export function PreviewStep({
+  env,
+  preview,
+  choices,
+  busy,
+  onChoose,
+}: {
+  env: ImportEnv;
+  preview: ImportPreview;
+  choices: ImportChoices;
+  busy: boolean;
+  onChoose: (group: ImportChoiceGroup, key: string, target: ImportMatchTarget) => void;
+}) {
+  const { t, locale, currency } = env;
+  const { summary } = preview;
+  const what = willCreate(env, preview);
+  const parentName = new Map(
+    [...preview.candidates.categories.expense, ...preview.candidates.categories.income].map(
+      (row) => [row.id, row.name],
+    ),
+  );
+  const categoryOptions = (kind: 'expense' | 'income'): SelectOption[] => [
+    { value: NEW_VALUE, label: t('csvImport.createNewCategory') },
+    ...preview.candidates.categories[kind].map((row) => ({
+      value: row.id,
+      label: row.name,
+      hint: row.parentId === null ? undefined : parentName.get(row.parentId),
+    })),
+  ];
+  const accountOptions: SelectOption[] = [
+    { value: NEW_VALUE, label: t('csvImport.createNewAccount') },
+    ...preview.candidates.accounts.map((row) => ({ value: row.id, label: row.name })),
+  ];
+
+  const picker = (
+    group: ImportChoiceGroup,
+    value: { key: string; name: string; match: string | null },
+    candidates: SelectOption[],
+  ) => {
+    // A value can match an archived row by name: it is not a candidate, but the import uses it.
+    const options =
+      value.match === null || candidates.some((option) => option.value === value.match)
+        ? candidates
+        : [...candidates, { value: value.match, label: value.name }];
+    return (
+      <div
+        key={`${group}:${value.key}`}
+        className={styles.valueRow}
+        aria-disabled={busy || undefined}
+      >
+        <Select
+          label={value.name}
+          value={pickerValue(choices[group][value.key], value.match)}
+          options={options}
+          placeholder={
+            group === 'accounts'
+              ? t('csvImport.createNewAccount')
+              : t('csvImport.createNewCategory')
+          }
+          hintInTrigger={false}
+          onChange={(next) => {
+            if (!busy) onChoose(group, value.key, targetOf(next));
+          }}
+        />
+      </div>
+    );
+  };
+
+  return (
+    <>
+      <p className={styles.summary}>
+        {t('csvImport.summary', {
+          imported: summary.imported,
+          skipped: summary.duplicates,
+          errors: summary.errors,
+        })}
+      </p>
+      <p className={styles.note}>
+        {what === null ? '' : `${t('csvImport.willCreate', { what })} `}
+        {t('csvImport.nothingSaved')}
+      </p>
+
+      {preview.rows.length === 0 ? null : (
+        <div className={styles.tableWrap}>
+          <table className={styles.table}>
+            <caption className={styles.visuallyHidden}>{t('csvImport.preview')}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{t('csvImport.field_date')}</th>
+                <th scope="col">{t('csvImport.field_description')}</th>
+                <th scope="col">{t('csvImport.field_category')}</th>
+                <th scope="col">{t('csvImport.field_account')}</th>
+                <th scope="col" className={styles.amount}>
+                  {t('csvImport.field_amount')}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {preview.rows.map((row) => (
+                <tr key={row.rowNumber}>
+                  <td>{formatDayMonth(row.date, locale)}</td>
+                  <td>{row.description === '' ? row.categoryName : row.description}</td>
+                  <td>{row.categoryName}</td>
+                  <td>{row.accountName}</td>
+                  <td className={styles.amount} data-kind={row.kind}>
+                    {formatMoney(
+                      row.kind === 'income' ? row.amount : -row.amount,
+                      currency,
+                      locale,
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {preview.errors.length === 0 ? null : (
+        <ul className={styles.errors}>
+          {preview.errors.map((row) => (
+            <li key={`${row.rowNumber}-${row.reason}`}>
+              {t('csvImport.errorRow', {
+                row: row.rowNumber,
+                reason: t(`csvImport.reason_${row.reason}`),
+                value: row.value,
+              })}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <h3 className={styles.sectionTitle}>{t('csvImport.fileValues')}</h3>
+      <div className={styles.values}>
+        <section className={styles.valueColumn} aria-label={t('csvImport.fileCategories')}>
+          <h4 className={styles.valueTitle}>{t('csvImport.fileCategories')}</h4>
+          {preview.values.categories.expense.map((value) =>
+            picker('expense', value, categoryOptions('expense')),
+          )}
+          {preview.values.categories.income.map((value) =>
+            picker('income', value, categoryOptions('income')),
+          )}
+        </section>
+        <section className={styles.valueColumn} aria-label={t('csvImport.fileAccounts')}>
+          <h4 className={styles.valueTitle}>{t('csvImport.fileAccounts')}</h4>
+          {preview.values.accounts.map((value) => picker('accounts', value, accountOptions))}
+        </section>
+      </div>
+    </>
+  );
+}
