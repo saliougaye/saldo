@@ -13,6 +13,8 @@ export interface TrpcContext {
   /** One instant for the whole request: every procedure of a batch sees the same «now». */
   now: Date;
   acceptLanguage: string | null;
+  /** The request headers. Better Auth reads the session from them to rename or delete a passkey (redesign 3.6). */
+  headers: Headers;
   /**
    * The user's `UserData`, loaded on the first call and shared by every later call (spec §03). A
    * batch request has one context, so a page with five sections reads `sync_rows` one time.
@@ -46,6 +48,7 @@ export async function createContext(input: CreateContextInput): Promise<TrpcCont
     db,
     now,
     acceptLanguage: input.headers.get('accept-language'),
+    headers: input.headers,
     userData,
     today: async () => todayFor((await userData()).settings, env().defaultTimeZone, now),
   };
