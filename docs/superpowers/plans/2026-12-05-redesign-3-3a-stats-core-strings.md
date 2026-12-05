@@ -71,7 +71,7 @@ replaces an earlier function with the same name: read the last one.
 «Spese fisse previste» shows the scheduled expenses of a forecast period as a share of its expenses.
 `forecastPeriods` calculates them (`scheduled.expense`) and drops them.
 
-- [ ] **Step 1: Add the field and a test**
+- [x] **Step 1: Add the field and a test**
 
 ```ts
 // packages/core/src/forecast.ts — in `ForecastPeriod`
@@ -89,13 +89,13 @@ recurring expense, assert that `scheduledExpenses` equals the sum of the schedul
 that `expenses - scheduledExpenses` equals the usual discretionary spend. Use the numbers that the test
 already asserts.
 
-- [ ] **Step 2: Run the tests**
+- [x] **Step 2: Run the tests**
 
 Run: `rtk proxy pnpm --filter @saldo/core test forecast`
 Expected: PASS. A test that compares a whole `ForecastPeriod` with `toEqual` fails until you add the field to
 its expected value: add it.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add packages/core/src/forecast.ts <the forecast test file>
@@ -110,7 +110,7 @@ git commit -m "feat(core): a forecast period says how much of it is scheduled"
 - Create: `packages/core/src/statsFigures.ts`, `packages/core/src/statsFigures.test.ts`
 - Modify: `packages/core/src/index.ts`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 The fixture is the April cycle of `__tests__/fixtures.ts`: 27 Mar – 26 Apr 2026, today 18 Apr (day 23 of 31,
 8 days left). Day 23 of the three cycles before it is 18 Jan, 18 Feb and 21 Mar.
@@ -373,12 +373,12 @@ describe('daySpike', () => {
 
 Biome formats the long lines when you run `pnpm lint --write` or the formatter: do not wrap them by hand.
 
-- [ ] **Step 2: Run the test and make sure that it fails**
+- [x] **Step 2: Run the test and make sure that it fails**
 
 Run: `rtk proxy pnpm --filter @saldo/core test statsFigures`
 Expected: FAIL, `Cannot find module './statsFigures'`.
 
-- [ ] **Step 3: Write the rules**
+- [x] **Step 3: Write the rules**
 
 ```ts
 // packages/core/src/statsFigures.ts
@@ -757,13 +757,13 @@ Add the export to `packages/core/src/index.ts`, in alphabetical order (after `./
 export * from './statsFigures';
 ```
 
-- [ ] **Step 4: Run the test and make sure that it passes**
+- [x] **Step 4: Run the test and make sure that it passes**
 
 Run: `rtk proxy pnpm --filter @saldo/core test statsFigures`
 Expected: PASS, 17 tests. If an expected value differs, work out from the rule in the doc comment which side is
 wrong before you change either. Write the reason in the commit message.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add packages/core/src/statsFigures.ts packages/core/src/statsFigures.test.ts packages/core/src/index.ts
@@ -777,7 +777,7 @@ git commit -m "feat(core): the rules of the redesign v2 Statistics"
 **Files:**
 - Modify: `packages/i18n/src/locales/{en,it,fr,de,es,pt,sv}.ts`
 
-- [ ] **Step 1: Know the keys that exist**
+- [x] **Step 1: Know the keys that exist**
 
 Do not add a key for a text that the catalogs already have. Plans 3.3b and 3.3c use these existing keys:
 
@@ -797,7 +797,7 @@ Do not add a key for a text that the catalogs already have. Plans 3.3b and 3.3c 
 Search `packages/i18n/src/locales/it.ts` for a `charts` block or for the strings that the phase 2 chart
 components take (`apps/web/src/ui/charts/*`, `apps/mobile/src/components/charts/*`). Reuse those keys too.
 
-- [ ] **Step 2: Add the new keys to the `stats` block**
+- [x] **Step 2: Add the new keys to the `stats` block**
 
 Before you add a key, search `it.ts` for its Italian text. If another key has the same text and the same
 meaning, reuse it, do not add the new key, and write the pair in the «Reused keys» list at the end of this file.
@@ -888,7 +888,7 @@ Translate the keys that you add in `fr`, `de`, `es`, `pt` and `sv`, in the tone 
 file. Keep `{{…}}` and `<b>…</b>` unchanged. Follow the plural suffixes that each file already uses, and the
 quote style of each file.
 
-- [ ] **Step 3: Test and commit**
+- [x] **Step 3: Test and commit**
 
 Run: `rtk proxy pnpm --filter @saldo/i18n test`
 Expected: PASS (the parity test).
@@ -924,3 +924,17 @@ did not follow this plan.
 
 The agent of this plan writes here each key of the table of Task 3 that it did not add, with the existing key
 that has its text. Plans 3.3b and 3.3c read this list.
+
+| Key of Task 3 | Existing key | Text (it / en) |
+| --- | --- | --- |
+| `stats.items_one` | `categories.uses_one` | {{count}} voce / {{count}} entry |
+| `stats.items_other` | `categories.uses_other` | {{count}} voci / {{count}} entries |
+| `stats.previousPeriods` | `budgets.previousPeriods` | Periodi precedenti / Previous periods |
+
+`home.upcomingCount_one` and `home.upcomingCount_other` have the same Italian text as `categories.uses_*`.
+Use `categories.uses_*`: they count the transactions of a category, as the drill list does.
+
+`stats.tipSoFar` («Finora») is a new key. `stats.soFar` («finora») starts with a lowercase letter.
+
+`stats.nextPeriods` is a new key. Its `en` text is «Later periods», and the `en` text of
+`budgets.previousPeriods` is «Previous periods».
