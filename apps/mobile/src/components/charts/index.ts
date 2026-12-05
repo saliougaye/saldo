@@ -1,3 +1,4 @@
+export { BalanceLine, type BalanceLineProps } from './BalanceLine';
 export { DonutChart, type DonutChartProps, type DonutItem } from './DonutChart';
 export { HeatCalendar, type HeatCalendarProps } from './HeatCalendar';
 export {
