@@ -288,7 +288,7 @@ git commit -m "feat(mobile): restore a tag" -m "Co-Authored-By: Claude Opus 5.5 
 - Modify: `apps/mobile/src/db/adminService.ts`
 - Modify: `apps/mobile/src/db/adminService.test.ts`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 In `adminService.test.ts`, make the clock of `setup()` movable and return it. Add a recurrence helper. Replace the
 import line.
@@ -530,12 +530,12 @@ describe('reorderCategory (F8)', () => {
 The `undoArchiveCategory` test of the budget expects `['cat-food', 'cat-other']`: the archive wrote
 `['cat-other']` (the de-duplicated replacement), and the undo writes back the ids before.
 
-- [ ] **Step 2: Run the tests and make sure that they fail**
+- [x] **Step 2: Run the tests and make sure that they fail**
 
 Run: `rtk proxy pnpm --filter mobile test -- src/db/adminService.test.ts`
 Expected: FAIL: `saveCategoryForm`, `undoArchiveCategory` and `reorderCategory` are not exported.
 
-- [ ] **Step 3: Write the services**
+- [x] **Step 3: Write the services**
 
 In `apps/mobile/src/db/adminService.ts`:
 
@@ -805,14 +805,14 @@ Keep `archiveAccount` and `restoreAccount` as they are: the accounts screens use
 `repos.recurrences.byId`, `repos.budgets.byId` and `repos.transactions.byId` read a row by id, tombstones included.
 If one of them does not exist, stop and report: the undo cannot read a moved row without it.
 
-- [ ] **Step 4: Fix the callers**
+- [x] **Step 4: Fix the callers**
 
 Search `apps/mobile` for `archiveCategory(`, `restoreCategory(`, `categoryUsage(` and `reorderCategories(`. The
 callers are files of this plan (`ArchiveCategorySheet.tsx`, `app/settings/archived-categories.tsx`). Tasks 6 and 7
 replace them. For now, change only what the compiler needs: `archiveCategory(db, repos, { categoryId, moveToId:
 <target or null>, nowIso })` and a `restoreCategory` that returns a boolean.
 
-- [ ] **Step 5: Run the tests and make sure that they pass**
+- [x] **Step 5: Run the tests and make sure that they pass**
 
 Run: `rtk proxy pnpm --filter mobile test -- src/db/adminService.test.ts`
 Expected: PASS.
@@ -820,7 +820,7 @@ Expected: PASS.
 Run: `rtk proxy pnpm --filter mobile typecheck`
 Expected: no errors.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git commit -m "feat(mobile): category form, archive with undo and reorder services" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- apps/mobile/src/db/adminService.ts apps/mobile/src/db/adminService.test.ts apps/mobile/src/features/categories apps/mobile/app/settings

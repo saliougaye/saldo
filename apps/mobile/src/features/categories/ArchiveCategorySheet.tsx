@@ -49,7 +49,7 @@ export function ArchiveCategorySheet({
   const archive = (moveTo: string | null) => {
     archiveCategory(db, repos, {
       categoryId: category.id,
-      moveToCategoryId: moveTo,
+      moveToId: moveTo,
       nowIso: new Date().toISOString(),
     });
     onDone();

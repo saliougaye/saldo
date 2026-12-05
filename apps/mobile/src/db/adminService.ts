@@ -1,8 +1,24 @@
-import { type Category, canArchiveAccount, type Tag } from '@saldo/core';
-import { eq } from 'drizzle-orm';
+import {
+  type ArchiveCategoryUndo,
+  archiveCategoryUndo,
+  type Category,
+  type CategoryBudgetPlan,
+  canArchiveAccount,
+  canRestoreCategory,
+  canUndoArchiveCategory,
+  categoryBudgetPlan,
+  categoryLook,
+  categoryParentCandidates,
+  childCategories,
+  type MinorUnits,
+  newId,
+  planArchiveCategory,
+  reorderSiblings,
+  type Tag,
+  topLevelCategories,
+} from '@saldo/core';
 import type { Repositories } from './repositories';
 import type { RepositoryDatabase } from './repositories/support';
-import { transactions } from './schema';
 
 /**
  * Category and tag maintenance (§5.10, §5.11). Each operation rewrites several tables, so it runs
@@ -10,63 +26,235 @@ import { transactions } from './schema';
  * row.
  */
 
+function present<T>(row: T | null): row is T {
+  return row !== null;
+}
+
+export interface CategoryFormInput {
+  /** Null creates a category. */
+  id: string | null;
+  name: string;
+  /** Read on a create only: a category keeps its direction (§6.19). */
+  direction: Category['direction'];
+  icon: string;
+  colorIndex: number;
+  parentId: string | null;
+  /** «Budget (facoltativo)» (D6): null or 0 removes the category's own budget. */
+  budget: MinorUnits | null;
+}
+
+function applyBudgetPlan(repos: Repositories, plan: CategoryBudgetPlan): void {
+  if (plan.kind === 'create') repos.budgets.create(plan.budget);
+  else if (plan.kind === 'update') repos.budgets.update(plan.id, { amount: plan.amount });
+  else if (plan.kind === 'delete') repos.budgets.remove(plan.id);
+}
+
+/**
+ * «Crea» / «Salva» of the category sheet (§6.19, redesign 3.6). The parent must be a core candidate. A subcategory
+ * stores its parent's look, and a parent gives a new look to its children (D5, F7). The budget follows core
+ * `categoryBudgetPlan` (D6, A4). Throws on a value that the sheet cannot send: a race or a bug.
+ */
+export function saveCategoryForm(
+  db: RepositoryDatabase,
+  repos: Repositories,
+  input: CategoryFormInput,
+): Category {
+  const name = input.name.trim();
+  if (name === '') throw new Error('A category needs a name');
+  return db.transaction(() => {
+    const categories = repos.categories.list();
+    const existing =
+      input.id === null ? null : (categories.find((row) => row.id === input.id) ?? null);
+    if (input.id !== null && (existing === null || existing.archivedAt !== null)) {
+      throw new Error(`No live category ${input.id}`);
+    }
+    const direction = existing?.direction ?? input.direction;
+    const { parentId } = input;
+    if (
+      parentId !== null &&
+      !categoryParentCandidates(categories, direction, existing?.id ?? null).some(
+        (row) => row.id === parentId,
+      )
+    ) {
+      throw new Error(`Category ${parentId} cannot be the parent here`);
+    }
+    const look = categoryLook(
+      { parentId, icon: input.icon, colorIndex: input.colorIndex },
+      categories,
+    );
+    const siblings =
+      parentId === null
+        ? topLevelCategories(categories, direction)
+        : childCategories(categories, parentId);
+    const saved =
+      existing === null
+        ? repos.categories.create({
+            name,
+            direction,
+            parentId,
+            icon: look.icon,
+            colorIndex: look.colorIndex,
+            archivedAt: null,
+            sortOrder: siblings.length,
+          })
+        : repos.categories.update(existing.id, {
+            name,
+            parentId,
+            icon: look.icon,
+            colorIndex: look.colorIndex,
+          });
+    if (existing !== null && saved.parentId === null) {
+      for (const child of categories) {
+        if (child.parentId !== saved.id) continue;
+        if (child.icon === saved.icon && child.colorIndex === saved.colorIndex) continue;
+        repos.categories.update(child.id, { icon: saved.icon, colorIndex: saved.colorIndex });
+      }
+    }
+    applyBudgetPlan(
+      repos,
+      categoryBudgetPlan({
+        categoryId: saved.id,
+        parentId: saved.parentId,
+        direction,
+        name,
+        icon: saved.icon,
+        amount: input.budget,
+        budgets: repos.budgets.list(),
+        newId: newId(),
+      }),
+    );
+    return saved;
+  });
+}
+
 export interface ArchiveCategoryInput {
   categoryId: string;
-  /** Optional target for the affected transactions and budgets (§5.11). */
-  moveToCategoryId?: string | null;
+  /** Where the transactions, the recurrence templates and the budgets of the category go (§5.11). */
+  moveToId: string | null;
+  /**
+   * Written into `archivedAt` of every archived row, the category and each child alike. The undo compares each
+   * row with this one instant (A1, core `canUndoArchiveCategory`), so the rows must never get their own stamps.
+   */
   nowIso: string;
 }
 
 /**
- * Archives a category, optionally moving its transactions first (§5.11). Categories are never
- * deleted: a transaction without a category could not satisfy `transactionSchema`.
- *
- * Moving rewrites `categoryId` on the affected transactions **and** the `categoryIds` of every
- * budget, so a budget does not silently start measuring nothing.
+ * «Archivia» (§5.11, redesign 3.6): applies core `planArchiveCategory` in one transaction and returns the undo
+ * token (D4). Null when the category is archived already. Throws when the plan is refused: the sheet offers only
+ * valid targets, so this is a race.
  */
 export function archiveCategory(
   db: RepositoryDatabase,
   repos: Repositories,
   input: ArchiveCategoryInput,
-): void {
-  const { categoryId, moveToCategoryId, nowIso } = input;
-  db.transaction(() => {
-    if (moveToCategoryId !== undefined && moveToCategoryId !== null) {
-      const affected = db
-        .select({ id: transactions.id })
-        .from(transactions)
-        .where(eq(transactions.categoryId, categoryId))
-        .all();
-      for (const row of affected) {
-        repos.transactions.update(row.id, { categoryId: moveToCategoryId });
+): ArchiveCategoryUndo | null {
+  return db.transaction(() => {
+    const result = planArchiveCategory({
+      categoryId: input.categoryId,
+      moveToId: input.moveToId,
+      categories: repos.categories.list(),
+      transactions: repos.transactions.list(),
+      recurrences: repos.recurrences.list(),
+      budgets: repos.budgets.list(),
+    });
+    if (!result.ok) throw new Error(`Cannot archive ${input.categoryId}: ${result.reason}`);
+    const { plan } = result;
+    if (plan === null) return null;
+    const { moveToId } = input;
+    if (moveToId !== null) {
+      for (const id of plan.moveTransactionIds) {
+        repos.transactions.update(id, { categoryId: moveToId });
       }
-      for (const budget of repos.budgets.list()) {
-        if (!budget.categoryIds.includes(categoryId)) continue;
-        const next = [
-          ...new Set(budget.categoryIds.map((id) => (id === categoryId ? moveToCategoryId : id))),
-        ];
-        repos.budgets.update(budget.id, { categoryIds: next });
+      for (const row of plan.moveRecurrenceIds.map((id) => repos.recurrences.byId(id))) {
+        if (row === null) continue;
+        repos.recurrences.update(row.id, { template: { ...row.template, categoryId: moveToId } });
       }
     }
-    // Children follow their parent, otherwise they would dangle under an archived category.
-    for (const child of repos.categories.list()) {
-      if (child.parentId === categoryId) repos.categories.update(child.id, { archivedAt: nowIso });
+    for (const edit of plan.budgetEdits) {
+      repos.budgets.update(edit.id, { categoryIds: edit.categoryIds });
     }
-    repos.categories.update(categoryId, { archivedAt: nowIso });
+    for (const id of plan.archiveCategoryIds) {
+      repos.categories.update(id, { archivedAt: input.nowIso });
+    }
+    return archiveCategoryUndo({
+      categoryId: input.categoryId,
+      moveToId,
+      plan,
+      archivedAt: input.nowIso,
+    });
   });
 }
 
-export function restoreCategory(repos: Repositories, categoryId: string): Category {
-  return repos.categories.update(categoryId, { archivedAt: null });
+/**
+ * «Annulla» after «Archivia» (D4). Reads the rows of the token and asks core `canUndoArchiveCategory`. Writes back
+ * only the values of the token, and only when every row is as the archive left it. Returns false when refused.
+ */
+export function undoArchiveCategory(
+  db: RepositoryDatabase,
+  repos: Repositories,
+  undo: ArchiveCategoryUndo,
+  nowMs: number,
+): boolean {
+  return db.transaction(() => {
+    const recurrences = undo.movedRecurrenceIds
+      .map((id) => repos.recurrences.byId(id))
+      .filter(present);
+    const state = {
+      categories: repos.categories.list(),
+      transactions: undo.movedTransactionIds
+        .map((id) => repos.transactions.byId(id))
+        .filter(present),
+      recurrences,
+      budgets: undo.budgets.map((edit) => repos.budgets.byId(edit.id)).filter(present),
+    };
+    if (!canUndoArchiveCategory(undo, state, nowMs)) return false;
+    for (const id of undo.archivedCategoryIds) {
+      repos.categories.update(id, { archivedAt: null });
+    }
+    for (const id of undo.movedTransactionIds) {
+      repos.transactions.update(id, { categoryId: undo.categoryId });
+    }
+    for (const row of recurrences) {
+      repos.recurrences.update(row.id, {
+        template: { ...row.template, categoryId: undo.categoryId },
+      });
+    }
+    for (const edit of undo.budgets) {
+      repos.budgets.update(edit.id, { categoryIds: edit.categoryIdsBefore });
+    }
+    return true;
+  });
 }
 
-/** How many live transactions use a category, for the archive sheet's copy (§5.11). */
-export function categoryUsage(db: RepositoryDatabase, categoryId: string): number {
-  return db
-    .select({ id: transactions.id })
-    .from(transactions)
-    .where(eq(transactions.categoryId, categoryId))
-    .all().length;
+/** «Ripristina» (§5.11): a subcategory comes back only under a live parent (core `canRestoreCategory`). */
+export function restoreCategory(repos: Repositories, categoryId: string): boolean {
+  const category = repos.categories.byId(categoryId);
+  if (category === null || category.deletedAt !== null) return false;
+  if (!canRestoreCategory(category, repos.categories.list())) return false;
+  repos.categories.update(categoryId, { archivedAt: null });
+  return true;
+}
+
+/** «Sposta su» / «Sposta giù» (F8): one category among its siblings, in one transaction. */
+export function reorderCategory(
+  db: RepositoryDatabase,
+  repos: Repositories,
+  categoryId: string,
+  step: -1 | 1,
+): void {
+  db.transaction(() => {
+    const categories = repos.categories.list();
+    const category = categories.find((row) => row.id === categoryId);
+    if (category === undefined || category.archivedAt !== null) return;
+    const siblings =
+      category.parentId === null
+        ? topLevelCategories(categories, category.direction)
+        : childCategories(categories, category.parentId);
+    for (const change of reorderSiblings(siblings, categoryId, step)) {
+      if (siblings.find((row) => row.id === change.id)?.sortOrder === change.sortOrder) continue;
+      repos.categories.update(change.id, { sortOrder: change.sortOrder });
+    }
+  });
 }
 
 /**
@@ -118,17 +306,4 @@ export function archiveAccount(repos: Repositories, accountId: string, nowIso: s
 
 export function restoreAccount(repos: Repositories, accountId: string): void {
   repos.accounts.update(accountId, { archivedAt: null });
-}
-
-/** Reorders siblings within one group (§5.11): only `sortOrder` changes. */
-export function reorderCategories(
-  db: RepositoryDatabase,
-  repos: Repositories,
-  orderedIds: readonly string[],
-): void {
-  db.transaction(() => {
-    orderedIds.forEach((id, index) => {
-      repos.categories.update(id, { sortOrder: index });
-    });
-  });
 }
