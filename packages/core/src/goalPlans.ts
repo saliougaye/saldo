@@ -5,6 +5,7 @@ import type { Account, Recurrence, Transaction } from './entities';
 import type { LedgerTx } from './ledger';
 import type { MinorUnits } from './money';
 import { planStopRecurrence } from './recurrence';
+import { withinUndoWindow } from './undo';
 
 /** A row's fields without what the store adds: id, the three stamps. */
 export type AccountFields = Omit<Account, 'id' | 'createdAt' | 'updatedAt' | 'deletedAt'>;
@@ -71,8 +72,16 @@ export function newGoalTransferFields(
 }
 
 export interface CloseGoalPlan {
-  /** Recurrences in or out of the pocket: ended today, or deleted when they never started. */
-  recurrenceEdits: { id: string; endDate: LocalDate | null; delete: boolean }[];
+  /**
+   * Recurrences in or out of the pocket: ended today, or deleted when they never started. `previousEndDate` is the
+   * end before the close: «Annulla» writes it back (D7).
+   */
+  recurrenceEdits: {
+    id: string;
+    endDate: LocalDate | null;
+    delete: boolean;
+    previousEndDate: LocalDate | null;
+  }[];
   /** Every row dated after today that touches the pocket, occurrences of those recurrences included. */
   tombstoneTransactionIds: string[];
   /** Brings the pocket to exactly zero: what is left goes to the parent; a deficit is topped up from it. */
@@ -106,15 +115,23 @@ export function planCloseGoal(input: {
   const recurrenceEdits: CloseGoalPlan['recurrenceEdits'] = [];
   for (const recurrence of recurrences) {
     if (!touches(recurrence.template)) continue;
+    // A series that already ended moves no more money: ending it «today» would make it longer.
+    if (recurrence.endDate !== null && recurrence.endDate <= today) continue;
     const occurrences = transactions
       .filter((row) => row.recurrenceId === recurrence.id)
       .map((row) => ({ id: row.id, date: row.date }));
     const plan = planStopRecurrence(recurrence, occurrences, today);
     for (const id of plan.tombstoneOccurrenceIds) tombstones.add(id);
-    if (plan.deleteRecurrence)
-      recurrenceEdits.push({ id: recurrence.id, endDate: null, delete: true });
-    else if (plan.endDate !== null) {
-      recurrenceEdits.push({ id: recurrence.id, endDate: plan.endDate, delete: false });
+    const previousEndDate = recurrence.endDate;
+    if (plan.deleteRecurrence) {
+      recurrenceEdits.push({ id: recurrence.id, endDate: null, delete: true, previousEndDate });
+    } else if (plan.endDate !== null) {
+      recurrenceEdits.push({
+        id: recurrence.id,
+        endDate: plan.endDate,
+        delete: false,
+        previousEndDate,
+      });
     }
   }
   for (const row of transactions) {
@@ -300,4 +317,113 @@ export function canUndoGoalRestore(
       touches(recurrence.template),
   );
   return balance === 0 && !live;
+}
+
+/** A recurrence that a close ended or deleted, and what «Annulla» writes back (D7). */
+export interface CloseGoalRecurrenceUndo {
+  id: string;
+  /** The close deleted it (it never started); «Annulla» brings it back. Else the close ended it. */
+  deleted: boolean;
+  /** The end date before the close. */
+  endDateBefore: LocalDate | null;
+  /** The end date that the close wrote; null when it deleted the recurrence. */
+  endDateAfter: LocalDate | null;
+}
+
+/**
+ * What a close returns for «Annulla» (redesign 3.5, D7): a full revert. The goal opens again, the rows that the
+ * close made (the settlement, the expense of «Li ho spesi») go, the rows it removed come back, and each recurrence
+ * gets its old end date. The web client sends it back: the server checks it with `canUndoCloseGoal`.
+ */
+export interface CloseGoalUndo {
+  goalId: string;
+  /** The `archivedAt` that the close wrote. */
+  closedAt: string;
+  createdTransactionIds: string[];
+  tombstonedTransactionIds: string[];
+  recurrences: CloseGoalRecurrenceUndo[];
+}
+
+export function closeGoalUndo(input: {
+  goalId: string;
+  closedAt: string;
+  plan: CloseGoalPlan;
+  /** The settlement's id, and the expense's id of «Li ho spesi». */
+  createdTransactionIds: readonly string[];
+}): CloseGoalUndo {
+  return {
+    goalId: input.goalId,
+    closedAt: input.closedAt,
+    createdTransactionIds: [...input.createdTransactionIds],
+    tombstonedTransactionIds: [...input.plan.tombstoneTransactionIds],
+    recurrences: input.plan.recurrenceEdits.map((edit) => ({
+      id: edit.id,
+      deleted: edit.delete,
+      endDateBefore: edit.previousEndDate,
+      endDateAfter: edit.delete ? null : edit.endDate,
+    })),
+  };
+}
+
+/** The rows that «Annulla» reads: the goal, the accounts, and each row of the token by id, tombstones included. */
+export interface CloseGoalUndoState {
+  pocket: Pick<Account, 'id' | 'type' | 'archivedAt' | 'parentAccountId'> | null;
+  accounts: readonly Pick<Account, 'id' | 'archivedAt'>[];
+  transactions: readonly Pick<
+    Transaction,
+    'id' | 'accountId' | 'toAccountId' | 'recurrenceId' | 'createdAt' | 'deletedAt'
+  >[];
+  recurrences: readonly (Pick<Recurrence, 'id' | 'endDate' | 'deletedAt'> & {
+    template: Pick<Recurrence['template'], 'accountId' | 'toAccountId'>;
+  })[];
+}
+
+/**
+ * «Annulla» after a close (D7). True only while nothing touched the goal since, inside `UNDO_WINDOW_MS`:
+ * - the goal is still closed at `closedAt`, and its account is live (`canRestoreGoal`);
+ * - each created row is live, touches the goal and was created at the close or later;
+ * - each tombstoned row is deleted at the close or later, and touches the goal or one of its recurrences;
+ * - each recurrence touches the goal and is as the close left it; an ended one's old end is later, or open.
+ * A token from a client can thus only undo a close of the user's own goal.
+ */
+export function canUndoCloseGoal(
+  undo: CloseGoalUndo,
+  state: CloseGoalUndoState,
+  nowMs: number,
+): boolean {
+  const { pocket } = state;
+  if (pocket === null || pocket.id !== undo.goalId || pocket.type !== 'pocket') return false;
+  if (pocket.archivedAt !== undo.closedAt || !withinUndoWindow(undo.closedAt, nowMs)) return false;
+  if (!canRestoreGoal(pocket, state.accounts)) return false;
+  const touches = (row: { accountId: string; toAccountId: string | null }) =>
+    row.accountId === pocket.id || row.toAccountId === pocket.id;
+  const rows = new Map(state.transactions.map((row) => [row.id, row]));
+  const recurrenceIds = new Set(undo.recurrences.map((edit) => edit.id));
+
+  for (const id of undo.createdTransactionIds) {
+    const row = rows.get(id);
+    if (row === undefined || row.deletedAt !== null || !touches(row)) return false;
+    if (row.createdAt < undo.closedAt) return false;
+  }
+  for (const id of undo.tombstonedTransactionIds) {
+    const row = rows.get(id);
+    if (row === undefined || row.deletedAt === null || row.deletedAt < undo.closedAt) return false;
+    const ofRecurrence = row.recurrenceId !== null && recurrenceIds.has(row.recurrenceId);
+    if (!touches(row) && !ofRecurrence) return false;
+  }
+  const recurrences = new Map(state.recurrences.map((row) => [row.id, row]));
+  for (const edit of undo.recurrences) {
+    const row = recurrences.get(edit.id);
+    if (row === undefined || !touches(row.template)) return false;
+    if (edit.deleted) {
+      if (row.deletedAt === null || row.deletedAt < undo.closedAt) return false;
+      continue;
+    }
+    if (row.deletedAt !== null || edit.endDateAfter === null || row.endDate !== edit.endDateAfter) {
+      return false;
+    }
+    // A close only ends a series earlier.
+    if (edit.endDateBefore !== null && edit.endDateBefore <= edit.endDateAfter) return false;
+  }
+  return true;
 }

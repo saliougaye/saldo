@@ -1710,7 +1710,7 @@ git commit -m "feat(core): undo of a budget delete" -- packages/core/src/budgets
 **Files:**
 - Modify: `packages/core/src/goalPlans.ts`, `packages/core/src/goalPlans.test.ts`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 In `goalPlans.test.ts`, change the two existing `recurrenceEdits` expectations:
 
@@ -1819,7 +1819,7 @@ describe('canUndoCloseGoal (D7)', () => {
   });
 
   it('refuses a token that names rows outside the goal, or older than the close', () => {
-    const other = tx('x1', { accountId: 'main', createdAt: CLOSED });
+    const other = tx('x1', { accountId: 'main', categoryId: 'c1', createdAt: CLOSED });
     expect(
       canUndoCloseGoal({ ...undo, createdTransactionIds: ['x1'] }, { ...state, transactions: [other, future] }, NOW),
     ).toBe(false);
@@ -1836,12 +1836,12 @@ describe('canUndoCloseGoal (D7)', () => {
 `tx` parses with `transactionSchema`: check that it accepts the `createdAt` and `deletedAt` of the patch (the
 spread comes after `STAMPS`). It does.
 
-- [ ] **Step 2: Run the tests and make sure that they fail**
+- [x] **Step 2: Run the tests and make sure that they fail**
 
 Run: `rtk proxy pnpm --filter @saldo/core test goalPlans`
 Expected: FAIL: `previousEndDate` is missing, the regression test has one edit, `canUndoCloseGoal` is not exported.
 
-- [ ] **Step 3: Write the rules**
+- [x] **Step 3: Write the rules**
 
 In `packages/core/src/goalPlans.ts`, change `CloseGoalPlan.recurrenceEdits`:
 
@@ -1994,13 +1994,13 @@ export function canUndoCloseGoal(
 }
 ```
 
-- [ ] **Step 4: Run the tests and make sure that they pass**
+- [x] **Step 4: Run the tests and make sure that they pass**
 
 Run: `rtk proxy pnpm --filter @saldo/core test goalPlans`
 Expected: PASS. Then run `rtk proxy pnpm --filter web typecheck` and `rtk proxy pnpm --filter mobile typecheck`:
 both apps read `recurrenceEdits` and must still compile (they read `id`, `endDate` and `delete` only).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git commit -m "feat(core): undo of a goal close; a close leaves an ended recurrence alone" -- packages/core/src/goalPlans.ts packages/core/src/goalPlans.test.ts

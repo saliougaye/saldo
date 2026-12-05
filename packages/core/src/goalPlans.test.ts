@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { type Account, accountSchema, recurrenceSchema, transactionSchema } from './entities';
 import {
   type ClosedGoalTx,
+  type CloseGoalUndo,
+  canUndoCloseGoal,
   canUndoGoalRestore,
   closedGoalSummary,
+  closeGoalUndo,
   planCloseGoal,
   restoreGoalFields,
 } from './goalPlans';
@@ -169,7 +172,9 @@ describe('planCloseGoal', () => {
       today: '2026-09-30',
     });
     expect(plan.tombstoneTransactionIds).toEqual(['o2']);
-    expect(plan.recurrenceEdits).toEqual([{ id: 'r1', endDate: '2026-09-30', delete: false }]);
+    expect(plan.recurrenceEdits).toEqual([
+      { id: 'r1', endDate: '2026-09-30', delete: false, previousEndDate: null },
+    ]);
     // o1 (100) is the only row left, so 100 goes back to the parent.
     expect(plan.settlement).toMatchObject({ amount: 100, accountId: 'g1', toAccountId: 'main' });
   });
@@ -182,7 +187,129 @@ describe('planCloseGoal', () => {
       recurrences: [rec],
       today: '2026-09-30',
     });
-    expect(plan.recurrenceEdits).toEqual([{ id: 'r1', endDate: null, delete: true }]);
+    expect(plan.recurrenceEdits).toEqual([
+      { id: 'r1', endDate: null, delete: true, previousEndDate: null },
+    ]);
+  });
+
+  it('leaves alone a recurrence that already ended (regression: the close moved its end to today)', () => {
+    const ended = {
+      ...recurrence('r1', { accountId: 'main', toAccountId: 'g1' }, '2026-01-01'),
+      endDate: '2026-06-30',
+    };
+    const plan = planCloseGoal({
+      pocket: pocket('g1', 'main'),
+      transactions: [],
+      recurrences: [ended],
+      today: '2026-09-30',
+    });
+    expect(plan.recurrenceEdits).toEqual([]);
+  });
+});
+
+describe('canUndoCloseGoal (D7)', () => {
+  const CLOSED = '2026-09-30T18:00:00.000Z';
+  const NOW = Date.parse(CLOSED) + 60_000;
+  const parent = account({ id: 'main' });
+  const closed = pocket('g1', 'main', { archivedAt: CLOSED });
+  const settlement = tx('s1', {
+    kind: 'transfer',
+    amount: 5000,
+    date: '2026-09-30',
+    accountId: 'g1',
+    toAccountId: 'main',
+    createdAt: CLOSED,
+  });
+  const future = tx('f1', {
+    kind: 'transfer',
+    amount: 900,
+    date: '2026-10-05',
+    accountId: 'main',
+    toAccountId: 'g1',
+    deletedAt: CLOSED,
+  });
+  const rec = {
+    ...recurrence('r1', { accountId: 'main', toAccountId: 'g1' }, '2026-01-01'),
+    endDate: '2026-09-30',
+  };
+  const undo: CloseGoalUndo = {
+    goalId: 'g1',
+    closedAt: CLOSED,
+    createdTransactionIds: ['s1'],
+    tombstonedTransactionIds: ['f1'],
+    recurrences: [{ id: 'r1', deleted: false, endDateBefore: null, endDateAfter: '2026-09-30' }],
+  };
+  const state = {
+    pocket: closed,
+    accounts: [parent, closed],
+    transactions: [settlement, future],
+    recurrences: [rec],
+  };
+
+  it('allows a full revert right after the close', () => {
+    expect(canUndoCloseGoal(undo, state, NOW)).toBe(true);
+  });
+
+  it('is built from the plan of the close', () => {
+    expect(
+      closeGoalUndo({
+        goalId: 'g1',
+        closedAt: CLOSED,
+        plan: {
+          recurrenceEdits: [
+            { id: 'r1', endDate: '2026-09-30', delete: false, previousEndDate: null },
+          ],
+          tombstoneTransactionIds: ['f1'],
+          settlement: null,
+        },
+        createdTransactionIds: ['s1'],
+      }),
+    ).toEqual(undo);
+  });
+
+  it('refuses after 10 minutes, after a restore or a new close, and when the account is archived', () => {
+    expect(canUndoCloseGoal(undo, state, NOW + 10 * 60_000)).toBe(false);
+    expect(canUndoCloseGoal(undo, { ...state, pocket: { ...closed, archivedAt: null } }, NOW)).toBe(
+      false,
+    );
+    expect(
+      canUndoCloseGoal(
+        undo,
+        { ...state, accounts: [{ ...parent, archivedAt: CLOSED }, closed] },
+        NOW,
+      ),
+    ).toBe(false);
+  });
+
+  it('refuses when a row of the close changed since', () => {
+    const gone = { ...settlement, deletedAt: '2026-09-30T18:01:00.000Z' };
+    expect(canUndoCloseGoal(undo, { ...state, transactions: [gone, future] }, NOW)).toBe(false);
+    const back = { ...future, deletedAt: null };
+    expect(canUndoCloseGoal(undo, { ...state, transactions: [settlement, back] }, NOW)).toBe(false);
+    expect(
+      canUndoCloseGoal(undo, { ...state, recurrences: [{ ...rec, endDate: '2026-12-31' }] }, NOW),
+    ).toBe(false);
+  });
+
+  it('refuses a token that names rows outside the goal, or older than the close', () => {
+    const other = tx('x1', { accountId: 'main', categoryId: 'c1', createdAt: CLOSED });
+    expect(
+      canUndoCloseGoal(
+        { ...undo, createdTransactionIds: ['x1'] },
+        { ...state, transactions: [other, future] },
+        NOW,
+      ),
+    ).toBe(false);
+    const older = { ...settlement, createdAt: '2026-09-30T09:00:00.000Z' };
+    expect(canUndoCloseGoal(undo, { ...state, transactions: [older, future] }, NOW)).toBe(false);
+    const earlier = { ...undo.recurrences[0], endDateBefore: '2026-09-01' };
+    expect(
+      canUndoCloseGoal(
+        { ...undo, recurrences: [earlier as CloseGoalUndo['recurrences'][number]] },
+        state,
+        NOW,
+      ),
+    ).toBe(false);
   });
 });
 
