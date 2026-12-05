@@ -2,7 +2,9 @@ import {
   amountBufferToMinor,
   BUDGET_ALERT_THRESHOLDS,
   budgetPeriodSchema,
+  budgetSaveFields,
   budgetStepMissing,
+  canRestoreBudget,
   getCurrency,
   newId,
   readSettings,
@@ -12,6 +14,7 @@ import {
 import { z } from 'zod';
 import type { ServerDatabase } from '../db/types';
 import { readUserData } from '../userData/read';
+import { loadRow } from '../userData/row';
 import { tombstoned, unstamped } from './rows';
 import type { WriteError } from './transactions';
 import { movedSince, WriteRefused, writeInTransaction } from './writeChanges';
@@ -129,7 +132,7 @@ export async function saveBudget(
   }
 }
 
-/** The budget is a tombstone (§7); the phone asks first and offers no undo, and so does the web. */
+/** The budget is a tombstone (§7); the toast's «Annulla» calls `restoreBudget` (D8). */
 export async function deleteBudget(
   db: ServerDatabase,
   userId: string,
@@ -153,6 +156,101 @@ export async function deleteBudget(
             id,
             data: tombstoned(existing, now.toISOString()),
             basis: existing.updatedAt,
+          },
+        ],
+        result: { ok: true },
+      };
+    });
+  } catch (error) {
+    if (error instanceof WriteRefused) return { ok: false, error: error.reason };
+    throw error;
+  }
+}
+
+export const budgetFormInputSchema = z.object({
+  id: z.string().min(1).max(100).nullable(),
+  categoryIds: z.array(z.string().min(1).max(100)).min(1).max(50),
+  buffer: budgetInputSchema.shape.buffer,
+  expectedUpdatedAt: z.string().min(1).max(100).optional(),
+});
+
+/**
+ * The redesign v2 budget form (D1): the category and the limit. The other fields come from core
+ * `budgetSaveFields`, built from the row at the version that `saveBudget` then checks: the client cannot choose
+ * them. `conjunction` is `common.and` of the user's language.
+ */
+export async function saveBudgetForm(
+  db: ServerDatabase,
+  userId: string,
+  raw: unknown,
+  conjunction: string,
+  now: Date,
+): Promise<BudgetSaveResult> {
+  const parsed = budgetFormInputSchema.safeParse(raw);
+  if (!parsed.success) return { ok: false, error: 'invalid' };
+  const input = parsed.data;
+  const data = await readUserData(db, userId);
+  const { minorDigits } = getCurrency(readSettings(data.settings).currency);
+  const existing =
+    input.id === null ? null : (data.budgets.find((row) => row.id === input.id) ?? null);
+  if (input.id !== null && existing === null) return { ok: false, error: 'notFound' };
+  const fields = budgetSaveFields({
+    existing,
+    categoryIds: input.categoryIds,
+    limit: amountBufferToMinor(input.buffer, minorDigits),
+    categories: data.categories,
+    conjunction,
+  });
+  return saveBudget(
+    db,
+    userId,
+    {
+      id: input.id,
+      name: fields.name,
+      categoryIds: fields.categoryIds,
+      buffer: input.buffer,
+      period: fields.period,
+      alertThreshold: fields.alertThreshold,
+      rollover: fields.rollover,
+      icon: fields.icon,
+      // The fields above come from this version: a row that moved since is a `conflict`.
+      expectedUpdatedAt: input.expectedUpdatedAt ?? existing?.updatedAt,
+    },
+    now,
+  );
+}
+
+/** «Annulla» after «Elimina budget» (D8): the deleted row comes back while `canRestoreBudget` allows it. */
+export async function restoreBudget(
+  db: ServerDatabase,
+  userId: string,
+  id: string,
+  now: Date,
+): Promise<BudgetResult> {
+  try {
+    return await writeInTransaction<BudgetResult>(db, userId, now, async (tx) => {
+      const found = await loadRow(tx, userId, 'budget', id);
+      if (found.status !== 'found') return { writes: [], result: { ok: false, error: 'notFound' } };
+      const data = await readUserData(tx, userId);
+      const check = canRestoreBudget({
+        budget: found.row,
+        budgets: data.budgets.map((row) => ({ id: row.id, categoryIds: row.categoryIds })),
+        categories: data.categories,
+        nowMs: now.getTime(),
+      });
+      if (!check.ok) {
+        return {
+          writes: [],
+          result: { ok: false, error: check.reason === 'taken' ? 'taken' : 'notFound' },
+        };
+      }
+      return {
+        writes: [
+          {
+            entity: 'budget',
+            id,
+            data: { ...unstamped(found.row), deletedAt: null },
+            basis: found.row.updatedAt,
           },
         ],
         result: { ok: true },

@@ -543,7 +543,7 @@ git commit -m "feat(web): undo of a goal close on the server" -- apps/web/src/se
 **Files:**
 - Modify: `apps/web/src/server/write/budgets.ts`, `apps/web/src/server/write/budgets.test.ts`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Add to `apps/web/src/server/write/budgets.test.ts` (reuse its setup; it seeds the categories through
 `seedOnboarded`; pick two top-level expense category ids from `readUserData(...).categories`):
@@ -651,12 +651,12 @@ describe('restoreBudget (D8)', () => {
 Write the helper `setup()` at the top of the block: it calls the file's onboarding helper and returns two
 top-level expense categories as `food` and `fun`.
 
-- [ ] **Step 2: Run the tests and make sure that they fail**
+- [x] **Step 2: Run the tests and make sure that they fail**
 
 Run: `rtk proxy pnpm --filter web test src/server/write/budgets.test.ts`
 Expected: FAIL: `saveBudgetForm` and `restoreBudget` are not exported.
 
-- [ ] **Step 3: Write the two functions**
+- [x] **Step 3: Write the two functions**
 
 Add to `apps/web/src/server/write/budgets.ts` (import `budgetSaveFields`, `canRestoreBudget`, `minorToAmountBuffer`
 from `@saldo/core`, `loadRow` from `'../userData/row'`):
@@ -760,12 +760,12 @@ export async function restoreBudget(
 `minorToAmountBuffer` is not needed if you do not use it; drop it from the import. Change the comment of
 `deleteBudget` to: «The budget is a tombstone (§7); the toast's «Annulla» calls `restoreBudget` (D8).»
 
-- [ ] **Step 4: Run the tests and make sure that they pass**
+- [x] **Step 4: Run the tests and make sure that they pass**
 
 Run: `rtk proxy pnpm --filter web test src/server/write/budgets.test.ts`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git commit -m "feat(web): budget form write and undo of a budget delete" -- apps/web/src/server/write/budgets.ts apps/web/src/server/write/budgets.test.ts

@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { createTestDatabase, type TestDatabase } from '../test/harness';
 import { createTestSession } from '../test/session';
 import { readUserData } from '../userData/read';
-import { saveBudget } from './budgets';
+import { deleteBudget, restoreBudget, saveBudget, saveBudgetForm } from './budgets';
 import { FIXTURE_NOW, seedOnboarded } from './fixtures';
 import { writeChanges } from './writeChanges';
 
@@ -118,5 +118,136 @@ describe('saveBudget', () => {
         FIXTURE_NOW,
       ),
     ).toEqual({ ok: false, error: 'invalid' });
+  });
+});
+
+/** Two top-level expense categories: the seed's groceries and one more (the fixture seeds one only). */
+async function setup() {
+  await onboarded();
+  await addCategory('cat-fun', { name: 'Svago', icon: 'film' });
+  const categories = (await readUserData(harness.db, userId)).categories.filter(
+    (row) => row.direction === 'expense' && row.parentId === null,
+  );
+  const food = categories.find((row) => row.id === 'seed-category-groceries');
+  const fun = categories.find((row) => row.id === 'cat-fun');
+  if (food === undefined || fun === undefined) throw new Error('categories');
+  return { food, fun };
+}
+
+describe('saveBudgetForm (D1)', () => {
+  it('gives a new budget its category name and icon, and the defaults', async () => {
+    const { food } = await setup();
+    const result = await saveBudgetForm(
+      harness.db,
+      userId,
+      { id: null, categoryIds: [food.id], buffer: '480' },
+      'e',
+      FIXTURE_NOW,
+    );
+    if (!result.ok || !('id' in result)) throw new Error('save');
+    const budget = (await readUserData(harness.db, userId)).budgets.find(
+      (row) => row.id === result.id,
+    );
+    expect(budget).toMatchObject({
+      name: food.name,
+      icon: food.icon,
+      amount: 48000,
+      period: 'period',
+      alertThreshold: 90,
+      rollover: false,
+    });
+  });
+
+  it('keeps an edited budget’s period, alert and rollover', async () => {
+    const { food, fun } = await setup();
+    const created = await saveBudget(
+      harness.db,
+      userId,
+      {
+        id: null,
+        name: 'Casa',
+        categoryIds: [food.id],
+        buffer: '100',
+        period: 'month',
+        alertThreshold: 75,
+        rollover: false,
+        icon: 'house',
+      },
+      FIXTURE_NOW,
+    );
+    if (!created.ok || !('id' in created)) throw new Error('save');
+    const stored = (await readUserData(harness.db, userId)).budgets.find(
+      (row) => row.id === created.id,
+    );
+    const edited = await saveBudgetForm(
+      harness.db,
+      userId,
+      { id: created.id, categoryIds: [fun.id], buffer: '90', expectedUpdatedAt: stored?.updatedAt },
+      'e',
+      FIXTURE_NOW,
+    );
+    expect(edited.ok).toBe(true);
+    const after = (await readUserData(harness.db, userId)).budgets.find(
+      (row) => row.id === created.id,
+    );
+    expect(after).toMatchObject({
+      name: 'Casa',
+      period: 'month',
+      alertThreshold: 75,
+      amount: 9000,
+    });
+  });
+});
+
+describe('restoreBudget (D8)', () => {
+  it('brings back a deleted budget, and refuses when its category was taken since', async () => {
+    const { food } = await setup();
+    const first = await saveBudgetForm(
+      harness.db,
+      userId,
+      { id: null, categoryIds: [food.id], buffer: '100' },
+      'e',
+      FIXTURE_NOW,
+    );
+    if (!first.ok || !('id' in first)) throw new Error('save');
+    await deleteBudget(harness.db, userId, first.id, FIXTURE_NOW);
+    expect(await restoreBudget(harness.db, userId, first.id, FIXTURE_NOW)).toEqual({ ok: true });
+
+    await deleteBudget(harness.db, userId, first.id, FIXTURE_NOW);
+    await saveBudgetForm(
+      harness.db,
+      userId,
+      { id: null, categoryIds: [food.id], buffer: '50' },
+      'e',
+      FIXTURE_NOW,
+    );
+    expect(await restoreBudget(harness.db, userId, first.id, FIXTURE_NOW)).toEqual({
+      ok: false,
+      error: 'taken',
+    });
+  });
+
+  it('refuses after 10 minutes, and for another user', async () => {
+    const { food } = await setup();
+    const first = await saveBudgetForm(
+      harness.db,
+      userId,
+      { id: null, categoryIds: [food.id], buffer: '100' },
+      'e',
+      FIXTURE_NOW,
+    );
+    if (!first.ok || !('id' in first)) throw new Error('save');
+    await deleteBudget(harness.db, userId, first.id, FIXTURE_NOW);
+    const stranger = (await createTestSession(harness.db, 'Altro')).userId;
+    expect(await restoreBudget(harness.db, stranger, first.id, FIXTURE_NOW)).toEqual({
+      ok: false,
+      error: 'notFound',
+    });
+    const late = new Date(FIXTURE_NOW.getTime() + 11 * 60_000);
+    expect(await restoreBudget(harness.db, userId, first.id, late)).toEqual({
+      ok: false,
+      error: 'notFound',
+    });
+    expect(await restoreBudget(harness.db, userId, first.id, FIXTURE_NOW)).toEqual({ ok: true });
   });
 });
