@@ -11,6 +11,7 @@ import type {
 import { SETTINGS_ID, tagUsage } from '@saldo/core';
 import { and, asc, count, desc, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm';
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
+import { useMemo } from 'react';
 import { db } from './client';
 import type { LocalAttachment } from './repositories/attachments';
 import { toEntity } from './repositories/support';
@@ -30,6 +31,15 @@ import {
  * `enableChangeListener` is on: after a repository write the screen updates with no invalidation.
  * Screens then run `@saldo/core` over these rows inside `useMemo` (§3.2).
  */
+/**
+ * The entities of a live result, the same array until the query answers again. Statistics and Home run heavy
+ * `@saldo/core` calls in `useMemo` over these rows: a new array on every render would rerun all of them on each
+ * tap. `data` is the state of `useLiveQuery`, so it changes only when the query answers.
+ */
+function useStableEntities<T>(data: readonly (T & { syncState: number })[]): T[] {
+  return useMemo(() => data.map((row) => toEntity<T>(row)), [data]);
+}
+
 export interface SettingsQuery {
   settings: Settings | null;
   /**
@@ -70,7 +80,8 @@ export function useAccountsQuery(): AccountsQuery {
       .where(isNull(accounts.deletedAt))
       .orderBy(asc(accounts.sortOrder), asc(accounts.name)),
   );
-  return { accounts: data.map(toEntity), loaded: updatedAt !== undefined };
+  const rows = useStableEntities(data);
+  return { accounts: rows, loaded: updatedAt !== undefined };
 }
 
 export function useAccounts(): Account[] {
@@ -95,7 +106,8 @@ export function useCategoriesQuery(): LiveRows<Category> {
       .where(isNull(categories.deletedAt))
       .orderBy(asc(categories.sortOrder), asc(categories.name)),
   );
-  return { rows: data.map(toEntity), loaded: updatedAt !== undefined };
+  const rows = useStableEntities(data);
+  return { rows, loaded: updatedAt !== undefined };
 }
 
 export function useCategories(): Category[] {
@@ -217,7 +229,8 @@ export function useTransactionsInRangeQuery(start: LocalDate, end: LocalDate): T
       .orderBy(desc(transactions.date), desc(transactions.createdAt), desc(transactions.id)),
     [start, end],
   );
-  return { rows: data.map(toEntity), loaded: updatedAt !== undefined };
+  const rows = useStableEntities(data);
+  return { rows, loaded: updatedAt !== undefined };
 }
 
 /**
@@ -298,7 +311,8 @@ export function useRecurrencesQuery(): LiveRows<Recurrence> {
       .where(isNull(recurrences.deletedAt))
       .orderBy(asc(recurrences.startDate)),
   );
-  return { rows: data.map(toEntity), loaded: updatedAt !== undefined };
+  const rows = useStableEntities(data);
+  return { rows, loaded: updatedAt !== undefined };
 }
 
 export function useRecurrences(): Recurrence[] {
