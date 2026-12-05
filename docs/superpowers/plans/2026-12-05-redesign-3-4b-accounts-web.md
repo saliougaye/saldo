@@ -517,7 +517,7 @@ git commit -m "feat(web): the view models of the redesign v2 Conti" -- apps/web
 - Create: `apps/web/src/server/trpc/routers/accounts.ts`, `accounts.test.ts`
 - Modify: `apps/web/src/server/trpc/router.ts`, `apps/web/src/client/invalidate.ts`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Copy the setup of `transactions.test.ts` (`createTestDatabase`, `createTestSession`, `seedOnboarded`,
 `FIXTURE_NOW`, `callerFor`, `onboarded`). `seedOnboarded` gives `acc-main` (100 000, spendable) and `acc-savings`
@@ -565,12 +565,12 @@ The tests:
    `detail({ id })`, and `NOT_FOUND` from `restoreGoal({ id })`. (Both users have an `acc-main`: the seed ids are the
    same. Use the goal's id, which is new for each user.)
 
-- [ ] **Step 2: Run the tests and make sure that they fail**
+- [x] **Step 2: Run the tests and make sure that they fail**
 
 Run: `rtk proxy pnpm --filter web test src/server/trpc/routers/accounts.test.ts`
 Expected: FAIL, `accounts` is not on the router.
 
-- [ ] **Step 3: Write the router**
+- [x] **Step 3: Write the router**
 
 ```ts
 // apps/web/src/server/trpc/routers/accounts.ts
@@ -682,12 +682,12 @@ Add `accounts: accountsRouter` to `router.ts` (the comment: «Phase 3 adds profi
 `queryClient.invalidateQueries(trpc.accounts.pathFilter())` to `useFinanceInvalidation` and remove «Plan 3.4 adds
 `accounts`» from its comment.
 
-- [ ] **Step 4: Run the tests and make sure that they pass**
+- [x] **Step 4: Run the tests and make sure that they pass**
 
 Run: `rtk proxy pnpm --filter web test src/server/trpc/routers/accounts.test.ts`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/web/src/server/trpc/routers/accounts.ts apps/web/src/server/trpc/routers/accounts.test.ts
