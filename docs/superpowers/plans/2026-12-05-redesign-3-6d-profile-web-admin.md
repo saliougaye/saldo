@@ -1534,7 +1534,7 @@ git commit -m "feat(web): admin.settings procedures with the test email limit" -
 - Test: `apps/web/src/server/trpc/routers/admin/guard.test.ts`
 - Test: `apps/web/src/server/trpc/routers/admin/http.test.ts`
 
-- [ ] **Step 1: Write the guard table**
+- [x] **Step 1: Write the guard table**
 
 ```ts
 // apps/web/src/server/trpc/routers/admin/guard.test.ts
@@ -1624,7 +1624,7 @@ describe('SECURITY GUARD: every admin procedure (redesign 3.6d)', () => {
 If `appRouter._def.procedures` is not the flat record of dotted paths in this tRPC version, build the list from
 `_def.record` and note it in «Report».
 
-- [ ] **Step 2: Write the HTTP leak tests (M6)**
+- [x] **Step 2: Write the HTTP leak tests (M6)**
 
 ```ts
 // apps/web/src/server/trpc/routers/admin/http.test.ts
@@ -1742,7 +1742,7 @@ describe('SECURITY GUARD: /api/trpc never answers an invite code or the SMTP pas
 });
 ```
 
-- [ ] **Step 3: Run both files**
+- [x] **Step 3: Run both files**
 
 Run: `rtk proxy pnpm --filter web test src/server/trpc/routers/admin/guard src/server/trpc/routers/admin/http`
 Expected: PASS. The guard file has 18 × 2 + 2 = 38 tests; the HTTP file has 3.
@@ -1750,7 +1750,7 @@ Expected: PASS. The guard file has 18 × 2 + 2 = 38 tests; the HTTP file has 3.
 If a POST answers 403 `forbidden_origin`, the `origin` header does not match `env().publicUrl`. Print both and
 fix the test, not the route (the route is not yours).
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add apps/web/src/server/trpc/routers/admin/guard.test.ts apps/web/src/server/trpc/routers/admin/http.test.ts
