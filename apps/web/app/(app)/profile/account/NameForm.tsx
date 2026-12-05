@@ -1,18 +1,20 @@
 'use client';
 
+import { useMutation } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { type FormEvent, type KeyboardEvent, useState, useTransition } from 'react';
+import { type FormEvent, type KeyboardEvent, useState } from 'react';
+import { useProfileInvalidation } from '../../../../src/client/invalidate';
+import { useTRPC } from '../../../../src/client/trpc';
+import { reasonOf } from '../../../../src/features/transactions/useTransactionForm';
 import { Alert } from '../../../../src/ui/Alert';
-import { actionApplied } from '../../../../src/ui/actionApplied';
-import { FormFoot } from '../../../../src/ui/FormFoot';
+import { Button } from '../../../../src/ui/Button';
 import { TextField } from '../../../../src/ui/TextField';
 import styles from './account.module.css';
-import { renameAccountAction } from './actions';
 
 interface Props {
   value: string;
   maxLength: number;
-  /** The section with no panel open: where «Annulla» and a save go. */
+  /** The page with no editor open: where «Annulla» and a save go. */
   closeHref: string;
   strings: {
     field: string;
@@ -20,47 +22,50 @@ interface Props {
     cancel: string;
     save: string;
     busy: string;
-    keyboardHint: string;
     empty: string;
     tooLong: string;
     failed: string;
   };
 }
 
-/** Profilo → «Modifica» on the name: one field, saved by `renameAccountAction`. */
+/**
+ * Profilo → «Modifica» on the name, in place (B9): one field, saved by `profile.account.rename`. The top bar and
+ * the menu show the name, so a save refreshes the profile queries and the server layout.
+ */
 export function NameForm({ value, maxLength, closeHref, strings }: Props) {
   const router = useRouter();
+  const trpc = useTRPC();
+  const invalidate = useProfileInvalidation();
+  const rename = useMutation(trpc.profile.account.rename.mutationOptions());
   const [name, setName] = useState(value);
   const [problem, setProblem] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
 
   const submit = () => {
-    if (pending) return;
+    if (rename.isPending) return;
     if (name.trim() === '') {
       setProblem(strings.empty);
       return;
     }
-    startTransition(async () => {
-      let result: Awaited<ReturnType<typeof renameAccountAction>>;
-      try {
-        result = await renameAccountAction(name);
-      } catch {
-        setProblem(strings.failed);
-        return;
-      }
-      if (result.ok) {
-        await actionApplied();
-        router.push(closeHref);
-        return;
-      }
-      setProblem(
-        result.reason === 'empty'
-          ? strings.empty
-          : result.reason === 'tooLong'
-            ? strings.tooLong
-            : strings.failed,
-      );
-    });
+    rename.mutate(
+      { name },
+      {
+        onSuccess: async () => {
+          await invalidate.profile();
+          router.push(closeHref);
+          router.refresh();
+        },
+        onError: (error) => {
+          const reason = reasonOf(error);
+          setProblem(
+            reason === 'empty'
+              ? strings.empty
+              : reason === 'tooLong'
+                ? strings.tooLong
+                : strings.failed,
+          );
+        },
+      },
+    );
   };
 
   const onSubmit = (event: FormEvent) => {
@@ -99,14 +104,14 @@ export function NameForm({ value, maxLength, closeHref, strings }: Props) {
         }}
       />
       {problem === null ? null : <Alert body={problem} />}
-      <FormFoot
-        hint={strings.keyboardHint}
-        cancelHref={closeHref}
-        cancelLabel={strings.cancel}
-        submitLabel={strings.save}
-        busyLabel={strings.busy}
-        pending={pending}
-      />
+      <div className={styles.buttons}>
+        <Button variant="secondary" onClick={() => router.push(closeHref)}>
+          {strings.cancel}
+        </Button>
+        <Button type="submit" busy={rename.isPending} busyLabel={strings.busy}>
+          {strings.save}
+        </Button>
+      </div>
     </form>
   );
 }

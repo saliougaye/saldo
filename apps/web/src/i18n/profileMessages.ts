@@ -20,11 +20,14 @@ export type ProfileMessages = Pick<
   | 'sync'
 > & {
   accounts: Pick<Messages['accounts'], 'dayDecrease' | 'dayIncrease'>;
-  admin: Pick<Messages['admin'], 'roleAdmin' | 'nav' | 'mcp'>;
+  admin: Pick<Messages['admin'], 'roleAdmin' | 'noEmail' | 'nav' | 'mcp'>;
   web: Pick<
     Messages['web'],
     'profile' | 'preferences' | 'passkeys' | 'connectors' | 'data' | 'account' | 'status' | 'form'
-  >;
+  > & {
+    /** The labels of the Account rows and the failure line of its forms. */
+    auth: Pick<Messages['web']['auth'], 'nameLabel' | 'emailLabel' | 'genericError'>;
+  };
 };
 
 export function profileMessages(catalog: Messages): ProfileMessages {
@@ -45,7 +48,12 @@ export function profileMessages(catalog: Messages): ProfileMessages {
       dayDecrease: catalog.accounts.dayDecrease,
       dayIncrease: catalog.accounts.dayIncrease,
     },
-    admin: { roleAdmin: catalog.admin.roleAdmin, nav: catalog.admin.nav, mcp: catalog.admin.mcp },
+    admin: {
+      roleAdmin: catalog.admin.roleAdmin,
+      noEmail: catalog.admin.noEmail,
+      nav: catalog.admin.nav,
+      mcp: catalog.admin.mcp,
+    },
     web: {
       profile: catalog.web.profile,
       preferences: catalog.web.preferences,
@@ -55,6 +63,11 @@ export function profileMessages(catalog: Messages): ProfileMessages {
       account: catalog.web.account,
       status: catalog.web.status,
       form: catalog.web.form,
+      auth: {
+        nameLabel: catalog.web.auth.nameLabel,
+        emailLabel: catalog.web.auth.emailLabel,
+        genericError: catalog.web.auth.genericError,
+      },
     },
   };
 }

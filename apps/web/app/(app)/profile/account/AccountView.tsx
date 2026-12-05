@@ -1,0 +1,177 @@
+'use client';
+
+import { makeTranslator, type Translate } from '@saldo/i18n/translate';
+import { useSuspenseQuery } from '@tanstack/react-query';
+import { useSearchParams } from 'next/navigation';
+import { useEffect, useMemo, useRef } from 'react';
+import { useTRPC } from '../../../../src/client/trpc';
+import type { ProfileMessages } from '../../../../src/i18n/profileMessages';
+import { AppLink as Link } from '../../../../src/ui/AppLink';
+import { AsyncSection } from '../../../../src/ui/AsyncSection';
+import { Crumb } from '../../../../src/ui/profile/Crumb';
+import { profileCss } from '../../../../src/ui/profile/profileCss';
+import { SettingsCard } from '../../../../src/ui/profile/SettingsCard';
+import { SettingsRow } from '../../../../src/ui/profile/SettingsRow';
+import { SignOutButton } from '../../../../src/ui/SignOutButton';
+import styles from './account.module.css';
+import { ChangeEmailForm } from './ChangeEmailForm';
+import { NameForm } from './NameForm';
+import { VerifyEmailButton } from './VerifyEmailButton';
+
+const ACCOUNT_HREF = '/profile/account';
+
+/** `?edit=` of an editor that opens in place (B9). Any other value shows the page. */
+type Editor = 'name' | 'email';
+const editorOf = (value: string | null): Editor | null =>
+  value === 'name' || value === 'email' ? value : null;
+
+/**
+ * Profilo → Account (§17.1.4, redesign 3.6): the name and the address, each with its editor in place, then
+ * «Esci da questo browser». The role row went (B9): the who card of the menu shows «Admin».
+ */
+export function AccountView({ messages }: { messages: ProfileMessages }) {
+  const t = useMemo(() => makeTranslator(messages), [messages]);
+  return (
+    <AsyncSection
+      skeleton={<div className={profileCss.pageSkeleton} aria-hidden="true" />}
+      strings={{ sectionError: t('web.status.sectionError'), retry: t('common.retry') }}
+    >
+      <Body t={t} />
+    </AsyncSection>
+  );
+}
+
+function Body({ t }: { t: Translate }) {
+  const trpc = useTRPC();
+  const { data } = useSuspenseQuery(trpc.profile.account.get.queryOptions());
+  const asked = editorOf(useSearchParams().get('edit'));
+  // The address has an editor only where a change can be proved.
+  const editor = asked === 'email' && !data.canChangeEmail ? null : asked;
+  const heading = useRef<HTMLHeadingElement>(null);
+  const opened = useRef(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the editor is the trigger, not a read.
+  useEffect(() => {
+    if (!opened.current) {
+      opened.current = true;
+      return;
+    }
+    heading.current?.focus();
+  }, [editor]);
+
+  const pendingLine =
+    data.pendingEmail === null
+      ? null
+      : t('web.account.changePending', { email: data.pendingEmail });
+
+  if (editor === 'name') {
+    return (
+      <>
+        <Crumb href={ACCOUNT_HREF} label={t('profile.title')} />
+        <h1 ref={heading} tabIndex={-1} className={profileCss.pageTitle}>
+          {t('web.account.nameTitle')}
+        </h1>
+        <NameForm
+          value={data.name}
+          maxLength={data.maxNameLength}
+          closeHref={ACCOUNT_HREF}
+          strings={{
+            field: t('web.auth.nameLabel'),
+            hint: t('web.account.nameHint'),
+            cancel: t('common.cancel'),
+            save: t('common.save'),
+            busy: t('common.loading'),
+            empty: t('web.account.nameEmpty'),
+            tooLong: t('web.account.nameTooLong', { max: data.maxNameLength }),
+            failed: t('web.auth.genericError'),
+          }}
+        />
+      </>
+    );
+  }
+  if (editor === 'email') {
+    return (
+      <>
+        <Crumb href={ACCOUNT_HREF} label={t('profile.title')} />
+        <h1 ref={heading} tabIndex={-1} className={profileCss.pageTitle}>
+          {t('web.account.changeEmail')}
+        </h1>
+        <p className={profileCss.pageLead}>{t('profile.emailChangeNote')}</p>
+        <ChangeEmailForm
+          strings={{
+            label: t('web.account.changeLabel'),
+            send: t('web.account.changeSend'),
+            working: t('common.loading'),
+            pending: pendingLine,
+            sent:
+              data.pendingEmail === null
+                ? null
+                : t('web.account.changeSent', { email: data.pendingEmail }),
+            cancel: t('web.account.changeCancel'),
+            invalid: t('web.account.changeInvalid'),
+            same: t('web.account.changeSame'),
+            later: t('web.account.changeLater'),
+            reauth: t('web.account.changeReauth'),
+            reauthButton: t('web.account.changeReauthButton'),
+            reauthFailed: t('web.account.changeReauthFailed'),
+            failed: t('web.auth.genericError'),
+          }}
+        />
+      </>
+    );
+  }
+
+  const { emailState } = data;
+  return (
+    <>
+      <h1 ref={heading} tabIndex={-1} className={profileCss.pageTitle}>
+        {t('profile.title')}
+      </h1>
+      <SettingsCard title={t('profile.groupAccount')}>
+        <SettingsRow title={t('web.auth.nameLabel')} value={data.name}>
+          <Link className={profileCss.action} href={`${ACCOUNT_HREF}?edit=name`}>
+            {t('web.account.nameEdit')}
+          </Link>
+        </SettingsRow>
+        <SettingsRow
+          title={t('web.auth.emailLabel')}
+          value={
+            <span className={styles.value}>
+              <span>{data.email ?? t('admin.noEmail')}</span>
+              {emailState === 'synthetic' ? null : (
+                <span>
+                  {t(emailState === 'verified' ? 'web.account.verified' : 'web.account.unverified')}
+                </span>
+              )}
+              {pendingLine === null ? null : <span>{pendingLine}</span>}
+              {emailState === 'mailOff' ? <span>{t('web.account.mailOff')}</span> : null}
+            </span>
+          }
+        >
+          {data.canChangeEmail ? (
+            <Link className={profileCss.action} href={`${ACCOUNT_HREF}?edit=email`}>
+              {t('web.account.changeEmail')}
+            </Link>
+          ) : null}
+        </SettingsRow>
+        {emailState === 'canVerify' && data.email !== null ? (
+          <div className={styles.verify}>
+            <VerifyEmailButton
+              email={data.email}
+              strings={{
+                send: t('web.account.verify'),
+                working: t('common.loading'),
+                sent: t('web.account.verifySent', { email: data.email }),
+                failed: t('web.auth.genericError'),
+              }}
+            />
+          </div>
+        ) : null}
+      </SettingsCard>
+      <SettingsCard title={t('profile.signOutBrowser')} lead={t('profile.signOutBrowserNote')}>
+        <div className={styles.verify}>
+          <SignOutButton label={t('sync.signOut')} working={t('common.loading')} />
+        </div>
+      </SettingsCard>
+    </>
+  );
+}
