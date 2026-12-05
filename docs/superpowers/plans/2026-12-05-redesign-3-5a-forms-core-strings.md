@@ -2168,12 +2168,12 @@ git commit -m "feat(i18n): sentences of the redesign v2 live boxes" -- packages/
 Write each new sentence in Simplified Technical English (AGENTS.md «Writing docs»). Do not rewrite old text that
 3.5 does not change. Find each place by its text, not by its line number.
 
-- [ ] **Step 1: §4.1, the `type` row of **Account****
+- [x] **Step 1: §4.1, the `type` row of **Account****
 
 Add at the end of the cell: «The type of an account does not change after it is created (changed 2026-12-05,
 redesign 3.5). The forms lock it, and the server, the phone and the MCP tool refuse a change.»
 
-- [ ] **Step 2: §5.8 Budgets**
+- [x] **Step 2: §5.8 Budgets**
 
 Replace the bullet «**Category taken rule:** …» with:
 
@@ -2187,7 +2187,7 @@ Add after it:
 >   the deleted row back for 10 minutes. «Annulla» is refused when another budget took one of its categories since
 >   (`canRestoreBudget`).
 
-- [ ] **Step 3: §5.14 Goals and pockets**
+- [x] **Step 3: §5.14 Goals and pockets**
 
 In «**Rules around pockets.**», replace the bullet «An account holding open goals can only change to another type
 that can hold them (cash, checking, debit card, savings).» with «The type of an account does not change (§4.1).
@@ -2206,7 +2206,7 @@ After the «**Per period**» bullet, add:
 > - **The form's live box** (redesign 3.5) uses the same rule on the draft: «Metti da parte **{perPeriod} al
 >   mese** per arrivarci.» for a user on months (`goalDraftPreview`).
 
-- [ ] **Step 4: §6.17 and §6.18**
+- [x] **Step 4: §6.17 and §6.18**
 
 In the §6.17 row, replace «Add "Modifica" (opens budget form prefilled) and "Elimina budget".» with «"Modifica"
 opens the budget sheet prefilled. "Elimina budget" is at the bottom of that sheet; it asks first, and the toast
@@ -2224,7 +2224,7 @@ Replace the whole description cell of §6.18 with:
 > (`budgetSaveFields`). An edit keeps the stored name, period, alert and rollover; a budget that holds several
 > categories keeps them. The MCP tool `save_budget` still sets every field.
 
-- [ ] **Step 5: §6.22**
+- [x] **Step 5: §6.22**
 
 Replace the whole description cell with:
 
@@ -2242,7 +2242,7 @@ Replace the whole description cell with:
 > **current balance**: store `openingBalance = entered − Σ(transaction effects)`. A balance that the user did not
 > change is not sent again.
 
-- [ ] **Step 6: §6.37 and §6.38**
+- [x] **Step 6: §6.37 and §6.38**
 
 Replace the whole description cell of §6.37 with:
 
@@ -2266,7 +2266,7 @@ Replace the whole description cell of §6.38 with:
 > («Obiettivo chiuso», «Obiettivo chiuso · {x} tornano liberi», «Obiettivo chiuso · uscita di {x} registrata») has
 > «Annulla» (§5.14). A reached goal's sheet opens with Rocky celebrating above the question (§13 *Mascot*).
 
-- [ ] **Step 7: §17.1.7 Web Conti and Budget**
+- [x] **Step 7: §17.1.7 Web Conti and Budget**
 
 In the Conti bullet, after «… brings it back.» add: «Redesign 3.5: «Nuovo conto», «Modifica conto», «Nuovo
 obiettivo» and «Modifica obiettivo» open in the right card in place of the detail (`?new`, `?a={id}&edit`,
@@ -2278,7 +2278,7 @@ In the Budget bullet, replace «with the form (`?new`, `?b={id}` to edit, delete
 trailing panel» with «with the form (`?new`, `?b={id}` to edit) in place of the list (redesign 3.5: a tRPC page,
 the §6.18 form); delete asks first, and the toast has «Annulla»».
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git commit -m "docs(spec): forms of redesign 3.5: type lock, budget and goal forms, undo of close and delete" -- docs/superpowers/specs/2026-09-10-saldo-poc-spec.md
