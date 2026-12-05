@@ -267,19 +267,37 @@ export function goalRestoreSnapshot(
   };
 }
 
+/** The recurrence fields that tell whether one still moves money in or out of a goal. */
+export type GoalRecurrenceRef = Pick<Recurrence, 'endDate' | 'deletedAt'> & {
+  template: Pick<Recurrence['template'], 'accountId' | 'toAccountId'>;
+};
+
 /**
- * «Annulla» after a goal restore closes it again only while it is open and empty: an archived pocket always holds
- * zero (§5.14), so archiving never hides money from the totals.
+ * «Annulla» after a goal restore closes it again only while nothing can fill it: an archived pocket always holds
+ * zero (§5.14), so archiving never hides money from the totals. Thus the goal must be open, hold zero today, have
+ * no row dated after today, and no live recurrence in or out of it (not deleted, `endDate` today or later, or
+ * none). The rows of its earlier life stay: the close emptied it, so they add up to zero.
  */
 export function canUndoGoalRestore(
   pocket: Pick<Account, 'id' | 'type' | 'archivedAt' | 'openingBalance'>,
   txs: readonly LedgerTx[],
   today: LocalDate,
+  recurrences: readonly GoalRecurrenceRef[],
 ): boolean {
   if (pocket.type !== 'pocket' || pocket.archivedAt !== null) return false;
+  const touches = (row: { accountId: string; toAccountId: string | null }) =>
+    row.accountId === pocket.id || row.toAccountId === pocket.id;
   let balance = pocket.openingBalance;
   for (const tx of txs) {
-    if (tx.date <= today) balance += accountEffect(tx, pocket.id);
+    if (!touches(tx)) continue;
+    if (tx.date > today) return false;
+    balance += accountEffect(tx, pocket.id);
   }
-  return balance === 0;
+  const live = recurrences.some(
+    (recurrence) =>
+      recurrence.deletedAt === null &&
+      (recurrence.endDate === null || recurrence.endDate >= today) &&
+      touches(recurrence.template),
+  );
+  return balance === 0 && !live;
 }

@@ -329,14 +329,43 @@ describe('closedGoalSummary', () => {
 
 describe('canUndoGoalRestore', () => {
   const restored = pocket('g1', 'main');
+  const TODAY = '2026-09-30';
+  const repeating = (
+    patch: { endDate?: string | null; deletedAt?: string | null; to?: string } = {},
+  ) => ({
+    endDate: patch.endDate ?? null,
+    deletedAt: patch.deletedAt ?? null,
+    template: { accountId: 'main', toAccountId: patch.to ?? 'g1' },
+  });
 
   it('lets «Annulla» close a restored goal again while it is empty', () => {
-    expect(canUndoGoalRestore(restored, [], '2026-09-30')).toBe(true);
+    expect(canUndoGoalRestore(restored, [], TODAY, [])).toBe(true);
+    // The rows of its earlier life net to zero: the close emptied it.
+    const earlier = [setAside('2026-05-01', 5000), back('2026-06-30', 5000)];
+    expect(canUndoGoalRestore(restored, earlier, TODAY, [])).toBe(true);
   });
 
   it('refuses once money is in it, or when it is closed already', () => {
-    expect(canUndoGoalRestore(restored, [setAside('2026-09-30', 100)], '2026-09-30')).toBe(false);
+    expect(canUndoGoalRestore(restored, [setAside(TODAY, 100)], TODAY, [])).toBe(false);
     const closed = pocket('g1', 'main', { archivedAt: '2026-09-30T10:00:00.000Z' });
-    expect(canUndoGoalRestore(closed, [], '2026-09-30')).toBe(false);
+    expect(canUndoGoalRestore(closed, [], TODAY, [])).toBe(false);
+  });
+
+  it('refuses a row scheduled after today (review 3.4: the archived goal would fill up later)', () => {
+    expect(canUndoGoalRestore(restored, [setAside('2026-10-15', 100)], TODAY, [])).toBe(false);
+  });
+
+  it('refuses while a live recurrence moves money in or out of it', () => {
+    expect(canUndoGoalRestore(restored, [], TODAY, [repeating()])).toBe(false);
+    expect(canUndoGoalRestore(restored, [], TODAY, [repeating({ endDate: TODAY })])).toBe(false);
+  });
+
+  it('lets an ended, a deleted or an unrelated recurrence be', () => {
+    const others = [
+      repeating({ endDate: '2026-09-29' }),
+      repeating({ deletedAt: '2026-09-30T08:00:00.000Z' }),
+      repeating({ to: 'save' }),
+    ];
+    expect(canUndoGoalRestore(restored, [], TODAY, others)).toBe(true);
   });
 });

@@ -317,7 +317,7 @@ export async function undoGoalRestore(
       if (pocket === undefined || !isPocket(pocket)) {
         return { writes: [], result: { ok: false, error: 'notFound' } };
       }
-      if (!canUndoGoalRestore(pocket, data.transactions, today)) {
+      if (!canUndoGoalRestore(pocket, data.transactions, today, data.recurrences)) {
         return { writes: [], result: { ok: false, error: 'conflict' } };
       }
       return {

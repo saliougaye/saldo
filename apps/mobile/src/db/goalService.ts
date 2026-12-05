@@ -146,7 +146,7 @@ export function undoGoalRestore(
   const rows = repos.transactions
     .list()
     .filter((tx) => tx.accountId === goalId || tx.toAccountId === goalId);
-  if (!canUndoGoalRestore(pocket, rows, today)) {
+  if (!canUndoGoalRestore(pocket, rows, today, repos.recurrences.list())) {
     throw new Error(`Goal ${goalId} is not empty any more`);
   }
   repos.accounts.update(goalId, snapshot);

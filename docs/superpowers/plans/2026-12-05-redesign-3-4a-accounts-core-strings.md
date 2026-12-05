@@ -1724,3 +1724,7 @@ APIs after this round.
 - [x] **R2. One outcome rule.** `ClosedGoalSummary` adds `outcome` (`'spent' | 'returned' | 'mixed' | 'empty'`)
   and `lead` (the figure of the row: the larger of `spent` and `returned`, `spent` on a tie; null when empty).
   New keys `goals.closedEmpty` and `goals.closedEmptySentence`. `AccountDetail` adds `inGoals`.
+- [x] **R3. `canUndoGoalRestore` refuses what can fill the goal later.** It also refuses a row dated after today
+  that touches the goal, and a live recurrence in or out of it. The rows of the goal's earlier life stay: they add
+  up to zero. The signature adds `recurrences: readonly GoalRecurrenceRef[]` as the fourth parameter. The two
+  callers pass their recurrences (`apps/mobile/src/db/goalService.ts`, `apps/web/src/server/write/goals.ts`).
