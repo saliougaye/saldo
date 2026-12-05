@@ -1081,7 +1081,6 @@ export const de: Messages = {
     archivedToast: '„{{name}}“ archiviert',
     archivedNote:
       'Sie zählen weiter zum Vermögen und bleiben in alten Buchungen, erscheinen aber nicht mehr unter den Konten.',
-    archivedEmpty: 'Keine archivierten Konten',
     restored: '„{{name}}“ wiederhergestellt',
     newAccount: 'Neues Konto',
     editAccount: 'Konto bearbeiten',
@@ -1098,12 +1097,8 @@ export const de: Messages = {
     creditChargeDay: 'Abbuchungstag',
     toRepay: 'Offen',
     periodDelta: '{{amount}} in diesem Zeitraum',
-    netWorthTrend_one: 'Vermögen · letzter Monat',
-    netWorthTrend_other: 'Vermögen · letzte {{count}} Monate',
-    newAccountBody: 'Ein Girokonto, eine Karte, ein Depot oder Bargeld.',
     accruedInCycle: 'In dieser Abrechnung',
     nextCharge: 'Nächste Abbuchung',
-    transferTo: 'Auf ein anderes Konto umbuchen',
     creditPaymentAccount: 'Abbuchung von',
     noPaymentAccount: 'Keins',
     creditNote: 'Abrechnung am {{close}}. jedes Monats, Abbuchung am {{charge}}. von {{account}}.',
@@ -1421,7 +1416,6 @@ export const de: Messages = {
     leftDetail: 'übrig · {{spent}} von {{limit}} ausgegeben',
   },
   goals: {
-    closeFirst: 'Schließe zuerst die Ziele in diesem Konto',
     title: 'Ziele',
     empty: 'Keine Ziele',
     emptyBody:
@@ -1496,7 +1490,6 @@ export const de: Messages = {
     missing_deadline: 'Wähl ein Datum nach heute',
     missing_parent: 'Wähl das Konto',
     free: 'frei',
-    savedOfIn: '{{saved}} von {{target}} · in {{account}}',
     savedOf: '{{saved}} von {{target}}',
     ofTarget: 'von {{amount}}',
     reachedTitle: 'Ziel {{name}} erreicht: {{amount}}',
@@ -1914,9 +1907,6 @@ export const de: Messages = {
       error_holdsGoals: 'Es gibt noch offene Ziele: Schließe sie, bevor du das Konto archivierst.',
       error_parentArchived: 'Das Konto des Ziels ist archiviert: Stelle es zuerst wieder her.',
       error_unexpected: 'Etwas ist schiefgelaufen. Versuche es erneut.',
-      archiveBody:
-        '„{{name}}“ verschwindet aus der Liste. Die Transaktionen bleiben und du kannst es aus den Archivierten wiederherstellen.',
-      archivedTitle: 'Archiviert',
       archivedAccounts: 'Archivierte Konten',
       closedGoals: 'Abgeschlossene Ziele',
       openInAccounts: 'In Konten öffnen',

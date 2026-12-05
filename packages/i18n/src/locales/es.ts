@@ -1074,7 +1074,6 @@ export const es: Messages = {
     archivedToast: '«{{name}}» archivada',
     archivedNote:
       'Siguen en el patrimonio total y en los movimientos pasados, pero ya no aparecen entre las cuentas.',
-    archivedEmpty: 'Sin cuentas archivadas',
     restored: '«{{name}}» restaurada',
     newAccount: 'Nueva cuenta',
     editAccount: 'Editar cuenta',
@@ -1091,12 +1090,8 @@ export const es: Messages = {
     creditChargeDay: 'Día de cargo',
     toRepay: 'Por pagar',
     periodDelta: '{{amount}} en este periodo',
-    netWorthTrend_one: 'Patrimonio · último mes',
-    netWorthTrend_other: 'Patrimonio · últimos {{count}} meses',
-    newAccountBody: 'Una cuenta corriente, una tarjeta, un depósito o efectivo.',
     accruedInCycle: 'Acumulado en este extracto',
     nextCharge: 'Próximo cargo',
-    transferTo: 'Transferir a otra cuenta',
     creditPaymentAccount: 'Se carga en',
     noPaymentAccount: 'Ninguna',
     creditNote:
@@ -1412,7 +1407,6 @@ export const es: Messages = {
     leftDetail: 'restante · {{spent}} gastados de {{limit}}',
   },
   goals: {
-    closeFirst: 'Cierra primero los objetivos de esta cuenta',
     title: 'Objetivos',
     empty: 'Ningún objetivo',
     emptyBody:
@@ -1487,7 +1481,6 @@ export const es: Messages = {
     missing_deadline: 'Elige una fecha posterior a hoy',
     missing_parent: 'Elige la cuenta',
     free: 'libre',
-    savedOfIn: '{{saved}} de {{target}} · en {{account}}',
     savedOf: '{{saved}} de {{target}}',
     ofTarget: 'de {{amount}}',
     reachedTitle: 'Objetivo {{name}} alcanzado: {{amount}}',
@@ -1899,9 +1892,6 @@ export const es: Messages = {
       error_holdsGoals: 'Aún tiene objetivos abiertos: ciérralos antes de archivar la cuenta.',
       error_parentArchived: 'La cuenta del objetivo está archivada: restáurala primero.',
       error_unexpected: 'Algo salió mal. Inténtalo de nuevo.',
-      archiveBody:
-        '«{{name}}» desaparecerá de la lista. Sus transacciones se quedan y puedes restaurarla desde los archivados.',
-      archivedTitle: 'Archivados',
       archivedAccounts: 'Cuentas archivadas',
       closedGoals: 'Objetivos cerrados',
       openInAccounts: 'Abrir en Cuentas',

@@ -1080,7 +1080,6 @@ export const fr: Messages = {
     archivedToast: '« {{name}} » archivé',
     archivedNote:
       'Ils restent dans le patrimoine total et dans les opérations passées, mais n’apparaissent plus parmi les comptes.',
-    archivedEmpty: 'Aucun compte archivé',
     restored: '« {{name}} » restauré',
     newAccount: 'Nouveau compte',
     editAccount: 'Modifier le compte',
@@ -1097,12 +1096,8 @@ export const fr: Messages = {
     creditChargeDay: 'Jour de prélèvement',
     toRepay: 'À rembourser',
     periodDelta: '{{amount}} sur cette période',
-    netWorthTrend_one: 'Patrimoine · dernier mois',
-    netWorthTrend_other: 'Patrimoine · {{count}} derniers mois',
-    newAccountBody: 'Un compte courant, une carte, un dépôt ou des espèces.',
     accruedInCycle: 'Cumulé sur ce relevé',
     nextCharge: 'Prochain prélèvement',
-    transferTo: 'Virer vers un autre compte',
     creditPaymentAccount: 'Prélevée sur',
     noPaymentAccount: 'Aucun',
     creditNote:
@@ -1423,7 +1418,6 @@ export const fr: Messages = {
     leftDetail: 'restant · {{spent}} dépensés sur {{limit}}',
   },
   goals: {
-    closeFirst: 'Ferme d’abord les objectifs de ce compte',
     title: 'Objectifs',
     empty: 'Aucun objectif',
     emptyBody:
@@ -1498,7 +1492,6 @@ export const fr: Messages = {
     missing_deadline: 'Choisis une date après aujourd’hui',
     missing_parent: 'Choisis le compte',
     free: 'libre',
-    savedOfIn: '{{saved}} sur {{target}} · dans {{account}}',
     savedOf: '{{saved}} sur {{target}}',
     ofTarget: 'sur {{amount}}',
     reachedTitle: 'Objectif {{name}} atteint : {{amount}}',
@@ -1916,9 +1909,6 @@ export const fr: Messages = {
         'Il a encore des objectifs ouverts : fermez-les avant d’archiver le compte.',
       error_parentArchived: 'Le compte de l’objectif est archivé : restaurez-le d’abord.',
       error_unexpected: 'Un problème est survenu. Réessayez.',
-      archiveBody:
-        '« {{name}} » disparaîtra de la liste. Ses transactions restent et vous pouvez le restaurer depuis les archivés.',
-      archivedTitle: 'Archivés',
       archivedAccounts: 'Comptes archivés',
       closedGoals: 'Objectifs clos',
       openInAccounts: 'Ouvrir dans Comptes',

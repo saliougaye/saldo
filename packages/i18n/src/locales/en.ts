@@ -1067,7 +1067,6 @@ export const en: Messages = {
     archivedToast: '“{{name}}” archived',
     archivedNote:
       'They stay in your net worth and in past transactions, but no longer show up among your accounts.',
-    archivedEmpty: 'No archived accounts',
     restored: '“{{name}}” restored',
     newAccount: 'New account',
     editAccount: 'Edit account',
@@ -1084,12 +1083,8 @@ export const en: Messages = {
     creditChargeDay: 'Charged on',
     toRepay: 'To repay',
     periodDelta: '{{amount}} this period',
-    netWorthTrend_one: 'Net worth · last month',
-    netWorthTrend_other: 'Net worth · last {{count}} months',
-    newAccountBody: 'A current account, a card, a deposit or cash.',
     accruedInCycle: 'Accrued this statement',
     nextCharge: 'Next charge',
-    transferTo: 'Transfer to another account',
     creditPaymentAccount: 'Paid from',
     noPaymentAccount: 'None',
     creditNote:
@@ -1405,7 +1400,6 @@ export const en: Messages = {
     leftDetail: 'left · {{spent}} spent of {{limit}}',
   },
   goals: {
-    closeFirst: 'Close the goals in this account first',
     title: 'Goals',
     empty: 'No goals',
     emptyBody:
@@ -1480,7 +1474,6 @@ export const en: Messages = {
     missing_deadline: 'Pick a date after today',
     missing_parent: 'Choose the account',
     free: 'free',
-    savedOfIn: '{{saved}} of {{target}} · in {{account}}',
     savedOf: '{{saved}} of {{target}}',
     ofTarget: 'of {{amount}}',
     reachedTitle: 'Goal {{name}} reached: {{amount}}',
@@ -1891,9 +1884,6 @@ export const en: Messages = {
       error_holdsGoals: 'It still has open goals: close them before archiving the account.',
       error_parentArchived: 'The goal’s account is archived: restore it first.',
       error_unexpected: 'Something went wrong. Try again.',
-      archiveBody:
-        '“{{name}}” will disappear from the list. Its transactions stay and you can restore it from the archived ones.',
-      archivedTitle: 'Archived',
       archivedAccounts: 'Archived accounts',
       closedGoals: 'Closed goals',
       openInAccounts: 'Open in Accounts',

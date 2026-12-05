@@ -1068,7 +1068,6 @@ export const sv: Messages = {
     archivedToast: '”{{name}}” arkiverat',
     archivedNote:
       'De räknas fortfarande i förmögenheten och finns kvar i gamla transaktioner, men syns inte längre bland kontona.',
-    archivedEmpty: 'Inga arkiverade konton',
     restored: '”{{name}}” återställt',
     newAccount: 'Nytt konto',
     editAccount: 'Redigera konto',
@@ -1085,12 +1084,8 @@ export const sv: Messages = {
     creditChargeDay: 'Dragningsdag',
     toRepay: 'Att betala',
     periodDelta: '{{amount}} under perioden',
-    netWorthTrend_one: 'Förmögenhet · senaste månaden',
-    netWorthTrend_other: 'Förmögenhet · senaste {{count}} månaderna',
-    newAccountBody: 'Ett lönekonto, ett kort, ett sparkonto eller kontanter.',
     accruedInCycle: 'Upplupet denna period',
     nextCharge: 'Nästa dragning',
-    transferTo: 'Överför till ett annat konto',
     creditPaymentAccount: 'Dras från',
     noPaymentAccount: 'Inget',
     creditNote:
@@ -1405,7 +1400,6 @@ export const sv: Messages = {
     leftDetail: 'kvar · {{spent}} av {{limit}} spenderat',
   },
   goals: {
-    closeFirst: 'Stäng först målen i det här kontot',
     title: 'Mål',
     empty: 'Inga mål',
     emptyBody:
@@ -1480,7 +1474,6 @@ export const sv: Messages = {
     missing_deadline: 'Välj ett datum efter i dag',
     missing_parent: 'Välj kontot',
     free: 'fritt',
-    savedOfIn: '{{saved}} av {{target}} · på {{account}}',
     savedOf: '{{saved}} av {{target}}',
     ofTarget: 'av {{amount}}',
     reachedTitle: 'Målet {{name}} nått: {{amount}}',
@@ -1892,9 +1885,6 @@ export const sv: Messages = {
       error_holdsGoals: 'Det har fortfarande öppna mål: stäng dem innan du arkiverar kontot.',
       error_parentArchived: 'Målets konto är arkiverat: återställ det först.',
       error_unexpected: 'Något gick fel. Försök igen.',
-      archiveBody:
-        '”{{name}}” försvinner från listan. Transaktionerna finns kvar och du kan återställa det från de arkiverade.',
-      archivedTitle: 'Arkiverade',
       archivedAccounts: 'Arkiverade konton',
       closedGoals: 'Stängda mål',
       openInAccounts: 'Öppna i Konton',
