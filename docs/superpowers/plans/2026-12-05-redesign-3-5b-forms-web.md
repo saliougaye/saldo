@@ -783,7 +783,7 @@ git commit -m "feat(web): budget form write and undo of a budget delete" -- apps
 These sections only load data and call core. AGENTS.md «Tests»: no unit test for a view model; the router tests
 of Tasks 5 and 6 and Playwright cover them.
 
-- [ ] **Step 1: The account form section**
+- [x] **Step 1: The account form section**
 
 Replace `FormSection` and `formSection` in `accountsSections.ts`:
 
@@ -868,7 +868,7 @@ Check the fields of `AccountRef` in `packages/core/src/accounts.ts`: if it has m
 the code needs (`accountBalances`, `accountFormFrom`, `type AccountFormValues`, `type AccountRef`,
 `emptyAccountForm`, `getCurrency`, `type MinorDigits` from `@saldo/core`) and remove `accountTypesFor`.
 
-- [ ] **Step 2: The goal form section**
+- [x] **Step 2: The goal form section**
 
 Add to `accountsSections.ts`:
 
@@ -994,7 +994,7 @@ Check the signature of `goalFormFrom` in `packages/core/src/views/goalForm.ts` a
 what they take. Delete the old `goalFormView` from `src/features/accounts/formView.ts` and `accountFormView` once no
 file reads them (Task 13 checks it); update `formView.test.ts` to keep only the tests of what stays.
 
-- [ ] **Step 3: The budget sections**
+- [x] **Step 3: The budget sections**
 
 Create `apps/web/src/features/budgets/budgetSections.ts`:
 
@@ -1150,7 +1150,7 @@ Check the names in `@saldo/core` (`budgetSuggestions` and its row fields, `categ
 `features/budgets/formView.ts` use them. `budgetLimitChoices` rounds a prefilled amount only in the chips, not in
 the field.
 
-- [ ] **Step 4: Typecheck and commit**
+- [x] **Step 4: Typecheck and commit**
 
 Run: `rtk proxy pnpm --filter web typecheck`
 Expected: errors only in files that Tasks 5–13 change (the old `FormCard`, the budgets page). Note them; they go

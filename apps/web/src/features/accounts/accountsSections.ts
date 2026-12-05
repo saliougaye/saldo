@@ -1,27 +1,42 @@
 // apps/web/src/features/accounts/accountsSections.ts
 import {
   ACCOUNT_TREND_MONTHS,
+  ACCOUNT_TYPES,
+  type AccountFormValues,
+  type AccountRef,
   type AccountsOverview,
   type AccountType,
   type ArchiveList,
+  accountBalances,
   accountDetailView,
+  accountFormFrom,
   accountsOverview,
-  accountTypesFor,
+  applyGoalPreset,
   archiveList,
   bankBalanceSeries,
   type ClosedGoalOutcome,
   type CreditSettlementDraft,
   canArchiveAccount,
   emergencyFundTarget,
+  emptyAccountForm,
+  type GoalFormValues,
+  type GoalPreset,
   type GoalProgress,
   type GoalView,
+  getCurrency,
+  goalFormFrom,
   goalPace,
+  goalPresetOf,
   goalPresets,
   goalTone,
   isPocket,
+  type LedgerTx,
   type LocalDate,
+  type MinorDigits,
   monthEndDates,
   newestFirst,
+  newGoalForm,
+  type PeriodDef,
   parseLocalDate,
   pocketParentCandidates,
   transactionRow,
@@ -42,12 +57,11 @@ import {
   plural,
   richText,
 } from '@saldo/i18n';
-import { accountTypeIcons, type IconName } from '@saldo/ui';
+import type { IconName } from '@saldo/ui';
 import { env } from '../../server/env';
 import type { FinanceScope } from '../../server/trpc/scope';
 import { todayFor } from '../../server/userData/today';
 import { rowHref } from '../transactions/listParams';
-import { type AccountFormView, accountFormView } from './formView';
 import { goalEditHref, goalExpenseHref, goalPresetHref, goalTransferHref } from './goalLinks';
 
 /** How many movements a detail lists (as the page before 3.4). */
@@ -302,7 +316,7 @@ export function overviewSection(scope: FinanceScope): OverviewSection {
     archiveCount: overview.archiveCount,
     // Without a spending account, the first savings account: the right card is never empty with accounts.
     firstId: spending[0]?.id ?? savings[0]?.id ?? null,
-    types: accountTypesFor(data.accounts, null),
+    types: [...ACCOUNT_TYPES],
   };
 }
 
@@ -682,40 +696,234 @@ export function archiveSection(scope: FinanceScope): ArchiveSection {
 
 // ── The account forms ───────────────────────────────────────────────────────
 
+/** «Nuovo conto» and «Modifica conto» (§6.22 v2): the inputs of the core rules of the form. */
 export interface FormSection {
-  view: AccountFormView;
+  mode: 'new' | 'edit';
+  id: string | null;
+  /** The version the page read; sent back as `expectedUpdatedAt`. Null for a new account. */
+  updatedAt: string | null;
+  /** The stored name, for the archive confirm and the toasts. */
+  name: string;
+  initial: AccountFormValues;
+  /** Every live account: `accountFormForType`, the chips of «Addebitata su». */
+  accounts: {
+    id: string;
+    name: string;
+    type: AccountType;
+    archivedAt: string | null;
+    icon: string;
+    colorIndex: number;
+  }[];
+  /** `accountDraftTotals`. */
+  refs: AccountRef[];
+  balances: Record<string, number>;
+  /** «Archivia conto» only when the account holds no open goal (§5.14). */
+  canArchive: boolean;
+  openGoals: number;
+  minorDigits: MinorDigits;
   decimalSeparator: string;
   symbol: string;
   symbolPosition: 'prefix' | 'suffix';
-  /** «Modifica conto»: «Archivia» in the foot, only when the account holds no open goal. */
-  canArchive: boolean;
 }
 
-/** «Nuovo conto» (`id: null`, with an optional type that the form offers) and «Modifica conto». */
-export function formSection(
-  scope: FinanceScope,
-  id: string | null,
-  type: string | undefined,
-): FormSection | null {
+export function formSection(scope: FinanceScope, id: string | null): FormSection | null {
   const { data, today, currency, locale } = scope;
-  const typeParam =
-    id === null ? accountTypesFor(data.accounts, null).find((entry) => entry === type) : undefined;
-  const view = accountFormView({
-    data,
-    today,
-    currency,
-    mode: id === null ? 'new' : 'edit',
-    id,
-    prefill:
-      typeParam === undefined ? undefined : { type: typeParam, icon: accountTypeIcons[typeParam] },
-  });
-  if (view === null) return null;
+  const { minorDigits } = getCurrency(currency);
+  const editing = id === null ? undefined : data.accounts.find((row) => row.id === id);
+  if (id !== null && (editing === undefined || isPocket(editing) || editing.archivedAt !== null)) {
+    return null;
+  }
+  const balances = accountBalances(data.accounts, data.transactions, today);
   const parts = formatMoneyParts(0, currency, locale, 'never');
   return {
-    view,
+    mode: editing === undefined ? 'new' : 'edit',
+    id: editing?.id ?? null,
+    updatedAt: editing?.updatedAt ?? null,
+    name: editing?.name ?? '',
+    initial:
+      editing === undefined
+        ? emptyAccountForm()
+        : accountFormFrom(editing, balances.get(editing.id) ?? 0, minorDigits),
+    accounts: data.accounts
+      .filter((row) => !isPocket(row) && row.archivedAt === null)
+      .map((row) => ({
+        id: row.id,
+        name: row.name,
+        type: row.type,
+        archivedAt: row.archivedAt,
+        icon: row.icon,
+        colorIndex: row.colorIndex,
+      })),
+    refs: data.accounts.map((row) => ({
+      id: row.id,
+      type: row.type,
+      openingBalance: row.openingBalance,
+      includeInSpendable: row.includeInSpendable,
+      archivedAt: row.archivedAt,
+      creditCloseDay: row.creditCloseDay,
+      creditChargeDay: row.creditChargeDay,
+    })),
+    balances: Object.fromEntries(balances),
+    canArchive: editing !== undefined && canArchiveAccount(data.accounts, editing.id),
+    openGoals:
+      editing === undefined
+        ? 0
+        : data.accounts.filter(
+            (row) => isPocket(row) && row.parentAccountId === editing.id && row.archivedAt === null,
+          ).length,
+    minorDigits,
     decimalSeparator: parts.decimalSeparator,
     symbol: parts.symbol,
     symbolPosition: parts.symbolPosition,
-    canArchive: view.id !== null && canArchiveAccount(data.accounts, view.id),
+  };
+}
+
+// ── The goal forms ──────────────────────────────────────────────────────────
+
+/** «In quale conto»: a candidate parent, with its free money (spec §6.37). */
+export interface GoalAccountChoice {
+  id: string;
+  name: string;
+  type: AccountType;
+  free: number;
+  icon: string;
+  colorIndex: number;
+}
+
+/** «Nuovo obiettivo» and «Modifica obiettivo» (§6.37 v2). */
+export interface GoalFormSection {
+  mode: 'new' | 'edit';
+  id: string | null;
+  updatedAt: string | null;
+  name: string;
+  initial: GoalFormValues;
+  /** The four preset chips; empty on an edit. */
+  presets: GoalPreset[];
+  candidates: GoalAccountChoice[];
+  /** An edit: the goal's account, read-only (D4). */
+  parent: { id: string; name: string } | null;
+  /** An edit: «Messi da parte». */
+  saved: number;
+  /** An edit: the goal and its ledger, for `goalDraftPreview`. */
+  pocket: {
+    goal: { id: string; openingBalance: number; goalStartDate: string | null };
+    txs: LedgerTx[];
+  } | null;
+  /** «Chiudi obiettivo» of the edit form. */
+  close: { reached: boolean; parentName: string } | null;
+  def: PeriodDef;
+  today: LocalDate;
+  minorDigits: MinorDigits;
+  decimalSeparator: string;
+  symbol: string;
+  symbolPosition: 'prefix' | 'suffix';
+}
+
+/** The ledger fields of a row: what `goalDraftPreview` reads, and nothing more goes to the client. */
+function ledgerOf(row: LedgerTx): LedgerTx {
+  return {
+    id: row.id,
+    kind: row.kind,
+    amount: row.amount,
+    date: row.date,
+    accountId: row.accountId,
+    toAccountId: row.toAccountId,
+    categoryId: row.categoryId,
+    tagIds: row.tagIds,
+    excludeFromTotals: row.excludeFromTotals,
+    recurrenceId: row.recurrenceId,
+    description: row.description,
+  };
+}
+
+export function goalFormSection(
+  scope: FinanceScope,
+  id: string | null,
+  presetParam: string | undefined,
+): GoalFormSection | null {
+  const { data, today, def, currency, locale, t } = scope;
+  const { minorDigits } = getCurrency(currency);
+  const balances = accountBalances(data.accounts, data.transactions, today);
+  const parts = formatMoneyParts(0, currency, locale, 'never');
+  const frame = {
+    def,
+    today,
+    minorDigits,
+    decimalSeparator: parts.decimalSeparator,
+    symbol: parts.symbol,
+    symbolPosition: parts.symbolPosition,
+  };
+  const candidates = pocketParentCandidates(data.accounts).map((row) => ({
+    id: row.id,
+    name: row.name,
+    type: row.type,
+    free: balances.get(row.id) ?? 0,
+    icon: row.icon,
+    colorIndex: row.colorIndex,
+  }));
+
+  if (id === null) {
+    const presets = goalPresets({
+      text: {
+        emergency: t('goals.presetEmergency'),
+        trip: t('goals.presetTrip'),
+        tripName: t('goals.presetTripName'),
+        purchase: t('goals.presetPurchase'),
+        other: t('goals.presetOther'),
+      },
+      emergency: emergencyFundTarget({ txs: data.transactions, def, today }),
+    });
+    const key = goalPresetOf({ preset: presetParam });
+    const preset = presets.find((entry) => entry.key === key);
+    const base = newGoalForm(today, candidates);
+    return {
+      mode: 'new',
+      id: null,
+      updatedAt: null,
+      name: '',
+      initial:
+        preset === undefined
+          ? base
+          : applyGoalPreset(base, preset, { today, minorDigits, candidates }),
+      presets,
+      candidates,
+      parent: null,
+      saved: 0,
+      pocket: null,
+      close: null,
+      ...frame,
+    };
+  }
+
+  const goal = data.accounts.find((row) => row.id === id);
+  if (goal === undefined || !isPocket(goal) || goal.archivedAt !== null) return null;
+  const parent = data.accounts.find((row) => row.id === goal.parentAccountId);
+  const saved = balances.get(goal.id) ?? 0;
+  const target = goal.goalTarget ?? 0;
+  return {
+    mode: 'edit',
+    id: goal.id,
+    updatedAt: goal.updatedAt,
+    name: goal.name,
+    initial: goalFormFrom(goal, minorDigits),
+    presets: [],
+    candidates,
+    parent: parent === undefined ? null : { id: parent.id, name: parent.name },
+    saved,
+    pocket: {
+      goal: {
+        id: goal.id,
+        openingBalance: goal.openingBalance,
+        goalStartDate: goal.goalStartDate ?? null,
+      },
+      txs: data.transactions
+        .filter((row) => row.accountId === goal.id || row.toAccountId === goal.id)
+        .map(ledgerOf),
+    },
+    close: {
+      reached: target > 0 && saved >= target,
+      parentName: parent?.name ?? t('common.missing'),
+    },
+    ...frame,
   };
 }
