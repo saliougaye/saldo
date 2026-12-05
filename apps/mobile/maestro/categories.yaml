@@ -1,5 +1,5 @@
-# Categories (§5.11, §6.9, §6.19, §6.20): create a category with an icon and a colour, then archive
-# another one and move its transactions to a different category.
+# Categories (§5.11, §6.9, §6.19, §6.20, redesign 3.6): create a category with an icon, a colour and
+# a budget, reorder it, archive another one with a move, undo the archive, and archive it again.
 #
 # WHERE IT STARTS
 # ---------------
@@ -11,11 +11,12 @@
 # entries) and Health (3 entries). The first-run intro (§6.40) shows once over the tabs. The flow
 # closes it, then goes to Profile -> Categories by itself.
 #
-# Categories have no testID. The flow uses the English labels of the app: the simulator runs in
-# English. The colour swatches and the icon tiles have an accessibility label (the colour name and
+# The buttons of the list and the sheet have testIDs. A row of the list is one accessibility
+# element with the text "<name>, <n> entries…", so the flow selects a row with a pattern. The flow
+# uses the English labels of the app: the simulator runs in English. The colour swatches and the icon tiles have an accessibility label (the colour name and
 # the icon name), and they report if they are selected. The flow uses this to check what the form saved.
 appId: io.github.saldo.app
-name: Categories - create with icon and colour, archive with a move
+name: Categories - create, reorder, archive with a move and undo
 ---
 - launchApp
 
@@ -32,24 +33,34 @@ name: Categories - create with icon and colour, archive with a move
     timeout: 20000
 
 - tapOn: "Profile"
-- tapOn: "Categories"
 - extendedWaitUntil:
-    visible: "Expenses"
+    visible:
+      id: "profile-categories"
+    timeout: 10000
+- tapOn:
+    id: "profile-categories"
+- extendedWaitUntil:
+    visible: "Expenses.*"
     timeout: 10000
 - assertVisible: "Sport.*"
 
-# 1. Create. The "+" of the title row opens the form. The name field is focused and Save says what is missing.
-- tapOn: "New category"
+# 1. Create. «+ New» of the Expenses card opens the sheet. The name field is focused and the sheet
+#    says what is missing.
+- tapOn:
+    id: "categories-new-expense"
 - extendedWaitUntil:
-    visible: "Enter a name to save."
+    visible:
+      id: "category-name"
     timeout: 10000
+- assertVisible: "Enter a name to save."
 - inputText: "Maestro cat"
-# Return closes the keyboard. It covers the footer otherwise.
+# Return closes the keyboard.
 - pressKey: Enter
 - assertNotVisible: "Enter a name to save."
 
-# The preview card opens the appearance sheet: the colour first, then the icon.
-- tapOn: "Appearance"
+# The preview tile opens the appearance sheet: the colour first, then the icon.
+- tapOn:
+    id: "category-appearance"
 - extendedWaitUntil:
     visible: "Teal"
     timeout: 10000
@@ -61,10 +72,8 @@ name: Categories - create with icon and colour, archive with a move
 # The search text is a part of the name. A full name would match the field and the tile, and the
 # tap would go to the field.
 - inputText: "sailb"
-# The search left one tile: the other icons are gone.
 - assertNotVisible: "house"
-# Return does not close the keyboard in this field. The tile list is a scroll view, and its first tap
-# only closes the keyboard. The second tap picks the icon.
+# The tile list is a scroll view: its first tap only closes the keyboard. The second tap picks the icon.
 - tapOn: "sailboat"
 - tapOn: "sailboat"
 - assertVisible:
@@ -75,20 +84,42 @@ name: Categories - create with icon and colour, archive with a move
     selected: true
 - takeScreenshot: categories-appearance
 - tapOn: "Close"
-- extendedWaitUntil:
-    visible: "Save"
-    timeout: 10000
-- tapOn: "Save"
 
-# Back on the list, in Expenses. The new category has no transactions, so it shows no count.
-- extendedWaitUntil:
-    visible: "Maestro cat.*"
-    timeout: 10000
+# «Inside»: a parent gives its look to a subcategory (D5). The flow picks Sport, reads the hint, and
+# goes back to a main category.
+- tapOn: "Sport"
+- assertVisible: "A subcategory uses the icon and the colour of Sport."
+- tapOn: "None · it is a main category"
+- assertNotVisible: "A subcategory uses the icon and the colour of Sport."
 
-# The form saved the icon and the colour: open the category again and look at the sheet.
+# «Budget (optional)» (D6): Saldo's own keypad, then its action key.
+- scrollUntilVisible:
+    element:
+      id: "category-budget"
+    timeout: 10000
+- tapOn:
+    id: "category-budget"
+- tapOn:
+    id: "keypad-key-5"
+- tapOn:
+    id: "keypad-key-0"
+- tapOn:
+    id: "keypad-action"
+- takeScreenshot: categories-new-sheet
+- tapOn:
+    id: "category-save"
+- extendedWaitUntil:
+    visible: "Category “Maestro cat” created"
+    timeout: 10000
+- assertVisible: "Maestro cat.*Budget.*"
+
+# 2. The sheet saved the icon and the colour: open the category again and look at the appearance.
 - tapOn: "Maestro cat.*"
-- tapOn: "Edit category"
-- tapOn: "Appearance"
+- extendedWaitUntil:
+    visible: "Edit category"
+    timeout: 10000
+- tapOn:
+    id: "category-appearance"
 - extendedWaitUntil:
     visible:
       text: "Teal"
@@ -98,41 +129,80 @@ name: Categories - create with icon and colour, archive with a move
     text: "sailboat"
     selected: true
 - tapOn: "Close"
-# Leave the form without a change: back to the category, then to the list.
-- tapOn:
-    id: "back-button"
-- tapOn:
-    id: "back-button"
+- tapOn: "Cancel"
 - extendedWaitUntil:
     visible: "Sport.*"
     timeout: 10000
 
-# 2. Archive with a move. Sport has 2 transactions and Health has 3. The sheet offers the categories
-#    of the same direction as targets. "Move and archive" needs one picked.
+# 3. Reorder (F8). Each row shows its two arrows. The flow moves Maestro cat up once.
+- tapOn:
+    id: "categories-reorder-expense"
+# The arrows have testIDs `category-up-<id>`, but the id of a new category is random: the flow
+# taps the arrow by its accessibility label.
+- tapOn: "Move “Maestro cat” up"
+- tapOn: "Done"
+- takeScreenshot: categories-reordered
+
+# 4. Archive with a move (F9). Sport has 2 transactions and Health has 3. The confirm offers the
+#    categories of the same direction. «Move and archive» stays off until one is picked.
 - tapOn: "Sport.*"
-- tapOn: "Edit category"
-- tapOn: "Archive"
+- extendedWaitUntil:
+    visible:
+      id: "category-archive"
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: "category-archive"
+    timeout: 10000
+- tapOn:
+    id: "category-archive"
 - extendedWaitUntil:
     visible: "This category cannot be deleted"
     timeout: 10000
-- assertVisible: "2 transactions use this category"
+- assertVisible: "The 2 transactions of “Sport” move to the category you choose."
 - tapOn: "Health"
-- takeScreenshot: categories-archive-sheet
-- tapOn: "Move and archive"
-
-# The archived category leaves the list and the app lands on it. Health now has its own 3 and the 2
-# of Sport. The row reads "Health, 5": the title and the count of entries.
+- takeScreenshot: categories-archive-confirm
+- tapOn:
+    id: "category-archive-confirm"
 - extendedWaitUntil:
-    visible: "Health.*"
+    visible: "“Sport” archived · 2 transactions moved"
     timeout: 10000
-- assertVisible: "Health, 5"
+- assertVisible: "Health.*5 entries.*"
 - assertNotVisible: "Sport.*"
+
+# 5. «Undo» on the toast puts every row back (D4).
+- tapOn: "Undo"
+- extendedWaitUntil:
+    visible: "Sport.*2 entries.*"
+    timeout: 10000
+- assertVisible: "Health.*3 entries.*"
+- takeScreenshot: categories-undo
+
+# 6. Archive again, and keep it.
+- tapOn: "Sport.*"
+- scrollUntilVisible:
+    element:
+      id: "category-archive"
+    timeout: 10000
+- tapOn:
+    id: "category-archive"
+- extendedWaitUntil:
+    visible: "This category cannot be deleted"
+    timeout: 10000
+- tapOn: "Health"
+- tapOn:
+    id: "category-archive-confirm"
+- extendedWaitUntil:
+    visible: "Health.*5 entries.*"
+    timeout: 10000
 
 # The archived category is on the list of archived ones, which the list reaches with a row of its own.
 - scrollUntilVisible:
-    element: "Archived categories.*"
+    element:
+      id: "categories-archived"
     direction: DOWN
-- tapOn: "Archived categories.*"
+- tapOn:
+    id: "categories-archived"
 - extendedWaitUntil:
     visible: "Sport.*"
     timeout: 10000

@@ -1,5 +1,6 @@
-# Profile settings (§6.8, §6.30): the time zone search, the permissions rows, pull to refresh with
-# no server, and the server screen of a phone that has no account.
+# Profile settings (§6.8, §6.30, redesign 3.6): Preferenze (the theme, the period, the time zone
+# search), the permissions rows, pull to refresh with no server, and the server screen of a phone
+# that has no account.
 #
 # WHERE IT STARTS
 # ---------------
@@ -41,7 +42,7 @@ name: Profile settings without a server
 - tapOn: "Profile"
 - extendedWaitUntil:
     visible:
-      id: "profile-guide"
+      id: "profile-preferences"
     timeout: 10000
 - takeScreenshot: settings-profile
 
@@ -55,11 +56,45 @@ name: Profile settings without a server
 - assertNotVisible: "Could not sync.*"
 - assertVisible: "Profile"
 - assertVisible:
-    id: "profile-guide"
+    id: "profile-preferences"
 - takeScreenshot: settings-after-pull
 
-# Time zone (D37). The row label holds its value, so the text is a pattern.
-- tapOn: "Time zone.*"
+# Preferenze (redesign 3.6, F4): the theme, the language, the period, the currency and the time
+# zone on one page. Profilo opens it from the «Account» group.
+- tapOn:
+    id: "profile-preferences"
+- extendedWaitUntil:
+    visible:
+      id: "prefs-theme-system"
+    timeout: 10000
+- assertVisible: "Preferences"
+- assertVisible: "Appearance"
+- assertVisible: "The current period"
+
+# The theme applies at once: there is nothing to save. The screenshot between shows it dark.
+- tapOn:
+    id: "prefs-theme-dark"
+- takeScreenshot: settings-preferences-dark
+- tapOn:
+    id: "prefs-theme-system"
+
+# The pay cycle asks for its start day (D9: a stepper, 1–28). A step changes the period box.
+- tapOn:
+    id: "prefs-period-cycle"
+- extendedWaitUntil:
+    visible: "Cycle start day"
+    timeout: 10000
+- takeScreenshot: settings-preferences-cycle-before
+- tapOn: "Later day"
+- takeScreenshot: settings-preferences-cycle-after
+
+# Time zone (D37). The picker is a pushed page with «‹ Preferences».
+- scrollUntilVisible:
+    element:
+      id: "prefs-timezone"
+    timeout: 20000
+- tapOn:
+    id: "prefs-timezone"
 - extendedWaitUntil:
     visible: "Search for a city"
     timeout: 10000
@@ -79,18 +114,28 @@ name: Profile settings without a server
 - pressKey: Enter
 - takeScreenshot: settings-timezone-search
 
-# A tap saves at once. The city then shows on the Profile row.
+# A tap saves at once. The city then shows on the Preferenze row. The row label holds its value,
+# so the text is a pattern.
 - tapOn: "Tokyo, .*"
 - tapOn:
     id: "back-button"
 - extendedWaitUntil:
-    visible: "Time zone.*Tokyo.*"
+    visible:
+      id: "prefs-timezone"
+      text: "Time zone.*Tokyo.*"
     timeout: 10000
 - takeScreenshot: settings-timezone-saved
 
+# Back to Profilo.
+- tapOn:
+    id: "back-button"
+- extendedWaitUntil:
+    visible:
+      id: "profile-preferences"
+    timeout: 10000
+
 # Permissions (§6.29): what onboarding's step 5 asked, asked again from Profile. The seed skips
-# onboarding, so nothing has been asked yet.
-# The row is below the fold of the Profile screen.
+# onboarding, so nothing has been asked yet. The row is in the «Account» group.
 - scrollUntilVisible:
     element: "Permissions.*"
     timeout: 20000

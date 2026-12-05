@@ -1750,7 +1750,7 @@ git commit -m "feat(mobile): the tag list and sheet with undo" -m "Co-Authored-B
 
 The flows read English text. Use the English values of the keys (`packages/i18n/src/locales/en.ts`).
 
-- [ ] **Step 1: `settings.yaml`**
+- [x] **Step 1: `settings.yaml`**
 
 After «Profile», wait for `profile-preferences`. Then:
 
@@ -1763,12 +1763,12 @@ After «Profile», wait for `profile-preferences`. Then:
 4. Tap `back-button` to Profilo. Continue with «Permissions.*» and «Server and sync.*» as today (they are in the
    «Account» group now: the scroll steps can stay).
 
-- [ ] **Step 2: `guide.yaml`**
+- [x] **Step 2: `guide.yaml`**
 
 Replace the steps «Profile → Period.*» with: tap `profile-preferences`, wait for `info-period`, tap it. The rest of
 the flow stays.
 
-- [ ] **Step 3: `categories.yaml`**
+- [x] **Step 3: `categories.yaml`**
 
 Rewrite after «Profile»:
 
@@ -1793,7 +1793,7 @@ Rewrite after «Profile»:
 Use the real English values of `categories.archiveMoveBody_other` and `categories.movedArchivedToast_other`: check
 them in `en.ts` before you write the assertions.
 
-- [ ] **Step 4: `tags.yaml`**
+- [x] **Step 4: `tags.yaml`**
 
 Rewrite after «Profile»:
 
@@ -1828,7 +1828,7 @@ apps/mobile/maestro/run.sh <udid> apps/mobile/maestro/tags.yaml --seed
 Expected: each flow passes. If no simulator is available, say so in the report and leave this step open. Do not
 mark it done.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git commit -m "test(mobile): Maestro flows of the redesign v2 profile" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- apps/mobile/maestro/settings.yaml apps/mobile/maestro/guide.yaml apps/mobile/maestro/categories.yaml apps/mobile/maestro/tags.yaml
