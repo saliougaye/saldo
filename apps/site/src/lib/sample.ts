@@ -102,7 +102,12 @@ export function goalState(goal: Sample['goals'][number], today: string): GoalSta
   return { ratio, pace, gap: Math.round(goal.saved - goal.target * pace) };
 }
 
-/** Recurring cost per month: weekly entries count 52/12 times. */
+/** What a sample entry costs in an average month: weekly entries count 52/12 times. */
+export function monthlyOf(entry: Sample['recurring'][number]): number {
+  return entry.cadence === 'weekly' ? Math.round((entry.amount * 52) / 12) : entry.amount;
+}
+
+/** Recurring cost per month. */
 export function recurringPerMonth(sample: Sample): {
   expenses: number;
   income: number;
@@ -111,12 +116,22 @@ export function recurringPerMonth(sample: Sample): {
   let expenses = 0;
   let income = 0;
   for (const entry of sample.recurring) {
-    const monthly =
-      entry.cadence === 'weekly' ? Math.round((entry.amount * 52) / 12) : entry.amount;
+    const monthly = monthlyOf(entry);
     if (monthly < 0) expenses += monthly;
     else income += monthly;
   }
   return { expenses, income, share: income > 0 ? Math.round((-expenses / income) * 100) : 0 };
+}
+
+/** The cards of Ricorrenti (redesign 3.6): monthly first, as the app orders them (A7). */
+export function recurringGroups(sample: Sample) {
+  return (['monthly', 'weekly'] as const)
+    .map((cadence) => {
+      const entries = sample.recurring.filter((entry) => entry.cadence === cadence);
+      const expensePerMonth = sum(entries.map(monthlyOf).filter((amount) => amount < 0));
+      return { cadence, entries, expensePerMonth };
+    })
+    .filter((group) => group.entries.length > 0);
 }
 
 export function recapFigures(sample: Sample) {

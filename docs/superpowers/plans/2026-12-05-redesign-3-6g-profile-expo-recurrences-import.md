@@ -1159,7 +1159,7 @@ AGENTS.md: a change to a screen that the site shows needs the same change in
 `apps/site/src/components/phone/screens/`. Spec 0.8a §04 maps «Ricorrenti» (`app/recurrences.tsx`) to
 `Recurring.astro`. The site has no automated tests (spec 0.8a D52): the gate is the build.
 
-- [ ] **Step 1: The groups of the sample**
+- [x] **Step 1: The groups of the sample**
 
 In `apps/site/src/lib/sample.ts`, take the monthly amount of an entry out of `recurringPerMonth` and add the groups:
 
@@ -1199,7 +1199,7 @@ export function recurringGroups(sample: Sample) {
 
 `recurringPerMonth` keeps its result: `Stats.astro` reads it too.
 
-- [ ] **Step 2: The screen**
+- [x] **Step 2: The screen**
 
 Rewrite the body of `Recurring.astro` with the same components (`TitleHead`, `Row`, `Mib`, `Amount`, `Bar`):
 
@@ -1216,7 +1216,7 @@ Rewrite the body of `Recurring.astro` with the same components (`TitleHead`, `Ro
 Use only classes that `apps/site/src/styles/phone.css` has. If the summary needs a new class, add it there, with the
 `@saldo/ui` tokens.
 
-- [ ] **Step 3: Build and commit**
+- [x] **Step 3: Build and commit**
 
 Run: `fnm exec --using=22.23.3 rtk proxy pnpm --filter site build`
 Expected: the build passes. A missing app string fails it (`appText` throws).
