@@ -4010,7 +4010,7 @@ git commit -m "feat(web): admin settings on tRPC, registration saves on tap" -m 
 - Create: `apps/web/app/(app)/admin/mcp/McpView.tsx`
 - Delete: `apps/web/app/(app)/admin/mcp/{McpSwitch.tsx,actions.ts,mcp.module.css}`
 
-- [ ] **Step 1: The page**
+- [x] **Step 1: The page**
 
 ```tsx
 // apps/web/app/(app)/admin/mcp/page.tsx
@@ -4037,7 +4037,7 @@ export default async function AdminMcpPage() {
 }
 ```
 
-- [ ] **Step 2: The view**
+- [x] **Step 2: The view**
 
 ```tsx
 // apps/web/app/(app)/admin/mcp/McpView.tsx
@@ -4184,7 +4184,7 @@ function McpCards({ t }: { t: Translate }) {
 Check: `rtk proxy rg -n "copy: |copied: " packages/i18n/src/locales/en.ts` — `web.connectors.copy` and
 `web.connectors.copied` exist (line about 2049). `AdminMessages` carries `web.connectors`.
 
-- [ ] **Step 3: Delete the old pieces**
+- [x] **Step 3: Delete the old pieces**
 
 ```bash
 git rm "apps/web/app/(app)/admin/mcp/McpSwitch.tsx" "apps/web/app/(app)/admin/mcp/actions.ts" "apps/web/app/(app)/admin/mcp/mcp.module.css"
@@ -4193,12 +4193,12 @@ git rm "apps/web/app/(app)/admin/mcp/McpSwitch.tsx" "apps/web/app/(app)/admin/mc
 Run: `rtk proxy rg -n "McpSwitch|mcp/actions|mcp.module.css|saveMcpEnabledAction" apps/web/app apps/web/src`
 Expected: no output.
 
-- [ ] **Step 4: Check that no admin file reads the old helpers**
+- [x] **Step 4: Check that no admin file reads the old helpers**
 
 Run: `rtk proxy rg -n "adminContext|PanelSwitch|PanelLink|PanelNav|SettingsSection|SettingsBox|SummaryRow|FormFoot|TextField|Segmented|sharedProps|actionApplied|revalidatePath|use server" "apps/web/app/(app)/admin"`
 Expected: no output.
 
-- [ ] **Step 5: Typecheck, lint, test and commit**
+- [x] **Step 5: Typecheck, lint, test and commit**
 
 Run: `rtk proxy pnpm --filter web typecheck`, `rtk proxy pnpm lint`, `rtk proxy pnpm --filter web test`
 Expected: no errors; no `lint/…` lines in your files; every web test passes. A failure in a file of another plan is
