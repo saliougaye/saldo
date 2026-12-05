@@ -1665,7 +1665,7 @@ git commit -m "docs(spec): archived accounts count in the net worth; Conti and A
 
 ### Task 9: Gates
 
-- [ ] **Step 1: Run the gates, forced and without the filter**
+- [x] **Step 1: Run the gates, forced and without the filter**
 
 ```bash
 eval "$(fnm env)" && fnm use 22
@@ -1678,7 +1678,7 @@ Expected: no `lint/…` line and no `× Some errors were emitted while running c
 TypeScript error; every test passes. `apps/web` and `apps/mobile` call `netWorth`: their tests must still pass.
 A failure that `main` also has is not from this plan: name it in your report and continue.
 
-- [ ] **Step 2: Tick the steps of this plan and commit**
+- [x] **Step 2: Tick the steps of this plan and commit**
 
 ```bash
 git commit -m "docs(plans): tick redesign 3.4a" -- docs/superpowers/plans/2026-12-05-redesign-3-4a-accounts-core-strings.md
