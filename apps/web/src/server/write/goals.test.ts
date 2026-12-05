@@ -1,3 +1,4 @@
+import { accountBalances } from '@saldo/core';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { createTestDatabase, type TestDatabase } from '../test/harness';
 import { createTestSession } from '../test/session';
@@ -26,6 +27,11 @@ async function onboarded() {
   await seedOnboarded(harness.db, userId);
 }
 const accounts = async () => (await readUserData(harness.db, userId)).accounts;
+/** Every account's balance on the fixture's day, read from the stored rows. */
+const balances = async () => {
+  const data = await readUserData(harness.db, userId);
+  return accountBalances(data.accounts, data.transactions, FIXTURE_NOW.toISOString().slice(0, 10));
+};
 
 const cardInput = {
   id: null,
@@ -291,16 +297,18 @@ describe('undoCloseGoal (redesign 3.5, D7)', () => {
       FIXTURE_NOW,
     );
     if (!saved.ok) throw new Error('goal');
+    const before = await balances();
     const closed = await closeGoal(harness.db, userId, saved.id, FIXTURE_NOW);
     if (!closed.ok) throw new Error('close');
     const pocket = (await accounts()).find((row) => row.id === saved.id);
     if (pocket === undefined) throw new Error('pocket');
-    return { id: saved.id, undo: closed.undo, version: pocket.updatedAt };
+    return { id: saved.id, undo: closed.undo, version: pocket.updatedAt, before };
   }
 
   it('reverts the whole close: the goal opens with its money, the settlement goes', async () => {
-    const { id, undo, version } = await closedGoal();
+    const { id, undo, version, before } = await closedGoal();
     expect(undo.createdTransactionIds).toHaveLength(1);
+    expect((await balances()).get(id)).toBe(0);
     const later = new Date(FIXTURE_NOW.getTime() + 60_000);
     expect(await undoCloseGoal(harness.db, userId, undo, version, later)).toEqual({ ok: true });
     const data = await readUserData(harness.db, userId);
@@ -308,6 +316,57 @@ describe('undoCloseGoal (redesign 3.5, D7)', () => {
     expect(data.transactions.some((row) => undo.createdTransactionIds.includes(row.id))).toBe(
       false,
     );
+    const after = await balances();
+    expect(after.get(id)).toBe(20000);
+    expect(after.get('acc-main')).toBe(before.get('acc-main'));
+  });
+
+  it('reverts «Li ho spesi» end to end: the expense and the rest go, the goal opens with its money', async () => {
+    await onboarded();
+    const saved = await saveGoal(
+      harness.db,
+      userId,
+      { ...input, deadline: null, savedBuffer: '400' },
+      FIXTURE_NOW,
+    );
+    if (!saved.ok) throw new Error('goal');
+    const before = await balances();
+    const spent = await saveTransaction(
+      harness.db,
+      userId,
+      {
+        id: null,
+        kind: 'expense',
+        buffer: '250',
+        date: '2026-09-28',
+        accountId: saved.id,
+        toAccountId: null,
+        categoryId: 'seed-category-groceries',
+        description: 'Volo',
+        tagIds: [],
+        excludeFromTotals: false,
+        closeGoalId: saved.id,
+      },
+      FIXTURE_NOW,
+    );
+    if (!spent.ok || spent.closeUndo === null) throw new Error('spent');
+    const closedBalances = await balances();
+    expect(closedBalances.get(saved.id)).toBe(0);
+    expect(closedBalances.get('acc-main')).toBe((before.get('acc-main') ?? 0) + 15000);
+    const pocket = (await accounts()).find((row) => row.id === saved.id);
+    if (pocket === undefined) throw new Error('pocket');
+    expect(pocket.archivedAt).not.toBeNull();
+
+    const later = new Date(FIXTURE_NOW.getTime() + 60_000);
+    expect(
+      await undoCloseGoal(harness.db, userId, spent.closeUndo, pocket.updatedAt, later),
+    ).toEqual({ ok: true });
+    const data = await readUserData(harness.db, userId);
+    expect(data.accounts.find((row) => row.id === saved.id)?.archivedAt).toBeNull();
+    expect(data.transactions.some((row) => row.id === spent.id)).toBe(false);
+    const after = await balances();
+    expect(after.get(saved.id)).toBe(40000);
+    expect(after.get('acc-main')).toBe(before.get('acc-main'));
   });
 
   it('refuses after 10 minutes, and after a later edit of the goal', async () => {

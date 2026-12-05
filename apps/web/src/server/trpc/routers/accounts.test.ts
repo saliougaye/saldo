@@ -340,10 +340,39 @@ describe('accounts router — the forms of 3.5', () => {
     if (closed.undo === null) throw new Error('no undo');
     await expect(
       (await callerFor(stranger.bearer)).accounts.undoCloseGoal(closed.undo),
-    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    ).rejects.toMatchObject({ code: 'CONFLICT' });
     await expect(
       (await callerFor(owner.bearer)).accounts.undoCloseGoal(closed.undo),
     ).resolves.toEqual({ ok: true });
+  });
+
+  it('refuses a close token that the client changed, and keeps the genuine one', async () => {
+    const session = await onboarded();
+    const id = await goalOf(session.userId, 'Viaggio', '200');
+    const caller = await callerFor(session.bearer);
+    const closed = await caller.accounts.closeGoal({ id });
+    if (closed.undo === null) throw new Error('no undo');
+    const token = closed.undo;
+    const edit = { id: 'rec-1', deleted: false, endDateBefore: '2026-03-31', endDateAfter: null };
+    const tampered = [
+      { ...token, undo: { ...token.undo, recurrences: [edit] } },
+      { ...token, undo: { ...token.undo, recurrences: [{ ...edit, endDateBefore: null }] } },
+      { ...token, undo: { ...token.undo, recurrences: [{ ...edit, deleted: true }] } },
+      { ...token, undo: { ...token.undo, tombstonedTransactionIds: ['tx-gone'] } },
+      { ...token, undo: { ...token.undo, createdTransactionIds: [] } },
+      { ...token, expectedUpdatedAt: new Date(0).toISOString() },
+      {
+        ...token,
+        signature: `${token.signature.slice(0, -1)}${token.signature.endsWith('A') ? 'B' : 'A'}`,
+      },
+      { ...token, signature: 'short' },
+    ];
+    for (const crafted of tampered) {
+      await expect(caller.accounts.undoCloseGoal(crafted)).rejects.toMatchObject({
+        code: 'CONFLICT',
+      });
+    }
+    await expect(caller.accounts.undoCloseGoal(token)).resolves.toEqual({ ok: true });
   });
 
   it('refuses another user’s goal edit, and never moves a goal to another account (D4)', async () => {

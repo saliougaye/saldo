@@ -28,7 +28,7 @@ import {
   undoGoalRestore,
 } from '../../write/goals';
 import { postedVersion } from '../../write/writeChanges';
-import { closeToken } from '../closeToken';
+import { closeToken, closeTokenIsGenuine } from '../closeToken';
 import { router, userProcedure } from '../init';
 import { financeScope } from '../scope';
 import { invalidInput, unwrapWrite } from '../writeFailed';
@@ -160,12 +160,20 @@ export const accountsRouter = router({
     );
     return { ok: true as const, undo: await closeToken(ctx, result.undo) };
   }),
-  /** «Annulla» after a close (D7). */
+  /** «Annulla» after a close (D7). A token that the server did not sign for this user is `conflict`. */
   undoCloseGoal: userProcedure
-    .input(z.object({ undo: closeGoalUndoSchema, expectedUpdatedAt: z.string().min(1).max(100) }))
+    .input(
+      z.object({
+        undo: closeGoalUndoSchema,
+        expectedUpdatedAt: z.string().min(1).max(100),
+        signature: z.string().min(1).max(100),
+      }),
+    )
     .mutation(async ({ ctx, input }) =>
       unwrapWrite(
-        await undoCloseGoal(ctx.db, ctx.user.id, input.undo, input.expectedUpdatedAt, ctx.now),
+        closeTokenIsGenuine(ctx.user.id, input)
+          ? await undoCloseGoal(ctx.db, ctx.user.id, input.undo, input.expectedUpdatedAt, ctx.now)
+          : { ok: false as const, error: 'conflict' as const },
       ),
     ),
 });

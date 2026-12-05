@@ -25,7 +25,7 @@ import { useWritesRefresh } from './useWritesRefresh';
 export type SaveInput = inferRouterInputs<AppRouter>['transactions']['save'];
 
 /** What «Annulla» after «Li ho spesi» sends back (D7): the close token, and the version the close wrote. */
-export type CloseUndoToken = { undo: CloseGoalUndo; expectedUpdatedAt: string };
+export type CloseUndoToken = { undo: CloseGoalUndo; expectedUpdatedAt: string; signature: string };
 
 /** The form as the user left it: what a refused optimistic save brings back. */
 export interface FormDraft {
