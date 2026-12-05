@@ -1,5 +1,5 @@
 ---
-import { ACCOUNT_TREND_MONTHS, monthEndDates } from '@saldo/core';
+import { ACCOUNT_TREND_MONTHS, getCurrency, monthEndDates } from '@saldo/core';
 import { formatMajor, formatMoneyParts, formatPeriodTick } from '@saldo/i18n';
 import { balanceLineGeometry } from '@saldo/ui';
 import type { SiteContent } from '../../../content/index';
@@ -28,7 +28,12 @@ const width = 326;
 const height = 130;
 const points = netWorthHistory(sample);
 const months = monthEndDates(sample.period.today, ACCOUNT_TREND_MONTHS);
-const geometry = balanceLineGeometry({ series: points, width, height });
+const geometry = balanceLineGeometry({
+  series: points,
+  width,
+  height,
+  minorDigits: getCurrency(currency).minorDigits,
+});
 const change = (points[points.length - 1] ?? 0) - (points[0] ?? 0);
 // Whole units with the sign before the symbol, as the app's `chartMoney`: «+€1,234».
 const digits = formatMajor(change, currency, locale, 'never');
