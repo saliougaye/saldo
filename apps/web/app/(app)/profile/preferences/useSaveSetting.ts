@@ -1,57 +1,57 @@
 'use client';
 
+import { useMutation } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { useState, useTransition } from 'react';
+import { createContext, useContext, useState } from 'react';
+import { useProfileInvalidation } from '../../../../src/client/invalidate';
+import { useTRPC } from '../../../../src/client/trpc';
+import { reasonOf } from '../../../../src/features/transactions/useTransactionForm';
 import type { SettingInput, SettingWriteError } from '../../../../src/server/write/settings';
-import { sharedProps } from '../../../../src/ui/sharedProps';
-import { saveSettingAction } from './actions';
 
-/** `web.preferences.error_<error>` for every error the action can return, and a throw. */
+/** `web.preferences.error_<error>` for every reason the save can give, and a failure without one. */
 export type SettingErrors = Record<SettingWriteError | 'unexpected', string>;
 
-const shared = sharedProps<SettingErrors>('SettingPanel');
-
-/** Gives every preference panel below it the errors, once for the five panels of the page. */
-export const SettingErrorsShared = shared.Provider;
+/** The errors of the page, once for every control of Preferenze. */
+export const SettingErrorsContext = createContext<SettingErrors | null>(null);
 
 /**
- * Save-on-choice, as the phone (`repos.settings.update` on tap). The choice shows at once; the
- * write follows, and `router.refresh()` re-renders the page — and the root layout, which is where
- * `lang` and `data-theme` are — with the settings as stored. A refused or thrown save says why and
- * the selection goes back to what the server last sent.
+ * Save on tap, as the phone (B7). The choice shows at once; the write follows. A refused save says why and the
+ * control goes back to the stored value. Language and theme refresh the page after the save: the root layout sets
+ * `lang` and `data-theme`.
  */
 export function useSaveSetting<T>(value: T) {
-  const errors = shared.useShared();
+  const errors = useContext(SettingErrorsContext);
+  if (errors === null) throw new Error('useSaveSetting needs SettingErrorsContext');
+  const trpc = useTRPC();
+  const invalidate = useProfileInvalidation();
   const router = useRouter();
-  // The choice made here, held against the value it replaced: once the server sends another value
-  // (the refresh landed, or a phone changed it meanwhile) the override no longer applies.
+  const mutation = useMutation(trpc.profile.preferences.save.mutationOptions());
+  // The choice made here, held against the value it replaced: once the server sends another value, the
+  // override no longer applies.
   const [override, setOverride] = useState<{ from: T; to: T } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
   const shown = override !== null && Object.is(override.from, value) ? override.to : value;
 
   const save = (input: SettingInput, next: T, onSaved?: () => void) => {
-    if (pending) return;
     setError(null);
     setOverride({ from: value, to: next });
-    startTransition(async () => {
-      let result: Awaited<ReturnType<typeof saveSettingAction>>;
-      try {
-        result = await saveSettingAction(input);
-      } catch {
+    mutation.mutate(input, {
+      onSuccess: async () => {
+        onSaved?.();
+        await invalidate.preferences();
+        if (input.key === 'language' || input.key === 'theme') router.refresh();
+      },
+      onError: (failure) => {
         setOverride(null);
-        setError(errors.unexpected);
-        return;
-      }
-      if (!result.ok) {
-        setOverride(null);
-        setError(errors[result.error]);
-        return;
-      }
-      onSaved?.();
-      router.refresh();
+        const reason = reasonOf(failure);
+        setError(
+          reason === 'invalid' || reason === 'notFound' || reason === 'conflict'
+            ? errors[reason]
+            : errors.unexpected,
+        );
+      },
     });
   };
 
-  return { shown, error, pending, save, clearError: () => setError(null) };
+  return { shown, error, pending: mutation.isPending, save, clearError: () => setError(null) };
 }

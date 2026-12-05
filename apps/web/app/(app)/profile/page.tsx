@@ -1,16 +1,7 @@
-import { AccountSection } from './account/AccountSection';
+import ProfilePreferencesPage from './preferences/page';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-/**
- * W10: `/profile` is the first section, «Profile». On a wide screen it shows beside the menu; below
- * 760px the frame shows the menu alone here, as the phone's list of groups (`SubnavLayout`).
- */
-export default function ProfilePage({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
-  return <AccountSection path="/profile" searchParams={searchParams} />;
-}
+/** `/profile` is Preferenze (D16). Below 760 px the frame shows the menu alone here (B3). */
+export default ProfilePreferencesPage;
