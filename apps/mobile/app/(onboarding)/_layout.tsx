@@ -17,7 +17,10 @@ export default function OnboardingLayout() {
           // iOS only honours this for fade-type transitions, which is the one used here.
           animationDuration: motion.stepExitMs,
         }}
-      />
+      >
+        {/* «Tutto pronto» comes after the write: nothing may go back from it (redesign 3.7, D2). */}
+        <Stack.Screen name="done" options={{ gestureEnabled: false }} />
+      </Stack>
     </OnboardingProvider>
   );
 }

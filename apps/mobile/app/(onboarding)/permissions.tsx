@@ -17,7 +17,12 @@ import { useDatabase } from '../../src/db/DatabaseProvider';
 import { finishOnboarding } from '../../src/features/onboarding/finish';
 import { StepFooter } from '../../src/features/onboarding/StepFooter';
 import { CHUNK, StepChunk, StepHeader } from '../../src/features/onboarding/StepHeader';
-import { ONBOARDING_STEPS, useOnboarding } from '../../src/features/onboarding/state';
+import { useOnboarding } from '../../src/features/onboarding/state';
+import {
+  FIRST_RUN_ROUTES,
+  useDefaultAccountName,
+  useFirstRunStep,
+} from '../../src/features/onboarding/steps';
 import { PermissionsList } from '../../src/features/permissions/PermissionsList';
 import {
   openSystemSettings,
@@ -29,16 +34,18 @@ import { enterTabs } from '../../src/navigation/history';
 import { Text } from '../../src/theme/Text';
 
 /**
- * §6.29 step 5, on both paths: notifications, camera and the app lock, one at a time. Our sentence
- * comes first and the system prompt only on «Attiva», because iOS shows it once per install and
- * the in-context requests rely on it for everyone who chose «Più tardi». «Inizia» writes
- * everything the steps collected.
+ * §6.29, the last step on both paths: notifications, camera and the app lock, one at a time. Our
+ * sentence comes first and the system prompt only on «Attiva», because iOS shows it once per install
+ * and the in-context requests rely on it for everyone who chose «Più tardi». «Inizia» writes
+ * everything the steps collected (redesign 3.7, A2), then «Tutto pronto» sums it up.
  */
 export default function PermissionsStep() {
   const router = useRouter();
   const { t } = useTranslation();
   const { repos, kv } = useDatabase();
   const { draft, setDraft } = useOnboarding();
+  const step = useFirstRunStep('permissions');
+  const defaultName = useDefaultAccountName();
   const system = useSystemPermissions();
   const [answers, setAnswers] = useState<Record<PermissionKey, PermissionAnswer>>({
     notifications: 'pending',
@@ -47,6 +54,8 @@ export default function PermissionsStep() {
   });
   // A ref, not state: two taps in one frame would both read a stale `false` and prompt twice.
   const asking = useRef(false);
+  // The same for «Inizia»: a second tap in the same frame must not write twice.
+  const finishing = useRef(false);
   const [saving, setSaving] = useState(false);
 
   // What the OS already decided fills the rows, and a return from the settings may upgrade them.
@@ -88,16 +97,26 @@ export default function PermissionsStep() {
   };
 
   const finish = () => {
+    if (finishing.current) return;
+    finishing.current = true;
     setSaving(true);
-    finishOnboarding(db, repos, kv, {
+    const wrote = finishOnboarding(db, repos, kv, {
       draft,
       translate: (key) => t(`seed.${key}`),
-      defaultName: (type) => t(`accounts.namePlaceholder.${type}`),
+      defaultName,
       today: todayLocal(),
       completedAt: new Date().toISOString(),
       timeZone: systemTimeZone(),
     });
-    enterTabs(router);
+    if (!wrote) {
+      // D3: nothing was written («Rivedi la configurazione iniziale», or a sync came first), so there is
+      // nothing to sum up.
+      enterTabs(router);
+      return;
+    }
+    // D2: «Tutto pronto» with nothing under it, so no swipe or back reaches a step that writes again.
+    if (router.canDismiss()) router.dismissAll();
+    router.replace(FIRST_RUN_ROUTES.done);
   };
 
   return (
@@ -105,14 +124,14 @@ export default function PermissionsStep() {
       footer={
         <StepFooter
           testID="onboarding-start"
-          label={t('common.start')}
+          label={step.actionLabel}
           loading={saving}
           onPress={finish}
         />
       }
     >
       <StepHeader
-        step={{ current: 5, total: ONBOARDING_STEPS }}
+        step={step.position}
         title={t('onboarding.permissionsTitle')}
         body={t('onboarding.permissionsBody')}
       />
