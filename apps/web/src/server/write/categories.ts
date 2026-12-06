@@ -10,6 +10,7 @@ import {
   categoryLook,
   categoryParentCandidates,
   childCategories,
+  childLookUpdates,
   getCurrency,
   MAX_COLOR_INDEX,
   newId,
@@ -289,6 +290,21 @@ export async function saveCategoryForm(
           basis: existing?.updatedAt ?? null,
         },
       ];
+      // D5, F7, review 3.6 R3: a main category gives its new look to its children, in the same batch.
+      for (const update of childLookUpdates(data.categories, {
+        id,
+        parentId: input.parentId,
+        ...look,
+      })) {
+        const child = data.categories.find((row) => row.id === update.id);
+        if (child === undefined) continue;
+        writes.push({
+          entity: 'category',
+          id: child.id,
+          data: { ...unstamped(child), icon: update.icon, colorIndex: update.colorIndex },
+          basis: child.updatedAt,
+        });
+      }
 
       const budget = categoryBudgetPlan({
         categoryId: id,

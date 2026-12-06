@@ -2472,7 +2472,7 @@ git commit -m "fix(web): the recurrence form edits the description, counts from 
 - Modify: `apps/web/src/server/write/categories.ts` (`saveCategoryForm`, after the `writes` array, ~line 286)
 - Modify: `apps/web/src/server/write/categories.test.ts` (`describe('saveCategoryForm (redesign 3.6, D5, D6)')`)
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 In `apps/web/src/server/write/categories.test.ts`, inside `describe('saveCategoryForm (redesign 3.6, D5, D6)', …)`,
 add:
@@ -2511,7 +2511,7 @@ add:
 Run: `rtk proxy pnpm --filter web exec vitest run src/server/write/categories.test.ts`
 Expected: FAIL (the children keep `house`).
 
-- [ ] **Step 2: Write the children in the same batch**
+- [x] **Step 2: Write the children in the same batch**
 
 In `apps/web/src/server/write/categories.ts`, add `childLookUpdates` to the import of `@saldo/core`. In
 `saveCategoryForm`, right after the `const writes: EntityWrite[] = [ … ];` array, add:
@@ -2532,7 +2532,7 @@ In `apps/web/src/server/write/categories.ts`, add `childLookUpdates` to the impo
 
 Run the test again. Expected: PASS.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git commit -m "fix(web): a main category gives its new look to its children" -m "Review of 3.6, R3: core childLookUpdates, as the phone." -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- apps/web/src/server/write/categories.ts apps/web/src/server/write/categories.test.ts

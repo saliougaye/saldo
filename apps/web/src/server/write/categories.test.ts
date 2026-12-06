@@ -342,6 +342,35 @@ describe('saveCategoryForm (redesign 3.6, D5, D6)', () => {
     expect(cleared).toEqual({ ok: true, id: created.id });
     expect(await own()).toEqual([]);
   });
+
+  it('gives the new look of a main category to its children (bug: review 3.6 R3, the web left them on the old look)', async () => {
+    await onboarded();
+    await category('cat-home', { icon: 'house', colorIndex: 2 });
+    await category('cat-rent', { parentId: 'cat-home', icon: 'house', colorIndex: 2 });
+    await category('cat-old', {
+      parentId: 'cat-home',
+      icon: 'house',
+      colorIndex: 2,
+      archivedAt: FIXTURE_NOW.toISOString(),
+    });
+    const home = await find('cat-home');
+    const result = await saveCategoryForm(
+      harness.db,
+      userId,
+      {
+        ...formInput,
+        id: 'cat-home',
+        name: 'Casa',
+        icon: 'key',
+        colorIndex: 5,
+        expectedUpdatedAt: home?.updatedAt,
+      },
+      later,
+    );
+    expect(result).toEqual({ ok: true, id: 'cat-home' });
+    expect(await find('cat-rent')).toMatchObject({ icon: 'key', colorIndex: 5 });
+    expect(await find('cat-old')).toMatchObject({ icon: 'key', colorIndex: 5 });
+  });
 });
 
 describe('archiveCategoryWithUndo and undoArchiveCategory (redesign 3.6, D4)', () => {
