@@ -169,8 +169,11 @@ function matchesOf(input: ImportMatchesInput): ImportValueMatches {
   };
 }
 
-/** The context of the plan: the session user's own rows only (A8). A choice outside them is ignored by core. */
-function contextOf(
+/**
+ * The context of the plan: the session user's own rows only (A8). A choice outside them is ignored by core. The
+ * first run plans with it too, over rows that are still empty (redesign 3.7c, C2).
+ */
+export function contextOf(
   data: UserData,
   currency: CurrencyCode,
   matches: ImportMatchesInput | undefined,
@@ -214,20 +217,18 @@ export type PreviewResult =
   | { ok: true; preview: ImportPreview }
   | { ok: false; error: ImportError };
 
-/** «Anteprima» (§11.3 step 4): the plan of the file with the user's choices. It writes nothing. */
-export async function previewImport(
-  db: ServerDatabase,
-  userId: string,
-  input: ImportInput,
-): Promise<PreviewResult> {
-  const file = readImportFile(input.text, input.mapping);
-  if (!file.ok) return file;
-  const data = await readUserData(db, userId);
-  if (data.settings === null) return { ok: false, error: 'notFound' };
-  const context = contextOf(data, data.settings.currency, input.matches);
-  const plan = planImport(file.rows, input.mapping, context);
+/** The plan of a file over the user's rows, and its preview (§11.3 step 4). It writes nothing. */
+export function planWithPreview(
+  rows: string[][],
+  mapping: ImportMapping,
+  data: UserData,
+  currency: CurrencyCode,
+  matches: ImportMatchesInput | undefined,
+): { plan: ImportPlan; preview: ImportPreview } {
+  const context = contextOf(data, currency, matches);
+  const plan = planImport(rows, mapping, context);
   return {
-    ok: true,
+    plan,
     preview: {
       summary: {
         imported: plan.transactions.length,
@@ -247,10 +248,30 @@ export async function previewImport(
         categoryName: row.categoryName,
         description: row.description,
       })),
-      values: importFileValues(file.rows, input.mapping, context),
+      values: importFileValues(rows, mapping, context),
       candidates: importMatchCandidates(data),
     },
   };
+}
+
+/** «Anteprima» (§11.3 step 4): the plan of the file with the user's choices. It writes nothing. */
+export async function previewImport(
+  db: ServerDatabase,
+  userId: string,
+  input: ImportInput,
+): Promise<PreviewResult> {
+  const file = readImportFile(input.text, input.mapping);
+  if (!file.ok) return file;
+  const data = await readUserData(db, userId);
+  if (data.settings === null) return { ok: false, error: 'notFound' };
+  const { preview } = planWithPreview(
+    file.rows,
+    input.mapping,
+    data,
+    data.settings.currency,
+    input.matches,
+  );
+  return { ok: true, preview };
 }
 
 /**
@@ -258,7 +279,16 @@ export async function previewImport(
  * existing account and category by id, or at the row that this batch creates for its name. The batch never
  * matches by name again: that would undo a «Crea nuovo» (A8).
  */
-export function importWrites(data: UserData, plan: ImportPlan, now: Date): EntityWrite[] {
+export function importWrites(
+  data: UserData,
+  plan: ImportPlan,
+  now: Date,
+  /**
+   * The opening balance of each new account, by the name the plan gives it (the first run, redesign 3.7c, C3).
+   * Without it, or without a name, an account opens at 0, as the profile import does.
+   */
+  options: { openingBalances?: ReadonlyMap<string, MinorUnits> } = {},
+): EntityWrite[] {
   const meta = { createdAt: now.toISOString(), deletedAt: null };
   const writes: EntityWrite[] = [];
 
@@ -275,7 +305,7 @@ export function importWrites(data: UserData, plan: ImportPlan, now: Date): Entit
         name,
         type: 'checking',
         institution: null,
-        openingBalance: 0,
+        openingBalance: options.openingBalances?.get(name) ?? 0,
         includeInSpendable: true,
         colorIndex: 0,
         icon: 'landmark',

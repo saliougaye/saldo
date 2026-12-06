@@ -544,7 +544,7 @@ git commit -m "feat(web): import pieces and tiles for the first run" -m "Co-Auth
 The existing `routers/profile/import.test.ts` covers the preview and the apply. The opening balances get their test
 in Task 4, through the first run that uses them.
 
-- [ ] **Step 1: Export `contextOf`**
+- [x] **Step 1: Export `contextOf`**
 
 In `apps/web/src/server/write/import.ts`, replace line 172–173:
 
@@ -563,7 +563,7 @@ with:
 export function contextOf(
 ```
 
-- [ ] **Step 2: Split the preview from its read**
+- [x] **Step 2: Split the preview from its read**
 
 Replace lines 216–254 (the doc comment of `previewImport` and the function) with:
 
@@ -626,7 +626,7 @@ export async function previewImport(
 }
 ```
 
-- [ ] **Step 3: Let `importWrites` open the new accounts at a balance**
+- [x] **Step 3: Let `importWrites` open the new accounts at a balance**
 
 Replace line 261:
 
@@ -655,7 +655,7 @@ In the same function, replace `openingBalance: 0,` with:
         openingBalance: options.openingBalances?.get(name) ?? 0,
 ```
 
-- [ ] **Step 4: Typecheck and run the import tests**
+- [x] **Step 4: Typecheck and run the import tests**
 
 Run: `rtk proxy pnpm --filter web typecheck`
 Expected: no `error TS`.
@@ -663,7 +663,7 @@ Expected: no `error TS`.
 Run: `rtk proxy pnpm --filter web exec vitest run src/server/trpc/routers/profile/import.test.ts`
 Expected: every test passes.
 
-- [ ] **Step 5: Format and commit**
+- [x] **Step 5: Format and commit**
 
 Run: `rtk proxy pnpm exec biome check --write apps/web/src/server/write/import.ts`
 Expected: no `lint/…` line.
