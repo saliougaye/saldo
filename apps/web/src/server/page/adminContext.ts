@@ -13,7 +13,7 @@ export interface AdminContext extends WebI18n {
 }
 
 /**
- * What an admin page needs to speak: the admin's language and time zone. It is `readPage` without
+ * What an admin page needs to speak: the admin's language and time zone. It is `readFrame` without
  * the redirect to `/onboarding`: an admin who has never onboarded still administers the instance
  * (§17.1.7), with the language the browser asks for and the instance's default zone.
  */

@@ -15,7 +15,7 @@ export interface PageFrame extends PageState, WebI18n {
  * The beginning of a page on tRPC (tRPC spec §07): what the frame needs and nothing else. It gives the period,
  * «today», the currency and the translator. It gives no rows: the islands read them through tRPC.
  *
- * An account without a `settings` row has never onboarded: it goes to `/onboarding`, as `readPage` sends it.
+ * An account without a `settings` row has never onboarded: it goes to `/onboarding`.
  * `loadUserData` is the `cache()`d load that the layout and the tRPC server context share.
  */
 export async function readFrame(

@@ -25,7 +25,7 @@ export const dynamic = 'force-dynamic';
  * otherwise the client's card, the scopes and the answer.
  *
  * `adminContext` is used for what it is — the signed-in person's language and zone, without
- * `readPage`'s detour to `/onboarding` — so a member who never onboarded can still answer.
+ * `readFrame`'s detour to `/onboarding` — so a member who never onboarded can still answer.
  */
 export default async function ConsentPage({
   searchParams,

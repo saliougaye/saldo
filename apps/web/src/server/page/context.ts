@@ -6,16 +6,11 @@ import {
   type Settings,
   type UserData,
 } from '@saldo/core';
-import { redirect } from 'next/navigation';
 import {
   PERIOD_PARAM,
   periodFromParam,
   type WebPeriodView,
 } from '../../features/period/periodParams';
-import { userI18n, type WebI18n } from '../../i18n/server';
-import { requireWebUser } from '../auth/currentUser';
-import { env } from '../env';
-import { loadUserData } from '../userData/load';
 import { todayFor } from '../userData/today';
 
 export interface PageState {
@@ -66,38 +61,4 @@ export function narrowParams(
     narrowed[key] = Array.isArray(value) ? value[0] : value;
   }
   return narrowed;
-}
-
-export interface PageContext extends PageState, WebI18n {
-  /** `role` was read with the session: good for a render, not for a Server Action (`isAdmin`). */
-  user: { id: string; displayName: string; email: string; role: string | null };
-  data: UserData;
-  /** The query narrowed once, for the parameters a page reads itself (`?t=`, `?q=`, `?a=`…). */
-  params: Record<string, string | undefined>;
-}
-
-/**
- * The whole beginning of a page under `(app)`, so its first line is `await readPage(searchParams)`
- * and nothing else. It takes the promise Next hands the page and narrows the query **here**: a page
- * that awaited it a second time could narrow it differently. `loadUserData` is shared with the layout.
- *
- * An account with no `settings` row has never onboarded (§17.1.2): every page sends it to
- * `/onboarding` before it builds the page state. `redirect` throws, so nothing after it runs.
- */
-export async function readPage(
-  searchParams: Promise<Record<string, string | string[] | undefined>>,
-): Promise<PageContext> {
-  // Start together what does not depend on each other. The query does not depend on the user, and
-  // `userI18n` awaits the same `cache()`d `loadUserData`, so it adds no query.
-  const [user, rawParams] = await Promise.all([requireWebUser(), searchParams]);
-  const [data, i18n] = await Promise.all([loadUserData(user.id), userI18n(user.id)]);
-  if (data.settings === null) redirect('/onboarding');
-  const params = narrowParams(rawParams);
-  return {
-    ...pageState({ data, now: new Date(), fallbackTimeZone: env().defaultTimeZone, params }),
-    ...i18n,
-    user: { id: user.id, displayName: user.displayName, email: user.email, role: user.role },
-    data,
-    params,
-  };
 }

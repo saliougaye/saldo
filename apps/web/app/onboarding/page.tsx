@@ -23,7 +23,7 @@ export const dynamic = 'force-dynamic';
 
 /**
  * §17.1.3, decision 11 of 0.3e-1: a web-first account's first screen. Every page under `(app)`
- * sends an account with no settings here (`readPage`), and this one sends an onboarded account
+ * sends an account with no settings here (`readFrame`), and this one sends an onboarded account
  * home — a phone may have finished it meanwhile. Everything the flow shows is resolved here: the
  * client gets plain strings and plain data, never a catalog.
  */
