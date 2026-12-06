@@ -552,8 +552,11 @@ Let `today = todayLocal()`.
   Template edits keep going through the scope sheet from an occurrence.
 
 **Redesign 3.6 (Profile).** The cadence chips are «Ogni mese», «Ogni 2 mesi», «Ogni settimana», «Ogni anno» and
-«Personalizzato…» (`RECURRENCE_PRESETS`). «Modifica ricorrenza» changes the amount, the name, the cadence and the
-end (`planRecurrenceFormSave`). «Le modifiche valgono per» has two choices. «Le prossime» splits the series at its
+«Personalizzato…» (`RECURRENCE_PRESETS`). The title of a series is its description, else «Trasferimento» for a
+transfer, else its category name (`recurrenceTitle`). «Dopo N volte» counts from the start of the series on the same
+cadence, and from the first date of the new series on a new cadence (`recurrenceCountAnchor`). Both apps use these two
+rules (review of 3.6). «Modifica ricorrenza» changes the amount, the name, the cadence and the end
+(`planRecurrenceFormSave`). «Le modifiche valgono per» has two choices. «Le prossime» splits the series at its
 next date: the old series ends today and a new series starts. «Anche quelle già registrate» also writes the new
 amount and name on the recorded rows. A series with no recorded row yet (no live row dated up to today) changes in
 place, whatever the scope: it keeps its id, and its upcoming rows take the new amount and name (3.6i; the user

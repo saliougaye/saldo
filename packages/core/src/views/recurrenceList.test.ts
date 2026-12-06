@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Recurrence } from '../entities';
-import { recurrenceListView } from './recurrenceList';
+import { recurrenceListView, recurrenceTitle } from './recurrenceList';
 
 const TODAY = '2026-09-15';
 
@@ -89,5 +89,18 @@ describe('recurrenceListView (redesign 3.6)', () => {
   it('lists the ended series under «Finite», the last ended first, and counts the live ones', () => {
     expect(view.ended.map((row) => row.recurrence.id)).toEqual(['old-gym', 'older-gym']);
     expect(view.activeCount).toBe(6);
+  });
+});
+
+describe('recurrenceTitle (review 3.6 R6)', () => {
+  it('names a series by its description, else the transfer label, else its category (bug: the web showed «—» for a transfer)', () => {
+    expect(recurrenceTitle({ kind: 'expense', description: ' Affitto ' }, 'Casa', 'Transfer')).toBe(
+      'Affitto',
+    );
+    expect(recurrenceTitle({ kind: 'transfer', description: '' }, null, 'Transfer')).toBe(
+      'Transfer',
+    );
+    expect(recurrenceTitle({ kind: 'expense', description: '' }, 'Casa', 'Transfer')).toBe('Casa');
+    expect(recurrenceTitle({ kind: 'income', description: '' }, null, 'Transfer')).toBe('');
   });
 });

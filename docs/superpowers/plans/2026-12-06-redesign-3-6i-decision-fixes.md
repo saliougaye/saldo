@@ -1743,7 +1743,7 @@ git commit -m "fix(core): templates and budgets are uses of a category" -m "A ca
 - Modify: `packages/core/src/recurrencePlans.ts`, `packages/core/src/recurrencePlans.test.ts`
 - Modify: `docs/superpowers/specs/2026-09-10-saldo-poc-spec.md` §5.9
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 In `packages/core/src/views/recurrenceList.test.ts`, change the import to
 `import { recurrenceListView, recurrenceTitle } from './recurrenceList';` and add at the end:
@@ -1794,12 +1794,12 @@ describe('recurrenceCountAnchor (review 3.6 R2)', () => {
 });
 ```
 
-- [ ] **Step 2: Run them and make sure that they fail**
+- [x] **Step 2: Run them and make sure that they fail**
 
 Run: `rtk proxy pnpm --filter @saldo/core exec vitest run src/views/recurrenceList.test.ts src/recurrencePlans.test.ts`
 Expected: FAIL (`recurrenceTitle` and `recurrenceCountAnchor` do not exist).
 
-- [ ] **Step 3: Add the two rules**
+- [x] **Step 3: Add the two rules**
 
 At the end of `packages/core/src/views/recurrenceList.ts`, add:
 
@@ -1843,12 +1843,12 @@ export function recurrenceCountAnchor(
 }
 ```
 
-- [ ] **Step 4: Run the tests**
+- [x] **Step 4: Run the tests**
 
 Run: `rtk proxy pnpm --filter @saldo/core exec vitest run src/views/recurrenceList.test.ts src/recurrencePlans.test.ts`
 Expected: PASS.
 
-- [ ] **Step 5: Amend the spec and commit**
+- [x] **Step 5: Amend the spec and commit**
 
 In §5.9, in the paragraph «**Redesign 3.6 (Profile).**», after the first sentence (the cadence chips), add:
 

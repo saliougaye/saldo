@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { Account, Recurrence } from './entities';
-import { planStopRecurrence } from './recurrence';
+import { endDateAfterCount, planStopRecurrence } from './recurrence';
 import {
   canUndoStopRecurrence,
   nextOccurrences,
   pendingOccurrences,
   planRecurrenceFormSave,
   planRecurrenceRuleChange,
+  recurrenceCountAnchor,
   recurrencePresetCadence,
   recurrencePresetOf,
   type StopRecurrenceUndo,
@@ -64,6 +65,34 @@ describe('nextOccurrences', () => {
       '2026-09-27',
       '2026-10-27',
     ]);
+  });
+});
+
+describe('recurrenceCountAnchor (review 3.6 R2)', () => {
+  it('counts a new cadence from its first date after today, so «Dopo 6 volte» makes six rows (bug: the web counted from the old start and stopped the series)', () => {
+    const cadence = { frequency: 'monthly' as const, interval: 2 };
+    // Every two months from 27 January: the first date after 15 September is 27 September.
+    const anchor = recurrenceCountAnchor(RENT, cadence, TODAY);
+    expect(anchor).toBe('2026-09-27');
+    const endDate = endDateAfterCount({ ...cadence, startDate: anchor }, 6);
+    const result = planRecurrenceFormSave({
+      ...BASE,
+      values: {
+        amount: 78000,
+        description: 'Affitto',
+        rule: { ...cadence, endDate },
+        scope: 'following',
+      },
+    });
+    if (!result.ok || result.plan.create === null) throw new Error('no new series');
+    expect(result.plan.create).toMatchObject({ startDate: '2026-09-27', endDate });
+    expect(nextOccurrences(result.plan.create, '2026-09-26', 10)).toHaveLength(6);
+  });
+
+  it('keeps the start of the series on the same cadence', () => {
+    expect(recurrenceCountAnchor(RENT, { frequency: 'monthly', interval: 1 }, TODAY)).toBe(
+      '2026-01-27',
+    );
   });
 });
 

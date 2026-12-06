@@ -61,6 +61,25 @@ export function nextOccurrences(
 }
 
 /**
+ * Where «Dopo N volte» starts to count (§5.9, review 3.6 R2): the start of the series on the same cadence; else the
+ * first date that the new cadence fires after today, where `planRecurrenceFormSave` starts the new series. Both apps
+ * pass the result to `endDateAfterCount`.
+ */
+export function recurrenceCountAnchor(
+  recurrence: Pick<Recurrence, 'frequency' | 'interval' | 'startDate'>,
+  cadence: RecurrenceCadence,
+  today: LocalDate,
+): LocalDate {
+  if (cadence.frequency === recurrence.frequency && cadence.interval === recurrence.interval) {
+    return recurrence.startDate;
+  }
+  return (
+    nextOccurrence({ ...cadence, startDate: recurrence.startDate, endDate: null }, today) ??
+    recurrence.startDate
+  );
+}
+
+/**
  * The occurrences that must exist and do not yet (§5.9, redesign 3.6 D2). The phone runs it after every
  * recurrence write and on start; the web server runs it after a recurrence write of the web. Both build the ids
  * with `occurrenceId`, so the two apps never make two rows for one date. `existingIds` holds tombstones too.

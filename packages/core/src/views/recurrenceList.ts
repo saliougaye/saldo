@@ -102,3 +102,18 @@ export function recurrenceListView(
     activeCount: live.length,
   };
 }
+
+/**
+ * The title of a series (§6.33, review 3.6 R6): its description; else the transfer label for a transfer; else its
+ * category name; else `''` (the app shows its «—»). Both apps call it, so a series has one name everywhere.
+ */
+export function recurrenceTitle(
+  template: Pick<Recurrence['template'], 'kind' | 'description'>,
+  categoryName: string | null,
+  transferLabel: string,
+): string {
+  const description = template.description.trim();
+  if (description !== '') return description;
+  if (template.kind === 'transfer') return transferLabel;
+  return categoryName ?? '';
+}
