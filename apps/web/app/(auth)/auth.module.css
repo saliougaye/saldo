@@ -144,5 +144,7 @@
    use this class too, so plan 3.7c needs no rule of its own. */
 .page:has([data-auth-split]) {
   display: block;
+  /* Chromium aligns block children by `justify-items` too: `normal`, or the frame shrinks to its content. */
+  place-items: normal;
   padding: 0;
 }
