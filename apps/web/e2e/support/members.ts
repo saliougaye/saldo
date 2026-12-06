@@ -78,11 +78,12 @@ export async function createMember(
   const page = await context.newPage();
   const authenticator = await addVirtualAuthenticator(page);
 
+  // Redesign 3.7 (E1): the invite code first, then the name and the email, then the passkey.
   await page.goto('/register');
+  await page.getByLabel(t('web.auth.inviteLabel')).fill(code);
+  await page.getByRole('button', { name: t('common.continue') }).click();
   await page.getByLabel(t('web.auth.nameLabel')).fill(options.name);
   await page.getByLabel(t('web.auth.emailLabel')).fill(options.email);
-  await page.getByRole('button', { name: t('common.continue') }).click();
-  await page.getByLabel(t('web.auth.inviteLabel')).fill(code);
   await page.getByRole('button', { name: t('common.continue') }).click();
   await page.getByRole('button', { name: t('web.auth.passkeyButton') }).click();
   await page.waitForURL(/\/(home|onboarding)$/);

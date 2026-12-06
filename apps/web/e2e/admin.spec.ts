@@ -359,9 +359,6 @@ test.describe('invites', () => {
     });
     const register = await visitor.newPage();
     await register.goto('/register');
-    await register.getByLabel(t('web.auth.nameLabel')).fill('Zio');
-    await register.getByLabel(t('web.auth.emailLabel')).fill('zio@e2e.test');
-    await register.getByRole('button', { name: t('common.continue') }).click();
     await register.getByLabel(t('web.auth.inviteLabel')).fill(code);
     await register.getByRole('button', { name: t('common.continue') }).click();
     // The invite step turns it down: the passkey step is never reached.

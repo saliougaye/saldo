@@ -5,7 +5,7 @@ import { clientHeaders, E2E_ORIGIN } from '../env';
 import { addVirtualAuthenticator, type VirtualAuthenticator } from './authenticator';
 import { ADMIN_STORAGE } from './state';
 
-/** `/register`, step 1: the name and the email, then «Continua». */
+/** `/register`, the who step (step 2 where the server asks for a code): the name and the email, then «Continua». */
 export async function fillIdentity(
   page: Page,
   t: Translate,
@@ -16,7 +16,7 @@ export async function fillIdentity(
   await page.getByRole('button', { name: t('common.continue') }).click();
 }
 
-/** `/register`, step 2: the invite code, then «Continua». */
+/** `/register`, step 1 (redesign 3.7, E1): the invite code, then «Continua». */
 export async function fillInvite(page: Page, t: Translate, code: string): Promise<void> {
   await page.getByLabel(t('web.auth.inviteLabel')).fill(code);
   await page.getByRole('button', { name: t('common.continue') }).click();

@@ -15,23 +15,53 @@ import { addVirtualAuthenticator, unknownCredential } from './support/authentica
 import { createMember, mintInvite } from './support/members';
 
 test.describe('register with an invite', () => {
-  test('a wrong code is refused on the invite step and the person can retry', async ({
+  test('the steps are the code, then who, then the passkey (E1)', async ({
     page,
     t,
     authenticator,
   }) => {
     await page.goto('/register');
-    await fillIdentity(page, t, { name: 'Marta', email: 'marta@e2e.test' });
     await expect(page.getByRole('heading', { name: t('web.auth.inviteTitle') })).toBeVisible();
+    await expect(
+      page.getByRole('img', { name: t('onboarding.step', { current: 1, total: 3 }) }),
+    ).toBeVisible();
+    await expect(page.getByText(t('web.auth.artBody'))).toBeVisible();
 
+    await fillInvite(page, t, await mintInvite('Ordine'));
+    await expect(page.getByRole('heading', { name: t('web.auth.registerTitle') })).toBeFocused();
+    await fillIdentity(page, t, { name: 'Ordine', email: 'ordine@e2e.test' });
+    await expect(page.getByRole('heading', { name: t('web.auth.passkeyTitle') })).toBeFocused();
+    await expect(
+      page.getByText(t('web.auth.passkeyAccount', { name: 'Ordine', email: 'ordine@e2e.test' })),
+    ).toBeVisible();
+
+    // «Indietro» goes back one step and keeps what was typed.
+    await page.getByRole('button', { name: t('common.back') }).click();
+    await expect(page.getByLabel(t('web.auth.emailLabel'))).toHaveValue('ordine@e2e.test');
+    await page.getByRole('button', { name: t('common.continue') }).click();
+    await page.getByRole('button', { name: t('web.auth.passkeyButton') }).click();
+    await expect(page).toHaveURL(/\/onboarding$/);
+    expect(await authenticator.credentials()).toHaveLength(1);
+  });
+
+  test('a wrong code is refused on the code step, with the focus on the message, and the person can retry (E18)', async ({
+    page,
+    t,
+    authenticator,
+  }) => {
+    await page.goto('/register');
     await fillInvite(page, t, 'AAAA-BBBB-CCCC-DDDD');
-    await expect(alertWith(page, t('web.auth.invalidInviteTitle'))).toBeVisible();
-    // Still on the invite step, with nothing spent: no passkey was asked for.
+    await expect(alertWith(page, t('web.auth.invalidInviteTitle'))).toBeFocused();
+    await expect(page.getByLabel(t('web.auth.inviteLabel'))).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    );
+    // Still on the code step, with nothing spent: no passkey was asked for.
     await expect(page.getByRole('heading', { name: t('web.auth.inviteTitle') })).toBeVisible();
     expect(await authenticator.credentials()).toHaveLength(0);
 
     await fillInvite(page, t, await mintInvite('Marta'));
-    await expect(page.getByRole('heading', { name: t('web.auth.passkeyTitle') })).toBeVisible();
+    await fillIdentity(page, t, { name: 'Marta', email: 'marta@e2e.test' });
     await page.getByRole('button', { name: t('web.auth.passkeyButton') }).click();
     await expect(page).toHaveURL(/\/onboarding$/);
     expect(await authenticator.credentials()).toHaveLength(1);
@@ -44,20 +74,33 @@ test.describe('register with an invite', () => {
     const firstPage = await first.newPage();
     await addVirtualAuthenticator(firstPage);
     await firstPage.goto('/register');
-    await fillIdentity(firstPage, t, { name: 'Prima', email: 'prima@e2e.test' });
     await fillInvite(firstPage, t, code);
+    await fillIdentity(firstPage, t, { name: 'Prima', email: 'prima@e2e.test' });
     await firstPage.getByRole('button', { name: t('web.auth.passkeyButton') }).click();
     await expect(firstPage).toHaveURL(/\/onboarding$/);
     await first.close();
 
     await page.goto('/register');
-    await fillIdentity(page, t, { name: 'Seconda', email: 'seconda@e2e.test' });
     await fillInvite(page, t, code);
     await expect(alertWith(page, t('web.auth.invalidInviteTitle'))).toBeVisible();
     await expect(page.getByRole('heading', { name: t('web.auth.inviteTitle') })).toBeVisible();
   });
 
-  test('an email already in use is refused on the identity step', async ({
+  test('an invite link fills the code and checks it at once (E2)', async ({ page, t }) => {
+    const code = await mintInvite('Link');
+    await page.goto(`/register?invite=${encodeURIComponent(code)}`);
+    await expect(page.getByRole('heading', { name: t('web.auth.registerTitle') })).toBeVisible();
+    await page.getByRole('button', { name: t('common.back') }).click();
+    await expect(page.getByLabel(t('web.auth.inviteLabel'))).toHaveValue(code.toUpperCase());
+  });
+
+  test('a bad invite link stays on the code step, with the refusal (E2)', async ({ page, t }) => {
+    await page.goto('/register?invite=AAAA-BBBB-CCCC-DDDD');
+    await expect(alertWith(page, t('web.auth.invalidInviteTitle'))).toBeFocused();
+    await expect(page.getByRole('heading', { name: t('web.auth.inviteTitle') })).toBeVisible();
+  });
+
+  test('an email already in use is refused on the who step, behind a good code (E1, E18)', async ({
     browser,
     page,
     t,
@@ -67,21 +110,22 @@ test.describe('register with an invite', () => {
     await member.context.close();
 
     await page.goto('/register');
-    await fillIdentity(page, t, { name: 'Elena bis', email: 'elena.auth@e2e.test' });
     await fillInvite(page, t, await mintInvite('Elena bis'));
+    await fillIdentity(page, t, { name: 'Elena bis', email: 'elena.auth@e2e.test' });
     await page.getByRole('button', { name: t('web.auth.passkeyButton') }).click();
 
     // The refusal comes back to the step that owns the email, with the field marked.
-    await expect(alertWith(page, t('web.auth.emailTakenTitle'))).toBeVisible();
+    await expect(alertWith(page, t('web.auth.emailTakenTitle'))).toBeFocused();
     await expect(page.getByRole('heading', { name: t('web.auth.registerTitle') })).toBeVisible();
     await expect(page.getByLabel(t('web.auth.emailLabel'))).toHaveAttribute('aria-invalid', 'true');
     expect(await authenticator.credentials()).toHaveLength(0);
   });
 
-  test('the identity step refuses an empty name and an invalid email', async ({ page, t }) => {
+  test('the who step refuses an empty name and an invalid email', async ({ page, t }) => {
     await page.goto('/register');
+    await fillInvite(page, t, await mintInvite('Nome'));
     await page.getByRole('button', { name: t('common.continue') }).click();
-    await expect(alertWith(page, t('web.auth.nameRequiredTitle'))).toBeVisible();
+    await expect(alertWith(page, t('web.auth.nameRequiredTitle'))).toBeFocused();
 
     await page.getByLabel(t('web.auth.nameLabel')).fill('Nome');
     await page.getByLabel(t('web.auth.emailLabel')).fill('senza-chiocciola');
@@ -92,7 +136,29 @@ test.describe('register with an invite', () => {
       false,
     );
     await expect(page.getByRole('heading', { name: t('web.auth.registerTitle') })).toBeVisible();
-    await expect(page.getByRole('heading', { name: t('web.auth.inviteTitle') })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: t('web.auth.passkeyTitle') })).toHaveCount(0);
+  });
+
+  test('a closed passkey window shows one line on the passkey step, and the person can retry (E18)', async ({
+    page,
+    t,
+    authenticator,
+  }) => {
+    await page.goto('/register');
+    await fillInvite(page, t, await mintInvite('Chiusa'));
+    await fillIdentity(page, t, { name: 'Chiusa', email: 'chiusa@e2e.test' });
+
+    // What «Annulla» on the browser's prompt does (B13): Chromium rejects with `NotAllowedError`.
+    await authenticator.setUserVerified(false);
+    await page.getByRole('button', { name: t('web.auth.passkeyButton') }).click();
+    await expect(alertWith(page, t('web.auth.cancelledBody'))).toBeFocused();
+    await expect(page.getByRole('heading', { name: t('web.auth.passkeyTitle') })).toBeVisible();
+    expect(await authenticator.credentials()).toHaveLength(0);
+
+    await authenticator.setUserVerified(true);
+    await page.getByRole('button', { name: t('web.auth.passkeyButton') }).click();
+    await expect(page).toHaveURL(/\/onboarding$/);
+    expect(await authenticator.credentials()).toHaveLength(1);
   });
 });
 

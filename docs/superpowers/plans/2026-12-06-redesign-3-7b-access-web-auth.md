@@ -1688,7 +1688,7 @@ git commit -m "feat(web): «Ho perso la passkey» in the redesign v2 frame" -m "
 
 The helpers and the screen change in one commit (E19): `createMember` registers every member of 13 specs.
 
-- [ ] **Step 1: Change the helpers**
+- [x] **Step 1: Change the helpers**
 
 In `apps/web/e2e/support/auth.ts`, replace lines 8–23 with:
 
@@ -1754,7 +1754,7 @@ with:
     await register.getByLabel(t('web.auth.inviteLabel')).fill(code);
 ```
 
-- [ ] **Step 2: Write the register cases**
+- [x] **Step 2: Write the register cases**
 
 In `apps/web/e2e/auth.spec.ts`, replace the whole block `test.describe('register with an invite', () => { … });`
 (today lines 17–97) with:
@@ -1908,7 +1908,7 @@ test.describe('register with an invite', () => {
 });
 ```
 
-- [ ] **Step 3: Write the register flow**
+- [x] **Step 3: Write the register flow**
 
 Create `apps/web/src/features/auth/useRegistration.ts`:
 
@@ -2297,7 +2297,7 @@ export function RegisterScreen({ flow, t, signIn, retry }: Props) {
 }
 ```
 
-- [ ] **Step 4: Write the page and the island**
+- [x] **Step 4: Write the page and the island**
 
 Replace the whole `apps/web/app/(auth)/register/page.tsx` with:
 
@@ -2425,7 +2425,7 @@ export function RegisterFlow({
 }
 ```
 
-- [ ] **Step 5: Typecheck and format**
+- [x] **Step 5: Typecheck and format**
 
 Run: `rtk proxy pnpm --filter web typecheck`
 Expected: no `error TS`. `MobileAuth.tsx` still imports `src/features/auth/registerSteps.ts`: Task 7 changes it.
@@ -2433,12 +2433,12 @@ Expected: no `error TS`. `MobileAuth.tsx` still imports `src/features/auth/regis
 Run: `rtk proxy pnpm exec biome check --write apps/web/src/features/auth/useRegistration.ts apps/web/src/ui/auth/RegisterScreen.tsx "apps/web/app/(auth)/register" apps/web/e2e/auth.spec.ts apps/web/e2e/admin.spec.ts apps/web/e2e/support/auth.ts apps/web/e2e/support/members.ts`
 Expected: no `lint/…` line.
 
-- [ ] **Step 6: Run the specs of this task**
+- [x] **Step 6: Run the specs of this task**
 
 Run: `rtk proxy pnpm --filter web e2e auth.spec.ts admin.spec.ts`
 Expected: every test passes. Read the list: a skipped test is not a pass.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add -- apps/web/src/features/auth/useRegistration.ts apps/web/src/ui/auth/RegisterScreen.tsx
