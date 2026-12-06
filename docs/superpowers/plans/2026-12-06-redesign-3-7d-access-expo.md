@@ -1594,7 +1594,7 @@ git commit -m "feat(mobile): chooser, period and cycle day of redesign v2" -m "C
 - Modify: `apps/mobile/src/features/onboarding/state.tsx` (the import block and the `accountType` field)
 - Delete: `apps/mobile/src/features/accounts/AccountTypeGrid.tsx`
 
-- [ ] **Step 1: Narrow the draft's account type**
+- [x] **Step 1: Narrow the draft's account type**
 
 In `apps/mobile/src/features/onboarding/state.tsx`, replace the import block:
 
@@ -1635,7 +1635,7 @@ with:
   accountType: FirstRunAccountType;
 ```
 
-- [ ] **Step 2: Replace `account-details.tsx`**
+- [x] **Step 2: Replace `account-details.tsx`**
 
 Replace the whole file `apps/mobile/app/(onboarding)/account-details.tsx` with:
 
@@ -1736,7 +1736,7 @@ export default function AccountDetailsStep() {
 }
 ```
 
-- [ ] **Step 3: Replace `balance.tsx`**
+- [x] **Step 3: Replace `balance.tsx`**
 
 Replace the whole file `apps/mobile/app/(onboarding)/balance.tsx` with:
 
@@ -1841,7 +1841,7 @@ export default function BalanceStep() {
 }
 ```
 
-- [ ] **Step 4: Replace `categories.tsx`**
+- [x] **Step 4: Replace `categories.tsx`**
 
 Replace the whole file `apps/mobile/app/(onboarding)/categories.tsx` with:
 
@@ -1915,7 +1915,7 @@ export default function CategoriesStep() {
 }
 ```
 
-- [ ] **Step 5: Delete `AccountTypeGrid`**
+- [x] **Step 5: Delete `AccountTypeGrid`**
 
 Run: `git grep -n "AccountTypeGrid" -- apps`
 Expected: only `apps/mobile/src/features/accounts/AccountTypeGrid.tsx` itself.
@@ -1924,7 +1924,7 @@ Expected: only `apps/mobile/src/features/accounts/AccountTypeGrid.tsx` itself.
 git rm -- apps/mobile/src/features/accounts/AccountTypeGrid.tsx
 ```
 
-- [ ] **Step 6: Typecheck, test, lint and commit**
+- [x] **Step 6: Typecheck, test, lint and commit**
 
 Run: `rtk proxy pnpm --filter mobile typecheck`
 Expected: no `error TS`.

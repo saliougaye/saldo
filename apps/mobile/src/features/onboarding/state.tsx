@@ -1,7 +1,7 @@
 import {
-  type AccountType,
   type CurrencyCode,
   FIRST_RUN_DEFAULTS,
+  type FirstRunAccountType,
   type FirstRunPath,
   type ImportPlan,
   type PeriodKind,
@@ -24,7 +24,8 @@ export interface OnboardingDraft {
   currency: CurrencyCode;
   /** The name field as typed. Empty means the default name of the type (redesign 3.7, A3). */
   accountName: string;
-  accountType: AccountType;
+  /** One of the four tiles (redesign 3.7, E10). A credit card comes later, from «Nuovo conto». */
+  accountType: FirstRunAccountType;
   /** Keypad buffer, converted to minor units on save. */
   balanceBuffer: string;
   selectedCategoryKeys: string[];
