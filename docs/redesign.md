@@ -179,7 +179,7 @@ Places. Core: `packages/core/src/statsFigures.ts`, `forecastOccurrences` in `for
 
 ### 3.4 Accounts and archive — `conti.html`
 
-- [x] **Core.** Archived accounts count in the net worth; restore; an account with open goals cannot be archived.
+- [x] **Core.** Archived accounts count in the net worth (reverted by 3.6i on 2026-12-06: they do not count); restore; an account with open goals cannot be archived.
 - [x] **Web.** «Dettaglio accanto»: left card with net worth in short, spendable total, groups, goals; right card
       with the chosen account's detail (balance, goals split, Entrate / Uscite figure cards, credit card cycle and
       «Salda carta», 8-month line, last transactions). «Archivio» at the bottom of the list opens in place.

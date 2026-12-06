@@ -403,9 +403,10 @@ Let `today = todayLocal()`.
 - **Account balance:** `openingBalance + Σ income(account) − Σ expense(account) − Σ transfers out + Σ transfers in`,
   over **all** non-deleted transactions with `date ≤ today`. `excludeFromTotals` still affects balances.
 - **Totale spendibile:** Σ balances of non-archived accounts with `includeInSpendable`.
-  **Patrimonio complessivo:** Σ balances of all accounts, archived accounts included (changed 2026-12-05,
-  redesign 3.4). An archived account leaves the lists, not the money that the user owns. An archived pocket
-  always has a zero balance (§5.14).
+  **Patrimonio complessivo:** Σ balances of the non-archived accounts. The user decided on 2026-12-06 that archived
+  accounts do not count (redesign 3.4 counted them; 3.6i reverts it). An archived pocket always has a zero balance
+  (§5.14). The 8-month line of the net worth (`netWorthSeries`) counts the live accounts and every pocket that they
+  held, so a closed goal makes no dip.
 - **Credit card:** balance is usually negative; the detail shows "Da rimborsare" with the absolute value. "Maturato nel
   ciclo di fatturazione" = Σ expenses on the card since the last `creditCloseDay`. "Prossimo addebito" = next
   `creditChargeDay` after today.

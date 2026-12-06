@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { accountBalances } from '../../accounts';
 import { CONTEXT, fixtureData } from '../__fixtures__/userData';
 import { listAccountsTool } from './listAccounts';
 
 describe('list_accounts', () => {
-  it('counts the archived account in netWorth, and not in spendable (redesign 3.4)', () => {
+  it('leaves the archived account out of netWorth and of spendable (3.6i, U1)', () => {
     const data = fixtureData();
     const withArchived = listAccountsTool.run(data, CONTEXT, { includeArchived: false });
     const liveOnly = listAccountsTool.run(
@@ -12,8 +11,7 @@ describe('list_accounts', () => {
       CONTEXT,
       { includeArchived: false },
     );
-    const archived = accountBalances(data.accounts, data.transactions, CONTEXT.today).get('a-old');
-    expect(withArchived.netWorth.minor - liveOnly.netWorth.minor).toBe(archived);
+    expect(withArchived.netWorth.minor).toBe(liveOnly.netWorth.minor);
     expect(withArchived.spendable.minor).toBe(liveOnly.spendable.minor);
   });
 });

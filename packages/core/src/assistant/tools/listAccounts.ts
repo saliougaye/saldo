@@ -48,7 +48,7 @@ export const listAccountsTool: ReadTool<ListAccountsInput, ListAccountsOutput> =
   name: 'list_accounts',
   title: 'Accounts',
   description:
-    "The user's accounts with today's balances, in the user's order. `balance` is what the bank shows (the account plus its open pockets); `free` is the account alone. Pockets are savings goals set aside inside an account. `netWorth` is every account, archived ones included; `spendable` only those the user counts as spendable. Archived accounts only with includeArchived.",
+    "The user's accounts with today's balances, in the user's order. `balance` is what the bank shows (the account plus its open pockets); `free` is the account alone. Pockets are savings goals set aside inside an account. `netWorth` is every open account; `spendable` only those the user counts as spendable. Archived accounts only with includeArchived.",
   scope: 'read',
   input,
   output,

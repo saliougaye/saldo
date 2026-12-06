@@ -201,7 +201,7 @@ test('an account is archived after a question, and «Annulla» brings it back', 
   await member.context.close();
 });
 
-test('an archived account waits in «Archivio», still counts in the net worth, and is restored', async ({
+test('an archived account waits in «Archivio», leaves the net worth, and is restored', async ({
   browser,
   t,
 }) => {
@@ -226,9 +226,9 @@ test('an archived account waits in «Archivio», still counts in the net worth, 
     .click();
   await expect(row(spending, page, 'Contanti')).toHaveCount(0);
 
-  // The net worth keeps the archived account; the spendable total does not.
+  // An archived account leaves the net worth and the spendable total (3.6i, U1).
   await expect.poll(async () => (await worthFigures(page, t)).spendable).not.toBe(start.spendable);
-  expect((await worthFigures(page, t)).netWorth).toBe(start.netWorth);
+  await expect.poll(async () => (await worthFigures(page, t)).netWorth).not.toBe(start.netWorth);
 
   // «Archivio» opens in place, and the URL keeps it open.
   const toggle = archiveToggle(page, t);
@@ -255,6 +255,7 @@ test('an archived account waits in «Archivio», still counts in the net worth, 
   ).toBeVisible();
   await expect(archiveToggle(page, t)).toHaveCount(0);
   await expect.poll(async () => (await worthFigures(page, t)).spendable).toBe(start.spendable);
+  await expect.poll(async () => (await worthFigures(page, t)).netWorth).toBe(start.netWorth);
 
   await member.context.close();
 });

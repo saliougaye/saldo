@@ -258,7 +258,7 @@ git commit -m "feat(i18n): strings of redesign 3.6i" -m "Co-Authored-By: Claude 
 - Modify: `apps/web/src/server/trpc/routers/accounts.test.ts:108-117`, `apps/web/e2e/accounts-goals.spec.ts:203-257`
 - Modify: `docs/superpowers/specs/2026-09-10-saldo-poc-spec.md:406-408`, `docs/redesign.md:182`
 
-- [ ] **Step 1: Write the failing core tests**
+- [x] **Step 1: Write the failing core tests**
 
 In `packages/core/src/accounts.test.ts`, replace the `describe('totals', …)` block:
 
@@ -329,12 +329,12 @@ describe('list_accounts', () => {
 });
 ```
 
-- [ ] **Step 2: Run them and make sure that they fail**
+- [x] **Step 2: Run them and make sure that they fail**
 
 Run: `rtk proxy pnpm --filter @saldo/core exec vitest run src/accounts.test.ts src/accountSeries.test.ts src/views/accountViews.test.ts src/assistant/tools/listAccounts.test.ts`
 Expected: FAIL. `netWorth` gives 1654760, the series gives `[85000, 85000, 135000]`, the overview 114000.
 
-- [ ] **Step 3: Change the rules**
+- [x] **Step 3: Change the rules**
 
 In `packages/core/src/accounts.ts`, replace `netWorth` and its comment:
 
@@ -381,14 +381,14 @@ export function netWorthSeries(input: {
 In `packages/core/src/assistant/tools/listAccounts.ts:51`, in the description, replace
 `` `netWorth` is every account, archived ones included; `` with `` `netWorth` is every open account; ``.
 
-- [ ] **Step 4: Run the core suite**
+- [x] **Step 4: Run the core suite**
 
 Run: `rtk proxy pnpm --filter @saldo/core test`
 Expected: PASS. If another test expected the archived account in a total (for example `recap.test.ts`,
 `assistant/tools/*.test.ts`), check that its fixture has an archived account with a non-zero balance. Then change only
 the expected number, add `(3.6i, U1)` to its title, and name the test in «Report».
 
-- [ ] **Step 5: Fix the web router test and the e2e test**
+- [x] **Step 5: Fix the web router test and the e2e test**
 
 In `apps/web/src/server/trpc/routers/accounts.test.ts`, change the test at line 108:
 
@@ -416,7 +416,7 @@ At the end of the test, after the last `expect.poll(… spendable).toBe(start.sp
   await expect.poll(async () => (await worthFigures(page, t)).netWorth).toBe(start.netWorth);
 ```
 
-- [ ] **Step 6: Amend the spec and the redesign doc**
+- [x] **Step 6: Amend the spec and the redesign doc**
 
 In `docs/superpowers/specs/2026-09-10-saldo-poc-spec.md` §5.3, replace the three lines that start with
 `**Patrimonio complessivo:** Σ balances of all accounts, archived accounts included` with:
@@ -431,13 +431,15 @@ In `docs/superpowers/specs/2026-09-10-saldo-poc-spec.md` §5.3, replace the thre
 In `docs/redesign.md:182`, replace `Archived accounts count in the net worth;` with
 `Archived accounts count in the net worth (reverted by 3.6i on 2026-12-06: they do not count);`.
 
-- [ ] **Step 7: Run the web tests and the e2e spec, then commit**
+- [x] **Step 7: Run the web tests and the e2e spec, then commit**
 
 Run: `rtk proxy pnpm --filter web exec vitest run src/server/trpc/routers/accounts.test.ts src/features/assistant/parity.test.ts`
 Expected: PASS.
 
 Run: `rtk proxy pnpm --filter web e2e -- accounts-goals.spec.ts`
 Expected: every test passes.
+
+> Note (core executor, 2026-12-06): the core executor did not run Playwright. The web executor runs this spec.
 
 ```bash
 git commit -m "fix(core): archived accounts leave the net worth" -m "The user decided on 2026-12-06 to revert redesign 3.4: netWorth and netWorthSeries count the live accounts only." -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- packages/core/src/accounts.ts packages/core/src/accounts.test.ts packages/core/src/accountSeries.ts packages/core/src/accountSeries.test.ts packages/core/src/views/accountViews.test.ts packages/core/src/assistant/tools/listAccounts.ts packages/core/src/assistant/tools/listAccounts.test.ts apps/web/src/server/trpc/routers/accounts.test.ts apps/web/e2e/accounts-goals.spec.ts docs/superpowers/specs/2026-09-10-saldo-poc-spec.md docs/redesign.md

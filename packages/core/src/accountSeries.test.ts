@@ -179,15 +179,15 @@ const HISTORY = [
 ];
 
 describe('netWorthSeries', () => {
-  it('sums every account, archived ones included, and ends on the net worth of today', () => {
+  it('sums the live accounts and every goal they held, and ends on the net worth of today (3.6i, U1)', () => {
     const series = netWorthSeries({
       accounts: ACCOUNTS,
       txs: HISTORY,
       today: '2026-04-18',
       months: 3,
     });
-    // Feb: main 70 000 + closed goal 10 000 + old 5 000. Moves between accounts change nothing.
-    expect(series).toEqual([85000, 85000, 135000]);
+    // Feb: main 70 000 + the goal that closes in March 10 000. The archived cash account «old» does not count.
+    expect(series).toEqual([80000, 80000, 130000]);
     const today = netWorth(ACCOUNTS, accountBalances(ACCOUNTS, HISTORY, '2026-04-18'));
     expect(series[series.length - 1]).toBe(today);
   });

@@ -3,7 +3,7 @@ import { addMonths, daysInMonth, type LocalDate, makeLocalDate, parseLocalDate }
 import type { Account } from './entities';
 import type { LedgerTx } from './ledger';
 import type { MinorUnits } from './money';
-import { bankAccountIds } from './pockets';
+import { bankAccountIds, isPocket } from './pockets';
 
 /** Signed effect of one transaction on one account, both legs of a transfer included (§5.3). */
 export function accountEffect(tx: LedgerTx, accountId: string): MinorUnits {
@@ -88,8 +88,10 @@ function groupMonthEnds(
 }
 
 /**
- * «Patrimonio complessivo» at the end of each of the last `months` months (redesign 3.4): every account,
- * archived ones included, as `netWorth`. The last point is the net worth of today.
+ * «Patrimonio complessivo» at the end of each of the last `months` months (redesign 3.4, §5.3): the live accounts and
+ * every pocket they ever held (`bankAccountIds`), so the money of a goal before its close makes no dip. An archived
+ * account does not count, as in `netWorth` (3.6i, U1). A closed goal holds zero, so the last point is the net worth of
+ * today.
  */
 export function netWorthSeries(input: {
   accounts: readonly GroupAccount[];
@@ -97,7 +99,13 @@ export function netWorthSeries(input: {
   today: LocalDate;
   months: number;
 }): MinorUnits[] {
-  return groupMonthEnds(input.accounts, input.txs, input.today, input.months);
+  const ids = new Set(
+    input.accounts
+      .filter((account) => account.archivedAt === null && !isPocket(account))
+      .flatMap((account) => bankAccountIds(input.accounts, account.id)),
+  );
+  const members = input.accounts.filter((account) => ids.has(account.id));
+  return groupMonthEnds(members, input.txs, input.today, input.months);
 }
 
 /**

@@ -144,17 +144,17 @@ describe('archiveList', () => {
 });
 
 describe('accountsOverview', () => {
-  it('builds Conti: totals with the archived account, the groups, the goals and the archive count', () => {
+  it('builds Conti: totals without the archived account, the groups, the goals and the archive count', () => {
     const overview = accountsOverview({
       accounts: ACCOUNTS,
       txs: TXS,
       today: TODAY,
       def: { kind: 'month', startDay: 1 },
     });
-    // main 95 000 + house 10 000 + old 9 000.
-    expect(overview.netWorth).toBe(114000);
+    // main 95 000 + house 10 000. The archived «old» (9 000) does not count (3.6i, U1).
+    expect(overview.netWorth).toBe(105000);
     expect(overview.spendable).toBe(95000);
-    expect(overview.trend.points[overview.trend.points.length - 1]).toBe(114000);
+    expect(overview.trend.points[overview.trend.points.length - 1]).toBe(105000);
     expect(
       overview.spending.map((item) => [
         item.account.id,

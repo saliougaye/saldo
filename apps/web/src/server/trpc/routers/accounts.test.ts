@@ -105,7 +105,7 @@ describe('accounts router', () => {
     });
   });
 
-  it('keeps an archived account in the net worth (redesign 3.4)', async () => {
+  it('leaves an archived account out of the net worth (3.6i, U1)', async () => {
     const session = await onboarded();
     await (await callerFor(session.bearer)).transactions.save(
       transfer('acc-main', 'acc-savings', '200'),
@@ -113,7 +113,7 @@ describe('accounts router', () => {
     await (await callerFor(session.bearer)).accounts.archiveAccount({ id: 'acc-savings' });
     const caller = await callerFor(session.bearer);
     const overview = await caller.accounts.overview();
-    expect(overview).toMatchObject({ netWorth: 100000, spendable: 80000, archiveCount: 1 });
+    expect(overview).toMatchObject({ netWorth: 80000, spendable: 80000, archiveCount: 1 });
     expect(overview.savings).toEqual([]);
     const archive = await caller.accounts.archive();
     expect(archive.accounts).toEqual([

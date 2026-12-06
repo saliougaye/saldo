@@ -81,15 +81,15 @@ export function spendableTotal(
 }
 
 /**
- * "Patrimonio complessivo": every account, archived ones included (redesign 3.4, §5.3). An archived account
- * leaves the lists, not the money the user owns. An archived pocket always holds zero (§5.14), so a closed goal
- * adds nothing.
+ * "Patrimonio complessivo": the live (non-archived) accounts (§5.3). The user decided on 2026-12-06 that an archived
+ * account leaves the net worth, as it leaves the lists; redesign 3.4 had counted it. An archived pocket always holds
+ * zero (§5.14).
  */
 export function netWorth(
   accounts: readonly AccountRef[],
   balances: ReadonlyMap<string, MinorUnits>,
 ): MinorUnits {
-  return sumBalances(accounts, balances, () => true);
+  return sumBalances(accounts, balances, (account) => account.archivedAt === null);
 }
 
 /** The account types of «Risparmi e investimenti» (§6.5). Every other live account is «Da spendere». */
