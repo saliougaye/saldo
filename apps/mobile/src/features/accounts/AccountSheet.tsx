@@ -52,6 +52,7 @@ import { useAppLocale } from '../../i18n/useAppLocale';
 import { useLeaveGone } from '../../navigation/leave';
 import { Text } from '../../theme/Text';
 import { useTheme } from '../../theme/ThemeProvider';
+import { InfoButton } from '../guide/InfoButton';
 import { useHiddenMoney } from '../hidden/hiddenAmounts';
 import { usePeriod } from '../period/PeriodProvider';
 import { useAccountWrites } from './useAccountWrites';
@@ -165,9 +166,12 @@ export function AccountSheet({
         submitTestID="account-save"
       >
         <View style={{ gap: 6 }}>
-          <Text size="headline" weight="semibold" tracking="tight">
-            {t('accounts.whichType')}
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <Text size="headline" weight="semibold" tracking="tight">
+              {t('accounts.whichType')}
+            </Text>
+            <InfoButton concept="accountTypes" />
+          </View>
           <Text size="footnote" color="textMuted">
             {t('accounts.whichTypeBody')}
           </Text>
@@ -287,7 +291,10 @@ export function AccountSheet({
               </View>
             </View>
           )}
-          <FormField label={t('accounts.creditPaymentAccount')}>
+          <FormField
+            label={t('accounts.creditPaymentAccount')}
+            info={<InfoButton concept="creditCard" />}
+          >
             {candidates.length === 0 ? (
               <Text size="footnote" color="textMuted">
                 {t('accounts.noPaymentAccount')}

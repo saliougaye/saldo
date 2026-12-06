@@ -42,6 +42,7 @@ import { useAppLocale } from '../../i18n/useAppLocale';
 import { useLeaveGone } from '../../navigation/leave';
 import { Text } from '../../theme/Text';
 import { useTheme } from '../../theme/ThemeProvider';
+import { InfoButton } from '../guide/InfoButton';
 import { useHiddenMoney } from '../hidden/hiddenAmounts';
 import { usePeriod } from '../period/PeriodProvider';
 
@@ -203,6 +204,7 @@ export function BudgetSheet({
   return (
     <SheetRoute
       title={budget === null ? t('budgets.newBudget') : t('budgets.editBudget')}
+      titleAccessory={<InfoButton concept="budgets" />}
       cancelLabel={t('common.cancel')}
       submitLabel={budget === null ? t('common.create') : t('common.save')}
       onCancel={() => router.back()}

@@ -19,9 +19,12 @@ export function SheetRoute({
   onSubmit,
   submitDisabled = false,
   submitTestID,
+  titleAccessory,
   children,
 }: {
   title: string;
+  /** Beside the title: the ⓘ of the concept the sheet is about (§5.16). */
+  titleAccessory?: ReactNode;
   cancelLabel: string;
   submitLabel: string;
   onCancel: () => void;
@@ -51,14 +54,25 @@ export function SheetRoute({
         >
           <Text color="textMuted">{cancelLabel}</Text>
         </Pressable>
-        <Text
-          weight="semibold"
-          accessibilityRole="header"
-          numberOfLines={1}
-          style={{ flex: 1, textAlign: 'center' }}
+        <View
+          style={{
+            flex: 1,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 4,
+          }}
         >
-          {title}
-        </Text>
+          <Text
+            weight="semibold"
+            accessibilityRole="header"
+            numberOfLines={1}
+            style={{ flexShrink: 1, textAlign: 'center' }}
+          >
+            {title}
+          </Text>
+          {titleAccessory}
+        </View>
         <Pressable
           testID={submitTestID}
           onPress={onSubmit}

@@ -45,6 +45,7 @@ import { useLeaveGone } from '../../navigation/leave';
 import { Text } from '../../theme/Text';
 import { useTheme } from '../../theme/ThemeProvider';
 import { useAccountWrites } from '../accounts/useAccountWrites';
+import { InfoButton } from '../guide/InfoButton';
 import { useHiddenMoney } from '../hidden/hiddenAmounts';
 import { usePeriod } from '../period/PeriodProvider';
 import { CloseGoalConfirm } from './CloseGoalConfirm';
@@ -234,7 +235,7 @@ export function GoalSheet({
       </FormField>
 
       {goal === null ? (
-        <FormField label={t('goals.accountLabel')}>
+        <FormField label={t('goals.accountLabel')} info={<InfoButton concept="goals" />}>
           <AccountRadioList
             accounts={candidates.map((account) => ({
               id: account.id,
@@ -248,7 +249,7 @@ export function GoalSheet({
           />
         </FormField>
       ) : (
-        <FormField label={t('goals.accountLabel')}>
+        <FormField label={t('goals.accountLabel')} info={<InfoButton concept="goals" />}>
           <View style={{ gap: 4 }}>
             <Text size="control" weight="medium">
               {parentName}
