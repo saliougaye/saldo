@@ -38,9 +38,14 @@ export async function registrationAllowed(
  * one the wizard creates, and it becomes the admin who mints every later code. Once it exists the
  * door is the code, with no window during which it stands open.
  */
+export function inviteRequired(mode: RegistrationMode, accounts: number): boolean {
+  return mode === 'invite' && accounts > 0;
+}
+
+/** `inviteRequired` with a count of its own. A caller that already counted passes its number to `inviteRequired`. */
 export async function registrationRequiresInvite(
   db: ServerDatabase,
   mode: RegistrationMode,
 ): Promise<boolean> {
-  return mode === 'invite' && (await userCount(db)) > 0;
+  return inviteRequired(mode, await userCount(db));
 }

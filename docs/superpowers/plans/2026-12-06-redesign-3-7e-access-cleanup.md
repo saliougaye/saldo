@@ -859,7 +859,7 @@ git commit -m "refactor(web): the import duplicate check uses the core rule" -m 
 - Modify: `apps/web/src/server/auth/registration.ts:8,102-125`
 - Test: `apps/web/src/server/auth/registration.test.ts`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 In `apps/web/src/server/auth/registration.test.ts`:
 
@@ -949,13 +949,13 @@ In `apps/web/src/server/auth/registration.test.ts`:
     });
    ```
 
-- [ ] **Step 2: Run the test to make sure that it fails**
+- [x] **Step 2: Run the test to make sure that it fails**
 
 Run: `rtk proxy pnpm --filter web exec vitest run src/server/auth/registration.test.ts`
 Expected: the new test FAILS at `inviteIsUsable(…)` with `expected false to be true` (the second count burned the
 code). The other tests pass. (The planner ran this test against today's code: it fails there.)
 
-- [ ] **Step 3: One rule for «invite required»**
+- [x] **Step 3: One rule for «invite required»**
 
 In `apps/web/src/server/auth/policy.ts`, replace lines 36–46 (the comment and `registrationRequiresInvite`) with:
 
@@ -978,7 +978,7 @@ export async function registrationRequiresInvite(
 }
 ```
 
-- [ ] **Step 4: Count once**
+- [x] **Step 4: Count once**
 
 In `apps/web/src/server/auth/registration.ts`, replace line 8:
 
@@ -1040,12 +1040,12 @@ with:
   if (inviteRequired(mode, accounts)) {
 ```
 
-- [ ] **Step 5: Run the tests to make sure that they pass**
+- [x] **Step 5: Run the tests to make sure that they pass**
 
 Run: `rtk proxy pnpm --filter web exec vitest run src/server/auth/registration.test.ts`
 Expected: PASS, every test, the lockstep race tests included.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git commit -m "fix(web): a first account that loses the race keeps its invite" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- apps/web/src/server/auth/policy.ts apps/web/src/server/auth/registration.ts apps/web/src/server/auth/registration.test.ts

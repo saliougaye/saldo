@@ -1,13 +1,33 @@
 import { eq } from 'drizzle-orm';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { invites, user } from '../db/schema';
 import type { ServerDatabase } from '../db/types';
 import type { RegistrationMode } from '../env';
 import { createTestDatabase, type TestDatabase } from '../test/harness';
 import { ADMIN_ROLE, MEMBER_ROLE } from './admin';
-import { createInvite } from './invites';
+import { createInvite, inviteIsUsable } from './invites';
 import { completeRegistration, resolveRegistration, type UserStore } from './registration';
 import { readRegistrationContext } from './registrationContext';
+
+/**
+ * Review 3.7, finding 3: a hook that runs once, right after the next `userCount` of `registration.ts`. A test puts
+ * the other racer's row there, between the count and the rest of the registration.
+ */
+const countHook = vi.hoisted(() => ({ next: null as null | (() => Promise<void>) }));
+
+vi.mock('./policy', async (importOriginal) => {
+  const real = await importOriginal<typeof import('./policy')>();
+  return {
+    ...real,
+    userCount: async (db: ServerDatabase) => {
+      const count = await real.userCount(db);
+      const hook = countHook.next;
+      countHook.next = null;
+      if (hook !== null) await hook();
+      return count;
+    },
+  };
+});
 
 let harness: TestDatabase;
 
@@ -16,6 +36,7 @@ beforeAll(async () => {
 });
 
 afterEach(async () => {
+  countHook.next = null;
   await harness.reset();
 });
 
@@ -331,6 +352,40 @@ describe('completeRegistration', () => {
         .map((row) => row.role)
         .sort();
       expect(roles).toEqual([ADMIN_ROLE, MEMBER_ROLE].sort());
+    });
+
+    it('keeps the invite of a first account that loses the race (review 3.7, finding 3)', async () => {
+      // A friend holds a CLI invite. The owner's account lands after the friend's count and before the rest.
+      const { code, invite } = await createInvite(harness.db, {
+        label: null,
+        ttlDays: 7,
+        createdBy: null,
+        now: new Date(),
+      });
+      countHook.next = async () => {
+        await harness.db.insert(user).values({
+          id: 'owner',
+          name: 'Owner',
+          email: 'owner@example.com',
+          emailVerified: false,
+          role: ADMIN_ROLE,
+        });
+      };
+      await expect(
+        completeRegistration(harness.db, {
+          mode: 'invite',
+          context: context({ name: 'Friend', email: 'friend@example.com', invite: code }),
+          resolved: { id: '44444444-4444-4444-8444-444444444444', name: 'Friend' },
+          store: storeFor(harness.db),
+          now: new Date(),
+        }),
+      ).rejects.toMatchObject({ body: { code: 'registration_closed' } });
+      // The code still works: the friend can register again with it.
+      expect(await inviteIsUsable(harness.db, code, new Date())).toBe(true);
+      const [row] = await harness.db.select().from(invites).where(eq(invites.id, invite.id));
+      expect(row?.usedAt).toBeNull();
+      const ids = (await harness.db.select({ id: user.id }).from(user)).map((found) => found.id);
+      expect(ids).toEqual(['owner']);
     });
   });
 });

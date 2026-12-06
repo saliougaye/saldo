@@ -5,7 +5,12 @@ import { log, shortId } from '../log';
 import { claimRoleForNewUser, deleteUser, MEMBER_ROLE } from './admin';
 import { emailIsTaken, normaliseEmail } from './email';
 import { attributeInvite, burnInvite, inviteIsUsable, releaseInvite } from './invites';
-import { registrationAllowed, registrationRequiresInvite, userCount } from './policy';
+import {
+  inviteRequired,
+  registrationAllowed,
+  registrationRequiresInvite,
+  userCount,
+} from './policy';
 import type { RegistrationContext } from './registrationContext';
 
 /** The half of Better Auth's internal adapter these functions use, injected so they can be tested. */
@@ -104,8 +109,13 @@ export async function completeRegistration(
    * `invite`, `closed` or `first-user`. Two such registrations can both pass this count before either row exists.
    * The one that does not become the admin is removed below, so exactly one person sets the instance up. `open`
    * lets everybody in, so its second account stays, as a member.
+   *
+   * One count for both decisions (review 3.7, finding 3). A second count could see the other racer's row, burn this
+   * person's invite, and then remove the account: the code would be lost. With one count, a first account spends no
+   * code, so a refused first account keeps its code for the next try.
    */
-  const admittedAsFirst = mode !== 'open' && (await userCount(db)) === 0;
+  const accounts = await userCount(db);
+  const admittedAsFirst = mode !== 'open' && accounts === 0;
   const email = normaliseEmail(context.email);
   if (email === null) {
     throw refuse('BAD_REQUEST', 'email_required', 'Enter a valid email address');
@@ -117,7 +127,7 @@ export async function completeRegistration(
    * is refused. The other way round would create both accounts and then refuse one, leaving an orphan.
    */
   let burnedInviteId: string | null = null;
-  if (await registrationRequiresInvite(db, mode)) {
+  if (inviteRequired(mode, accounts)) {
     burnedInviteId = await burnInvite(db, context.invite ?? '', now);
     if (burnedInviteId === null) {
       throw refuse('FORBIDDEN', 'invalid_invite', 'That invite code is not valid');
