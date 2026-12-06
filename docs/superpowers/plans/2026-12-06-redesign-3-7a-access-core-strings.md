@@ -737,7 +737,7 @@ describe('nextFirstRunStep and previousFirstRunStep', () => {
 - [x] **Step 2: Run the test to make sure it fails**
 
 Run: `rtk proxy pnpm --filter @saldo/core exec vitest run src/firstRun.test.ts`
-Expected: FAIL. Vitest cannot load `./firstRun` («Does the file exist?»).
+Expected: FAIL. Vitest cannot load `./firstRun` («Error: Cannot find module './firstRun'»).
 
 - [x] **Step 3: Write the implementation**
 
@@ -948,7 +948,7 @@ describe('firstRunAccountName', () => {
 - [x] **Step 2: Run the test to make sure it fails**
 
 Run: `rtk proxy pnpm --filter @saldo/core exec vitest run src/firstRunDraft.test.ts`
-Expected: FAIL. Vitest cannot load `./firstRunDraft` («Does the file exist?»).
+Expected: FAIL. Vitest cannot load `./firstRunDraft` («Error: Cannot find module './firstRunDraft'»).
 
 - [x] **Step 3: Write the implementation**
 
@@ -1160,7 +1160,7 @@ describe('firstRunSummary', () => {
 - [x] **Step 2: Run the test to make sure it fails**
 
 Run: `rtk proxy pnpm --filter @saldo/core exec vitest run src/views/firstRunSummary.test.ts`
-Expected: FAIL. Vitest cannot load `./firstRunSummary` («Does the file exist?»).
+Expected: FAIL. Vitest cannot load `./firstRunSummary` («Error: Cannot find module './firstRunSummary'»).
 
 - [x] **Step 3: Write the implementation**
 
@@ -1350,7 +1350,7 @@ describe('registerStepForError', () => {
 - [x] **Step 2: Run the test to make sure it fails**
 
 Run: `rtk proxy pnpm --filter @saldo/core exec vitest run src/registerSteps.test.ts`
-Expected: FAIL. Vitest cannot load `./registerSteps` («Does the file exist?»).
+Expected: FAIL. Vitest cannot load `./registerSteps` («Error: Cannot find module './registerSteps'»).
 
 - [x] **Step 3: Write the implementation**
 
@@ -1505,7 +1505,7 @@ describe('safeReturnPath', () => {
 - [x] **Step 2: Run the test to make sure it fails**
 
 Run: `rtk proxy pnpm --filter @saldo/core exec vitest run src/returnPath.test.ts`
-Expected: FAIL. Vitest cannot load `./returnPath` («Does the file exist?»).
+Expected: FAIL. Vitest cannot load `./returnPath` («Error: Cannot find module './returnPath'»).
 
 - [x] **Step 3: Write the implementation**
 
@@ -1758,24 +1758,24 @@ git commit -m "docs(spec): amendments of redesign 3.7" -m "Co-Authored-By: Claud
 
 ### Task 9: Gates
 
-- [ ] **Step 1: Lint**
+- [x] **Step 1: Lint**
 
 Run: `rtk proxy pnpm lint`
 Expected: no `lint/…` lines and no `× Some errors were emitted while running checks.` If Biome reports only the
 order of imports or exports, or the format, run `rtk proxy pnpm exec biome check --write <the files it names>`,
 run the lint again, and commit the fix with a pathspec (`style(core): …`).
 
-- [ ] **Step 2: Typecheck**
+- [x] **Step 2: Typecheck**
 
 Run: `rtk proxy pnpm typecheck --force`
 Expected: every task successful, no `error TS`.
 
-- [ ] **Step 3: Tests**
+- [x] **Step 3: Tests**
 
 Run: `rtk proxy pnpm test --force`
 Expected: every package passes. Write the counts of `@saldo/core`, `@saldo/i18n`, `web` and `mobile` in «Report».
 
-- [ ] **Step 4: Fill «Report» and «Reused keys», tick the boxes, commit this plan**
+- [x] **Step 4: Fill «Report» and «Reused keys», tick the boxes, commit this plan**
 
 ```bash
 git commit -m "docs(plans): tick redesign 3.7a" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- docs/superpowers/plans/2026-12-06-redesign-3-7a-access-core-strings.md
@@ -1783,12 +1783,28 @@ git commit -m "docs(plans): tick redesign 3.7a" -m "Co-Authored-By: Claude Opus 
 
 ## Report
 
-Fill this in at the end:
+Filled in on 2026-12-06:
 
 - Commits (hash and subject):
-- Test counts (`@saldo/core`, `@saldo/i18n`, `web`, `mobile`):
-- Keys reused instead of added (see «Reused keys»):
+  - `592e0556` feat(i18n): strings of the redesign v2 access pages
+  - `15cbd2db` feat(core): cycle day choices and the colour of the first account
+  - `8b66897e` feat(core): the steps of the first run
+  - `f5ba09f7` feat(core): first-run tiles, defaults and the name that follows the type
+  - `fe811548` feat(core): the first-run preview and summary
+  - `02d80362` feat(core): register steps with the invite first
+  - `38fe0593` feat(core): the safe return path after a sign-in
+  - `0264a007` docs(spec): amendments of redesign 3.7
+  - the commit of this report: docs(plans): tick redesign 3.7a
+- Test counts (`pnpm test --force`): `@saldo/core` 639 passed (69 files), `@saldo/i18n` 43 passed, `web` 729
+  passed and 3 skipped (135 files, 1 skipped), `mobile` 261 passed (39 suites), `@saldo/ui` 34 passed.
+  `pnpm lint` reports no `lint/…` line. `pnpm typecheck --force` reports no `error TS`.
+- Keys reused instead of added (see «Reused keys»): none.
 - Anything that differs from this plan, and why:
+  - The «Step 2» of Tasks 3–7 gave the wrong failure text. Vitest prints «Error: Cannot find module './…'», not
+    «Does the file exist?». The steps now give the real text.
+  - The code, the strings and the spec text are as the plan wrote them. The Interfaces table did not change.
+  - Note for 3.7c and 3.7d: `accounts.namePlaceholder` has no `pocket` key. `DefaultAccountName` takes any
+    `AccountType`, but the first run passes only the four `FIRST_RUN_ACCOUNT_TYPES`, so no default is missing.
 
 ## Reused keys
 
