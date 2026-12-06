@@ -12,6 +12,7 @@ import {
   categoryLook,
   categoryParentCandidates,
   childCategories,
+  childLookUpdates,
   type DeleteTagUndo,
   deleteTagUndo,
   type MergeTagsUndo,
@@ -117,11 +118,10 @@ export function saveCategoryForm(
             icon: look.icon,
             colorIndex: look.colorIndex,
           });
-    if (existing !== null && saved.parentId === null) {
-      for (const child of categories) {
-        if (child.parentId !== saved.id) continue;
-        if (child.icon === saved.icon && child.colorIndex === saved.colorIndex) continue;
-        repos.categories.update(child.id, { icon: saved.icon, colorIndex: saved.colorIndex });
+    // D5, F7: a main category gives its new look to its children (core, the same rule as the web: R3).
+    if (existing !== null) {
+      for (const update of childLookUpdates(categories, saved)) {
+        repos.categories.update(update.id, { icon: update.icon, colorIndex: update.colorIndex });
       }
     }
     applyBudgetPlan(
