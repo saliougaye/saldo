@@ -1877,7 +1877,7 @@ AGENTS.md asks for no screen test with mocked data.
 **Files:**
 - Modify: `apps/mobile/app/(onboarding)/balance.tsx:1,90-95`
 
-- [ ] **Step 1: Call the core rule on a currency change**
+- [x] **Step 1: Call the core rule on a currency change**
 
 Replace line 1:
 
@@ -1905,12 +1905,12 @@ After the line `const name = currencyName(currency, locale);`, add:
 
 Replace `onSelect={setCurrency}` (line 94) with `onSelect={changeCurrency}`.
 
-- [ ] **Step 2: Typecheck**
+- [x] **Step 2: Typecheck**
 
 Run: `rtk proxy pnpm --filter mobile typecheck`
 Expected: no `error TS`.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git commit -m "fix(mobile): a new currency drops the decimals of the typed balance" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- "apps/mobile/app/(onboarding)/balance.tsx"
@@ -1921,7 +1921,7 @@ git commit -m "fix(mobile): a new currency drops the decimals of the typed balan
 **Files:**
 - Modify: `apps/mobile/src/features/onboarding/importOnboarding.ts`
 
-- [ ] **Step 1: Call the core rule**
+- [x] **Step 1: Call the core rule**
 
 Replace line 1:
 
@@ -1929,10 +1929,15 @@ Replace line 1:
 import { type ImportPlan, importedBalances, type LocalDate, type MinorUnits } from '@saldo/core';
 ```
 
-with:
+with (the one-line form is longer than Biome's line limit):
 
 ```ts
-import { type ImportPlan, importOpeningBalances, type LocalDate, type MinorUnits } from '@saldo/core';
+import {
+  type ImportPlan,
+  importOpeningBalances,
+  type LocalDate,
+  type MinorUnits,
+} from '@saldo/core';
 ```
 
 Replace lines 14–43 (the comment of `seedFromImport` and the function) with:
@@ -1968,12 +1973,12 @@ export function seedFromImport(
 }
 ```
 
-- [ ] **Step 2: Run the tests**
+- [x] **Step 2: Run the tests**
 
 Run: `rtk proxy pnpm --filter mobile test -- src/features/onboarding`
 Expected: PASS (`importOnboarding.test.ts`, `finish.test.ts`).
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git commit -m "refactor(mobile): the import opening balances use the core rule" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- apps/mobile/src/features/onboarding/importOnboarding.ts
@@ -1984,7 +1989,7 @@ git commit -m "refactor(mobile): the import opening balances use the core rule" 
 **Files:**
 - Modify: `apps/mobile/src/io/importService.ts:1-11,21-43`
 
-- [ ] **Step 1: Call the core rule**
+- [x] **Step 1: Call the core rule**
 
 In the `@saldo/core` import (lines 1–11), replace `transactionFingerprint,` with `storedFingerprints,` and move it
 so the names stay in alphabetical order (after `normalizeText,`). `normalizeText` stays: lines 87–176 read it.
@@ -2001,12 +2006,12 @@ export function existingFingerprints(repos: Repositories): Set<string> {
 }
 ```
 
-- [ ] **Step 2: Run the tests**
+- [x] **Step 2: Run the tests**
 
 Run: `rtk proxy pnpm --filter mobile test -- src/io/importService.test.ts`
 Expected: PASS, the two `existingFingerprints` tests included.
 
-- [ ] **Step 3: Phone gates**
+- [x] **Step 3: Phone gates**
 
 Run: `rtk proxy pnpm --filter mobile typecheck` and `rtk proxy pnpm --filter mobile test`
 Expected: no `error TS`; `Test Suites: … passed`, no failed suite.
@@ -2014,7 +2019,7 @@ Expected: no `error TS`; `Test Suites: … passed`, no failed suite.
 Run: `rtk proxy pnpm exec biome check apps/mobile`
 Expected: no `lint/…` line and no `Found … error`.
 
-- [ ] **Step 4: Commit and report**
+- [x] **Step 4: Commit and report**
 
 ```bash
 git commit -m "refactor(mobile): the import duplicate check uses the core rule" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- apps/mobile/src/io/importService.ts
@@ -2030,17 +2035,17 @@ Start only when the web track (Task 13) and the phone track (Task 16) are commit
 
 ### Task 17: The last Server Action and the `serverActions` config
 
-- [ ] **Step 1: Copy the phone results**
+- [x] **Step 1: Copy the phone results**
 
 Tick Tasks 14–16 in this plan if the phone agent's reply says that they are done. Copy its commits, counts and
 differences to «Report».
 
-- [ ] **Step 2: Search for readers**
+- [x] **Step 2: Search for readers**
 
 Run: `git grep -n "submitConsentAction\|ConsentActionResult\|consent/actions" -- apps packages`
 Expected: only `apps/web/app/(auth)/oauth/consent/actions.ts` itself. If another file reads it, stop and report.
 
-- [ ] **Step 3: Delete the action**
+- [x] **Step 3: Delete the action**
 
 Run: `git rm -- "apps/web/app/(auth)/oauth/consent/actions.ts"`
 
@@ -2048,7 +2053,7 @@ Run: `git grep -n "'use server'\|\"use server\"" -- apps packages`
 Expected: no output. If a file shows, stop and report: a Server Action must stay, and §1.6 stays open. Write why in
 «Report».
 
-- [ ] **Step 4: Delete the config**
+- [x] **Step 4: Delete the config**
 
 In `apps/web/next.config.ts`, delete lines 17–29: the comment that starts with «§17.1.4: a Server Action is refused
 when its `Origin` is not this deployment» and the whole `experimental: { serverActions: … },` entry.
@@ -2078,7 +2083,7 @@ with:
 Run: `git grep -n "serverActions" -- apps packages`
 Expected: no output.
 
-- [ ] **Step 5: Typecheck and commit**
+- [x] **Step 5: Typecheck and commit**
 
 Run: `rtk proxy pnpm --filter web typecheck`
 Expected: no `error TS`.
@@ -2091,12 +2096,12 @@ git commit -m "refactor(web): remove the last Server Action and its config" -m "
 
 **Files:** the comment lines below. Change comments only.
 
-- [ ] **Step 1: Find them**
+- [x] **Step 1: Find them**
 
 Run: `git grep -n -i "server action" -- apps packages`
 Expected: the lines of Step 2, and no other. If another line shows (a review fix), change it in the same way.
 
-- [ ] **Step 2: Change each comment**
+- [x] **Step 2: Change each comment**
 
 Replace each «old» text with its «new» text. Keep the comment markers and the indentation of the file.
 
@@ -2119,7 +2124,7 @@ Replace each «old» text with its «new» text. Keep the comment markers and th
 Run: `git grep -n -i "server action" -- apps packages`
 Expected: no output.
 
-- [ ] **Step 3: Lint and commit**
+- [x] **Step 3: Lint and commit**
 
 Run: `rtk proxy pnpm exec biome check apps/web packages/i18n`
 Expected: no `lint/…` line. If a comment line is now too long for the formatter, run
@@ -2136,7 +2141,7 @@ The 3.7 reports name five keys. Keep `common.stepOf`: `apps/mobile/src/component
 **Files:**
 - Modify: `packages/i18n/src/locales/{it,en,fr,de,es,pt,sv}.ts`
 
-- [ ] **Step 1: Search for readers, the site included**
+- [x] **Step 1: Search for readers, the site included**
 
 Run each search. Read each hit.
 
@@ -2164,7 +2169,7 @@ Expected:
 
 If a search shows a real reader, keep that key and write it in «Report».
 
-- [ ] **Step 2: Delete the keys in the seven catalogs**
+- [x] **Step 2: Delete the keys in the seven catalogs**
 
 Delete these properties from `it.ts`, `en.ts`, `fr.ts`, `de.ts`, `es.ts`, `pt.ts`, `sv.ts`. The line numbers are
 those of 2026-12-06: find each one by its key.
@@ -2179,7 +2184,7 @@ those of 2026-12-06: find each one by its key.
 
 Delete an object that becomes empty. A comment line that belongs only to a deleted key goes with it.
 
-- [ ] **Step 3: Test and commit**
+- [x] **Step 3: Test and commit**
 
 Run: `rtk proxy pnpm --filter @saldo/i18n test` and `rtk proxy pnpm typecheck --force`
 Expected: PASS (the parity test); no `error TS`. A typecheck error means a key is still read: put it back in the
@@ -2196,7 +2201,7 @@ git commit -m "chore(i18n): remove the keys that redesign 3.7 left unread" -m "C
 - Delete: `apps/web/src/ui/Steps.tsx`, `apps/web/src/ui/Steps.module.css`, `apps/web/public/rocky/idle.png`
 - Delete, only if found: leftovers of `AccountTypeGrid` under `apps/mobile/src/**`
 
-- [ ] **Step 1: The classes of `auth.module.css`**
+- [x] **Step 1: The classes of `auth.module.css`**
 
 List the files that import the module, then search each class in them:
 
@@ -2226,7 +2231,7 @@ Delete these rules from `apps/web/app/(auth)/auth.module.css`, each with its bla
 - `.rocky { … }` (lines 97–102);
 - `.textLink { … }` (lines 133–140).
 
-- [ ] **Step 2: `Steps.tsx`**
+- [x] **Step 2: `Steps.tsx`**
 
 Run: `git grep -n "ui/Steps'\|ui/Steps\"\|/Steps'\|Steps.module" -- apps`
 Expected: only `apps/web/src/ui/Steps.tsx:1` (its own CSS import). `FirstRunSteps`, `firstRunSteps`,
@@ -2234,7 +2239,7 @@ Expected: only `apps/web/src/ui/Steps.tsx:1` (its own CSS import). `FirstRunStep
 
 Run: `git rm -- apps/web/src/ui/Steps.tsx apps/web/src/ui/Steps.module.css`
 
-- [ ] **Step 3: `public/rocky/idle.png`**
+- [x] **Step 3: `public/rocky/idle.png`**
 
 Run: `git grep -n "rocky/idle\|idle.png" -- . ':!docs/superpowers/plans/**' ':!apps/mobile/.expo/**'`
 Expected: only `docs/superpowers/mockups/2026-09-27-web-auth-variants.html`, which reads its own
@@ -2245,13 +2250,13 @@ gives no output.
 
 Run: `git rm -- apps/web/public/rocky/idle.png`
 
-- [ ] **Step 4: `AccountTypeGrid` leftovers**
+- [x] **Step 4: `AccountTypeGrid` leftovers**
 
 Run: `git grep -n "AccountTypeGrid" -- apps packages docs ':!docs/superpowers/plans/**'`
 Expected: no output (3.7d deleted the file). If a hit shows in `apps/mobile/src/**`, delete that leftover only when
 it has no other reader, and write it in «Report».
 
-- [ ] **Step 5: Typecheck, lint, commit**
+- [x] **Step 5: Typecheck, lint, commit**
 
 Run: `rtk proxy pnpm --filter web typecheck`
 Expected: no `error TS`.
@@ -2269,7 +2274,7 @@ git commit -m "chore(web): remove the classes, the step bar and the image that 3
 - Modify: `docs/superpowers/specs/2026-09-10-saldo-poc-spec.md`
 - Modify: `docs/superpowers/specs/2026-11-19-web-client-trpc.html`
 
-- [ ] **Step 1: POC spec, §17.1.4 CSRF (A13)**
+- [x] **Step 1: POC spec, §17.1.4 CSRF (A13)**
 
 Replace lines 1880–1883:
 
@@ -2289,7 +2294,7 @@ with:
   `/auth/**`, plus `form-action 'self'`.
 ```
 
-- [ ] **Step 2: POC spec, §17.1.4 redesign 3.7 bullets**
+- [x] **Step 2: POC spec, §17.1.4 redesign 3.7 bullets**
 
 Replace (lines 1981–1982):
 
@@ -2327,7 +2332,7 @@ with:
   page write through tRPC, with no visual change. The auth routes that set a cookie stay route handlers.
 ```
 
-- [ ] **Step 3: POC spec, the lines that name a deleted function (H16)**
+- [x] **Step 3: POC spec, the lines that name a deleted function (H16)**
 
 Make each change. Find each line by its text.
 
@@ -2362,7 +2367,7 @@ Keep the line breaks near 120 characters, as the file does.
 Run: `grep -n "Server Action" docs/superpowers/specs/2026-09-10-saldo-poc-spec.md`
 Expected: only the history sentences that say «until redesign v2» or «no Server Action».
 
-- [ ] **Step 4: tRPC spec, §06 and §07 (A13)**
+- [x] **Step 4: tRPC spec, §06 and §07 (A13)**
 
 In `docs/superpowers/specs/2026-11-19-web-client-trpc.html`, replace the paragraph of §06:
 
@@ -2391,7 +2396,7 @@ with:
 Open the file in a browser at 1440 px and 500 px, in the light and the dark theme. Make sure that the two changed
 paragraphs do not clip and that the console shows no errors (AGENTS.md «Writing docs», step 7).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git commit -m "docs(spec): the Server Action leftovers and the 3.7 review fixes" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- docs/superpowers/specs/2026-09-10-saldo-poc-spec.md docs/superpowers/specs/2026-11-19-web-client-trpc.html
@@ -2402,7 +2407,7 @@ git commit -m "docs(spec): the Server Action leftovers and the 3.7 review fixes"
 **Files:**
 - Modify: `docs/redesign.md:76-81` (§1.6) and `:254-265` (§3.7)
 
-- [ ] **Step 1: Check §1.6**
+- [x] **Step 1: Check §1.6**
 
 §1.6 asks: `readPage`, `PanelSwitch`, `refreshAfterWrite` and the unused Server Actions are gone; `NavPending` stays
 (3.6h, D21). Check:
@@ -2410,7 +2415,7 @@ git commit -m "docs(spec): the Server Action leftovers and the 3.7 review fixes"
 Run: `git grep -n "readPage\|PanelSwitch\|refreshAfterWrite\|'use server'\|serverActions" -- apps packages`
 Expected: no output. If a line shows, leave §1.6 open and write why in «Report».
 
-- [ ] **Step 2: Rewrite and tick §1.6**
+- [x] **Step 2: Rewrite and tick §1.6**
 
 Replace lines 76–81 with:
 
@@ -2423,7 +2428,7 @@ Replace lines 76–81 with:
       `serverActions` config (3.7e). `NavPending` stays: the shell uses it as its pending state while a page loads.
 ```
 
-- [ ] **Step 3: Tick §3.7 and write «Places»**
+- [x] **Step 3: Tick §3.7 and write «Places»**
 
 Read Task 9 and «Report» of the 3.7d plan. If they leave a code step open (not a device step), leave «Expo» open and
 write why in «Report». Then replace lines 256–265 with:
@@ -2451,7 +2456,7 @@ Places. Core: `packages/core/src/firstRun.ts`, `firstRunDraft.ts`, `views/firstR
 `docs/superpowers/plans/2026-12-06-redesign-3-7{a,b,c,d,e}-*.md`.
 ```
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git commit -m "docs: redesign 3.7 done, and §1.6 closes" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- docs/redesign.md
@@ -2461,22 +2466,22 @@ git commit -m "docs: redesign 3.7 done, and §1.6 closes" -m "Co-Authored-By: Cl
 
 Run each gate unfiltered. Read the output.
 
-- [ ] **Step 1: Lint**
+- [x] **Step 1: Lint**
 
 Run: `rtk proxy pnpm lint`
 Expected: no `lint/…` lines and no `× Some errors were emitted while running checks.`
 
-- [ ] **Step 2: Typecheck**
+- [x] **Step 2: Typecheck**
 
 Run: `rtk proxy pnpm typecheck --force`
 Expected: every task runs (0 cached); no `error TS`.
 
-- [ ] **Step 3: Unit and integration tests**
+- [x] **Step 3: Unit and integration tests**
 
 Run: `rtk proxy pnpm test --force`
 Expected: every package passes. Write the counts in «Report».
 
-- [ ] **Step 4: The full Playwright suite**
+- [x] **Step 4: The full Playwright suite**
 
 Run: `pgrep -fl "playwright test"`. When no run is active, run: `rtk proxy pnpm --filter web e2e`
 (no `--`, no spec name).
@@ -2485,13 +2490,13 @@ Expected: every spec passes. Read the list: a skipped or flaky test is not a pas
 its file alone (`rtk proxy pnpm --filter web e2e <file>`). If it fails again, stop and report the spec and the
 error.
 
-- [ ] **Step 5: The site build**
+- [x] **Step 5: The site build**
 
 Run: `fnm exec --using=22.23.3 rtk proxy pnpm --filter site build`
 Expected: the build ends with «Complete!» and no error. The build fails when a catalog lacks a key that the site
 reads. If it fails on a key of Task 19, put the key back in the seven catalogs.
 
-- [ ] **Step 6: Tick, fill «Report», commit**
+- [x] **Step 6: Tick, fill «Report», commit**
 
 ```bash
 git commit -m "docs(plans): tick redesign 3.7e" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- docs/superpowers/plans/2026-12-06-redesign-3-7e-access-cleanup.md
@@ -2520,7 +2525,13 @@ Fill this in at the end:
     fix(web): a first account that loses the race keeps its invite; `f122f94d` fix(web): only the admin saves the
     server step of setup; `97ec13f8` feat(web): the MCP consent answer goes through tRPC. Each commit ticks its own
     task.
-- Phase A: core test counts:
+  - Phase A: `b18779f4`, `26081890`, `c55776d7`, `caba7560`.
+  - Phase C: `5d235ac8` refactor(web): remove the last Server Action and its config; `59090f0d` docs(web): comments
+    name procedures, not Server Actions; `270d939e` chore(i18n): remove the keys that redesign 3.7 left unread;
+    `06bba2ac` chore(web): remove the classes, the step bar and the image that 3.7 left unread; `55d8d47f`
+    docs(spec): the Server Action leftovers and the 3.7 review fixes; `bb32d9bf` docs: redesign 3.7 done, and §1.6
+    closes; the commit of this report: «docs(plans): tick redesign 3.7e».
+- Phase A: core test counts: at the final gates, `@saldo/core` has 69 files and 653 tests, all passed.
 - Phase B web: web test counts, Playwright results of Tasks 11 and 12:
   - `pnpm --filter web test`: 139 files passed, 1 skipped; 764 tests passed, 3 skipped. `pnpm --filter web
     typecheck`: no `error TS`. `biome check apps/web packages/core` and `pnpm lint`: no `lint/…` line.
@@ -2528,11 +2539,60 @@ Fill this in at the end:
     1 skipped (the old `test.fixme`); the five consent cases pass. Task 13: `first-run.spec.ts` and `auth.spec.ts`
     21 passed. The full suite: 122 passed, 1 skipped (the same `test.fixme`), no flaky test.
 - Phase B phone: commits, test counts (copied from the phone agent's reply):
+  - `95b57271` fix(mobile): a new currency drops the decimals of the typed balance; `39acffe6` refactor(mobile):
+    the import opening balances use the core rule; `50b67c55` refactor(mobile): the import duplicate check uses
+    the core rule; `9af5d4c1` style(mobile): format the core import of the onboarding import (extra: it fixes the
+    import of Task 15 Step 1, which was longer than Biome's line limit; the step now shows the multi-line form).
+  - `pnpm --filter mobile test`: 39 suites, 264 of 264 tests passed. `pnpm --filter mobile typecheck`: no
+    `error TS`. `biome check apps/mobile`: no `lint/…` line.
+  - Tasks 14–16 add no test: the Phase A core tests cover the three rules.
 - Searches that cleared each deletion (Tasks 17–20), and anything kept:
+  - Task 17: `submitConsentAction|ConsentActionResult|consent/actions` found only `actions.ts` itself. After its
+    deletion, `'use server'` and `serverActions` have no hit in `apps` or `packages`.
+  - Task 18: the `server action` search found the 13 files of the table and no other line. After the change: no hit.
+  - Task 20: of `auth.module.css`, `form`, `fields`, `or`, `switchLine`, `rocky` and `textLink` had no reader (no
+    `styles.`/`authStyles.` access, no bracket access, no `composes`, no rule in the file that names them). They are
+    deleted. `page`, `column`, `title`, `lede`, `hint`, `centred`, `secondaryLink`, `passkeyArt`, `done` and
+    `check` have readers and stay. `Steps.tsx` had only its own CSS import as a hit. `idle.png` had only the mockup
+    hit (`docs/superpowers/mockups/2026-09-27-web-auth-variants.html`, which reads its own `assets/`). The service
+    worker names no `rocky` file. `AccountTypeGrid`: no hit, so no phone file is deleted.
 - Keys deleted, and the template cases:
+  - Deleted in the seven catalogs: `seed.firstAccount`, `onboarding.accountNamePlaceholder`,
+    `setup.cancelledTitle`, `setup.errors.alreadySetUp`, `web.auth.recoverSent`. The line numbers were the ones of
+    the table. No object became empty, and no comment belonged only to a deleted key. `common.stepOf`,
+    `setup.cancelledBody`, `web.auth.recoverSentTitle` and `web.auth.recoverSentBody` stay (they have readers).
+  - `firstAccount`: only other names (variables, `start.firstAccount`, the mockup id) and the comment in
+    `write/onboarding.test.ts:104`. The site's `appText` reads none of the five keys.
+  - Templates: six hits, not two. `` t(`seed.${category.nameKey}`) `` in `apps/mobile/app/(onboarding)/categories.tsx`
+    and `apps/web/app/onboarding/FirstRunSteps.tsx`, and `` translate: (key) => t(`seed.${key}`) `` in
+    `apps/mobile/app/(onboarding)/permissions.tsx`, `apps/mobile/app/profile.tsx`,
+    `apps/mobile/src/features/home/DevTools.tsx` and `apps/web/src/server/write/onboarding.ts`. Each `translate`
+    gets a seed category `nameKey` (`packages/core/src/seed.ts`, `apps/mobile/src/db/demo.ts`, whose budget
+    `categoryKey` is a seed `nameKey`). `nameKey: 'firstAccount'` and the literal `'firstAccount'` have no hit.
+  - `pnpm --filter @saldo/i18n test`: 43 passed. `pnpm typecheck --force`: 6 tasks, 0 cached, no `error TS`.
 - §3.7 and §1.6 boxes, and any box left open with the reason:
+  - §1.6: ticked. `readPage`, `PanelSwitch`, `refreshAfterWrite`, `'use server'` and `serverActions` have no hit
+    in `apps` or `packages`.
+  - §3.7: Web, Expo and Both ticked. The open steps of plan 3.7d (Task 8 Step 7, Task 9 Step 5) are device steps,
+    not code steps, so «Expo» is ticked. Tests stays open with its note: the Maestro flows are written, not run.
+  - Every path that the «Places» paragraph names exists.
 - Final gates (Task 23): lint, typecheck, test counts, Playwright, site build:
+  - `pnpm lint`: `Checked 1524 files … No fixes applied.`, no `lint/…` line, no «Some errors were emitted».
+  - `pnpm typecheck --force`: 6 successful, 0 cached, no `error TS`.
+  - `pnpm test --force`: 8 tasks successful, 0 cached. `@saldo/core` 69 files, 653 tests; `@saldo/ui` 8 files,
+    34 tests; `@saldo/i18n` 5 files, 43 tests; `mobile` 39 suites, 264 tests; `web` 139 files passed and 1
+    skipped, 764 tests passed and 3 skipped. No failure.
+  - `pnpm --filter web e2e` (full suite): 122 passed, 1 skipped (`admin.spec.ts:615`, the old `test.fixme`), no
+    flaky test, 10.3 min. The web server logged one `Connection terminated unexpectedly` for
+    `admin.accounts.list` during the `admin.spec.ts` accounts tests; every test passed.
+  - `fnm exec --using=22.23.3 pnpm --filter site build`: 10 pages built, `Complete!`, no error. One warning that
+    the content collection `i18n` is empty.
 - Anything that differs from this plan, and why:
+  - Phase C: Task 19 Step 1 finds six template hits, not two (see «Keys deleted»). None reads a deleted key.
+    Task 21 Step 3: two more «Server Action» lines stay in the POC spec, because they are history: «the Server
+    Action is gone» (§17.1.3, onboarding) and «two route handlers, not Server Actions» (§17.1.3, export). Task 20
+    Step 1: the reader list went to the scratchpad, not `$TMPDIR`. Task 21 Step 3: some rewrapped lines are shorter
+    than 120 characters, so that no line is longer.
   - Phase B web: each task commit ticks its own boxes, not Task 13 (the orchestrator's rule). Task 11 Step 2: all
     three tests fail, not two (the member test gets `alreadySetUp`); the step now says so. Task 12 Step 2: the
     failure is `No procedure found on path "consent,answer"`; the step now says so. Task 8 Step 3: the search also
