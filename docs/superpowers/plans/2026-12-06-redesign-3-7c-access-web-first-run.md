@@ -1875,7 +1875,7 @@ git commit -m "fix(web): one admin when two first accounts register together" -m
 No unit test: the step rules are core's (3.7a tests), the write is Task 4's. `first-run.spec.ts` (Task 10) covers
 the screens.
 
-- [ ] **Step 1: Check that 3.7b is done**
+- [x] **Step 1: Check that 3.7b is done**
 
 Run: `ls apps/web/src/ui/auth/AuthSplit.tsx apps/web/src/ui/auth/AuthKit.tsx apps/web/src/ui/auth/authUi.module.css`
 Expected: the three files exist. If not, stop: 3.7b comes first.
@@ -1884,7 +1884,7 @@ Run: `rtk grep -n "export function\|asideNarrow" apps/web/src/ui/auth/AuthSplit.
 Expected: `AuthSplit` with `instance`, `back`, `aside`, `asideNarrow`; `StepDots`, `BackButton`, `InlineError`. If a
 prop differs, follow 3.7b's file and fix this plan in the same commit.
 
-- [ ] **Step 2: Write the styles**
+- [x] **Step 2: Write the styles**
 
 Create `apps/web/app/onboarding/firstRun.module.css`:
 
@@ -2115,7 +2115,7 @@ Create `apps/web/app/onboarding/firstRun.module.css`:
 }
 ```
 
-- [ ] **Step 3: Write the preview**
+- [x] **Step 3: Write the preview**
 
 Create `apps/web/app/onboarding/FirstRunPreview.tsx`:
 
@@ -2200,7 +2200,7 @@ export function FirstRunPreview({
 }
 ```
 
-- [ ] **Step 4: Write the steps**
+- [x] **Step 4: Write the steps**
 
 Create `apps/web/app/onboarding/FirstRunSteps.tsx`:
 
@@ -2628,7 +2628,7 @@ export function DoneStep({ heading }: { heading: ReactNode }) {
 }
 ```
 
-- [ ] **Step 5: Write the import steps**
+- [x] **Step 5: Write the import steps**
 
 Create `apps/web/app/onboarding/FirstRunImport.tsx`:
 
@@ -2742,7 +2742,7 @@ export function BalancesStep({
 }
 ```
 
-- [ ] **Step 6: Write the island**
+- [x] **Step 6: Write the island**
 
 Create `apps/web/app/onboarding/FirstRunFlow.tsx`:
 
@@ -3262,7 +3262,7 @@ export function FirstRunFlow({ instance, locale, today, currencies, messages }: 
 }
 ```
 
-- [ ] **Step 7: Rewrite the page and the layout**
+- [x] **Step 7: Rewrite the page and the layout**
 
 Replace the whole of `apps/web/app/onboarding/page.tsx` with:
 
@@ -3338,7 +3338,7 @@ export default function OnboardingLayout({ children }: { children: ReactNode }) 
 }
 ```
 
-- [ ] **Step 8: Delete the old flow**
+- [x] **Step 8: Delete the old flow**
 
 Run: `git rm -- apps/web/app/onboarding/OnboardingFlow.tsx apps/web/app/onboarding/onboarding.module.css apps/web/app/onboarding/actions.ts`
 Expected: three `rm` lines.
@@ -3346,12 +3346,12 @@ Expected: three `rm` lines.
 Run: `rtk grep -rn "finishOnboardingAction\|OnboardingFlow\|onboarding.module.css" apps/web/app apps/web/src apps/web/e2e`
 Expected: no match.
 
-- [ ] **Step 9: Check that the page prefetches nothing (C10)**
+- [x] **Step 9: Check that the page prefetches nothing (C10)**
 
 Run: `rtk grep -rn "prefetch(\|HydrateClient\|useSuspenseQuery\|useQuery(" apps/web/app/onboarding`
 Expected: no match. If you add a query later, prefetch it in `page.tsx` with the same input as the island.
 
-- [ ] **Step 10: Change the e2e helper and the one stale key**
+- [x] **Step 10: Change the e2e helper and the one stale key**
 
 Replace the whole of `apps/web/e2e/support/onboarding.ts` with:
 
@@ -3393,7 +3393,7 @@ These specs call the helper, directly or through `createMember` (3.7b's `support
 `accounts-goals`, `admin`, `auth`, `budgets-categories-tags`, `change-email`, `command-palette`, `empty-states`,
 `home-stats`, `import`, `profile`, `recurrences`, `shell`, `transactions`. Task 10 runs all of them.
 
-- [ ] **Step 11: Typecheck, test, format**
+- [x] **Step 11: Typecheck, test, format**
 
 Run: `rtk proxy pnpm --filter web typecheck`
 Expected: no `error TS`. A `ReactNode` switch with no `default` is fine: `FirstRunStep` has 11 members and the
@@ -3405,12 +3405,12 @@ Expected: pass (no client file imports the root of `@saldo/i18n`).
 Run: `rtk proxy pnpm exec biome check --write apps/web/app/onboarding apps/web/e2e/support/onboarding.ts apps/web/e2e/home-stats.spec.ts`
 Expected: no `lint/…` line.
 
-- [ ] **Step 12: Try the default path**
+- [x] **Step 12: Try the default path**
 
 Run: `pgrep -fl "playwright test"` (expected: no line), then `pnpm --filter web e2e 01-setup.spec.ts`
 Expected: 1 passed. The setup project walks `/setup`, then the new `finishOnboarding`.
 
-- [ ] **Step 13: Commit**
+- [x] **Step 13: Commit**
 
 ```bash
 git add -- apps/web/app/onboarding

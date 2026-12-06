@@ -150,7 +150,7 @@ test.describe('Home', () => {
     await composerChip(page, 1).click();
     await page
       .getByRole('radiogroup', { name: t('web.composer.account') })
-      .getByRole('radio', { name: startsWith(t('seed.firstAccount')) })
+      .getByRole('radio', { name: startsWith(t('accounts.namePlaceholder.checking')) })
       .click();
     await composerChip(page, 2).click();
     await page.getByRole('button', { name: t('txForm.yesterday'), exact: true }).click();
