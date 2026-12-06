@@ -53,7 +53,7 @@ export const categoryInputSchema = z.object({
 
 export const archiveCategoryInputSchema = z.object({
   id: z.string().min(1),
-  /** «Sposta le transazioni in»; null archives without moving. */
+  /** «Sposta in»; null archives without moving, refused (`moveRequired`) while a template or a budget uses it. */
   moveToId: z.string().min(1).nullable(),
   /** §17.4.2: the version the caller read the row at; a row that moved since is a `conflict`. */
   expectedUpdatedAt: z.string().min(1).optional(),

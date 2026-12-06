@@ -2120,8 +2120,9 @@ On the wide-screen layout (sidebar, dialog panels, the G2 pages), `docs/superpow
   `/profile/categories` follows §5.11: Uscite and Entrate, children indented, «N voci»
   rolled up, up/down buttons to reorder within a sibling group (drag is the phone's), no delete; «Nuova categoria» and
   the edit form (`?new`, `?c={id}`) with name, direction (locked once the category has a parent or children), parent,
-  appearance and «Budget mensile»; archiving asks with the usage count and an optional «Sposta le transazioni in»
-  target; the archived list (`?archived`) has «Ripristina». `/profile/budgets` is the budget list and form moved from
+  appearance and «Budget mensile»; archiving shows the uses of the category (transactions, recurrences and budgets,
+  subcategories included) and, when it has uses, asks for «Sposta in» (§5.11, changed by 3.6i); the archived list
+  (`?archived`) has «Ripristina». `/profile/budgets` is the budget list and form moved from
   `/budgets`. `/profile/goals` lists open goals with a ring and, under «Obiettivi chiusi», closed ones with
   «Ripristina»; `?new` and `?g={id}` open the goal form, whose panel also has «Apri in Conti»: the money movements
   (Accantona, Preleva) and «Chiudi obiettivo» stay in Conti. Tag, Dati and the preference panels remain for 0.3e-3.
