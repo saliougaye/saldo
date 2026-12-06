@@ -1277,9 +1277,6 @@ export const fr: Messages = {
     budgetNone: 'Aucun budget',
     namePlaceholder_expense: 'Ex. Courses',
     namePlaceholder_income: 'Ex. Salaire',
-    archiveMoveBody_one: 'L’opération de « {{name}} » passe dans la catégorie que tu choisis.',
-    archiveMoveBody_other:
-      'Les {{count}} opérations de « {{name}} » passent dans la catégorie que tu choisis.',
     archiveMoveUsesBody:
       'Tout ce qui utilise « {{name}} » passe dans la catégorie que tu choisis : {{uses}}.',
     usesBudgets_one: '{{count}} budget',

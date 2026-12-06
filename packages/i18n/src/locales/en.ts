@@ -1260,9 +1260,6 @@ export const en: Messages = {
     budgetNone: 'No budget',
     namePlaceholder_expense: 'E.g. Groceries',
     namePlaceholder_income: 'E.g. Salary',
-    archiveMoveBody_one: 'The transaction of “{{name}}” moves to the category you choose.',
-    archiveMoveBody_other:
-      'The {{count}} transactions of “{{name}}” move to the category you choose.',
     archiveMoveUsesBody:
       'Everything that uses “{{name}}” moves to the category you choose: {{uses}}.',
     usesBudgets_one: '{{count}} budget',

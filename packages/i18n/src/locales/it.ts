@@ -1268,9 +1268,6 @@ export const it = {
     budgetNone: 'Nessun budget',
     namePlaceholder_expense: 'Es. Spesa',
     namePlaceholder_income: 'Es. Stipendio',
-    archiveMoveBody_one: 'La transazione di «{{name}}» passa nella categoria che scegli.',
-    archiveMoveBody_other:
-      'Le {{count}} transazioni di «{{name}}» passano nella categoria che scegli.',
     archiveMoveUsesBody: 'Tutto ciò che usa «{{name}}» passa nella categoria che scegli: {{uses}}.',
     usesBudgets_one: '{{count}} budget',
     usesBudgets_other: '{{count}} budget',

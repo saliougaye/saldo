@@ -1276,9 +1276,6 @@ export const de: Messages = {
     budgetNone: 'Kein Budget',
     namePlaceholder_expense: 'Z. B. Lebensmittel',
     namePlaceholder_income: 'Z. B. Gehalt',
-    archiveMoveBody_one: 'Die Buchung von „{{name}}“ wandert in die Kategorie, die du wählst.',
-    archiveMoveBody_other:
-      'Die {{count}} Buchungen von „{{name}}“ wandern in die Kategorie, die du wählst.',
     archiveMoveUsesBody:
       'Alles, was „{{name}}“ nutzt, wandert in die Kategorie, die du wählst: {{uses}}.',
     usesBudgets_one: '{{count}} Budget',

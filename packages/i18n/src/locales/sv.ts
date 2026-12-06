@@ -1262,9 +1262,6 @@ export const sv: Messages = {
     budgetNone: 'Ingen budget',
     namePlaceholder_expense: 'T.ex. Mat',
     namePlaceholder_income: 'T.ex. Lön',
-    archiveMoveBody_one: 'Transaktionen i ”{{name}}” flyttas till kategorin du väljer.',
-    archiveMoveBody_other:
-      'De {{count}} transaktionerna i ”{{name}}” flyttas till kategorin du väljer.',
     archiveMoveUsesBody: 'Allt som använder ”{{name}}” flyttas till kategorin du väljer: {{uses}}.',
     usesBudgets_one: '{{count}} budget',
     usesBudgets_other: '{{count}} budgetar',

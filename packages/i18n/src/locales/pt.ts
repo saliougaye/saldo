@@ -1264,9 +1264,6 @@ export const pt: Messages = {
     budgetNone: 'Sem orçamento',
     namePlaceholder_expense: 'Ex. Supermercado',
     namePlaceholder_income: 'Ex. Salário',
-    archiveMoveBody_one: 'O movimento de «{{name}}» passa para a categoria que escolheres.',
-    archiveMoveBody_other:
-      'Os {{count}} movimentos de «{{name}}» passam para a categoria que escolheres.',
     archiveMoveUsesBody:
       'Tudo o que usa «{{name}}» passa para a categoria que escolheres: {{uses}}.',
     usesBudgets_one: '{{count}} orçamento',
