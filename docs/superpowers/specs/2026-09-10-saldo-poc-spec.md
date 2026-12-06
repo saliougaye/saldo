@@ -1723,9 +1723,10 @@ public. The decisions behind this section are D30–D36.
   `cache()` so a layout and a page in the same request share one load. No query-shaped API in 0.3: core's functions
   take whole arrays, and balances and the forecast read the whole history anyway.
   **As built (0.3d):** that one call is what every read screen uses — Home, Transazioni, Statistiche, Conti and
-  Profilo each reach it through `readPage`, which resolves the session, loads the data and derives «today» once; the
-  `(app)` shell reads the same `UserData` for the top bar's name, role and theme, and pays nothing for it because
-  `cache()` has already resolved it for the page in the same request. The screens never ask storage anything else:
+  Profilo each reach it through `readPage` (redesign 3.6 removed it: the tRPC context does this now), which
+  resolves the session, loads the data and derives «today» once; the `(app)` shell reads the same `UserData` for
+  the top bar's name, role and theme, and pays nothing for it because `cache()` has already resolved it for the
+  page in the same request. The screens never ask storage anything else:
   a page that needs a figure the projection does not carry is a core function that has not been called yet.
   The limit this section warns about now has a number beside it: the development account holds **141 live rows**
   (92 transactions, 20 categories, 12 recurrences, 7 accounts, 5 budgets, 4 tags, 1 settings), parsed and validated
@@ -1740,9 +1741,10 @@ public. The decisions behind this section are D30–D36.
 - The web writes **transactions, accounts (including pockets and their goals), categories, tags, budgets and
   settings**. It does **not** create or edit recurrences and does not upload attachments in 0.3; both stay on the
   phone.
-- A write is a Server Action that builds the entity with the same `@saldo/core` functions and validation as the
-  phone's forms, stamps it with a server HLC, and applies it through the **same upsert as `POST /api/sync/push`**,
-  which assigns a `seq`. The phone receives it on its next pull. Deletes are tombstones. Conflicts resolve by LWW,
+- A write is a tRPC mutation (a Server Action until redesign v2) that builds the entity with the same
+  `@saldo/core` functions and validation as the phone's forms, stamps it with a server HLC, and applies it through
+  the **same upsert as `POST /api/sync/push`**, which assigns a `seq`. The phone receives it on its next pull.
+  Deletes are tombstones. Conflicts resolve by LWW,
   exactly as between two phones.
 - **Server clock:** one HLC per instance, whose state (last wall time, counter) lives in a single-row table and is
   advanced under a row lock. Its `deviceId` is a stable instance id generated on first start, so its writes can be
@@ -1772,7 +1774,7 @@ public. The decisions behind this section are D30–D36.
   for a row it creates), and a locked row whose `updated_at` differs — or a "new" row that now exists — refuses the
   batch as a `conflict`, instead of overwriting the phone's edit unseen. A write with no `basis` is blind and LWW
   decides (onboarding's seed rows, which converge by id on purpose). Anything but `applied` throws `WriteRefused` and
-  rolls the whole batch back; the Server Actions answer `invalid` when a row failed its schema and `conflict`
+  rolls the whole batch back; the mutations answer `invalid` when a row failed its schema and `conflict`
   otherwise. `writeChanges` is the wrapper for a caller with nothing to read first.
 - **`loadRow`** (`src/server/userData/row.ts`) reads one row **tombstones included** — the one thing the projection
   cannot answer. «Annulla» after a delete writes that row back with `deletedAt: null` and a new stamp, and only for a
@@ -1826,8 +1828,8 @@ public. The decisions behind this section are D30–D36.
   «Budget mensile» on the form creates a single-category `period` budget named after the category (alert 90, no
   rollover) or updates that budget's amount, and switching it off (or an amount of 0) removes an existing
   single-category budget, as the phone's edit does. Income categories never get one.
-- The form's pure half (`CategoryFormValues`, `categoryFormFrom`, `categoryMissingForSave`) moved into `@saldo/core`
-  `views/categoryForm.ts`, with `categoryParentCandidates` and `movableTargets`.
+- The form's pure half (`CategoryFormValues`, `categoryFormFrom`; `categoryMissingForSave` until redesign 3.6) moved
+  into `@saldo/core` `views/categoryForm.ts`, with `categoryParentCandidates` and `movableTargets`.
 
 **As built (0.3e-3, 2026-09-30):**
 
@@ -1877,10 +1879,10 @@ public. The decisions behind this section are D30–D36.
   no recovery. Recovery makes the mailbox as strong as the passkey; `SECURITY.md` says so.
 - `/profile` lists the account's passkeys, and lets the user add, rename and delete them (never the last one),
   and sign out.
-- CSRF: Server Actions check the origin; Better Auth checks its own endpoints' origin against `PUBLIC_URL`. Next
-  compares `Origin` with `Host`, which is wrong behind a proxy that rewrites `Host`, so the origin is also named
-  outright: `experimental.serverActions.allowedOrigins` from `PUBLIC_URL` (it is still an experimental key in Next 16).
-  The app's pages carry the same CSP as `/auth/**`, plus `form-action 'self'`, which a Server Action's POST needs.
+- CSRF: `/api/trpc` refuses a `POST` whose `Origin` is not the origin of `PUBLIC_URL` (`isSameOriginWrite`,
+  redesign phase 1). Better Auth checks the origin of its own endpoints against `PUBLIC_URL`. The web app has no
+  Server Action since redesign 3.7e, so the `serverActions` config is gone. The app's pages carry the same CSP as
+  `/auth/**`, plus `form-action 'self'`.
 
 **Settled while building 0.3b (2026-09-28):**
 
@@ -1980,11 +1982,13 @@ public. The decisions behind this section are D30–D36.
   that path. `/login` and `/register` go there after the sign-in, only when `safeReturnPath` (`@saldo/core`)
   accepts it. Otherwise they go to `/home`. The check accepts only a path under an app page
   (`RETURN_PATH_PREFIXES`). It refuses a scheme, `//`, a backslash, a control character and a `.` or `..` segment.
-- **Setup.** `/setup` keeps its four steps and its strings, in the new frame. The server step is a tRPC procedure
-  without a session. The procedure checks «no account exists» itself and has a rate limit. When two people finish
-  setup at the same time, exactly one account becomes the admin, and the other person gets a refusal.
-- **Server Actions.** The auth pages, setup and the first run use no Server Action. The MCP consent page moves to
-  tRPC too, with no visual change. The auth routes that set a cookie stay route handlers.
+  It also refuses `%2e`, `%2f` and `%5c` in the path, because a browser reads `%2e` as a dot (review 3.7).
+- **Setup.** `/setup` keeps its four steps and its strings, in the new frame. When two people finish setup at the
+  same time, exactly one account becomes the admin, and the other person gets a refusal. A first account that loses
+  keeps its invite code. The server step is a tRPC procedure for the admin only: the wizard saves it right after
+  the passkey ceremony, so the person who lost cannot leave their choices (review 3.7).
+- **Server Actions.** The web app has no Server Action. The auth pages, setup, the first run and the MCP consent
+  page write through tRPC, with no visual change. The auth routes that set a cookie stay route handlers.
 
 #### 17.1.5 «Today» on the server
 
@@ -2146,6 +2150,7 @@ On the wide-screen layout (sidebar, dialog panels, the G2 pages), `docs/superpow
   **Built in 0.3e-2b (2026-09-30): Categorie, Budget and Obiettivi.** The sub-navigation gains the three links after
   Preferenze and before Passkey; each section renders its form through `ProfilePanel`, which portals the panel into the
   layout's `#profile-panel` slot. The 2026-10-11 spec replaces this portal design for the pages that use `PanelSwitch`.
+  Redesign 3.6 removed `ProfilePanel` and `PanelSwitch`.
   `/profile/categories` follows §5.11: Uscite and Entrate, children indented, «N voci»
   rolled up, up/down buttons to reorder within a sibling group (drag is the phone's), no delete; «Nuova categoria» and
   the edit form (`?new`, `?c={id}`) with name, direction (locked once the category has a parent or children), parent,
@@ -2227,8 +2232,9 @@ On the wide-screen layout (sidebar, dialog panels, the G2 pages), `docs/superpow
   **Built in 0.3f-1 (2026-09-30): Account, Inviti and Istanza.** `/admin` redirects to `/admin/accounts`; the head is
   «Admin» over «{instance name} · {N} account», and the sub-navigation (Account, Inviti with the count of *active*
   invites, Istanza) is Profilo's shell (`SubnavLayout`, `SlotPanel`). The 2026-10-11 spec replaces this portal design
-  for the pages that use `PanelSwitch`. Every page and every Server Action starts with
-  `requireWebAdmin()`: a member gets a 404, nobody signed in goes to `/login`; an admin who has not onboarded still
+  for the pages that use `PanelSwitch` (redesign 3.6 removed `SubnavLayout`, `SlotPanel` and `PanelSwitch`). Every
+  page starts with `requireWebAdmin()`, and every admin procedure is an `adminProcedure`: a member gets a 404,
+  nobody signed in goes to `/login`; an admin who has not onboarded still
   gets in, in the default time zone. **Account** (`?u={id}`; an id that names nothing opens nothing): the facts (role,
   state and reason, email verified or not, created and the invite's label, last sign-in, passkeys, synced rows), and
   for another account «Rendi admin» (asks first: it cannot be undone from the panel or the CLI), «Revoca accesso»
@@ -2279,7 +2285,7 @@ On the wide-screen layout (sidebar, dialog panels, the G2 pages), `docs/superpow
   icons are the phone's mascot (`public/icons/`, `app/icon.png`, `app/apple-icon.png`, plus a maskable one at 80%
   on the icon's own background). `/sw.js` (generated, `Cache-Control: no-cache`, scope `/`) intercepts navigations
   only: network first, on failure the cached `/offline`, a self-contained page in the `Accept-Language` locale.
-  API calls, Server Actions, assets and signed-in pages are never cached. Registered in production builds only.
+  API calls, assets and signed-in pages are never cached. Registered in production builds only.
 - **Redesign 3.6:** Profile is one frame with a grouped menu on the left and the page on the right. `/profile` opens
   on Preferenze. Admin pages keep their `/admin/*` URLs inside the same frame. The web edits recurrences and imports
   CSV files.
@@ -2318,7 +2324,7 @@ On the wide-screen layout (sidebar, dialog panels, the G2 pages), `docs/superpow
     (`passwordRequired` otherwise). Port 465 is implicit TLS, any other port requires STARTTLS except to
     `localhost`, `127.0.0.1` and `::1`.
   - Writes return `{ ok } | { error: 'locked' | 'invalid' | 'passwordRequired' }`; `locked` is decided on the
-    server from the resolver. Every Server Action in `/admin/settings` starts with `requireWebAdmin()`.
+    server from the resolver. Every write of `/admin/settings` is an `adminProcedure`.
   - `sendMail(db, message)` builds a nodemailer transport per message from the resolved configuration (10 s
     connection and greeting timeouts), plain text only; `detail` goes to the admin's test-email panel and never to
     a log. The test email goes to the signed-in admin's own address, in their language.
@@ -2485,6 +2491,7 @@ server, and no key ever touches Saldo. ROADMAP «0.4» holds the history of the 
   signing out of the web does not stop an MCP client.
 - **Consent** is Saldo's: `submitConsent` verifies the signed query, writes the `oauth_consent` row and sends the
   browser back to `/api/auth/oauth2/authorize`, which issues the code because the consent now covers the request.
+  The page calls it through the tRPC mutation `consent.answer` (redesign 3.7e).
   `/login` reads the same signed query and resumes there after the passkey. A client is «registrata adesso» when it
   registered less than 10 minutes ago and nobody has consented to it.
 - **`insufficient_scope`** is HTTP 403 with `WWW-Authenticate: Bearer error="insufficient_scope", scope="read write",
@@ -2657,8 +2664,8 @@ switches the whole thing off from `/admin/mcp`.
   key) is encrypted with AES-256-GCM under `SETTINGS_ENCRYPTION_KEY`, with the slot name as authenticated data,
   so a database backup alone does not leak it. It is write-only: no page, action response, log line or error
   carries it or its envelope, and the stored one is kept only for the host and user it was saved with. Losing the
-  key loses that secret and nothing else. A server-side-rendered Server Action's arguments are logged by
-  `next dev` (development only); production builds do not.
+  key loses that secret and nothing else. The web app has no Server Action, so `next dev` logs no action
+  arguments.
 - **Recovery by email makes the mailbox as strong as the passkey**, on an instance whose admin configured SMTP and
   only there. Bounded: only a **verified** address is ever sent a link, never a revoked account, never a synthetic
   address; the link is single-use, stored hashed, lives 15 minutes and spends only when a person presses the

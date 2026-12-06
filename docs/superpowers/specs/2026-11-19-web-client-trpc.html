@@ -649,7 +649,7 @@ figure { padding: 22px; }
       <p>The server components of the layout keep <code>requireWebUser</code>. They need the user for the name, the role and the language.</p>
 
       <h3 style="font-size:17px;margin:18px 0 6px">Cross-site requests</h3>
-      <p>Today the Server Actions check the origin (<code>allowedOrigins</code> from <code>PUBLIC_URL</code>). <code>/api/trpc</code> must keep this guard. The route handler refuses a <code>POST</code> when <code>Origin</code> is not the origin of <code>PUBLIC_URL</code>. It answers <code>403</code> before tRPC runs. A query is a <code>GET</code> and changes nothing. The response has no CORS headers, so another site cannot read it.</p>
+      <p>The route handler of <code>/api/trpc</code> refuses a <code>POST</code> when <code>Origin</code> is not the origin of <code>PUBLIC_URL</code>. It answers <code>403</code> before tRPC runs. The Server Actions had the same guard (<code>allowedOrigins</code> from <code>PUBLIC_URL</code>). Redesign 3.7e removed the last one, and the <code>serverActions</code> config with it. A query is a <code>GET</code> and changes nothing. The response has no CORS headers, so another site cannot read it.</p>
       <p>A mutation must never be a <code>GET</code>. tRPC sends mutations as <code>POST</code> by default. Do not change this.</p>
 
       <h3 style="font-size:17px;margin:18px 0 6px">Errors</h3>
@@ -703,7 +703,7 @@ figure { padding: 22px; }
     <div class="prose">
       <h3 style="font-size:17px;margin:0 0 6px">What stays</h3>
       <ul>
-        <li>The Server Actions of <code>/setup</code>, <code>/onboarding</code> and <code>/oauth/consent</code>. These flows are outside the app pages. Phase 3.7 makes the new sign-in and first run, and decides then.</li>
+        <li>No Server Action stays. Phase 3.7 moved <code>/onboarding</code> (<code>onboarding.finish</code>), <code>/setup</code> (<code>setup.saveServer</code>, for the admin only) and <code>/oauth/consent</code> (<code>consent.answer</code>) to tRPC. The consent page calls <code>consent.answer</code> through the plain client, not a mutation hook: a lapsed session then shows the page's own error, and the browser keeps the signed query.</li>
         <li>All REST routes: <code>/api/sync/*</code>, <code>/api/auth/*</code>, <code>/api/data</code>, <code>/api/export</code>, <code>/api/attachments</code>, <code>/api/invites</code>, <code>/api/me</code>, <code>/api/email-change</code>, <code>/mcp</code>.</li>
         <li>The functions in <code>src/server/write/</code> and the projection. MCP and the mutations share them.</li>
       </ul>
