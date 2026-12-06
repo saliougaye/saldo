@@ -2,10 +2,10 @@ import { APIError } from 'better-auth/api';
 import type { ServerDatabase } from '../db/types';
 import type { RegistrationMode } from '../env';
 import { log, shortId } from '../log';
-import { claimRoleForNewUser } from './admin';
+import { claimRoleForNewUser, deleteUser, MEMBER_ROLE } from './admin';
 import { emailIsTaken, normaliseEmail } from './email';
 import { attributeInvite, burnInvite, inviteIsUsable, releaseInvite } from './invites';
-import { registrationAllowed, registrationRequiresInvite } from './policy';
+import { registrationAllowed, registrationRequiresInvite, userCount } from './policy';
 import type { RegistrationContext } from './registrationContext';
 
 /** The half of Better Auth's internal adapter these functions use, injected so they can be tested. */
@@ -99,6 +99,13 @@ export async function completeRegistration(
   if (!(await registrationAllowed(db, mode))) {
     throw refuse('FORBIDDEN', 'registration_closed', 'This server is not accepting new accounts');
   }
+  /**
+   * Redesign 3.7c (E14, C14): an account let in only because the instance is empty — `/setup`'s first account under
+   * `invite`, `closed` or `first-user`. Two such registrations can both pass this count before either row exists.
+   * The one that does not become the admin is removed below, so exactly one person sets the instance up. `open`
+   * lets everybody in, so its second account stays, as a member.
+   */
+  const admittedAsFirst = mode !== 'open' && (await userCount(db)) === 0;
   const email = normaliseEmail(context.email);
   if (email === null) {
     throw refuse('BAD_REQUEST', 'email_required', 'Enter a valid email address');
@@ -148,13 +155,23 @@ export async function completeRegistration(
    * with that address and no passkey to sign in with. A missing role is recoverable (`user promote`,
    * which the self-hosting notes already document); a lost account is not.
    */
+  let role: string | null = null;
   try {
-    await claimRoleForNewUser(db, created.id);
+    role = await claimRoleForNewUser(db, created.id);
   } catch (error) {
     log('auth', 'the new account was written but its role was not claimed', {
       user: shortId(created.id),
       error: String(error),
     });
+  }
+  if (admittedAsFirst && role === MEMBER_ROLE) {
+    // Another «first account» won the lock. This one holds no invite and was let in only by the empty instance,
+    // which is no longer empty: remove it rather than leave a member nobody invited.
+    await deleteUser(db, created.id);
+    log('auth', 'a second first account lost the race for the instance and was removed', {
+      user: shortId(created.id),
+    });
+    throw refuse('FORBIDDEN', 'registration_closed', 'This server is not accepting new accounts');
   }
   try {
     // Now that the row exists, the invite can say whose it was. Last, and on purpose: `used_by`

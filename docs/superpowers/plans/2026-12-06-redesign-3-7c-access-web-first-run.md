@@ -1693,7 +1693,7 @@ git commit -m "feat(web): setup server step on tRPC with a rate limit" -m "Co-Au
 - Modify: `apps/web/src/server/auth/registration.ts:5`, `:8`, `:99-101`, `:151-158`
 - Modify: `apps/web/src/server/auth/registration.test.ts`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 In `apps/web/src/server/auth/registration.test.ts`:
 
@@ -1796,12 +1796,12 @@ import { ADMIN_ROLE, MEMBER_ROLE } from './admin';
   });
 ```
 
-- [ ] **Step 2: Run the test to see it fail**
+- [x] **Step 2: Run the test to see it fail**
 
 Run: `rtk proxy pnpm --filter web exec vitest run src/server/auth/registration.test.ts`
 Expected: FAIL — under `invite`, `closed` and `first-user` both registrations succeed and two rows stay.
 
-- [ ] **Step 3: Remove the second first account**
+- [x] **Step 3: Remove the second first account**
 
 In `apps/web/src/server/auth/registration.ts`:
 
@@ -1846,13 +1846,13 @@ In `apps/web/src/server/auth/registration.ts`:
 Check the line numbers first with `rtk grep -n "registrationAllowed(db, mode)\|claimRoleForNewUser" apps/web/src/server/auth/registration.ts`.
 If 3.7b moved them, apply the same changes at the new lines.
 
-- [ ] **Step 4: Run the tests to see them pass**
+- [x] **Step 4: Run the tests to see them pass**
 
 Run: `rtk proxy pnpm --filter web exec vitest run src/server/auth/registration.test.ts src/server/auth/admin.test.ts src/server/auth/registrationGate.test.ts`
 Expected: every test passes, the four new ones too. «keeps the account when the role cannot be claimed» still
 passes: it runs under `open`.
 
-- [ ] **Step 5: Format and commit**
+- [x] **Step 5: Format and commit**
 
 Run: `rtk proxy pnpm exec biome check --write apps/web/src/server/auth/registration.ts apps/web/src/server/auth/registration.test.ts`
 Expected: no `lint/…` line.

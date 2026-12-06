@@ -2,8 +2,9 @@ import { eq } from 'drizzle-orm';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { invites, user } from '../db/schema';
 import type { ServerDatabase } from '../db/types';
+import type { RegistrationMode } from '../env';
 import { createTestDatabase, type TestDatabase } from '../test/harness';
-import { MEMBER_ROLE } from './admin';
+import { ADMIN_ROLE, MEMBER_ROLE } from './admin';
 import { createInvite } from './invites';
 import { completeRegistration, resolveRegistration, type UserStore } from './registration';
 import { readRegistrationContext } from './registrationContext';
@@ -244,5 +245,92 @@ describe('completeRegistration', () => {
     expect(result).toEqual({ userId: resolved.id, created: true });
     const [row] = await harness.db.select().from(user).where(eq(user.id, resolved.id));
     expect(row?.email).toBe('ada@example.com');
+  });
+
+  /**
+   * Redesign 3.7c (E14, C14): two people open `/setup` on an empty instance and create an account at the same
+   * moment. Both pass «no account yet» before either row exists. `claimRoleForNewUser` makes one of them the admin;
+   * the other must not stay as a member nobody invited.
+   */
+  describe('two first accounts at once', () => {
+    const racers = [
+      { id: '22222222-2222-4222-8222-222222222222', name: 'Ada', email: 'ada@example.com' },
+      { id: '33333333-3333-4333-8333-333333333333', name: 'Grace', email: 'grace@example.com' },
+    ] as const;
+
+    /**
+     * Lockstep: the first racer writes its row only after the second has reached `createUser` (so both counted no
+     * account), and the second writes only after the first has finished. The database work stays in order.
+     */
+    function lockstep(db: ServerDatabase) {
+      const store = storeFor(db);
+      let secondArrived: () => void = () => undefined;
+      const arrived = new Promise<void>((resolve) => {
+        secondArrived = resolve;
+      });
+      let firstDone: () => void = () => undefined;
+      const done = new Promise<void>((resolve) => {
+        firstDone = resolve;
+      });
+      const first: UserStore = {
+        findUserById: store.findUserById,
+        createUser: async (input) => {
+          await arrived;
+          return store.createUser(input);
+        },
+      };
+      const second: UserStore = {
+        findUserById: store.findUserById,
+        createUser: async (input) => {
+          secondArrived();
+          await done;
+          return store.createUser(input);
+        },
+      };
+      return { first, second, firstDone };
+    }
+
+    async function race(mode: RegistrationMode) {
+      const { first, second, firstDone } = lockstep(harness.db);
+      const [ada, grace] = racers;
+      const one = completeRegistration(harness.db, {
+        mode,
+        context: context({ name: ada.name, email: ada.email }),
+        resolved: { id: ada.id, name: ada.name },
+        store: first,
+        now: new Date(),
+      }).finally(firstDone);
+      const two = completeRegistration(harness.db, {
+        mode,
+        context: context({ name: grace.name, email: grace.email }),
+        resolved: { id: grace.id, name: grace.name },
+        store: second,
+        now: new Date(),
+      });
+      return Promise.allSettled([one, two]);
+    }
+
+    it.each(['invite', 'closed', 'first-user'] as const)(
+      'under %s, one becomes the admin and the other is refused and removed',
+      async (mode) => {
+        const [one, two] = await race(mode);
+        expect(one.status).toBe('fulfilled');
+        expect(two.status).toBe('rejected');
+        expect(two.status === 'rejected' ? two.reason : null).toMatchObject({
+          body: { code: 'registration_closed' },
+        });
+        const rows = await harness.db.select({ id: user.id, role: user.role }).from(user);
+        expect(rows).toEqual([{ id: racers[0].id, role: ADMIN_ROLE }]);
+      },
+    );
+
+    it('under open, both accounts stay and one of them is the admin', async () => {
+      const results = await race('open');
+      expect(results.map((result) => result.status)).toEqual(['fulfilled', 'fulfilled']);
+      const roles = (await harness.db.select({ role: user.role }).from(user))
+        .map((row) => row.role)
+        .sort();
+      expect(roles).toEqual([ADMIN_ROLE, MEMBER_ROLE].sort());
+    });
   });
 });
