@@ -198,8 +198,10 @@ export function FirstRunFlow({ instance, locale, today, currencies, messages }: 
     // The figure keeps only the decimals the new currency has: the server refuses a buffer its field could not type.
     const { minorDigits: digits } = getCurrency(next);
     setBalanceBuffer((buffer) => sanitizeAmountInput(buffer, digits, { allowNegative: true }));
-    // A preview in the old currency counts the wrong rows: plan again from «Colonne».
+    // A preview in the old currency counts the wrong rows: plan again from «Colonne». The balances of the import
+    // path go with it: they were typed, or filled from the history, in the old currency's decimals.
     setPreview(null);
+    setBalances({});
     setImportStage((stage) => (stage === 'preview' ? 'columns' : stage));
   };
 
