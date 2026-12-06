@@ -1,4 +1,9 @@
-import { NEUTRAL_COLOR_INDEX, type RecurrenceListRow, recurrenceListView } from '@saldo/core';
+import {
+  NEUTRAL_COLOR_INDEX,
+  type RecurrenceListRow,
+  recurrenceListView,
+  recurrenceTitle,
+} from '@saldo/core';
 import { formatDayMonth } from '@saldo/i18n';
 import type { IconName } from '@saldo/ui';
 import { useRouter } from 'expo-router';
@@ -18,7 +23,6 @@ import { useAccounts, useCategories, useRecurrencesQuery, useSettings } from '..
 import { useHiddenMoney } from '../src/features/hidden/hiddenAmounts';
 import { usePeriod } from '../src/features/period/PeriodProvider';
 import { useRecurrencesBackLabel } from '../src/features/recurrences/backLabel';
-import { recurrenceTitle } from '../src/features/recurrences/recurrenceViews';
 import { useAppLocale } from '../src/i18n/useAppLocale';
 import { Icon } from '../src/theme/Icon';
 import { Text } from '../src/theme/Text';
@@ -71,8 +75,8 @@ export default function RecurrencesScreen() {
         key={recurrence.id}
         testID={`recurrence-${recurrence.id}`}
         title={recurrenceTitle(
-          recurrence,
-          (id) => categories.find((each) => each.id === id)?.name ?? '',
+          recurrence.template,
+          categories.find((each) => each.id === recurrence.template.categoryId)?.name ?? null,
           t('kinds.transfer'),
         )}
         subtitle={where.length > 0 ? `${when} · ${where}` : when}

@@ -1,4 +1,4 @@
-import { type RecurrenceListRow, recurrenceListView } from '@saldo/core';
+import { type RecurrenceListRow, recurrenceListView, recurrenceTitle } from '@saldo/core';
 import { formatDayMonth } from '@saldo/i18n';
 import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
@@ -14,7 +14,6 @@ import { useTheme } from '../../theme/ThemeProvider';
 import { useHiddenMoney } from '../hidden/hiddenAmounts';
 import { usePeriod } from '../period/PeriodProvider';
 import { recurrencesBack } from './backLabel';
-import { recurrenceTitle } from './recurrenceViews';
 
 /**
  * §6.2: one row under "In arrivo" that leads to the recurrences (§6.33). Rendered only when there
@@ -45,8 +44,8 @@ export function RecurrencesCard() {
     );
   if (first === null || first.next === null) return null;
   const name = recurrenceTitle(
-    first.recurrence,
-    (id) => categories.find((row) => row.id === id)?.name ?? '',
+    first.recurrence.template,
+    categories.find((row) => row.id === first.recurrence.template.categoryId)?.name ?? null,
     t('kinds.transfer'),
   );
 

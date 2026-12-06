@@ -12,7 +12,9 @@ import {
   type RecurrencePresetKey,
   type RecurrenceRule,
   recurrencePresetCadence,
+  recurrenceCountAnchor,
   recurrencePresetOf,
+  recurrenceTitle,
   touchesClosedGoal,
 } from '@saldo/core';
 import { formatDayMonth } from '@saldo/i18n';
@@ -40,7 +42,6 @@ import { Text } from '../../theme/Text';
 import { useTheme } from '../../theme/ThemeProvider';
 import { usePeriod } from '../period/PeriodProvider';
 import { RecurrenceSheet } from '../transactions/RecurrenceSheet';
-import { recurrenceTitle } from './recurrenceViews';
 
 const PRESET_LABELS: Record<RecurrencePresetKey, string> = {
   monthly: 'recurrence.everyMonth',
@@ -91,11 +92,7 @@ export function RecurrenceEditSheet({ recurrence }: { recurrence: Recurrence }) 
   const accountName = (id: string | null) => accounts.find((row) => row.id === id)?.name ?? '';
   const colour = theme.categoryColor(category?.colorIndex ?? NEUTRAL_COLOR_INDEX);
   const icon = (template.kind === 'transfer' ? 'swap' : (category?.icon ?? 'grip')) as IconName;
-  const title = recurrenceTitle(
-    recurrence,
-    (id) => categories.find((row) => row.id === id)?.name ?? '',
-    t('kinds.transfer'),
-  );
+  const title = recurrenceTitle(template, category?.name ?? null, t('kinds.transfer'));
   const where =
     template.kind === 'transfer'
       ? `${accountName(template.accountId)} → ${accountName(template.toAccountId)}`
@@ -210,13 +207,9 @@ export function RecurrenceEditSheet({ recurrence }: { recurrence: Recurrence }) 
     });
   };
 
+  // R2: the same rule as the web (core `recurrenceCountAnchor`).
   const anchorFor = (candidate: RecurrenceRule): LocalDate =>
-    candidate.frequency === recurrence.frequency && candidate.interval === recurrence.interval
-      ? recurrence.startDate
-      : // A new cadence starts on its first date after today (core `planRecurrenceFormSave`); the end is unknown
-        // until the rule is complete, so count from the open-ended schedule.
-        (nextOccurrence({ ...candidate, endDate: null, startDate: recurrence.startDate }, today) ??
-        recurrence.startDate);
+    recurrenceCountAnchor(recurrence, candidate, today);
 
   const stopBody =
     upcoming.length === 0

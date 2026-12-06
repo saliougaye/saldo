@@ -158,7 +158,8 @@ name: Edit a recurring transaction, this one and the following ones
 - assertVisible: ".*ended on.*"
 - takeScreenshot: edit-recurring-04-recurrences
 
-# 7. The edit sheet. The new series has no row recorded yet, so a new name asks no scope (G4).
+# 7. The edit sheet. The new series has no row recorded yet, so a new name asks no scope (G4), and the save keeps
+#    the same series (3.6i, U4): the stop in step 8 deletes the series that this step renamed.
 - tapOn: "Maestro moved.*"
 - assertVisible: "Edit recurrence"
 - assertVisible: "Repeats"
