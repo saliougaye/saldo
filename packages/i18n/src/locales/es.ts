@@ -299,7 +299,6 @@ export const es: Messages = {
     salary: 'Sueldo',
     refunds: 'Reembolsos',
     gifts: 'Regalos',
-    firstAccount: 'Cuenta principal',
   },
   onboarding: {
     periodTitle: '¿Cómo sigues tus gastos?',
@@ -321,7 +320,6 @@ export const es: Messages = {
     accountTitle: 'Tu primera cuenta',
     accountBody: 'Puedes añadir más cuando quieras.',
     accountName: 'Nombre',
-    accountNamePlaceholder: 'Cuenta',
     accountType: 'Tipo',
     balanceTitle: '¿Cuánto tienes ahora?',
     balanceBody: 'El saldo actual de la cuenta. Puedes corregirlo en cualquier momento.',
@@ -395,7 +393,6 @@ export const es: Messages = {
     createButton: 'Crear passkey y cuenta',
     waiting: 'Esperando la passkey…',
     passkeyHint: 'Puedes añadir la passkey de tu teléfono después, desde Perfil → Passkeys.',
-    cancelledTitle: 'Passkey cancelada',
     cancelledBody: 'No se ha creado ninguna cuenta. Puedes volver a intentarlo ahora mismo.',
     doneTitle: 'El servidor está listo',
     doneBody: '{{name}}, ahora gestionas {{instance}}: eres el administrador.',
@@ -418,7 +415,6 @@ export const es: Messages = {
     inviteOnce: 'Se ve una sola vez: el servidor guarda solo su hash. Caduca el {{date}}.',
     go: 'Ir a Saldo',
     errors: {
-      alreadySetUp: 'Este servidor ya tiene una cuenta: inicia sesión.',
       invalid: 'Revisa los campos: algo no es válido.',
       unexpected: 'Algo ha salido mal. Inténtalo de nuevo.',
     },
@@ -1819,8 +1815,6 @@ export const es: Messages = {
       recoverBody:
         'Escribe tu correo: si está verificado, te enviamos un enlace para crear una nueva passkey en este dispositivo.',
       recoverSubmit: 'Enviar el enlace',
-      recoverSent:
-        'Si esta dirección tiene una cuenta con el correo verificado, hemos enviado un enlace. Vale 15 minutos.',
       recoverRateLimited: 'Demasiados intentos, vuelve a probar en un momento.',
       recoverOffTitle: 'La recuperación no está disponible',
       recoverOffBody:

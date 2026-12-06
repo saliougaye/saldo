@@ -299,7 +299,6 @@ export const en: Messages = {
     salary: 'Salary',
     refunds: 'Refunds',
     gifts: 'Gifts',
-    firstAccount: 'Main account',
   },
   onboarding: {
     periodTitle: 'How do you track spending?',
@@ -320,7 +319,6 @@ export const en: Messages = {
     accountTitle: 'Your first account',
     accountBody: 'You can add more whenever you like.',
     accountName: 'Name',
-    accountNamePlaceholder: 'Bank',
     accountType: 'Type',
     balanceTitle: 'How much do you have now?',
     balanceBody: 'The account\u2019s current balance. You can correct it any time.',
@@ -395,7 +393,6 @@ export const en: Messages = {
     createButton: 'Create passkey and account',
     waiting: 'Waiting for the passkey…',
     passkeyHint: 'You can add your phone’s passkey later, from Profile → Passkeys.',
-    cancelledTitle: 'Passkey cancelled',
     cancelledBody: 'No account was created. You can try again right away.',
     doneTitle: 'Your server is ready',
     doneBody: '{{name}}, you now run {{instance}}: you are the administrator.',
@@ -418,7 +415,6 @@ export const en: Messages = {
     inviteOnce: 'Shown once: the server keeps only its hash. Expires on {{date}}.',
     go: 'Go to Saldo',
     errors: {
-      alreadySetUp: 'This server already has an account: sign in.',
       invalid: 'Check the fields: something is not valid.',
       unexpected: 'Something went wrong. Try again.',
     },
@@ -1811,8 +1807,6 @@ export const en: Messages = {
       recoverBody:
         'Enter your email: if it is verified, we send you a link to create a new passkey on this device.',
       recoverSubmit: 'Send the link',
-      recoverSent:
-        'If this address has an account with a verified email, we have sent a link. It lasts 15 minutes.',
       recoverRateLimited: 'Too many attempts, try again shortly.',
       recoverOffTitle: 'Recovery is not available',
       recoverOffBody:

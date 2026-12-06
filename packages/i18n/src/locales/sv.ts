@@ -297,7 +297,6 @@ export const sv: Messages = {
     salary: 'Lön',
     refunds: 'Återbetalningar',
     gifts: 'Presenter',
-    firstAccount: 'Huvudkonto',
   },
   onboarding: {
     periodTitle: 'Hur följer du dina utgifter?',
@@ -318,7 +317,6 @@ export const sv: Messages = {
     accountTitle: 'Ditt första konto',
     accountBody: 'Du kan lägga till fler när du vill.',
     accountName: 'Namn',
-    accountNamePlaceholder: 'Konto',
     accountType: 'Typ',
     balanceTitle: 'Hur mycket har du nu?',
     balanceBody: 'Kontots nuvarande saldo. Du kan rätta det när som helst.',
@@ -392,7 +390,6 @@ export const sv: Messages = {
     createButton: 'Skapa passnyckel och konto',
     waiting: 'Väntar på passnyckeln…',
     passkeyHint: 'Du kan lägga till telefonens passnyckel senare, under Profil → Passnycklar.',
-    cancelledTitle: 'Passnyckeln avbröts',
     cancelledBody: 'Inget konto skapades. Du kan försöka igen direkt.',
     doneTitle: 'Servern är klar',
     doneBody: '{{name}}, nu driver du {{instance}}: du är administratör.',
@@ -415,7 +412,6 @@ export const sv: Messages = {
     inviteOnce: 'Visas bara en gång: servern sparar bara dess hash. Går ut den {{date}}.',
     go: 'Gå till Saldo',
     errors: {
-      alreadySetUp: 'Den här servern har redan ett konto: logga in.',
       invalid: 'Kontrollera fälten: något är inte giltigt.',
       unexpected: 'Något gick fel. Försök igen.',
     },
@@ -1814,8 +1810,6 @@ export const sv: Messages = {
       recoverBody:
         'Skriv in din e-postadress: om den är verifierad skickar vi en länk så att du kan skapa en ny passkey på den här enheten.',
       recoverSubmit: 'Skicka länken',
-      recoverSent:
-        'Om den här adressen har ett konto med verifierad e-post har vi skickat en länk. Den gäller i 15 minuter.',
       recoverRateLimited: 'För många försök, försök igen om en stund.',
       recoverOffTitle: 'Återställning är inte tillgänglig',
       recoverOffBody:

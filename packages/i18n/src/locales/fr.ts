@@ -301,7 +301,6 @@ export const fr: Messages = {
     salary: 'Salaire',
     refunds: 'Remboursements',
     gifts: 'Cadeaux',
-    firstAccount: 'Compte principal',
   },
   onboarding: {
     periodTitle: 'Comment suis-tu tes dépenses ?',
@@ -324,7 +323,6 @@ export const fr: Messages = {
     accountTitle: 'Ton premier compte',
     accountBody: 'Tu pourras en ajouter d’autres quand tu veux.',
     accountName: 'Nom',
-    accountNamePlaceholder: 'Compte',
     accountType: 'Type',
     balanceTitle: 'Combien as-tu en ce moment ?',
     balanceBody: 'Le solde actuel du compte. Tu peux le corriger à tout moment.',
@@ -399,7 +397,6 @@ export const fr: Messages = {
     waiting: 'En attente de la passkey…',
     passkeyHint:
       'Tu pourras ajouter la passkey de ton téléphone plus tard, depuis Profil → Passkeys.',
-    cancelledTitle: 'Passkey annulée',
     cancelledBody: 'Aucun compte n’a été créé. Tu peux réessayer tout de suite.',
     doneTitle: 'Le serveur est prêt',
     doneBody: '{{name}}, tu gères maintenant {{instance}} : tu es l’administrateur.',
@@ -423,7 +420,6 @@ export const fr: Messages = {
       'Visible une seule fois : le serveur n’en garde que le hachage. Expire le {{date}}.',
     go: 'Aller à Saldo',
     errors: {
-      alreadySetUp: 'Ce serveur a déjà un compte : connecte-toi.',
       invalid: 'Vérifie les champs : quelque chose n’est pas valide.',
       unexpected: 'Quelque chose s’est mal passé. Réessaie.',
     },
@@ -1834,8 +1830,6 @@ export const fr: Messages = {
       recoverBody:
         'Saisissez votre e-mail : s’il est vérifié, nous vous envoyons un lien pour créer une nouvelle passkey sur cet appareil.',
       recoverSubmit: 'Envoyer le lien',
-      recoverSent:
-        'Si cette adresse a un compte avec un e-mail vérifié, nous avons envoyé un lien. Il est valable 15 minutes.',
       recoverRateLimited: 'Trop de tentatives, réessayez dans un instant.',
       recoverOffTitle: 'La récupération n’est pas disponible',
       recoverOffBody:

@@ -299,7 +299,6 @@ export const it = {
     salary: 'Stipendio',
     refunds: 'Rimborsi',
     gifts: 'Regali',
-    firstAccount: 'Conto principale',
   },
   onboarding: {
     periodTitle: 'Come segui le spese?',
@@ -320,7 +319,6 @@ export const it = {
     accountTitle: 'Il tuo primo conto',
     accountBody: 'Puoi aggiungerne altri quando vuoi.',
     accountName: 'Nome',
-    accountNamePlaceholder: 'Conto',
     accountType: 'Tipo',
     balanceTitle: 'Quanto hai adesso?',
     balanceBody: 'Il saldo attuale del conto. Puoi correggerlo in qualsiasi momento.',
@@ -394,7 +392,6 @@ export const it = {
     createButton: 'Crea passkey e account',
     waiting: 'In attesa della passkey…',
     passkeyHint: 'Puoi aggiungere la passkey del telefono dopo, da Profilo → Passkey.',
-    cancelledTitle: 'Passkey annullata',
     cancelledBody: 'Nessun account è stato creato. Puoi riprovare subito.',
     doneTitle: 'Il server è pronto',
     doneBody: '{{name}}, ora gestisci {{instance}}: sei l’amministratore.',
@@ -417,7 +414,6 @@ export const it = {
     inviteOnce: 'Si vede una volta sola: il server ne salva solo l’hash. Scade il {{date}}.',
     go: 'Vai a Saldo',
     errors: {
-      alreadySetUp: 'Questo server ha già un account: accedi.',
       invalid: 'Controlla i campi: qualcosa non è valido.',
       unexpected: 'Qualcosa è andato storto. Riprova.',
     },
@@ -1819,8 +1815,6 @@ export const it = {
       recoverBody:
         'Scrivi la tua email: se è verificata, ti mandiamo un link per creare una nuova passkey su questo dispositivo.',
       recoverSubmit: 'Invia il link',
-      recoverSent:
-        'Se questo indirizzo ha un account con email verificata, abbiamo mandato un link. Vale 15 minuti.',
       recoverRateLimited: 'Troppi tentativi, riprova tra poco.',
       recoverOffTitle: 'Il recupero non è disponibile',
       recoverOffBody:

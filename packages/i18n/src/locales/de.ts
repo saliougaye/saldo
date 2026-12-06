@@ -302,7 +302,6 @@ export const de: Messages = {
     salary: 'Gehalt',
     refunds: 'Erstattungen',
     gifts: 'Geschenke',
-    firstAccount: 'Hauptkonto',
   },
   onboarding: {
     periodTitle: 'Wie behältst du deine Ausgaben im Blick?',
@@ -324,7 +323,6 @@ export const de: Messages = {
     accountTitle: 'Dein erstes Konto',
     accountBody: 'Weitere kannst du jederzeit hinzufügen.',
     accountName: 'Name',
-    accountNamePlaceholder: 'Konto',
     accountType: 'Art',
     balanceTitle: 'Wie viel hast du gerade?',
     balanceBody: 'Der aktuelle Kontostand. Du kannst ihn jederzeit korrigieren.',
@@ -400,7 +398,6 @@ export const de: Messages = {
     waiting: 'Warte auf den Passkey…',
     passkeyHint:
       'Den Passkey deines Telefons kannst du später hinzufügen, unter Profil → Passkeys.',
-    cancelledTitle: 'Passkey abgebrochen',
     cancelledBody: 'Es wurde kein Konto erstellt. Du kannst es sofort noch einmal versuchen.',
     doneTitle: 'Der Server ist bereit',
     doneBody: '{{name}}, du verwaltest jetzt {{instance}}: Du bist der Administrator.',
@@ -424,7 +421,6 @@ export const de: Messages = {
       'Wird nur einmal angezeigt: Der Server speichert nur den Hash. Läuft am {{date}} ab.',
     go: 'Zu Saldo',
     errors: {
-      alreadySetUp: 'Dieser Server hat schon ein Konto: Melde dich an.',
       invalid: 'Prüfe die Felder: Etwas ist ungültig.',
       unexpected: 'Etwas ist schiefgelaufen. Versuch es noch einmal.',
     },
@@ -1833,8 +1829,6 @@ export const de: Messages = {
       recoverBody:
         'Gib deine E-Mail-Adresse ein: Ist sie bestätigt, schicken wir dir einen Link, um auf diesem Gerät einen neuen Passkey zu erstellen.',
       recoverSubmit: 'Link senden',
-      recoverSent:
-        'Wenn diese Adresse ein Konto mit bestätigter E-Mail hat, haben wir einen Link geschickt. Er gilt 15 Minuten.',
       recoverRateLimited: 'Zu viele Versuche, versuche es gleich noch einmal.',
       recoverOffTitle: 'Wiederherstellung nicht verfügbar',
       recoverOffBody:
