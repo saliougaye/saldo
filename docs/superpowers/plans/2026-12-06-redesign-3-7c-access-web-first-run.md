@@ -1500,7 +1500,7 @@ git commit -m "feat(web): onboarding router with the import preview and the fini
 - Modify: `apps/web/src/server/trpc/init.ts:22-23`
 - Modify: `apps/web/src/server/trpc/router.ts` (Task 5 version)
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Create `apps/web/src/server/trpc/routers/setup.test.ts`:
 
@@ -1573,12 +1573,12 @@ describe('setup.saveServer (redesign 3.7c, E14)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to see them fail**
+- [x] **Step 2: Run the tests to see them fail**
 
 Run: `rtk proxy pnpm --filter web exec vitest run src/server/trpc/routers/setup.test.ts`
 Expected: FAIL — `../../setup/rateLimit` does not exist.
 
-- [ ] **Step 3: Write the limiter**
+- [x] **Step 3: Write the limiter**
 
 Create `apps/web/src/server/setup/rateLimit.ts`:
 
@@ -1615,7 +1615,7 @@ export function resetSetupLimiterForTests(): void {
 }
 ```
 
-- [ ] **Step 4: Add `publicProcedure`**
+- [x] **Step 4: Add `publicProcedure`**
 
 In `apps/web/src/server/trpc/init.ts`, after line 23 (`export const createCallerFactory = t.createCallerFactory;`)
 add:
@@ -1629,7 +1629,7 @@ add:
 export const publicProcedure = t.procedure;
 ```
 
-- [ ] **Step 5: Write the router and mount it**
+- [x] **Step 5: Write the router and mount it**
 
 Create `apps/web/src/server/trpc/routers/setup.ts`:
 
@@ -1667,7 +1667,7 @@ export const setupRouter = router({
 In `apps/web/src/server/trpc/router.ts`, add `import { setupRouter } from './routers/setup';` after the
 `searchRouter` import, and add `setup: setupRouter,` after `search: searchRouter,`.
 
-- [ ] **Step 6: Run the tests to see them pass**
+- [x] **Step 6: Run the tests to see them pass**
 
 Run: `rtk proxy pnpm --filter web exec vitest run src/server/trpc/routers/setup.test.ts src/server/setup/write.test.ts`
 Expected: every test passes.
@@ -1675,7 +1675,7 @@ Expected: every test passes.
 Run: `rtk proxy pnpm --filter web typecheck`
 Expected: no `error TS`.
 
-- [ ] **Step 7: Format and commit**
+- [x] **Step 7: Format and commit**
 
 Run: `rtk proxy pnpm exec biome check --write apps/web/src/server/setup/rateLimit.ts apps/web/src/server/trpc`
 Expected: no `lint/…` line.

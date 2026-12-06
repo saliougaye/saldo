@@ -6,6 +6,7 @@ import { homeRouter } from './routers/home';
 import { onboardingRouter } from './routers/onboarding';
 import { profileRouter } from './routers/profile';
 import { searchRouter } from './routers/search';
+import { setupRouter } from './routers/setup';
 import { statsRouter } from './routers/stats';
 import { transactionsRouter } from './routers/transactions';
 
@@ -18,6 +19,7 @@ export const appRouter = router({
   onboarding: onboardingRouter,
   profile: profileRouter,
   search: searchRouter,
+  setup: setupRouter,
   stats: statsRouter,
   transactions: transactionsRouter,
 });

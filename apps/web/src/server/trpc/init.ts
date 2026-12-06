@@ -22,6 +22,12 @@ const t = initTRPC.context<TrpcContext>().create({
 export const router = t.router;
 export const createCallerFactory = t.createCallerFactory;
 
+/**
+ * A procedure with no session (redesign 3.7c, C11). Only `/setup` uses it, while the instance has no account. Each
+ * one has a rate limit and a guard of its own: nothing here checks who calls.
+ */
+export const publicProcedure = t.procedure;
+
 /** Every procedure that reads or writes a user's data. No procedure takes a user id as input. */
 export const userProcedure = t.procedure.use(({ ctx, next }) => {
   if (ctx.user === null) throw new TRPCError({ code: 'UNAUTHORIZED' });
