@@ -1063,7 +1063,7 @@ preview is not in it: Home shows a faint 0 on the first day (A5), so the preview
 For the import path, «Tutto pronto» reads `currentPeriod` (`period.ts`) and the length of the plan's
 `transactions`: no new rule.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create `packages/core/src/views/firstRunSummary.test.ts`:
 
@@ -1157,12 +1157,12 @@ describe('firstRunSummary', () => {
 });
 ```
 
-- [ ] **Step 2: Run the test to make sure it fails**
+- [x] **Step 2: Run the test to make sure it fails**
 
 Run: `rtk proxy pnpm --filter @saldo/core exec vitest run src/views/firstRunSummary.test.ts`
 Expected: FAIL. Vitest cannot load `./firstRunSummary` («Does the file exist?»).
 
-- [ ] **Step 3: Write the implementation**
+- [x] **Step 3: Write the implementation**
 
 Create `packages/core/src/views/firstRunSummary.ts`:
 
@@ -1243,7 +1243,7 @@ export function firstRunSummary(input: FirstRunSummaryInput): FirstRunSummary {
 }
 ```
 
-- [ ] **Step 4: Export it**
+- [x] **Step 4: Export it**
 
 In `packages/core/src/index.ts`, after `export * from './views/endLabels';`, add:
 
@@ -1251,12 +1251,12 @@ In `packages/core/src/index.ts`, after `export * from './views/endLabels';`, add
 export * from './views/firstRunSummary';
 ```
 
-- [ ] **Step 5: Run the test to make sure it passes**
+- [x] **Step 5: Run the test to make sure it passes**
 
 Run: `rtk proxy pnpm --filter @saldo/core exec vitest run src/views/firstRunSummary.test.ts`
 Expected: PASS, `Tests  5 passed`.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add -- packages/core/src/views/firstRunSummary.ts packages/core/src/views/firstRunSummary.test.ts

@@ -55,6 +55,7 @@ export * from './views/budgetForm';
 export * from './views/budgetViews';
 export * from './views/categoryForm';
 export * from './views/endLabels';
+export * from './views/firstRunSummary';
 export * from './views/goalDraft';
 export * from './views/goalForm';
 export * from './views/goalPresets';
