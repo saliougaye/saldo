@@ -68,4 +68,22 @@ describe('/api/trpc', () => {
     );
     expect(response.status).toBe(403);
   });
+
+  it('refuses a body that declares more than the cap before tRPC reads it (review 3.6 R5)', async () => {
+    const session = await createTestSession(harness.db);
+    const response = await POST(
+      new Request(`${ORIGIN}/api/trpc/profile.import.preview`, {
+        method: 'POST',
+        headers: {
+          origin: ORIGIN,
+          cookie: await sessionCookie(session.token),
+          'content-type': 'application/json',
+          'content-length': String(9_000_000),
+        },
+        body: '{}',
+      }),
+    );
+    expect(response.status).toBe(413);
+    expect(await response.json()).toMatchObject({ error: { code: 'payload_too_large' } });
+  });
 });

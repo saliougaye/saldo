@@ -2546,7 +2546,7 @@ git commit -m "fix(web): a main category gives its new look to its children" -m 
 - Modify: `apps/web/app/api/trpc/[trpc]/route.ts`, `apps/web/app/api/trpc/[trpc]/route.test.ts`
 - Modify: `apps/web/src/server/write/import.ts:77-79` (`choicesSchema`)
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 In `apps/web/app/api/trpc/[trpc]/route.test.ts`, inside `describe('/api/trpc', …)`, add:
 
@@ -2574,7 +2574,7 @@ Run: `rtk proxy pnpm --filter web exec vitest run "app/api/trpc/[trpc]/route.tes
 Expected: FAIL (tRPC answers, not 413). If the `Request` constructor drops the `content-length` header, stop and
 report: the test then needs another way to declare the size.
 
-- [ ] **Step 2: Refuse by the declared size**
+- [x] **Step 2: Refuse by the declared size**
 
 In `apps/web/app/api/trpc/[trpc]/route.ts`, add the imports:
 
@@ -2604,7 +2604,7 @@ In `handler`, after the same-origin `if` block, add:
   }
 ```
 
-- [ ] **Step 3: Bound the import choices**
+- [x] **Step 3: Bound the import choices**
 
 In `apps/web/src/server/write/import.ts`, before `choicesSchema`, add:
 
@@ -2615,10 +2615,10 @@ const CHOICES_MAX = 2_000;
 
 and replace `.max(IMPORT_LIMITS.rows);` at the end of `choicesSchema` with `.max(CHOICES_MAX);`.
 
-- [ ] **Step 4: Run the tests and commit**
+- [x] **Step 4: Run the tests and commit**
 
-Run: `rtk proxy pnpm --filter web exec vitest run "app/api/trpc/[trpc]/route.test.ts" src/server/write/import.test.ts src/server/trpc/routers/profile/import.test.ts`
-Expected: PASS.
+Run: `rtk proxy pnpm --filter web exec vitest run "app/api/trpc/[trpc]/route.test.ts" src/server/trpc/routers/profile/import.test.ts`
+Expected: PASS. (`src/server/write/import.test.ts` does not exist: the router test covers the import writes.)
 
 ```bash
 git commit -m "fix(web): a cap on the tRPC body and on the import choices" -m "Review of 3.6, R5." -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- "apps/web/app/api/trpc/[trpc]/route.ts" "apps/web/app/api/trpc/[trpc]/route.test.ts" apps/web/src/server/write/import.ts

@@ -74,9 +74,12 @@ const matchTargetSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('new') }),
 ]) satisfies z.ZodType<ImportMatchTarget>;
 
+/** The most values that «Valori nel file» can change in one group (review 3.6 R5): far more than a real file has. */
+const CHOICES_MAX = 2_000;
+
 const choicesSchema = z
   .array(z.object({ key: z.string().max(IMPORT_LIMITS.cellLength), target: matchTargetSchema }))
-  .max(IMPORT_LIMITS.rows);
+  .max(CHOICES_MAX);
 
 /** The choices of «Valori nel file» (D15, E5): only the values the user changed. */
 export const importMatchesSchema = z.object({
