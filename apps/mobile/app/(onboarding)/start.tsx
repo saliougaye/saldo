@@ -5,7 +5,6 @@ import { useServer } from '../../src/auth/ServerProvider';
 import { Card } from '../../src/components/Card';
 import { ListRow } from '../../src/components/ListRow';
 import { Screen } from '../../src/components/Screen';
-import { StepFooter } from '../../src/features/onboarding/StepFooter';
 import { StepChunk, StepHeader } from '../../src/features/onboarding/StepHeader';
 import { useOnboarding } from '../../src/features/onboarding/state';
 import { useTheme } from '../../src/theme/ThemeProvider';
@@ -22,12 +21,14 @@ export default function StartStep() {
   const { status } = useServer();
 
   return (
-    <Screen
-      // Reached from the phone door (signed out, nothing saved yet), the way back to the welcome
-      // stays open. After a sign-in there is none: going back would mean leaving the account.
-      footer={status === 'signed-out' ? <StepFooter /> : undefined}
-    >
-      <StepHeader title={t('onboarding.startTitle')} body={t('onboarding.startBody')} />
+    <Screen>
+      {/* Reached from the phone door (signed out, nothing saved yet), the way back to the welcome
+          stays open. After a sign-in there is none: going back would mean leaving the account. */}
+      <StepHeader
+        back={status === 'signed-out'}
+        title={t('onboarding.startTitle')}
+        body={t('onboarding.startBody')}
+      />
       <StepChunk>
         <Card padded={false}>
           <View style={{ paddingHorizontal: theme.layout.cardPadding, paddingVertical: 4 }}>

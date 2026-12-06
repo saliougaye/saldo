@@ -27,7 +27,11 @@ export default function Welcome() {
     <Screen>
       {/* §13 *Mascot*: he greets once, then holds the wave. */}
       <Mascot state="wave" size={mascot.welcomeSize} style={{ alignSelf: 'flex-start' }} />
-      <StepHeader title={t('onboarding.welcomeTitle')} body={t('onboarding.welcomeBody')} />
+      <StepHeader
+        back={false}
+        title={t('onboarding.welcomeTitle')}
+        body={t('onboarding.welcomeBody')}
+      />
       <StepChunk>
         <Card padded={false}>
           <View style={{ paddingHorizontal: theme.layout.cardPadding, paddingVertical: 4 }}>

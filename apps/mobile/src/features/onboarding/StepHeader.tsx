@@ -1,7 +1,10 @@
+import type { StepPosition } from '@saldo/core';
+import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
+import { Icon } from '../../theme/Icon';
 import { stepEntering } from '../../theme/motion';
 import { Text } from '../../theme/Text';
 import { useTheme } from '../../theme/ThemeProvider';
@@ -11,27 +14,68 @@ import { StepSegments } from './StepSegments';
 export const CHUNK = { segments: 0, title: 1, body: 2, content: 3 } as const;
 
 export interface StepHeaderProps {
-  /** Omitted on the chooser and the welcome screen, which are not numbered (§6.29). */
-  step?: { current: number; total: number };
+  /**
+   * The dots (`firstRunStepPosition` of `@saldo/core`). Null or omitted on the welcome, the server step and
+   * «Tutto pronto», which have none (redesign 3.7, A1).
+   */
+  step?: StepPosition | null;
   title: string;
   body: string;
+  /**
+   * The «‹ Indietro» row on top (mockup `.xtop`, redesign 3.7 D1). The button shows only when there is a screen to
+   * go back to. `false` drops the row: the welcome, «Tutto pronto» (A2) and the chooser after a sign-in have no
+   * way back.
+   */
+  back?: boolean;
 }
 
 /**
- * The top of every onboarding screen (§6.29): the 2px segments right under the status bar, then
- * the title one word at a time, then the body, each block arriving after the previous one. The
- * Stack's fade takes the old screen away; the way back is the footer's "Indietro"
- * ({@link StepFooter}), so there is no back button up here. Pair with {@link StepChunk} for the
- * content underneath.
+ * The top of every onboarding screen (§6.29): «‹ Indietro», the 2px segments, then the title one word at a time,
+ * then the body, each block arriving after the previous one. The Stack's fade takes the old screen away; the big
+ * button is the footer's ({@link StepFooter}). Pair with {@link StepChunk} for the content underneath.
  */
-export function StepHeader({ step, title, body }: StepHeaderProps) {
+export function StepHeader({ step, title, body, back = true }: StepHeaderProps) {
   const theme = useTheme();
+  const router = useRouter();
   const { t } = useTranslation();
   const words = title.split(' ');
   const size = theme.fontSize.display;
+  const numbered = step !== undefined && step !== null;
   return (
     <View style={{ paddingBottom: 16 }}>
-      {step === undefined ? null : (
+      {back ? (
+        <View
+          style={{
+            minHeight: theme.layout.minHitTarget,
+            flexDirection: 'row',
+            alignItems: 'center',
+          }}
+        >
+          {router.canGoBack() ? (
+            <Pressable
+              testID="back-button"
+              accessibilityRole="button"
+              accessibilityLabel={t('common.back')}
+              hitSlop={8}
+              onPress={() => router.back()}
+              style={({ pressed }) => ({
+                minHeight: theme.layout.minHitTarget,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 2,
+                paddingEnd: 8,
+                opacity: pressed ? 0.6 : 1,
+              })}
+            >
+              <Icon name="chevL" size={16} color={theme.palette.textMuted} />
+              <Text size="footnote" color="textMuted">
+                {t('common.back')}
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
+      {step === undefined || step === null ? null : (
         <Animated.View entering={stepEntering(CHUNK.segments)}>
           <StepSegments
             current={step.current}
@@ -50,7 +94,7 @@ export function StepHeader({ step, title, body }: StepHeaderProps) {
           // A word's worth of space at this size: the row lays the words out, not the text.
           columnGap: Math.round(size * 0.24),
           // The title sits low: the eye lands on it, not on the strip above.
-          marginTop: step === undefined ? 24 : 44,
+          marginTop: numbered ? 44 : 24,
         }}
       >
         {words.map((word, index) => (

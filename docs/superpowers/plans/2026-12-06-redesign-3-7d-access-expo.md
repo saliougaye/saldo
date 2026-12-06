@@ -187,7 +187,7 @@ These are the planner's decisions too. **The user has not confirmed them.**
 
 No test: a layout change. AGENTS.md «Tests» excludes components with no logic.
 
-- [ ] **Step 1: Replace `StepHeader.tsx`**
+- [x] **Step 1: Replace `StepHeader.tsx`**
 
 Replace the whole file `apps/mobile/src/features/onboarding/StepHeader.tsx` with:
 
@@ -324,7 +324,7 @@ export function StepChunk({ index = CHUNK.content, children }: StepChunkProps) {
 }
 ```
 
-- [ ] **Step 2: Replace `StepFooter.tsx`**
+- [x] **Step 2: Replace `StepFooter.tsx`**
 
 Replace the whole file `apps/mobile/src/features/onboarding/StepFooter.tsx` with:
 
@@ -346,7 +346,7 @@ export function StepFooter(props: ButtonProps) {
 }
 ```
 
-- [ ] **Step 3: The welcome has no way back**
+- [x] **Step 3: The welcome has no way back**
 
 In `apps/mobile/app/(onboarding)/welcome.tsx`, replace line 30:
 
@@ -364,7 +364,7 @@ with:
       />
 ```
 
-- [ ] **Step 4: The server step**
+- [x] **Step 4: The server step**
 
 In `apps/mobile/app/(onboarding)/server.tsx`, replace lines 15–46 (from the comment `/**` above
 `export default function ServerStep()` to the closing `>` of `<Screen`) with:
@@ -402,7 +402,7 @@ export default function ServerStep() {
     >
 ```
 
-- [ ] **Step 5: The chooser loses its footer**
+- [x] **Step 5: The chooser loses its footer**
 
 In `apps/mobile/app/(onboarding)/start.tsx`, delete line 8:
 
@@ -436,7 +436,7 @@ with:
 
 Task 4 replaces this file again. This step keeps the commit compiling.
 
-- [ ] **Step 6: Typecheck and lint the files**
+- [x] **Step 6: Typecheck and lint the files**
 
 Run: `rtk proxy pnpm --filter mobile typecheck`
 Expected: no `error TS`.
@@ -445,7 +445,7 @@ Run: `rtk proxy pnpm exec biome check apps/mobile/src/features/onboarding apps/m
 Expected: no `lint/…` line and no `× Some errors were emitted while running checks.` If Biome reports only the
 order of imports or the format, run the same command with `--write` and run it again.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git commit -m "feat(mobile): the onboarding frame of redesign v2" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- apps/mobile/src/features/onboarding/StepHeader.tsx apps/mobile/src/features/onboarding/StepFooter.tsx "apps/mobile/app/(onboarding)/welcome.tsx" "apps/mobile/app/(onboarding)/server.tsx" "apps/mobile/app/(onboarding)/start.tsx"

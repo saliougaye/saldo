@@ -16,7 +16,7 @@ import { startOver } from '../../src/navigation/history';
  * §6.29 step 0, the server door. The field swaps in place for the server it found, and the
  * passkey appears under it; a failure is the same row with its own words. «Continua» lives in the
  * footer while there is an address to try, and steps aside once there is not (the buttons are in
- * the body then) — «Indietro» stays either way.
+ * the body then). «Indietro» is on top either way (redesign 3.7, D1).
  */
 export default function ServerStep() {
   const router = useRouter();
@@ -39,9 +39,7 @@ export default function ServerStep() {
             loading={s.probe.kind === 'checking'}
             onPress={s.submit}
           />
-        ) : (
-          <StepFooter />
-        )
+        ) : undefined
       }
     >
       <StepHeader title={t('server.title')} body={t('server.body')} />
