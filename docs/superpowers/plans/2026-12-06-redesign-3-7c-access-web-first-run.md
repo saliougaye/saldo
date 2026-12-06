@@ -192,7 +192,7 @@ These are the planner's decisions too. **The user has not confirmed them.**
 
 **Files:** none.
 
-- [ ] **Step 1: Check the branch and the core exports**
+- [x] **Step 1: Check the branch and the core exports**
 
 Run: `rtk git status` and `rtk git log --oneline -5`
 Expected: branch `redesign/3-7-access`. The log holds `0665e734 docs(plans): tick redesign 3.7a`.
@@ -200,13 +200,13 @@ Expected: branch `redesign/3-7-access`. The log holds `0665e734 docs(plans): tic
 Run: `/usr/bin/grep -c "firstRunSummary\|FIRST_RUN_ACCOUNT_TYPES\|CYCLE_START_DAY_CHOICES" packages/core/src/index.ts packages/core/src/views/firstRunSummary.ts packages/core/src/firstRunDraft.ts packages/core/src/cycle.ts`
 Expected: no count of 0 for the last three files.
 
-- [ ] **Step 2: Know whether 3.7b is done**
+- [x] **Step 2: Know whether 3.7b is done**
 
 Run: `ls apps/web/src/ui/auth/ apps/web/src/i18n/authMessages.ts`
 Expected before Task 8: `AuthSplit.tsx`, `AuthArt.tsx`, `AuthKit.tsx`, `authUi.module.css`, and `authMessages.ts`.
 If they are missing, do Tasks 1 (without Step 3), 2–7 now, and stop before Task 8 until 3.7b is done.
 
-- [ ] **Step 3: Record the web test baseline**
+- [x] **Step 3: Record the web test baseline**
 
 Run: `rtk proxy pnpm --filter web test`
 Expected: no failed test. Write the numbers (passed, skipped, files) in «Report».
@@ -222,7 +222,7 @@ Expected: no failed test. Write the numbers (passed, skipped, files) in «Report
 No unit test: a string group is a mapping (AGENTS.md «Tests»). The typecheck checks the `Pick`s; Playwright reads the
 strings on the page.
 
-- [ ] **Step 1: Write `onboardingMessages.ts`**
+- [x] **Step 1: Write `onboardingMessages.ts`**
 
 Create `apps/web/src/i18n/onboardingMessages.ts`:
 
@@ -267,13 +267,13 @@ export function onboardingMessages(catalog: Messages): OnboardingMessages {
 }
 ```
 
-- [ ] **Step 2: Typecheck**
+- [x] **Step 2: Typecheck**
 
 Run: `rtk proxy pnpm --filter web typecheck`
 Expected: no `error TS`. If `Messages['home']['remaining']` is not a string, open `packages/i18n/src/locales/it.ts`
 near line 1404 and use the key of the `home` block that holds «Rimasto da spendere».
 
-- [ ] **Step 3: Add the `setup` group to `authMessages`**
+- [x] **Step 3: Add the `setup` group to `authMessages`**
 
 Skip this step until 3.7b is done (Task 0 Step 2). In `apps/web/src/i18n/authMessages.ts`, make two changes and keep
 everything else of 3.7b:
@@ -296,7 +296,7 @@ Also change the last sentence of the doc comment from «Plan 3.7c adds `setup` f
 Run: `rtk proxy pnpm --filter web typecheck`
 Expected: no `error TS`.
 
-- [ ] **Step 4: Format and commit**
+- [x] **Step 4: Format and commit**
 
 Run: `rtk proxy pnpm exec biome check --write apps/web/src/i18n/onboardingMessages.ts apps/web/src/i18n/authMessages.ts`
 Expected: no `lint/…` line.
