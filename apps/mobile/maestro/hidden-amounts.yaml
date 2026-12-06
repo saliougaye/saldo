@@ -131,8 +131,11 @@ name: Hide amounts on Home, Statistics and recap
 #    empty «Goals» card of Accounts, as `goal.yaml` does. The figures are shown at this point.
 - tapOn:
     id: "tab-accounts"
+# The button is near the end of the list. Maestro still finds it under the floating button, where a
+# tap opens «New transaction». Scroll it to the middle of the screen first.
 - scrollUntilVisible:
     element: ".*Create a goal"
+    centerElement: true
 - tapOn: ".*Create a goal"
 - tapOn:
     id: "goal-name"
@@ -148,9 +151,10 @@ name: Hide amounts on Home, Statistics and recap
     id: "keypad-key-0"
 - tapOn:
     id: "keypad-action"
+# A row of «In which account» is one element, labelled «<name>, <free money> free».
 - scrollUntilVisible:
-    element: "Conto corrente"
-- tapOn: "Conto corrente"
+    element: "Conto corrente, .* free"
+- tapOn: "Conto corrente, .* free"
 - tapOn:
     id: "goal-save"
 - extendedWaitUntil:
@@ -159,14 +163,20 @@ name: Hide amounts on Home, Statistics and recap
 
 # 7. On Accounts, the goal row reads «name, saved of target, status». Hide the amounts: both figures
 #    become masks, and no digit is left after the currency symbol.
+#    The eye is in the header, which scrolls with the page: scroll up to it, then back down to the row.
 - scrollUntilVisible:
     element: "Maestro hidden goal, €0\\.00 of €500\\.00, .*"
+- scrollUntilVisible:
+    element:
+      id: "hide-amounts"
+    direction: UP
 - tapOn:
     id: "hide-amounts"
 - extendedWaitUntil:
     visible: "Show amounts"
     timeout: 10000
-- assertVisible: "Maestro hidden goal, €•••• of €••••, .*"
+- scrollUntilVisible:
+    element: "Maestro hidden goal, €•••• of €••••, .*"
 - assertNotVisible: "Maestro hidden goal, €[0-9].*"
 - takeScreenshot: hidden-amounts-goals
 
