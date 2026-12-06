@@ -15,19 +15,6 @@ const nextConfig: NextConfig = {
   outputFileTracingRoot: `${import.meta.dirname}/../..`,
   transpilePackages: ['@saldo/core', '@saldo/i18n', '@saldo/ui'],
   /**
-   * §17.1.4: a Server Action is refused when its `Origin` is not this deployment. Next compares
-   * `Origin` with `Host`, which is right for a direct deployment and wrong behind a reverse proxy
-   * that rewrites `Host` — so the origin is also named outright when `PUBLIC_URL` says what it is.
-   *
-   * Next 16.3.4's own types still nest `serverActions` under `experimental` (the plan's snippet has
-   * it at the top level; `ExperimentalConfig` in `next/dist/server/config-shared.d.ts` says otherwise).
-   */
-  experimental: {
-    serverActions: process.env.PUBLIC_URL
-      ? { allowedOrigins: [new URL(process.env.PUBLIC_URL).host] }
-      : undefined,
-  },
-  /**
    * The index page of Admin only redirects (`app/(app)/admin/page.tsx`). Under a `loading.tsx` that
    * redirect streams after the shell and a skeleton, with the status 200. Here it is a 307 before
    * any render. The page stays as the fallback. A member still gets 404 for Admin:
@@ -58,10 +45,10 @@ const nextConfig: NextConfig = {
       },
       {
         /**
-         * §18: the app's own pages. Same shape as the `/auth` policy below, plus `form-action
-         * 'self'`, which a Server Action's POST needs, and the fonts and images the pages load from
-         * this origin. `/auth/**` keeps its stricter entry: both apply there, and the effective
-         * policy is the intersection.
+         * §18: the app's own pages. Same shape as the `/auth` policy below, plus `form-action 'self'`
+         * (a form posts only to this origin) and the fonts and images the pages load from this origin.
+         * `/auth/**` keeps its stricter entry: both apply there, and the effective policy is the
+         * intersection. The writes go through `/api/trpc`, with its own origin check (`sameOrigin.ts`).
          */
         source: '/((?!api/).*)',
         headers: [
