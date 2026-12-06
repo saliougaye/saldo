@@ -130,21 +130,37 @@ name: Categories - create, reorder, archive with a move and undo
     selected: true
 - tapOn: "Close"
 - tapOn: "Cancel"
-- extendedWaitUntil:
-    visible: "Sport.*"
+# The new row makes the list longer, and Sport moves below the fold.
+- scrollUntilVisible:
+    element: "Sport.*"
     timeout: 10000
 
-# 3. Reorder (F8). Each row shows its two arrows. The flow moves Maestro cat up once.
+# 3. Reorder (F8). Each row shows its two arrows. The flow moves Maestro cat up once. «Reorder» is
+#    in the head of the card, above the rows.
+- scrollUntilVisible:
+    element:
+      id: "categories-reorder-expense"
+    direction: UP
 - tapOn:
     id: "categories-reorder-expense"
 # The arrows have testIDs `category-up-<id>`, but the id of a new category is random: the flow
 # taps the arrow by its accessibility label.
+- scrollUntilVisible:
+    element: "Move “Maestro cat” up"
+    centerElement: true
 - tapOn: "Move “Maestro cat” up"
+# «Done» takes the place of «Reorder», in the head of the card.
+- scrollUntilVisible:
+    element: "Done"
+    direction: UP
 - tapOn: "Done"
 - takeScreenshot: categories-reordered
 
 # 4. Archive with a move (F9). Sport has 2 transactions and Health has 3. The confirm offers the
 #    categories of the same direction. «Move and archive» stays off until one is picked.
+- scrollUntilVisible:
+    element: "Sport.*"
+    centerElement: true
 - tapOn: "Sport.*"
 - extendedWaitUntil:
     visible:

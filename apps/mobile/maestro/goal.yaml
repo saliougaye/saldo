@@ -49,8 +49,11 @@ name: Goal sheet, close with an expense, undo the close
 # 1. Accounts. With no goal, the «Goals» card offers the presets and «Something else? Create a goal».
 - tapOn:
     id: "tab-accounts"
+# The button is near the end of the list. Maestro still finds it under the floating button, where a
+# tap opens «New transaction». Scroll it to the middle of the screen first.
 - scrollUntilVisible:
     element: ".*Create a goal"
+    centerElement: true
 - tapOn: ".*Create a goal"
 - extendedWaitUntil:
     visible:
@@ -82,10 +85,11 @@ name: Goal sheet, close with an expense, undo the close
 
 # «A trip» picks «In 6 months»: choose «In a year». The chip names the month, so the match is a regex.
 - tapOn: "In a year.*"
-# The account, then €100 already set aside.
+# The account, then €100 already set aside. A row of «In which account» is one element,
+# labelled «<name>, <free money> free».
 - scrollUntilVisible:
-    element: "Conto corrente"
-- tapOn: "Conto corrente"
+    element: "Conto corrente, .* free"
+- tapOn: "Conto corrente, .* free"
 - tapOn:
     id: "goal-saved"
 - tapOn:
@@ -109,6 +113,7 @@ name: Goal sheet, close with an expense, undo the close
     timeout: 10000
 - scrollUntilVisible:
     element: "Japan, €100\\.00 of €2,400\\.00, .*"
+    centerElement: true
 - extendedWaitUntil:
     notVisible: "Goal .Japan. created"
     timeout: 10000
@@ -159,3 +164,4 @@ name: Goal sheet, close with an expense, undo the close
     id: "tab-accounts"
 - scrollUntilVisible:
     element: "Japan, €100\\.00 of €2,400\\.00, .*"
+    centerElement: true
