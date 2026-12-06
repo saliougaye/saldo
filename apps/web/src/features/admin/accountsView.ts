@@ -63,26 +63,17 @@ export function accountCounts(accounts: readonly AccountSummary[]): {
 }
 
 export interface AccountFact {
-  id: 'role' | 'status' | 'email' | 'created' | 'lastSignIn' | 'passkeys' | 'syncedRows';
+  id: 'role' | 'email' | 'created' | 'lastSignIn' | 'passkeys' | 'syncedRows';
   labelKey: string;
   value: AdminMessage;
 }
 
-/** The fact list of an account's panel, in the order it is shown. */
+/** The facts of an account's detail. `admin.accounts.detail` picks them and puts them in order (M11). */
 export function accountFacts(detail: AccountDetail): AccountFact[] {
   const createdDate = { date: detail.createdAt };
   const inviteLabel = detail.invite?.label ?? null;
   return [
     { id: 'role', labelKey: 'admin.role', value: { key: roleKey(detail.role) } },
-    {
-      id: 'status',
-      labelKey: 'admin.accounts.status',
-      value: !detail.revoked
-        ? { key: 'admin.accounts.statusActive' }
-        : detail.revokedReason === null
-          ? { key: 'admin.accounts.statusRevoked' }
-          : { key: 'admin.accounts.statusRevokedReason', vars: { reason: detail.revokedReason } },
-    },
     { id: 'email', labelKey: 'admin.accounts.email', value: emailMessage(detail) },
     {
       id: 'created',
