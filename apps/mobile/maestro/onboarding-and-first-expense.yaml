@@ -31,34 +31,52 @@ name: Onboarding, then a first expense on Home
       - tapOn:
           id: "welcome-phone"
 
-# Before step 1 — where the data comes from. This flow starts from scratch. The wait is long
-# because a freshly signed-in device shows the "first sync" spinner until a cycle comes back.
+# Dot 1 of 6 — where the data comes from (redesign 3.7, A1). This flow starts from scratch. The wait
+# is long because a freshly signed-in device shows the "first sync" spinner until a cycle comes back.
 - extendedWaitUntil:
     visible:
       id: "onboarding-start-fresh"
     timeout: 30000
+- assertVisible: "Step 1 of 6"
 - tapOn:
     id: "onboarding-start-fresh"
 
-# Step 1 of 5 — how you track spending. The month is already selected (`INITIAL.periodKind` in
-# `src/features/onboarding/state.tsx`), so there is nothing to choose.
+# Dot 2 of 6 — how you track spending. The month is already selected (`FIRST_RUN_DEFAULTS` of
+# `@saldo/core`), so there is nothing to choose.
+- assertVisible:
+    id: "onboarding-period-month"
 - tapOn:
     id: "onboarding-period-continue"
 
-# Step 2 of 5 — the first account. The field is autofocused, and the button is in the pinned
-# footer, which `Screen` keeps above the keyboard on both platforms.
+# Dot 3 of 6 — the first account. The name follows the type until the user types one (E10): it
+# starts as «Main account», becomes «Cash» on the cash tile, and comes back on the bank tile.
+- assertVisible:
+    id: "onboarding-account-name"
+    text: "Main account"
+- tapOn:
+    id: "onboarding-account-type-cash"
+- assertVisible:
+    id: "onboarding-account-name"
+    text: "Cash"
+- tapOn:
+    id: "onboarding-account-type-checking"
+- assertVisible:
+    id: "onboarding-account-name"
+    text: "Main account"
 - tapOn:
     id: "onboarding-account-name"
+- eraseText
 - inputText: "Maestro account"
-# Return closes the keyboard; the footer's «Continua» sits under it otherwise. `hideKeyboard` fails on iOS.
+# Return closes the keyboard; the footer's «Continue» sits under it otherwise. `hideKeyboard` fails on iOS.
 - pressKey: Enter
 - tapOn:
     id: "onboarding-account-continue"
 
-# Step 3 of 5 — opening balance, typed on Saldo's own keypad (D23). The pad is pinned open on this
+# Dot 4 of 6 — opening balance, typed on Saldo's own keypad (D23). The pad is pinned open on this
 # step, so its tall key is «Continua» and the footer's button steps aside while it is up.
 - tapOn:
     id: "onboarding-balance-amount"
+- assertVisible: "Currency: Euro · EUR"
 - tapOn:
     id: "keypad-key-1"
 - tapOn:
@@ -70,14 +88,16 @@ name: Onboarding, then a first expense on Home
 - tapOn:
     id: "keypad-action"
 
-# Step 4 of 5 — the category grid, every tile selected by default.
+# Dot 5 of 6 — the category chips, all 12 selected by default (E11).
+- assertVisible: "12 selected"
 - tapOn:
     id: "onboarding-categories-continue"
 
-# Step 5 of 5 — the permissions, one row open at a time. «Più tardi» on each: the flow must not
+# Dot 6 of 6 — the permissions, one row open at a time. «Later» on each: the flow must not
 # depend on a system prompt it cannot answer. On a fresh install all three rows are pending; a
-# permission the OS already decided starts closed and has no «Più tardi». "Inizia" writes settings,
-# the account and the categories, then replaces the route with the tabs.
+# permission the OS already decided starts closed and has no «Later». «Start» writes settings,
+# the account and the categories, then «All set» replaces every step (redesign 3.7, D2).
+- assertVisible: "Step 6 of 6"
 - runFlow:
     when:
       visible:
@@ -102,8 +122,21 @@ name: Onboarding, then a first expense on Home
 - tapOn:
     id: "onboarding-start"
 
-# The first-run intro (§6.40), over the tabs once per finished onboarding. «Continua» is its only
-# button.
+# «All set» (redesign 3.7): what «Start» wrote, in one sentence. No dots, no «Back».
+- extendedWaitUntil:
+    visible:
+      id: "onboarding-done"
+    timeout: 20000
+- assertVisible: "All set"
+- assertVisible: "Maestro account with .* 12 categories.*"
+- assertNotVisible:
+    id: "back-button"
+- takeScreenshot: onboarding-done
+- tapOn:
+    id: "onboarding-go-home"
+
+# The first-run intro (§6.40), over the tabs once per finished onboarding (Q8). «Continue» is its
+# only button.
 - extendedWaitUntil:
     visible:
       id: "intro-continue"

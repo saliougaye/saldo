@@ -44,8 +44,10 @@ name: Budget from Home, delete and undo, then overspend it
     id: "onboarding-start-fresh"
 - tapOn:
     id: "onboarding-period-continue"
+# The name starts as the default of the type («Main account», redesign 3.7 E10): erase it first.
 - tapOn:
     id: "onboarding-account-name"
+- eraseText
 - inputText: "Maestro account"
 # Return closes the keyboard, which covers the footer. `hideKeyboard` fails on iOS.
 - pressKey: Enter
@@ -91,6 +93,13 @@ name: Budget from Home, delete and undo, then overspend it
           id: "permission-appLock-later"
 - tapOn:
     id: "onboarding-start"
+# «All set» (redesign 3.7) comes before Home.
+- extendedWaitUntil:
+    visible:
+      id: "onboarding-go-home"
+    timeout: 20000
+- tapOn:
+    id: "onboarding-go-home"
 # The first-run intro (§6.40) covers the tab bar until the user closes it.
 - extendedWaitUntil:
     visible:

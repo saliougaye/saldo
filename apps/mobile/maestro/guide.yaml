@@ -5,7 +5,8 @@
 # ---------------
 # Run with --seed: the demo data gives the app a finished onboarding, so it opens on the tabs and
 # the first-run intro is due. The flow does not tap «Continue» for the first time until it has
-# checked the intro text.
+# checked the intro text. After a real first run the intro opens when «Go to Home» on «All set»
+# opens the tabs (redesign 3.7, Q8): `onboarding-and-first-expense.yaml` walks that path.
 #
 #   apps/mobile/maestro/run.sh <simulator-udid> apps/mobile/maestro/guide.yaml --seed
 #
@@ -18,7 +19,7 @@ name: Guide, intro and info buttons
 ---
 - launchApp
 
-# The intro shows once per finished onboarding (§5.16). It opens over the tabs.
+# The intro shows once per finished onboarding (§5.16). It opens over the tabs, after «All set».
 - extendedWaitUntil:
     visible:
       id: "intro-continue"

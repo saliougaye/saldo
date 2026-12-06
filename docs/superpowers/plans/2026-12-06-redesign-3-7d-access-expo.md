@@ -2256,7 +2256,7 @@ the period, the account, the balance, the categories, the permissions. «Step N 
 `text` against that label on iOS. If a run shows that Maestro does not find it, delete the two
 `assertVisible: "Step …"` lines and write that in «Report».
 
-- [ ] **Step 1: `onboarding-and-first-expense.yaml`, the chooser to the account**
+- [x] **Step 1: `onboarding-and-first-expense.yaml`, the chooser to the account**
 
 Replace lines 34–56 (from `# Before step 1 — where the data comes from.` to the `tapOn` of
 `onboarding-account-continue`) with:
@@ -2304,7 +2304,7 @@ Replace lines 34–56 (from `# Before step 1 — where the data comes from.` to 
     id: "onboarding-account-continue"
 ```
 
-- [ ] **Step 2: `onboarding-and-first-expense.yaml`, the balance and the categories**
+- [x] **Step 2: `onboarding-and-first-expense.yaml`, the balance and the categories**
 
 Replace line 58 (`# Step 3 of 5 — opening balance, typed on Saldo's own keypad (D23). The pad is pinned open on this`)
 with:
@@ -2336,7 +2336,7 @@ with:
     id: "onboarding-categories-continue"
 ```
 
-- [ ] **Step 3: `onboarding-and-first-expense.yaml`, the permissions and «All set»**
+- [x] **Step 3: `onboarding-and-first-expense.yaml`, the permissions and «All set»**
 
 Replace lines 77–80 (the comment that starts `# Step 5 of 5 — the permissions`) with:
 
@@ -2381,7 +2381,7 @@ with:
 # only button.
 ```
 
-- [ ] **Step 4: `budget.yaml`**
+- [x] **Step 4: `budget.yaml`**
 
 In `apps/mobile/maestro/budget.yaml`, replace lines 47–49:
 
@@ -2422,7 +2422,7 @@ with:
     id: "onboarding-go-home"
 ```
 
-- [ ] **Step 5: `guide.yaml`**
+- [x] **Step 5: `guide.yaml`**
 
 `guide.yaml` runs with `--seed` and never walks the first run. Only its comments change. Replace lines 6–8:
 
@@ -2453,11 +2453,12 @@ with:
 # The intro shows once per finished onboarding (§5.16). It opens over the tabs, after «All set».
 ```
 
-- [ ] **Step 6: Find every other flow that walks the first run**
+- [x] **Step 6: Find every other flow that walks the first run**
 
 Run: `git grep -ln "onboarding-\|welcome-phone" -- apps/mobile/maestro`
-Expected: `budget.yaml` and `onboarding-and-first-expense.yaml` only. If another flow walks the first run, give it
-the same two changes (erase the name; «All set» before Home) and add it to the commit.
+Expected: `budget.yaml` and `onboarding-and-first-expense.yaml`, and `guide.yaml` only through the comment of Step 5,
+which names `onboarding-and-first-expense.yaml`. If another flow walks the first run, give it the same two changes
+(erase the name; «All set» before Home) and add it to the commit.
 
 - [ ] **Step 7: Run the flows**
 
@@ -2473,7 +2474,7 @@ apps/mobile/maestro/run.sh <udid> apps/mobile/maestro/guide.yaml --seed
 Expected: each flow passes. Otherwise write «written, not run: no simulator» in «Report» and leave this step open.
 Do not mark it done.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git commit -m "test(mobile): Maestro flows of the redesign v2 first run" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- apps/mobile/maestro/onboarding-and-first-expense.yaml apps/mobile/maestro/budget.yaml apps/mobile/maestro/guide.yaml
