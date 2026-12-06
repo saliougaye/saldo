@@ -2195,7 +2195,7 @@ git commit -m "feat(mobile): import path of the redesign v2 first run" -m "Co-Au
 Sign in and register stay on the browser page `/auth/mobile` (POC §9.3). Plan 3.7b moves its register steps to the
 E1 order (invite code → name and email → passkey). This task checks that the phone does not depend on that order.
 
-- [ ] **Step 1: Read what the phone sends and reads**
+- [x] **Step 1: Read what the phone sends and reads**
 
 Run:
 
@@ -2212,7 +2212,7 @@ Expected:
 - `signIn` (`apps/mobile/src/auth/session.ts:57-100`) checks `state` and exchanges `ott`. Nothing reads a step name,
   a step count or the order of the register fields.
 
-- [ ] **Step 2: Read what the page reads**
+- [x] **Step 2: Read what the page reads**
 
 Run:
 
@@ -2225,7 +2225,7 @@ Expected: the page reads `redirect_uri`, `state` and `mode` (`mode === 'register
 registration is open), and `MobileAuth.tsx` sets `ott` and `state` on the redirect. If plan 3.7b already changed these
 files, the same four names must still be there.
 
-- [ ] **Step 3: Write the result in «Report»**
+- [x] **Step 3: Write the result in «Report»**
 
 Write in «Report», item 3:
 
@@ -2484,7 +2484,7 @@ git commit -m "test(mobile): Maestro flows of the redesign v2 first run" -m "Co-
 
 ### Task 9: The site, hidden mode, the unread keys, the gates
 
-- [ ] **Step 1: The site**
+- [x] **Step 1: The site**
 
 AGENTS.md: a change to a screen that the site shows needs the same change in
 `apps/site/src/components/phone/screens/`. Spec 0.8a §04 lists the shown screens. Run:
@@ -2498,12 +2498,12 @@ Expected: Accounts, Budgets, Card, Goals, Home, NewTransaction, Recap, Recurring
 of the grep. No first-run screen is shown (E17). This plan does not change `apps/site/**`. If a first-run screen
 exists there, stop and report.
 
-- [ ] **Step 2: Hidden mode**
+- [x] **Step 2: Hidden mode**
 
 Run: `git grep -n "formatMoney\|AmountText\|useHiddenMoney" -- "apps/mobile/app/(onboarding)"`
 Expected: one match, `useHiddenMoney` in `done.tsx`. No screen of the first run formats money another way (D4).
 
-- [ ] **Step 3: List the i18n keys that the phone no longer reads**
+- [x] **Step 3: List the i18n keys that the phone no longer reads**
 
 Do not delete keys: plan 3.7e does. For each key below, search the apps and the packages, the locale files
 excluded:
@@ -2520,7 +2520,7 @@ The phone stops reading:
 Write in «Report» which of them still have a reader (the web of plan 3.7c may still read them) and which have none.
 Also write that `AccountTypeGrid` (deleted) and `ONBOARDING_STEPS` (removed) have no reader.
 
-- [ ] **Step 4: Run the gates, unfiltered**
+- [x] **Step 4: Run the gates, unfiltered**
 
 ```bash
 eval "$(fnm env)" && fnm use 22
@@ -2541,7 +2541,7 @@ cycle day, account, balance, categories, permissions, «Tutto pronto»), in the 
 text clips and that «Indietro» shows on top of each step but the chooser of a signed-in account and «Tutto pronto».
 If no simulator is available, write «not looked at: no simulator» in «Report».
 
-- [ ] **Step 5b: Fill «Report», tick the steps and commit**
+- [x] **Step 5b: Fill «Report», tick the steps and commit**
 
 ```bash
 git commit -m "docs(plans): tick redesign 3.7d" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- docs/superpowers/plans/2026-12-06-redesign-3-7d-access-expo.md
@@ -2565,14 +2565,65 @@ git commit -m "docs(plans): tick redesign 3.7d" -m "Co-Authored-By: Claude Opus 
 
 ## Report
 
-Fill this in at the end. Plan 3.7e reads it.
+Filled on 2026-12-06 by the agent that ran this plan.
 
-1. The commits, with their hashes.
-2. The output of each gate: the last lines of lint, typecheck and test, and the result of each Maestro flow (or
-   «written, not run: no simulator»).
-3. The handoff check of Task 7, and the contract for plan 3.7b.
-4. The site check of Task 9 Step 1.
-5. The i18n keys that the phone no longer reads, with the readers that are left (Task 9 Step 3).
-6. The screenshots of Task 9 Step 5, or «not looked at: no simulator».
-7. Each place where you did not follow this plan, and why.
-8. The decisions to confirm: E7–E17 and A1–A15 of plan 3.7a, and D1–D15 above.
+1. **Commits** (branch `redesign/3-7-access`, not pushed):
+   - `06840b98` feat(mobile): the onboarding frame of redesign v2 (Task 1)
+   - `dfcfe150` feat(mobile): first account named and coloured after its type (Task 2)
+   - `4e5b1ca9` feat(mobile): first-run steps from core and the «Tutto pronto» screen (Task 3)
+   - `4e6c0faa` docs(plans): tick redesign 3.7d task 3 (the ticks of Task 3, see item 7)
+   - `45d176df` feat(mobile): chooser, period and cycle day of redesign v2 (Task 4)
+   - `077632fb` feat(mobile): account tiles, balance and category chips of redesign v2 (Task 5)
+   - `32a04e61` feat(mobile): import path of the redesign v2 first run (Task 6)
+   - `2cb95496` test(mobile): Maestro flows of the redesign v2 first run (Task 8)
+   - The commit of this report: «docs(plans): tick redesign 3.7d» (Tasks 7 and 9).
+2. **Gates** (unfiltered, Node 22):
+   - `rtk proxy pnpm --filter mobile test`: `Test Suites: 39 passed, 39 total`, `Tests: 264 passed, 264 total`.
+     `finish.test.ts` has 5 tests (3 new). Each new test failed first, with the three messages of Task 2 Step 2.
+   - `rtk proxy pnpm --filter mobile typecheck`: `tsc --noEmit`, no `error TS`.
+   - `rtk proxy pnpm exec biome check apps/mobile`: `Checked 397 files in 217ms. No fixes applied.` No `lint/…`
+     line, no error.
+   - `rtk proxy pnpm lint`: no `lint/…` line, but `Found 1 error.` and `× Some errors were emitted while running
+     checks.` The one error is a format error in `apps/web/app/(auth)/recover/page.tsx`. That file belongs to plan
+     3.7b, which another agent was running in this checkout at the same time. No error is in a path of this plan.
+   - Maestro: `onboarding-and-first-expense.yaml`, `budget.yaml`, `guide.yaml`: written, not run: no simulator.
+     Task 8 Step 7 stays open. Not proved by a run: `assertVisible: "Step 1 of 6"` and `"Step 6 of 6"` (the label
+     of the progress bar), the `text` of the name field, and «Currency: Euro · EUR» while the keypad is up.
+3. **Handoff check (Task 7).** The code agrees with the plan. The phone needs no change for the E1 order (D15).
+   - The phone: `authorizeUrl` (`apps/mobile/src/auth/link.ts:59-68`) sets only `redirect_uri`, `state` and `mode`
+     (`'login' | 'register'`) on `/auth/mobile`. `callbackParams` (`link.ts:74-81`) reads only `ott` and `state`.
+     `signIn` (`apps/mobile/src/auth/session.ts:57-100`) checks that `state` is the one it sent, then exchanges
+     `ott` with `client.oneTimeToken.verify`. Nothing reads a step name, a step count or the order of the fields.
+   - The page today: `page.tsx` reads `redirect_uri`, `state` and `mode`, refuses an empty `redirect_uri` or
+     `state`, and checks `redirect_uri` with `validateRedirectUri` against `APP_REDIRECT_SCHEMES`.
+     `mode === 'register' && canRegister` opens the register flow, any other value opens the sign in.
+     `MobileAuth.tsx:134-135` sets `ott` and `state` on the redirect. A failed token mint shows `handoff_failed`
+     with «Riprova» on the page.
+   - **The contract that plan 3.7b must keep:** `/auth/mobile` accepts `redirect_uri`, `state` and
+     `mode=login|register`. It validates `redirect_uri` on the server before any ceremony. It ends with a redirect
+     to `redirect_uri` that carries `ott` (a Better Auth one-time token that `oneTimeToken.verify` accepts) and the
+     same `state`. «Riprova» after a failed handoff (`web.auth.handoffFailed*`) stays on the page.
+   - After a register, the phone's first sync comes back empty, the boot router (`app/index.tsx`, `onboarding`)
+     opens `/start` with no «Indietro» (the session is `signed-in`), and the first run of this plan follows.
+4. **Site check (Task 9 Step 1).** `apps/site/src/components/phone/screens` holds Accounts, Budgets, Card, Goals,
+   Home, NewTransaction, Recap, Recurring, Stats and Transactions. The grep finds no match. No first-run screen is
+   shown (E17). No site change.
+5. **Keys that the phone no longer reads (Task 9 Step 3).**
+   - `seed.firstAccount`: no phone reader. Readers left: `apps/web/src/server/write/onboarding.ts:95` and
+     `apps/web/e2e/home-stats.spec.ts:153` (plan 3.7c may change them).
+   - `onboarding.accountNamePlaceholder`: no phone reader. Readers left: `apps/web/app/onboarding/page.tsx:65` and
+     `apps/web/app/onboarding/OnboardingFlow.tsx:42`, `:253`.
+   - `AccountTypeGrid` (deleted) and `ONBOARDING_STEPS` (removed): no reader in `apps` or `packages`.
+   - Hidden mode (Task 9 Step 2): the only match is `useHiddenMoney` in `done.tsx` (its import and its call).
+6. **Screens (Task 9 Step 5):** not looked at: no simulator. Step 5 stays open.
+7. **Where this run did not follow the plan, and why:**
+   - Task 4 Step 3: the comment above `ROWS` in `cycle-day.tsx` said «1–28», so the grep of Step 4 found a match.
+     The comment now names only the constant. The plan text of Step 3 and Step 4 is changed to match.
+   - Task 8 Step 6: the grep also lists `guide.yaml`, because the new comment of Step 5 names
+     `onboarding-and-first-expense.yaml`. `guide.yaml` does not walk the first run. The expected result of Step 6
+     is changed to say so.
+   - Task 3: the commit of the code went out without the ticks. A shared scratchpad helper had been replaced by
+     another agent's helper for plan 3.7b, so the tick went to the 3.7b plan. Those five ticks (3.7b Task 3) were
+     put back to `- [ ]` before the 3.7b agent committed, and the 3.7d ticks went in `4e6c0faa`.
+   - Every other step ran as written: the code matched the line numbers and the APIs that the plan names.
+8. **Decisions to confirm:** E7–E17 and A1–A15 of plan 3.7a, and D1–D15 of this plan. None was changed.
