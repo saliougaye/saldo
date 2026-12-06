@@ -721,6 +721,7 @@ export const it = {
     endedNote: 'Questa ricorrenza è finita: non si modifica più.',
     updatedToast: 'Ricorrenza aggiornata',
     missing_amount: 'Scegli un importo più grande di zero.',
+    missing_endDate: 'Scegli il giorno dell’ultima volta.',
   },
   dev: {
     replayRecap: 'Rivedi il riepilogo del periodo',
@@ -1120,7 +1121,7 @@ export const it = {
     archivedBadge: 'Archiviato',
     archivedToast: '«{{name}}» archiviato',
     archivedNote:
-      'Restano nel patrimonio complessivo e nelle transazioni passate, ma non li vedi più tra i conti.',
+      'Restano nelle transazioni passate, ma non contano più nel patrimonio complessivo e non li vedi più tra i conti.',
     restored: '«{{name}}» ripristinato',
     newAccount: 'Nuovo conto',
     editAccount: 'Modifica conto',
@@ -1179,13 +1180,13 @@ export const it = {
     archivedOn: 'archiviato il {{date}}',
     archiveEmpty: 'Niente in archivio.',
     balanceOn: 'Saldo al {{date}}',
-    stillInNetWorth: 'Conta ancora nel patrimonio complessivo.',
+    outOfNetWorth: 'Non conta più nel patrimonio complessivo.',
     zeroBalance: 'Saldo a zero: non pesa sul patrimonio.',
     lastMovement: 'Ultimo movimento il {{date}}.',
     restoreAccount: 'Ripristina conto',
     archiveConfirmTitle: 'Archiviare «{{name}}»?',
     archiveConfirmBody:
-      'Resta nel patrimonio e nelle transazioni passate; lo ritrovi in «Archivio» e puoi ripristinarlo.',
+      'Esce dal patrimonio ma resta nelle transazioni passate; lo ritrovi in «Archivio» e puoi ripristinarlo.',
     closeGoalsFirst_one: 'Chiudi prima l’obiettivo in questo conto.',
     closeGoalsFirst_other: 'Chiudi prima i {{count}} obiettivi in questo conto.',
     typeHint: {
@@ -1243,7 +1244,7 @@ export const it = {
     archiveTitle: 'Questa categoria non si può eliminare',
     archiveBody_one: '{{count}} transazione usa questa categoria',
     archiveBody_other: '{{count}} transazioni usano questa categoria',
-    moveTo: 'Sposta le transazioni in',
+    moveTo: 'Sposta in',
     moveAndArchive: 'Sposta e archivia',
     empty: 'Nessuna categoria',
     subtitle: 'Le categorie raggruppano le tue spese. Aprine una per vedere dove sono finite.',
@@ -1270,8 +1271,12 @@ export const it = {
     archiveMoveBody_one: 'La transazione di «{{name}}» passa nella categoria che scegli.',
     archiveMoveBody_other:
       'Le {{count}} transazioni di «{{name}}» passano nella categoria che scegli.',
+    archiveMoveUsesBody: 'Tutto ciò che usa «{{name}}» passa nella categoria che scegli: {{uses}}.',
+    usesBudgets_one: '{{count}} budget',
+    usesBudgets_other: '{{count}} budget',
     archiveUnusedTitle: 'Archiviare «{{name}}»?',
-    archiveUnusedBody: 'Nessuna transazione la usa. Puoi ripristinarla da «Archiviate».',
+    archiveUnusedBody:
+      'Nessuna transazione, ricorrenza o budget la usa. Puoi ripristinarla da «Archiviate».',
     createdToast: 'Categoria «{{name}}» creata',
     archivedToast: '«{{name}}» archiviata',
     movedArchivedToast_one: '«{{name}}» archiviata · {{count}} transazione spostata',
@@ -2032,6 +2037,8 @@ export const it = {
       error_parentInvalid: 'Questa categoria madre non va bene: scegline un’altra.',
       error_moveInvalid:
         'Non si possono spostare le transazioni in quella categoria: scegline un’altra.',
+      error_moveRequired:
+        'Una ricorrenza o un budget usa ancora questa categoria: scegli dove spostarli.',
       error_parentArchived: 'La categoria madre è archiviata: ripristinala prima.',
       error_unexpected: 'Qualcosa è andato storto. Riprova.',
     },

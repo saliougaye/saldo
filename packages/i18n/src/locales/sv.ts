@@ -718,6 +718,7 @@ export const sv: Messages = {
     endedNote: 'Upprepningen är avslutad: den går inte längre att redigera.',
     updatedToast: 'Upprepningen uppdaterad',
     missing_amount: 'Välj ett belopp över noll.',
+    missing_endDate: 'Välj dagen för sista gången.',
   },
   dev: {
     replayRecap: 'Visa periodens sammanfattning igen',
@@ -1114,7 +1115,7 @@ export const sv: Messages = {
     archivedBadge: 'Arkiverat',
     archivedToast: '”{{name}}” arkiverat',
     archivedNote:
-      'De räknas fortfarande i förmögenheten och finns kvar i gamla transaktioner, men syns inte längre bland kontona.',
+      'De finns kvar i gamla transaktioner, men räknas inte längre i förmögenheten och syns inte bland kontona.',
     restored: '”{{name}}” återställt',
     newAccount: 'Nytt konto',
     editAccount: 'Redigera konto',
@@ -1173,13 +1174,13 @@ export const sv: Messages = {
     archivedOn: 'arkiverat den {{date}}',
     archiveEmpty: 'Inget i arkivet.',
     balanceOn: 'Saldo den {{date}}',
-    stillInNetWorth: 'Det räknas fortfarande i förmögenheten.',
+    outOfNetWorth: 'Det räknas inte längre i förmögenheten.',
     zeroBalance: 'Saldo noll: det påverkar inte förmögenheten.',
     lastMovement: 'Senaste transaktion den {{date}}.',
     restoreAccount: 'Återställ konto',
     archiveConfirmTitle: 'Arkivera ”{{name}}”?',
     archiveConfirmBody:
-      'Det finns kvar i förmögenheten och i gamla transaktioner; du hittar det i ”Arkiv” och kan återställa det.',
+      'Det räknas inte längre i förmögenheten men finns kvar i gamla transaktioner; du hittar det i ”Arkiv” och kan återställa det.',
     closeGoalsFirst_one: 'Stäng först målet i det här kontot.',
     closeGoalsFirst_other: 'Stäng först de {{count}} målen i det här kontot.',
     typeHint: {
@@ -1237,7 +1238,7 @@ export const sv: Messages = {
     archiveTitle: 'Kategorin kan inte raderas',
     archiveBody_one: '{{count}} transaktion använder kategorin',
     archiveBody_other: '{{count}} transaktioner använder kategorin',
-    moveTo: 'Flytta transaktionerna till',
+    moveTo: 'Flytta till',
     moveAndArchive: 'Flytta och arkivera',
     empty: 'Inga kategorier',
     subtitle: 'Kategorier samlar dina utgifter. Öppna en för att se vart pengarna tog vägen.',
@@ -1264,8 +1265,12 @@ export const sv: Messages = {
     archiveMoveBody_one: 'Transaktionen i ”{{name}}” flyttas till kategorin du väljer.',
     archiveMoveBody_other:
       'De {{count}} transaktionerna i ”{{name}}” flyttas till kategorin du väljer.',
+    archiveMoveUsesBody: 'Allt som använder ”{{name}}” flyttas till kategorin du väljer: {{uses}}.',
+    usesBudgets_one: '{{count}} budget',
+    usesBudgets_other: '{{count}} budgetar',
     archiveUnusedTitle: 'Arkivera ”{{name}}”?',
-    archiveUnusedBody: 'Ingen transaktion använder den. Du kan återställa den från ”Arkiverade”.',
+    archiveUnusedBody:
+      'Ingen transaktion, upprepning eller budget använder den. Du kan återställa den från ”Arkiverade”.',
     createdToast: 'Kategorin ”{{name}}” skapad',
     archivedToast: '”{{name}}” arkiverad',
     movedArchivedToast_one: '”{{name}}” arkiverad · {{count}} transaktion flyttad',
@@ -2026,6 +2031,8 @@ export const sv: Messages = {
         'Den ändrades på en annan enhet efter att du öppnade den. Ladda om sidan för att se ändringarna och försök igen.',
       error_parentInvalid: 'Den överordnade kategorin fungerar inte: välj en annan.',
       error_moveInvalid: 'Transaktionerna kan inte flyttas till den kategorin: välj en annan.',
+      error_moveRequired:
+        'En upprepning eller en budget använder fortfarande kategorin: välj vart de ska flyttas.',
       error_parentArchived: 'Den överordnade kategorin är arkiverad: återställ den först.',
       error_unexpected: 'Något gick fel. Försök igen.',
     },

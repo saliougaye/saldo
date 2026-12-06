@@ -728,6 +728,7 @@ export const de: Messages = {
     endedNote: 'Diese Wiederholung ist beendet: Du kannst sie nicht mehr bearbeiten.',
     updatedToast: 'Wiederholung aktualisiert',
     missing_amount: 'Wähle einen Betrag über null.',
+    missing_endDate: 'Wähle den Tag der letzten Wiederholung.',
   },
   dev: {
     replayRecap: 'Periodenübersicht erneut zeigen',
@@ -1127,7 +1128,7 @@ export const de: Messages = {
     archivedBadge: 'Archiviert',
     archivedToast: '„{{name}}“ archiviert',
     archivedNote:
-      'Sie zählen weiter zum Vermögen und bleiben in alten Buchungen, erscheinen aber nicht mehr unter den Konten.',
+      'Sie bleiben in alten Buchungen, zählen aber nicht mehr zum Vermögen und erscheinen nicht mehr unter den Konten.',
     restored: '„{{name}}“ wiederhergestellt',
     newAccount: 'Neues Konto',
     editAccount: 'Konto bearbeiten',
@@ -1185,13 +1186,13 @@ export const de: Messages = {
     archivedOn: 'archiviert am {{date}}',
     archiveEmpty: 'Nichts im Archiv.',
     balanceOn: 'Stand am {{date}}',
-    stillInNetWorth: 'Es zählt weiter zum Vermögen.',
+    outOfNetWorth: 'Es zählt nicht mehr zum Vermögen.',
     zeroBalance: 'Stand bei null: Es ändert dein Vermögen nicht.',
     lastMovement: 'Letzte Buchung am {{date}}.',
     restoreAccount: 'Konto wiederherstellen',
     archiveConfirmTitle: '„{{name}}“ archivieren?',
     archiveConfirmBody:
-      'Es bleibt im Vermögen und in alten Buchungen; du findest es im „Archiv“ und kannst es wiederherstellen.',
+      'Es zählt nicht mehr zum Vermögen, bleibt aber in alten Buchungen; du findest es im „Archiv“ und kannst es wiederherstellen.',
     closeGoalsFirst_one: 'Schließe zuerst das Ziel in diesem Konto.',
     closeGoalsFirst_other: 'Schließe zuerst die {{count}} Ziele in diesem Konto.',
     typeHint: {
@@ -1249,7 +1250,7 @@ export const de: Messages = {
     archiveTitle: 'Diese Kategorie lässt sich nicht löschen',
     archiveBody_one: '{{count}} Buchung nutzt diese Kategorie',
     archiveBody_other: '{{count}} Buchungen nutzen diese Kategorie',
-    moveTo: 'Buchungen verschieben nach',
+    moveTo: 'Verschieben nach',
     moveAndArchive: 'Verschieben und archivieren',
     empty: 'Keine Kategorien',
     subtitle:
@@ -1278,9 +1279,13 @@ export const de: Messages = {
     archiveMoveBody_one: 'Die Buchung von „{{name}}“ wandert in die Kategorie, die du wählst.',
     archiveMoveBody_other:
       'Die {{count}} Buchungen von „{{name}}“ wandern in die Kategorie, die du wählst.',
+    archiveMoveUsesBody:
+      'Alles, was „{{name}}“ nutzt, wandert in die Kategorie, die du wählst: {{uses}}.',
+    usesBudgets_one: '{{count}} Budget',
+    usesBudgets_other: '{{count}} Budgets',
     archiveUnusedTitle: '„{{name}}“ archivieren?',
     archiveUnusedBody:
-      'Keine Buchung nutzt sie. Du kannst sie unter „Archiviert“ wiederherstellen.',
+      'Keine Buchung, keine Wiederholung und kein Budget nutzt sie. Du kannst sie unter „Archiviert“ wiederherstellen.',
     createdToast: 'Kategorie „{{name}}“ erstellt',
     archivedToast: '„{{name}}“ archiviert',
     movedArchivedToast_one: '„{{name}}“ archiviert · {{count}} Buchung verschoben',
@@ -2050,6 +2055,8 @@ export const de: Messages = {
       error_parentInvalid: 'Diese übergeordnete Kategorie passt nicht: Wähle eine andere.',
       error_moveInvalid:
         'Die Transaktionen lassen sich nicht in diese Kategorie verschieben: Wähle eine andere.',
+      error_moveRequired:
+        'Eine Wiederholung oder ein Budget nutzt diese Kategorie noch: Wähle, wohin sie wandern.',
       error_parentArchived:
         'Die übergeordnete Kategorie ist archiviert: Stelle sie zuerst wieder her.',
       error_unexpected: 'Etwas ist schiefgelaufen. Versuche es erneut.',

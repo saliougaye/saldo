@@ -243,7 +243,7 @@ test('an archived account waits in «Archivio», still counts in the net worth, 
   await expect(archived.getByText(t('accounts.archivedBadge'), { exact: true })).toBeVisible();
   await expect(archived).toContainText(
     new RegExp(
-      `${escapeRegExp(t('accounts.stillInNetWorth'))}|${escapeRegExp(t('accounts.zeroBalance'))}`,
+      `${escapeRegExp(t('accounts.outOfNetWorth'))}|${escapeRegExp(t('accounts.zeroBalance'))}`,
     ),
   );
   await expect(archived.getByRole('button', { name: t('accounts.editAccount') })).toHaveCount(0);

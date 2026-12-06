@@ -46,7 +46,7 @@ export function ArchivedAccountDetail({ detail }: { detail: DetailSection }) {
         </span>
         <AmountText minor={detail.hero.amount} currency={currency} locale={locale} size="large" />
         <span className={styles.small}>
-          {detail.hero.amount === 0 ? t('accounts.zeroBalance') : t('accounts.stillInNetWorth')}
+          {detail.hero.amount === 0 ? t('accounts.zeroBalance') : t('accounts.outOfNetWorth')}
           {archive?.lastMovement == null
             ? null
             : ` ${t('accounts.lastMovement', { date: archive.lastMovement })}`}

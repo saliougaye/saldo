@@ -223,7 +223,7 @@ name: Amount keypad keys, then a credit card with a debt
     timeout: 10000
 - tapOn: "Maestro card.*"
 - assertVisible: "Archived"
-- assertVisible: "It still counts in your net worth\\..*"
+- assertVisible: "It no longer counts in your net worth\\..*"
 
 # 11. «Restore account» brings it back to the Accounts list, with its debt.
 - tapOn:

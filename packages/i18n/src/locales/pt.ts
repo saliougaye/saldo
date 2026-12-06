@@ -721,6 +721,7 @@ export const pt: Messages = {
     endedNote: 'Esta recorrência terminou: já não se pode editar.',
     updatedToast: 'Recorrência atualizada',
     missing_amount: 'Escolhe um valor superior a zero.',
+    missing_endDate: 'Escolhe o dia da última vez.',
   },
   dev: {
     replayRecap: 'Ver de novo o resumo do período',
@@ -1116,7 +1117,7 @@ export const pt: Messages = {
     archivedBadge: 'Arquivada',
     archivedToast: '«{{name}}» arquivada',
     archivedNote:
-      'Continuam no património total e nos movimentos passados, mas já não aparecem entre as contas.',
+      'Continuam nos movimentos passados, mas já não contam no património total nem aparecem entre as contas.',
     restored: '«{{name}}» restaurada',
     newAccount: 'Nova conta',
     editAccount: 'Editar conta',
@@ -1175,13 +1176,13 @@ export const pt: Messages = {
     archivedOn: 'arquivada a {{date}}',
     archiveEmpty: 'Nada no arquivo.',
     balanceOn: 'Saldo a {{date}}',
-    stillInNetWorth: 'Continua a contar no património total.',
+    outOfNetWorth: 'Já não conta no património total.',
     zeroBalance: 'Saldo a zero: não pesa no património.',
     lastMovement: 'Último movimento a {{date}}.',
     restoreAccount: 'Restaurar conta',
     archiveConfirmTitle: 'Arquivar «{{name}}»?',
     archiveConfirmBody:
-      'Continua no património e nos movimentos passados; encontra-la em «Arquivo» e podes restaurá-la.',
+      'Sai do património mas continua nos movimentos passados; encontra-la em «Arquivo» e podes restaurá-la.',
     closeGoalsFirst_one: 'Fecha primeiro o objetivo desta conta.',
     closeGoalsFirst_other: 'Fecha primeiro os {{count}} objetivos desta conta.',
     typeHint: {
@@ -1239,7 +1240,7 @@ export const pt: Messages = {
     archiveTitle: 'Esta categoria não pode ser eliminada',
     archiveBody_one: '{{count}} movimento usa esta categoria',
     archiveBody_other: '{{count}} movimentos usam esta categoria',
-    moveTo: 'Mover os movimentos para',
+    moveTo: 'Mover para',
     moveAndArchive: 'Mover e arquivar',
     empty: 'Sem categorias',
     subtitle: 'As categorias agrupam as tuas despesas. Abre uma para ver para onde foi o dinheiro.',
@@ -1266,8 +1267,13 @@ export const pt: Messages = {
     archiveMoveBody_one: 'O movimento de «{{name}}» passa para a categoria que escolheres.',
     archiveMoveBody_other:
       'Os {{count}} movimentos de «{{name}}» passam para a categoria que escolheres.',
+    archiveMoveUsesBody:
+      'Tudo o que usa «{{name}}» passa para a categoria que escolheres: {{uses}}.',
+    usesBudgets_one: '{{count}} orçamento',
+    usesBudgets_other: '{{count}} orçamentos',
     archiveUnusedTitle: 'Arquivar «{{name}}»?',
-    archiveUnusedBody: 'Nenhum movimento a usa. Podes restaurá-la em «Arquivadas».',
+    archiveUnusedBody:
+      'Nenhum movimento, recorrência ou orçamento a usa. Podes restaurá-la em «Arquivadas».',
     createdToast: 'Categoria «{{name}}» criada',
     archivedToast: '«{{name}}» arquivada',
     movedArchivedToast_one: '«{{name}}» arquivada · {{count}} movimento movido',
@@ -2026,6 +2032,8 @@ export const pt: Messages = {
         'Foi alterada noutro dispositivo depois de a abrires. Recarrega a página para veres as alterações e tenta outra vez.',
       error_parentInvalid: 'Essa categoria principal não serve: escolhe outra.',
       error_moveInvalid: 'As transações não podem passar para essa categoria: escolhe outra.',
+      error_moveRequired:
+        'Uma recorrência ou um orçamento ainda usa esta categoria: escolhe para onde os mover.',
       error_parentArchived: 'A categoria principal está arquivada: restaura-a primeiro.',
       error_unexpected: 'Algo correu mal. Tenta de novo.',
     },

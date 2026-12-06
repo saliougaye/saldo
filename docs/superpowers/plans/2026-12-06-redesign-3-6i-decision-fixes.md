@@ -169,7 +169,7 @@ The planner took these decisions on 2026-12-06. **The user has not confirmed the
   `apps/mobile/src/features/accounts/ArchivedAccountView.tsx:45`, `apps/web/e2e/accounts-goals.spec.ts:246`,
   `apps/mobile/maestro/amount-keypad-and-credit-card.yaml:226`
 
-- [ ] **Step 1: Change the `accounts` keys in the seven catalogs**
+- [x] **Step 1: Change the `accounts` keys in the seven catalogs**
 
 In each catalog, in `accounts`, replace the values of `archivedNote` and `archiveConfirmBody`, and replace the line
 `stillInNetWorth: …` with `outOfNetWorth: …`:
@@ -184,7 +184,7 @@ In each catalog, in `accounts`, replace the values of `archivedNote` and `archiv
 | pt | `'Continuam nos movimentos passados, mas já não contam no património total nem aparecem entre as contas.'` | `'Já não conta no património total.'` | `'Sai do património mas continua nos movimentos passados; encontra-la em «Arquivo» e podes restaurá-la.'` |
 | sv | `'De finns kvar i gamla transaktioner, men räknas inte längre i förmögenheten och syns inte bland kontona.'` | `'Det räknas inte längre i förmögenheten.'` | `'Det räknas inte längre i förmögenheten men finns kvar i gamla transaktioner; du hittar det i ”Arkiv” och kan återställa det.'` |
 
-- [ ] **Step 2: Change and add the `categories` keys**
+- [x] **Step 2: Change and add the `categories` keys**
 
 In each catalog, in `categories`: replace the value of `moveTo` and of `archiveUnusedBody`. After
 `archiveMoveBody_other` (keep `archiveMoveBody_*`: Task 18 deletes them), add `archiveMoveUsesBody`,
@@ -210,7 +210,7 @@ In each catalog, in `categories`: replace the value of `moveTo` and of `archiveU
 | pt | `'Tudo o que usa «{{name}}» passa para a categoria que escolheres: {{uses}}.'` | `'{{count}} orçamento'` | `'{{count}} orçamentos'` |
 | sv | `'Allt som använder ”{{name}}” flyttas till kategorin du väljer: {{uses}}.'` | `'{{count}} budget'` | `'{{count}} budgetar'` |
 
-- [ ] **Step 3: Add `web.categories.error_moveRequired` and `recurrence.missing_endDate`**
+- [x] **Step 3: Add `web.categories.error_moveRequired` and `recurrence.missing_endDate`**
 
 In `web.categories`, after `error_moveInvalid`, add `error_moveRequired`. In `recurrence`, after `missing_amount`,
 add `missing_endDate`. (The `fr` web lines use «vous», as the lines around them.)
@@ -225,7 +225,7 @@ add `missing_endDate`. (The `fr` web lines use «vous», as the lines around the
 | pt | `'Uma recorrência ou um orçamento ainda usa esta categoria: escolhe para onde os mover.'` | `'Escolhe o dia da última vez.'` |
 | sv | `'En upprepning eller en budget använder fortfarande kategorin: välj vart de ska flyttas.'` | `'Välj dagen för sista gången.'` |
 
-- [ ] **Step 4: Rename the readers of `accounts.stillInNetWorth`**
+- [x] **Step 4: Rename the readers of `accounts.stillInNetWorth`**
 
 - `apps/web/app/(app)/accounts/ArchivedAccountDetail.tsx:49`: `t('accounts.stillInNetWorth')` →
   `t('accounts.outOfNetWorth')`.
@@ -237,7 +237,7 @@ add `missing_endDate`. (The `fr` web lines use «vous», as the lines around the
 Run: `git grep -n "stillInNetWorth" -- apps packages`
 Expected: no output.
 
-- [ ] **Step 5: Test and commit**
+- [x] **Step 5: Test and commit**
 
 Run: `rtk proxy pnpm --filter @saldo/i18n test` and `rtk proxy pnpm typecheck`
 Expected: PASS (the parity test sees the same keys in the seven catalogs); no `error TS`.

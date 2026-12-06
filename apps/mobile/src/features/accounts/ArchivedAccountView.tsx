@@ -42,7 +42,7 @@ export function ArchivedAccountView({
   const backLabel = useBackLabel();
   const { account, balance, lastMovement } = detail;
   const notes = [
-    balance === 0 ? t('accounts.zeroBalance') : t('accounts.stillInNetWorth'),
+    balance === 0 ? t('accounts.zeroBalance') : t('accounts.outOfNetWorth'),
     lastMovement === null
       ? null
       : t('accounts.lastMovement', { date: formatLongDate(lastMovement, locale) }),

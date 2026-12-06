@@ -720,6 +720,7 @@ export const en: Messages = {
     endedNote: 'This recurrence has ended: you can no longer edit it.',
     updatedToast: 'Recurrence updated',
     missing_amount: 'Choose an amount above zero.',
+    missing_endDate: 'Pick the day of the last occurrence.',
   },
   dev: {
     replayRecap: 'Show the period recap again',
@@ -1112,7 +1113,7 @@ export const en: Messages = {
     archivedBadge: 'Archived',
     archivedToast: '“{{name}}” archived',
     archivedNote:
-      'They stay in your net worth and in past transactions, but no longer show up among your accounts.',
+      'They stay in past transactions, but no longer count in your net worth or show up among your accounts.',
     restored: '“{{name}}” restored',
     newAccount: 'New account',
     editAccount: 'Edit account',
@@ -1171,13 +1172,13 @@ export const en: Messages = {
     archivedOn: 'archived on {{date}}',
     archiveEmpty: 'Nothing in the archive.',
     balanceOn: 'Balance on {{date}}',
-    stillInNetWorth: 'It still counts in your net worth.',
+    outOfNetWorth: 'It no longer counts in your net worth.',
     zeroBalance: 'Zero balance: it does not change your net worth.',
     lastMovement: 'Last movement on {{date}}.',
     restoreAccount: 'Restore account',
     archiveConfirmTitle: 'Archive “{{name}}”?',
     archiveConfirmBody:
-      'It stays in your net worth and in past transactions; you find it in “Archive” and can restore it.',
+      'It leaves your net worth but stays in past transactions; you find it in “Archive” and can restore it.',
     closeGoalsFirst_one: 'Close the goal in this account first.',
     closeGoalsFirst_other: 'Close the {{count}} goals in this account first.',
     typeHint: {
@@ -1235,7 +1236,7 @@ export const en: Messages = {
     archiveTitle: 'This category cannot be deleted',
     archiveBody_one: '{{count}} transaction uses this category',
     archiveBody_other: '{{count}} transactions use this category',
-    moveTo: 'Move the transactions to',
+    moveTo: 'Move to',
     moveAndArchive: 'Move and archive',
     empty: 'No categories',
     subtitle: 'Categories group what you spend. Open one to see where the money went.',
@@ -1262,8 +1263,13 @@ export const en: Messages = {
     archiveMoveBody_one: 'The transaction of “{{name}}” moves to the category you choose.',
     archiveMoveBody_other:
       'The {{count}} transactions of “{{name}}” move to the category you choose.',
+    archiveMoveUsesBody:
+      'Everything that uses “{{name}}” moves to the category you choose: {{uses}}.',
+    usesBudgets_one: '{{count}} budget',
+    usesBudgets_other: '{{count}} budgets',
     archiveUnusedTitle: 'Archive “{{name}}”?',
-    archiveUnusedBody: 'No transaction uses it. You can restore it from “Archived”.',
+    archiveUnusedBody:
+      'No transaction, recurrence or budget uses it. You can restore it from “Archived”.',
     createdToast: 'Category “{{name}}” created',
     archivedToast: '“{{name}}” archived',
     movedArchivedToast_one: '“{{name}}” archived · {{count}} transaction moved',
@@ -2022,6 +2028,8 @@ export const en: Messages = {
         'It was changed on another device after you opened it. Reload the page to see the changes, then try again.',
       error_parentInvalid: 'That parent doesn’t work: pick another one.',
       error_moveInvalid: 'The transactions can’t move to that category: pick another one.',
+      error_moveRequired:
+        'A recurrence or a budget still uses this category: choose where they move.',
       error_parentArchived: 'The parent category is archived: restore it first.',
       error_unexpected: 'Something went wrong. Try again.',
     },

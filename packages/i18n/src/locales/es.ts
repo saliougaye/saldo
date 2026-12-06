@@ -721,6 +721,7 @@ export const es: Messages = {
     endedNote: 'Esta repetición ha terminado: ya no se puede editar.',
     updatedToast: 'Repetición actualizada',
     missing_amount: 'Elige un importe mayor que cero.',
+    missing_endDate: 'Elige el día de la última vez.',
   },
   dev: {
     replayRecap: 'Ver otra vez el resumen del periodo',
@@ -1119,7 +1120,7 @@ export const es: Messages = {
     archivedBadge: 'Archivada',
     archivedToast: '«{{name}}» archivada',
     archivedNote:
-      'Siguen en el patrimonio total y en los movimientos pasados, pero ya no aparecen entre las cuentas.',
+      'Siguen en los movimientos pasados, pero ya no cuentan en el patrimonio total ni aparecen entre las cuentas.',
     restored: '«{{name}}» restaurada',
     newAccount: 'Nueva cuenta',
     editAccount: 'Editar cuenta',
@@ -1178,13 +1179,13 @@ export const es: Messages = {
     archivedOn: 'archivada el {{date}}',
     archiveEmpty: 'Nada en el archivo.',
     balanceOn: 'Saldo al {{date}}',
-    stillInNetWorth: 'Sigue contando en el patrimonio total.',
+    outOfNetWorth: 'Ya no cuenta en el patrimonio total.',
     zeroBalance: 'Saldo a cero: no pesa en el patrimonio.',
     lastMovement: 'Último movimiento el {{date}}.',
     restoreAccount: 'Restaurar cuenta',
     archiveConfirmTitle: '¿Archivar «{{name}}»?',
     archiveConfirmBody:
-      'Sigue en el patrimonio y en los movimientos pasados; la encuentras en «Archivo» y puedes restaurarla.',
+      'Sale del patrimonio pero sigue en los movimientos pasados; la encuentras en «Archivo» y puedes restaurarla.',
     closeGoalsFirst_one: 'Cierra primero el objetivo de esta cuenta.',
     closeGoalsFirst_other: 'Cierra primero los {{count}} objetivos de esta cuenta.',
     typeHint: {
@@ -1242,7 +1243,7 @@ export const es: Messages = {
     archiveTitle: 'Esta categoría no se puede eliminar',
     archiveBody_one: '{{count}} movimiento usa esta categoría',
     archiveBody_other: '{{count}} movimientos usan esta categoría',
-    moveTo: 'Mover los movimientos a',
+    moveTo: 'Mover a',
     moveAndArchive: 'Mover y archivar',
     empty: 'Sin categorías',
     subtitle: 'Las categorías agrupan tus gastos. Abre una para ver adónde fue el dinero.',
@@ -1269,8 +1270,12 @@ export const es: Messages = {
     archiveMoveBody_one: 'El movimiento de «{{name}}» pasa a la categoría que elijas.',
     archiveMoveBody_other:
       'Los {{count}} movimientos de «{{name}}» pasan a la categoría que elijas.',
+    archiveMoveUsesBody: 'Todo lo que usa «{{name}}» pasa a la categoría que elijas: {{uses}}.',
+    usesBudgets_one: '{{count}} presupuesto',
+    usesBudgets_other: '{{count}} presupuestos',
     archiveUnusedTitle: '¿Archivar «{{name}}»?',
-    archiveUnusedBody: 'Ningún movimiento la usa. Puedes restaurarla desde «Archivadas».',
+    archiveUnusedBody:
+      'Ningún movimiento, recurrencia ni presupuesto la usa. Puedes restaurarla desde «Archivadas».',
     createdToast: 'Categoría «{{name}}» creada',
     archivedToast: '«{{name}}» archivada',
     movedArchivedToast_one: '«{{name}}» archivada · {{count}} movimiento movido',
@@ -2030,6 +2035,8 @@ export const es: Messages = {
         'Se modificó desde otro dispositivo después de que la abrieras. Recarga la página para ver los cambios e inténtalo otra vez.',
       error_parentInvalid: 'Esa categoría principal no sirve: elige otra.',
       error_moveInvalid: 'Las transacciones no se pueden mover a esa categoría: elige otra.',
+      error_moveRequired:
+        'Una recurrencia o un presupuesto aún usa esta categoría: elige adónde moverlos.',
       error_parentArchived: 'La categoría principal está archivada: restáurala primero.',
       error_unexpected: 'Algo salió mal. Inténtalo de nuevo.',
     },
