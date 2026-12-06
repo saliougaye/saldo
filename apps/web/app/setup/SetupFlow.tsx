@@ -72,8 +72,9 @@ interface Minted {
 
 /**
  * 0.3h, redesign 3.7c (E14): the first-run wizard in the split frame, with the art column. Its four steps and its
- * strings stay. The server step writes through `setup.saveServer` (no session, rate limited), the first invite
- * through `admin.invites.mint`: the ceremony of step 3 signed this browser in as the admin.
+ * strings stay. Step 2 only checks the name. The passkey ceremony of step 3 signs this browser in as the admin;
+ * then the wizard saves the server step through `setup.saveServer` (admin only, review 3.7 finding 4), and step 4
+ * mints the first invite through `admin.invites.mint`.
  */
 export function SetupFlow({
   instance,
@@ -100,6 +101,8 @@ export function SetupFlow({
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
+  /** The ceremony worked: a second press of «Crea account» only saves the server step again. */
+  const [accountMade, setAccountMade] = useState(false);
   const [refusal, setRefusal] = useState<Refusal | null>(null);
   const [inviteLabel, setInviteLabel] = useState('');
   const [minted, setMinted] = useState<Minted | null>(null);
@@ -138,9 +141,8 @@ export function SetupFlow({
     setStep(next);
   };
 
-  /** Step 2 → 3: save the server step, then move on. A locked value is skipped by the server. */
+  /** Step 2 → 3: a check only. The admin saves the step after the ceremony (review 3.7, finding 4). */
   const submitServer = () => {
-    if (pending) return;
     if (!nameLocked && name.trim().length > MAX_NAME_LENGTH) {
       setRefusal({
         step: 1,
@@ -150,25 +152,25 @@ export function SetupFlow({
       });
       return;
     }
+    go(2);
+  };
+
+  /** After the ceremony: save the server step as the admin, then show «Pronto». A locked value is skipped. */
+  const saveServerStep = () => {
     // C12: the server skips a mode that the environment locks; `invite` only passes its input check.
     const sent: SetupMode = modeLocked || mode === 'first-user' ? 'invite' : mode;
     saveServer.mutate(
       { name: name.trim(), mode: sent },
       {
-        onSuccess: () => go(2),
-        onError: (caught) => {
-          const reason = reasonOf(caught);
-          if (reason === 'alreadySetUp') {
-            // Somebody finished the wizard in another tab or on the phone: the door is `/login` now.
-            router.replace('/login');
-            return;
-          }
+        onSuccess: () => go(3),
+        onError: (caught) =>
           setRefusal({
-            step: 1,
+            step: 2,
             field: null,
-            body: t(reason === 'invalid' ? 'setup.errors.invalid' : 'setup.errors.unexpected'),
-          });
-        },
+            body: t(
+              reasonOf(caught) === 'invalid' ? 'setup.errors.invalid' : 'setup.errors.unexpected',
+            ),
+          }),
       },
     );
   };
@@ -189,6 +191,11 @@ export function SetupFlow({
   /** Step 3: the ceremony — the same call as `/register`, with no invite: the first account needs none. */
   const createAccount = async () => {
     setRefusal(null);
+    if (accountMade) {
+      // The account exists and this browser is its admin: only the save of the server step failed.
+      saveServerStep();
+      return;
+    }
     if (displayName.trim().length === 0) {
       refuseCeremony('display_name_required');
       return;
@@ -217,7 +224,8 @@ export function SetupFlow({
     }
     const credentialId = 'webauthn' in result ? result.webauthn?.response.id : undefined;
     if (credentialId !== undefined) rememberPasskey(credentialId);
-    go(3);
+    setAccountMade(true);
+    saveServerStep();
   };
 
   /** Step 4 (decision 6, C13): the admin's first invite; the server formats its expiry. */
@@ -349,9 +357,7 @@ export function SetupFlow({
               )}
             </div>
             {errorLine}
-            <Button type="submit" busy={saveServer.isPending} busyLabel={t('common.loading')}>
-              {t('common.continue')}
-            </Button>
+            <Button type="submit">{t('common.continue')}</Button>
           </form>
         </>
       ) : null}
@@ -396,7 +402,12 @@ export function SetupFlow({
               />
             </div>
             {errorLine}
-            <Button type="submit" icon="key" busy={busy} busyLabel={t('setup.waiting')}>
+            <Button
+              type="submit"
+              icon="key"
+              busy={busy || saveServer.isPending}
+              busyLabel={t('setup.waiting')}
+            >
               {t('setup.createButton')}
             </Button>
           </form>

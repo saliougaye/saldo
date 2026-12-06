@@ -17,7 +17,7 @@ test('the first-run wizard creates the admin with a passkey', async ({
   await page.getByLabel(t('setup.nameLabel')).fill(ADMIN.instance);
   await page.getByRole('button', { name: t('common.continue') }).click();
 
-  // The server step saves before the next one shows: wait for it, or the fills below land on step 1.
+  // Step 2 only checks the name; the admin saves it after the passkey. Wait for step 3, or the fills land on step 2.
   await expect(page.getByRole('heading', { name: t('setup.accountTitle') })).toBeVisible();
   // An empty name is refused before the ceremony: no passkey is asked for.
   await page.getByRole('button', { name: t('setup.createButton') }).click();

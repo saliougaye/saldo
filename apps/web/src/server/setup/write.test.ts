@@ -1,8 +1,9 @@
 import { eq } from 'drizzle-orm';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { serverSettings, user } from '../db/schema';
+import { serverSettings } from '../db/schema';
 import type { SettingsSource } from '../settings/serverSettings';
 import { createTestDatabase, type TestDatabase } from '../test/harness';
+import { createTestSession } from '../test/session';
 import { saveSetupServer } from './write';
 
 let harness: TestDatabase;
@@ -40,20 +41,17 @@ async function row(key: string): Promise<unknown> {
 }
 
 describe('saveSetupServer', () => {
-  it('refuses once an account exists: the panel is the way from then on', async () => {
-    await harness.db.insert(user).values({
-      id: crypto.randomUUID(),
-      name: 'Ada',
-      email: 'ada@example.com',
-      emailVerified: false,
-    });
+  it('skips a value the environment locks and saves the rest', async () => {
+    const ada = await createTestSession(harness.db, 'Ada', 'admin');
     const result = await saveSetupServer(
       harness.db,
+      ada.userId,
       { name: 'Casa Rossi', mode: 'open' },
       now,
-      noEnv,
+      { ...noEnv, registration: 'invite' },
     );
-    expect(result).toEqual({ ok: false, error: 'alreadySetUp' });
-    await expect(row('instanceName')).resolves.toBeUndefined();
+    expect(result).toEqual({ ok: true });
+    await expect(row('instanceName')).resolves.toBe('Casa Rossi');
+    await expect(row('registration')).resolves.toBeUndefined();
   });
 });

@@ -1060,7 +1060,7 @@ git commit -m "fix(web): a first account that loses the race keeps its invite" -
 - Modify: `apps/web/app/setup/SetupFlow.tsx`, `apps/web/e2e/01-setup.spec.ts:20`
 - Delete: `apps/web/src/server/setup/rateLimit.ts`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Replace the whole of `apps/web/src/server/trpc/routers/setup.test.ts` with:
 
@@ -1134,13 +1134,13 @@ describe('setup.saveServer (redesign 3.7c E14, review 3.7 finding 4)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to make sure that they fail**
+- [x] **Step 2: Run the tests to make sure that they fail**
 
 Run: `rtk proxy pnpm --filter web exec vitest run src/server/trpc/routers/setup.test.ts`
 Expected: the first test FAILS (the procedure saves without a session and resolves `{ ok: true }`), and the third
 FAILS (`alreadySetUp`, because an account exists).
 
-- [ ] **Step 3: The write takes the admin**
+- [x] **Step 3: The write takes the admin**
 
 Replace the whole of `apps/web/src/server/setup/write.ts` with:
 
@@ -1261,7 +1261,7 @@ describe('saveSetupServer', () => {
 });
 ```
 
-- [ ] **Step 4: The procedure is for the admin only**
+- [x] **Step 4: The procedure is for the admin only**
 
 Replace the whole of `apps/web/src/server/trpc/routers/setup.ts` with:
 
@@ -1285,12 +1285,12 @@ export const setupRouter = router({
 });
 ```
 
-- [ ] **Step 5: Run the tests to make sure that they pass**
+- [x] **Step 5: Run the tests to make sure that they pass**
 
 Run: `rtk proxy pnpm --filter web exec vitest run src/server/trpc/routers/setup.test.ts src/server/setup/write.test.ts`
 Expected: PASS.
 
-- [ ] **Step 6: Delete the limiter and `publicProcedure` (R5, H12)**
+- [x] **Step 6: Delete the limiter and `publicProcedure` (R5, H12)**
 
 Run: `git grep -n "allowSetupRequest\|resetSetupLimiterForTests\|SETUP_REQUESTS_PER_MINUTE\|setup/rateLimit\|publicProcedure" -- apps packages`
 Expected: only `apps/web/src/server/setup/rateLimit.ts` itself and the definition in
@@ -1318,7 +1318,7 @@ to:
  */
 ```
 
-- [ ] **Step 7: The wizard saves the step after the ceremony**
+- [x] **Step 7: The wizard saves the step after the ceremony**
 
 In `apps/web/app/setup/SetupFlow.tsx`:
 
@@ -1447,7 +1447,7 @@ In `apps/web/app/setup/SetupFlow.tsx`:
 Run: `git grep -n "alreadySetUp" -- apps/web/app apps/web/src`
 Expected: no output. (The write and the wizard no longer know the reason.)
 
-- [ ] **Step 8: Fix the e2e comment**
+- [x] **Step 8: Fix the e2e comment**
 
 In `apps/web/e2e/01-setup.spec.ts`, replace line 20:
 
@@ -1461,7 +1461,7 @@ with:
   // Step 2 only checks the name; the admin saves it after the passkey. Wait for step 3, or the fills land on step 2.
 ```
 
-- [ ] **Step 9: Typecheck, test, run the setup specs**
+- [x] **Step 9: Typecheck, test, run the setup specs**
 
 Run: `rtk proxy pnpm --filter web typecheck`
 Expected: no `error TS`.
@@ -1473,7 +1473,7 @@ Run: `pgrep -fl "playwright test"`, then `rtk proxy pnpm --filter web e2e 02-fir
 Expected: the setup project (`01-setup.spec.ts`) and `02-first-invite.spec.ts` pass. The instance name of the bar
 in later specs comes from this save, so the full suite of Task 23 checks it again.
 
-- [ ] **Step 10: Commit**
+- [x] **Step 10: Commit**
 
 ```bash
 git commit -m "fix(web): only the admin saves the server step of setup" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- apps/web/src/server/setup/write.ts apps/web/src/server/setup/write.test.ts apps/web/src/server/setup/rateLimit.ts apps/web/src/server/trpc/routers/setup.ts apps/web/src/server/trpc/routers/setup.test.ts apps/web/src/server/trpc/init.ts apps/web/app/setup/SetupFlow.tsx apps/web/e2e/01-setup.spec.ts
