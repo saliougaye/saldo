@@ -4324,7 +4324,7 @@ git commit -m "docs(plans): keys that the web first run stops reading" -m "Co-Au
 
 **Files:** none (fixes go to the file they concern, inside the allowed paths).
 
-- [ ] **Step 1: Run the gates**
+- [x] **Step 1: Run the gates**
 
 Run: `rtk proxy pnpm lint`
 Expected: no `lint/…` line and no `× Some errors were emitted while running checks.`
@@ -4336,7 +4336,7 @@ Run: `rtk proxy pnpm test`
 Expected: no failed test. The web count is the Task 0 baseline plus the new tests (4 + 4 + 3 + 4, and the write
 tests: 8 in place of 3).
 
-- [ ] **Step 2: Look at the screens**
+- [x] **Step 2: Look at the screens**
 
 Start the app with the web manual-run recipe (fresh database, `/setup`, a second account through an invite that
 stops on `/onboarding`). Look at `/setup` steps 0–3 and the first run (both paths, every step and «Tutto pronto»)
@@ -4347,7 +4347,7 @@ at 1280, 1024, 899 and 390 px, in the light and the dark theme. Make sure that:
 - the focus is on the step heading after each «Continua» and «Indietro», and on the error when one shows;
 - the colours of the type tiles and of the chips match the preview icons.
 
-- [ ] **Step 3: Request the review and fill «Report»**
+- [x] **Step 3: Request the review and fill «Report»**
 
 Use the **requesting-code-review** skill on the commits of this plan. Fix what it finds inside the allowed paths.
 Then fill «Report» and commit this plan file:
@@ -4375,13 +4375,54 @@ git commit -m "docs(plans): tick redesign 3.7c" -m "Co-Authored-By: Claude Opus 
 
 ## Report
 
-Fill this in at the end:
-
 - Commits (hash and subject):
-- Test counts (web unit before and after; Playwright `first-run.spec.ts`; the full suite):
-- Specs of other plans that this plan changed, and why:
-- The screens of Task 12 Step 2:
+  - `82de900e` feat(web): the string groups of the first run and of setup
+  - `6ef22fb0` feat(web): import pieces and tiles for the first run
+  - `89b9a2d6` refactor(web): import plan and preview for the first run
+  - `ef9bbb53` feat(web): first-run write for the fresh and the import path
+  - `1f8285c7` feat(web): onboarding router with the import preview and the finish
+  - `2bb03c5a` feat(web): setup server step on tRPC with a rate limit
+  - `3799dff6` fix(web): one admin when two first accounts register together
+  - `02bad28d` feat(web): first run in the split frame with a live Home preview
+  - `e3cf0000` feat(web): setup wizard in the split frame on tRPC
+  - `b364b124` test(web): first-run cases for the fresh and the import path
+  - `d3110985` docs(plans): keys that the web first run stops reading
+  - `7de28d76` fix(web): «Cambia» opens the currency list and keeps the focus
+  - `db2c9160` fix(web): a new currency clears the balances of the import path
+  - This commit: docs(plans): tick redesign 3.7c
+- Test counts:
+  - Web unit before: 136 files passed and 1 skipped; 742 tests passed and 3 skipped.
+  - Web unit after: 138 files passed and 1 skipped; 758 tests passed and 3 skipped (+16: 5 write, 4 router, 3 setup,
+    4 race).
+  - The other packages (`pnpm test --force`): core 639, ui 34, i18n 43, mobile 264. All pass.
+  - Playwright `first-run.spec.ts`: 2 passed, plus the setup project.
+  - The full suite: 122 passed, 1 skipped, 0 failed (10.9 min). After the two fixes of Task 12 it ran again: 122
+    passed, 1 skipped, 0 failed (9.8 min).
+  - Both runs log one server error during `admin.spec.ts:158` (`admin.accounts.list`: «Connection terminated
+    unexpectedly» from the e2e database server). No test fails, and this plan does not touch that code.
+- Specs of other plans that this plan changed, and why: `home-stats.spec.ts` line 153 reads
+  `accounts.namePlaceholder.checking` in place of `seed.firstAccount` (3.7a A3). `01-setup.spec.ts` checks the art
+  column. The helper `support/onboarding.ts` walks the new steps. No other spec changed.
+- The screens of Task 12 Step 2: a scratch Playwright script with a virtual authenticator, on its own ports. It
+  walked `/setup` steps 0–3 (with the name error and the first invite) and both first-run paths (with the restore
+  line, «Cambia», an empty file error and «Tutto pronto»). Each screen was taken at 1280, 1024, 899 and 390 px, in
+  the light and the dark theme.
+  - The console showed no error. No page scrolls sideways.
+  - The preview is the right column at 1280 and 1024 px. At 899 and 390 px it is a small card above the form, with
+    the period part only.
+  - The focus is on the step heading after each «Continua» and «Indietro». It is on the error when one shows.
+  - The type tiles, the chips and the preview icons have the same colours.
+  - On the import preview at 390 px, the table scrolls inside its card, as on the profile import.
+  - One defect: «Cambia» on the balance step left the focus on the page. `7de28d76` fixes it with `defaultOpen`.
 - Anything that differs from this plan, and why:
+  - `first-run.spec.ts`: the «Sport» chip needs `exact: true`, because «Trasporti» holds «sport». The plan text is
+    fixed.
+  - The review step ran without a subagent: the maintainer asked for no subagents in this run. A read of the diff
+    found one defect. The balances of the import path kept the decimals of the old currency after a change of
+    currency, and the server then refused them as `invalid`. `db2c9160` clears them with the preview.
+  - `CurrencySelect` takes `defaultOpen` (`7de28d76`).
+  - Task 11's results went into the commit of Task 10 (`b364b124`), because the plan file holds both. `d3110985`
+    holds only the ticks of Task 11.
 
 ## Keys and files that stop being read
 
