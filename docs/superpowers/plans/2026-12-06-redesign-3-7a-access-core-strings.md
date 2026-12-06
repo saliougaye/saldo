@@ -1276,7 +1276,7 @@ The web has the rule in `apps/web/src/features/auth/registerSteps.ts:1-45`, in t
 passkey). `RegisterFlow.tsx:11-14` and `apps/web/app/auth/mobile/MobileAuth.tsx:9-12` import it. Plan 3.7b moves
 both pages to the core names below and deletes the web file. Do not change the web here.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create `packages/core/src/registerSteps.test.ts`:
 
@@ -1347,12 +1347,12 @@ describe('registerStepForError', () => {
 });
 ```
 
-- [ ] **Step 2: Run the test to make sure it fails**
+- [x] **Step 2: Run the test to make sure it fails**
 
 Run: `rtk proxy pnpm --filter @saldo/core exec vitest run src/registerSteps.test.ts`
 Expected: FAIL. Vitest cannot load `./registerSteps` («Does the file exist?»).
 
-- [ ] **Step 3: Write the implementation**
+- [x] **Step 3: Write the implementation**
 
 Create `packages/core/src/registerSteps.ts`:
 
@@ -1419,7 +1419,7 @@ export function registerStepForError(
 }
 ```
 
-- [ ] **Step 4: Export it**
+- [x] **Step 4: Export it**
 
 In `packages/core/src/index.ts`, after `export * from './recurrencePlans';`, add:
 
@@ -1427,12 +1427,12 @@ In `packages/core/src/index.ts`, after `export * from './recurrencePlans';`, add
 export * from './registerSteps';
 ```
 
-- [ ] **Step 5: Run the test to make sure it passes**
+- [x] **Step 5: Run the test to make sure it passes**
 
 Run: `rtk proxy pnpm --filter @saldo/core exec vitest run src/registerSteps.test.ts`
 Expected: PASS, `Tests  8 passed`.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add -- packages/core/src/registerSteps.ts packages/core/src/registerSteps.test.ts
