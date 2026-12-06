@@ -113,8 +113,6 @@ function Menu({ t }: { t: Translate }) {
           label: t('recurrence.title'),
           count: data.counts.recurrences,
           hint: data.hints.recurrences,
-          // Plan 3.6c makes this page; it removes this line.
-          prefetch: false,
         },
         {
           href: '/profile/goals',

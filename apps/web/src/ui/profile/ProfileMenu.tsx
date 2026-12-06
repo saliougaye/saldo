@@ -16,8 +16,6 @@ export interface ProfileMenuItem {
   hint?: string | null;
   /** A second path where this item is current: Preferenze on `/profile`, Dati on `/profile/import`. */
   alsoCurrentAt?: readonly string[];
-  /** `false` for a page that a later plan makes: the prefetch of a 404 never settles, and keeps the network busy. */
-  prefetch?: false;
 }
 
 export interface ProfileMenuGroup {
@@ -51,7 +49,6 @@ export function ProfileMenu({
                   <Link
                     className={styles.item}
                     href={item.href}
-                    prefetch={item.prefetch}
                     aria-current={current ? 'page' : undefined}
                   >
                     <Icon name={item.icon} size={16} className={styles.itemIcon} />
