@@ -1,11 +1,5 @@
 import { CURRENCY_CODES, type CurrencyCode, type Settings } from '@saldo/core';
-import {
-  type AppLocale,
-  currencyName,
-  formatMoney,
-  LANGUAGE_NAMES,
-  type Translate,
-} from '@saldo/i18n';
+import { type AppLocale, currencyName, formatMoney, LANGUAGE_NAMES } from '@saldo/i18n';
 
 /**
  * What Profilo's panels list, resolved on the server: a client component must not import the root
@@ -28,12 +22,6 @@ export function languageOptions(systemLabel: string): ChoiceOption<Settings['lan
     value,
     label: value === 'system' ? systemLabel : LANGUAGE_NAMES[value],
   }));
-}
-
-const THEMES = ['system', 'dark', 'light'] as const;
-
-export function themeOptions(t: Translate): ChoiceOption<Settings['theme']>[] {
-  return THEMES.map((value) => ({ value, label: t(`profile.${value}`) }));
 }
 
 export interface CurrencyOption {

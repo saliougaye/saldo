@@ -15,7 +15,6 @@ export * from './formText';
 export * from './goalText';
 export * from './languageNames';
 export type { Messages } from './locales/it';
-export * from './periodText';
 export * from './recurrenceText';
 export * from './targetStatus';
 export * from './timeZones';

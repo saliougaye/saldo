@@ -9,7 +9,7 @@ import type {
   Transaction,
 } from '@saldo/core';
 import { SETTINGS_ID, tagUsage } from '@saldo/core';
-import { and, asc, count, desc, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm';
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { useMemo } from 'react';
 import { db } from './client';
@@ -114,30 +114,6 @@ export function useCategories(): Category[] {
   return useCategoriesQuery().rows;
 }
 
-/**
- * How many live transactions point at each category, over the whole history (§5.11).
- *
- * Counted in SQL rather than by loading every transaction ever written into JavaScript, and
- * deliberately unbounded in time: a category used only by a scheduled transaction is in use, and a
- * list that said "0 entries" next to an archive sheet saying "1 transaction uses this category"
- * was two answers to one question. Fold the children in with `rollUpCategoryUsage`.
- */
-export function useCategoryUsage(): Map<string, number> {
-  const { data } = useLiveQuery(
-    db
-      .select({ categoryId: transactions.categoryId, uses: count() })
-      .from(transactions)
-      .where(isNull(transactions.deletedAt))
-      .groupBy(transactions.categoryId),
-  );
-  const counts = new Map<string, number>();
-  for (const row of data) {
-    if (row.categoryId === null) continue;
-    counts.set(row.categoryId, row.uses);
-  }
-  return counts;
-}
-
 /** The live attachments of one transaction, oldest first (§10). */
 export function useAttachments(transactionId: string): LocalAttachment[] {
   const { data } = useLiveQuery(
@@ -178,7 +154,7 @@ export function useTags(): Tag[] {
 /**
  * How many live transactions carry each tag, whatever their date (`tagUsage`, §5.10).
  *
- * Live, like `useCategoryUsage`: a merge rewrites `tagIds` on the rows behind the admin list, and
+ * Live: a merge rewrites `tagIds` on the rows behind the admin list, and
  * a count read once when the screen mounted kept saying "0 transactions" for the tag that had
  * just received them.
  */

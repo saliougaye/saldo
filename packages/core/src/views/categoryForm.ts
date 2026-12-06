@@ -42,15 +42,6 @@ export function categoryFormFrom(
 }
 
 /**
- * What the form is still waiting for, or `null` when nothing is. Only the name is required (§6.19):
- * the direction, the icon and the colour all start from a default, so the footer can name the one
- * thing that is missing instead of leaving the button grey and unexplained.
- */
-export function categoryMissingForSave(values: CategoryFormValues): 'name' | null {
-  return values.name.trim().length > 0 ? null : 'name';
-}
-
-/**
  * The parents a category can sit under (§4): live top-level categories of its direction, never the
  * one being edited. A category that has children cannot get a parent (a child cannot have
  * children), so it is offered none.

@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { Account, Recurrence } from './entities';
+import type { Account, Recurrence, RecurrenceRule } from './entities';
 import { endDateAfterCount, planStopRecurrence } from './recurrence';
 import {
   canUndoStopRecurrence,
   nextOccurrences,
   pendingOccurrences,
   planRecurrenceFormSave,
-  planRecurrenceRuleChange,
   recurrenceCountAnchor,
   recurrencePresetCadence,
   recurrencePresetOf,
@@ -118,11 +117,19 @@ describe('pendingOccurrences (D2)', () => {
   });
 });
 
-describe('planRecurrenceRuleChange (moved from the phone)', () => {
+// The rule alone, as the phone's `changeRecurrenceRule` planned it before redesign 3.6: same amount and name.
+describe('planRecurrenceFormSave: a new rule only', () => {
+  const ruleOnly = (rule: RecurrenceRule) => ({
+    amount: TEMPLATE.amount,
+    description: TEMPLATE.description,
+    rule,
+    scope: 'following' as const,
+  });
+
   it('moves only the end on the same cadence, and removes the rows past it', () => {
-    const result = planRecurrenceRuleChange({
+    const result = planRecurrenceFormSave({
       ...BASE,
-      rule: { frequency: 'monthly', interval: 1, endDate: '2026-09-30' },
+      values: ruleOnly({ frequency: 'monthly', interval: 1, endDate: '2026-09-30' }),
     });
     expect(result).toEqual({
       ok: true,
@@ -137,9 +144,9 @@ describe('planRecurrenceRuleChange (moved from the phone)', () => {
   });
 
   it('splits on a new cadence: the old series ends today, the new one starts on the anchored next date', () => {
-    const result = planRecurrenceRuleChange({
+    const result = planRecurrenceFormSave({
       ...BASE,
-      rule: { frequency: 'weekly', interval: 1, endDate: null },
+      values: ruleOnly({ frequency: 'weekly', interval: 1, endDate: null }),
     });
     if (!result.ok) throw new Error('refused');
     expect(result.plan.tombstoneOccurrenceIds).toEqual([
@@ -160,11 +167,11 @@ describe('planRecurrenceRuleChange (moved from the phone)', () => {
 
   it('deletes a series that never fired', () => {
     const future = { ...RENT, startDate: '2026-10-01' };
-    const result = planRecurrenceRuleChange({
+    const result = planRecurrenceFormSave({
       ...BASE,
       recurrence: future,
       occurrences: [{ id: 'rec-rent:2026-10-01', date: '2026-10-01' }],
-      rule: { frequency: 'yearly', interval: 1, endDate: null },
+      values: ruleOnly({ frequency: 'yearly', interval: 1, endDate: null }),
     });
     if (!result.ok) throw new Error('refused');
     expect(result.plan.current.delete).toBe(true);
@@ -180,11 +187,11 @@ describe('planRecurrenceRuleChange (moved from the phone)', () => {
       { id: 'goal', type: 'pocket' as const, archivedAt: '2026-09-01T10:00:00.000Z' },
     ];
     expect(
-      planRecurrenceRuleChange({
+      planRecurrenceFormSave({
         ...BASE,
         recurrence: toGoal,
         accounts,
-        rule: { frequency: 'monthly', interval: 1, endDate: null },
+        values: ruleOnly({ frequency: 'monthly', interval: 1, endDate: null }),
       }),
     ).toEqual({ ok: false, reason: 'closedGoal' });
   });

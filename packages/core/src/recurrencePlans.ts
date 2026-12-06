@@ -204,23 +204,6 @@ function changePlan(
   };
 }
 
-/**
- * A new rule for a recurrence (§5.9, §6.34): same cadence, only the end moves; a new cadence splits the series.
- * Moved from the phone's `recurrenceService.changeRecurrenceRule` (redesign 3.6).
- */
-export function planRecurrenceRuleChange(
-  input: RecurrenceChangeInput & { rule: RecurrenceRule },
-): RecurrenceChangeResult {
-  // A contribution to a closed goal stays stopped: restarting it moves money into an archived pocket (§5.14).
-  if (touchesClosedGoal(input.recurrence.template, input.accounts)) {
-    return { ok: false, reason: 'closedGoal' };
-  }
-  return {
-    ok: true,
-    plan: changePlan(input, input.rule, input.recurrence.template, 'following'),
-  };
-}
-
 export interface RecurrenceFormValues {
   amount: MinorUnits;
   description: string;
@@ -231,13 +214,14 @@ export interface RecurrenceFormValues {
 /**
  * «Salva» of «Modifica ricorrenza» (redesign 3.6, D3). Amount and name follow the scope: «Le prossime» splits the
  * series at its next date, «Anche quelle già registrate» rewrites the rows already recorded too. A series with no
- * recorded row changes in place, whatever the scope (3.6i, U4). Cadence and end follow the rule of
- * `planRecurrenceRuleChange`: a new cadence always splits. A series that has ended is read-only.
+ * recorded row changes in place, whatever the scope (3.6i, U4). Cadence and end (§5.9, §6.34): the same cadence
+ * only moves the end, and a new cadence always splits. A series that has ended is read-only.
  */
 export function planRecurrenceFormSave(
   input: RecurrenceChangeInput & { values: RecurrenceFormValues },
 ): RecurrenceChangeResult {
   const { recurrence, values } = input;
+  // A contribution to a closed goal stays stopped: restarting it moves money into an archived pocket (§5.14).
   if (touchesClosedGoal(recurrence.template, input.accounts)) {
     return { ok: false, reason: 'closedGoal' };
   }
