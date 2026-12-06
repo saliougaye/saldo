@@ -194,7 +194,7 @@ These are the planner's decisions too. **The user has not confirmed them.**
 - Modify: `apps/web/src/server/http/sessionGate.ts:1-13`
 - Test: `apps/web/src/server/http/sessionGate.test.ts:1-31`
 
-- [ ] **Step 1: Make sure 3.7a is in**
+- [x] **Step 1: Make sure 3.7a is in**
 
 Run: `git grep -nE "export (function safeReturnPath|const RETURN_PATH_PREFIXES|function registerStepForError|function registerStepPosition)" -- packages/core/src`
 Expected: four lines, in `packages/core/src/returnPath.ts` and `packages/core/src/registerSteps.ts`.
@@ -204,7 +204,7 @@ Expected: three lines.
 
 If a line is missing, stop and report: 3.7a is not done.
 
-- [ ] **Step 2: Write the failing test of `returnPath.ts`**
+- [x] **Step 2: Write the failing test of `returnPath.ts`**
 
 Create `apps/web/src/features/auth/returnPath.test.ts`:
 
@@ -250,12 +250,12 @@ describe('withReturnPath', () => {
 });
 ```
 
-- [ ] **Step 3: Run the test to make sure it fails**
+- [x] **Step 3: Run the test to make sure it fails**
 
 Run: `rtk proxy pnpm --filter web exec vitest run src/features/auth/returnPath.test.ts`
 Expected: FAIL. Vitest cannot load `./returnPath`.
 
-- [ ] **Step 4: Write `returnPath.ts`**
+- [x] **Step 4: Write `returnPath.ts`**
 
 Create `apps/web/src/features/auth/returnPath.ts`:
 
@@ -278,12 +278,12 @@ export function withReturnPath(path: '/login' | '/register', next: string | null
 }
 ```
 
-- [ ] **Step 5: Run the test to make sure it passes**
+- [x] **Step 5: Run the test to make sure it passes**
 
 Run: `rtk proxy pnpm --filter web exec vitest run src/features/auth/returnPath.test.ts`
 Expected: PASS, `Tests  11 passed`.
 
-- [ ] **Step 6: Write the failing tests of `sessionGate`**
+- [x] **Step 6: Write the failing tests of `sessionGate`**
 
 Replace the whole `apps/web/src/server/http/sessionGate.test.ts` with:
 
@@ -340,13 +340,13 @@ describe('the proxy matcher', () => {
 });
 ```
 
-- [ ] **Step 7: Run the test to make sure it fails**
+- [x] **Step 7: Run the test to make sure it fails**
 
 Run: `rtk proxy pnpm --filter web exec vitest run src/server/http/sessionGate.test.ts`
 Expected: FAIL in the first two tests: the location is `http://localhost:3000/login`, without `?next=`. The
 matcher test and the cookie tests pass.
 
-- [ ] **Step 8: Write `sessionGate.ts`**
+- [x] **Step 8: Write `sessionGate.ts`**
 
 Replace the whole `apps/web/src/server/http/sessionGate.ts` with:
 
@@ -372,12 +372,12 @@ export function sessionGate(request: Request, publicUrl: string): Response | nul
 }
 ```
 
-- [ ] **Step 9: Run the tests to make sure they pass**
+- [x] **Step 9: Run the tests to make sure they pass**
 
 Run: `rtk proxy pnpm --filter web exec vitest run src/server/http/sessionGate.test.ts src/features/auth/returnPath.test.ts`
 Expected: PASS, `Tests  17 passed`.
 
-- [ ] **Step 10: Format and commit**
+- [x] **Step 10: Format and commit**
 
 Run: `rtk proxy pnpm exec biome check --write apps/web/src/features/auth/returnPath.ts apps/web/src/features/auth/returnPath.test.ts apps/web/src/server/http/sessionGate.ts apps/web/src/server/http/sessionGate.test.ts`
 Expected: no `lint/…` line.
