@@ -75,8 +75,10 @@ tRPC, one procedure for each section, so each section loads on its own. The spec
       shows only when the cache has no data.
 - [ ] **1.6 Remove the server-rendered pieces** after each page moves (spec §07): `readPage`, `PanelSwitch`,
       `NavPending`, `refreshAfterWrite` and the Server Actions that nothing uses. The page of each feature moves
-      in its phase 3 pull request. Moved: Home (3.1), Transactions (3.2),
-      Statistics (3.3), Accounts (3.4), Budgets (3.5).
+      in its phase 3 pull request. Moved: Home (3.1), Transactions (3.2), Statistics (3.3), Accounts (3.4),
+      Budgets (3.5), Profile and Admin (3.6). `readPage`, `PanelSwitch`, `sharedProps`, `actionApplied`,
+      `refreshAfterWrite` and the Server Actions that tRPC replaced are gone. `NavPending` stays: the shell uses
+      it as its pending state while a page loads.
 
 ## 2. Shared components (web and Expo, in parallel)
 
@@ -219,26 +221,35 @@ Plans: `docs/superpowers/plans/2026-12-05-redesign-3-5{a,b,c}-*.md`.
 
 ### 3.6 Profile and settings — `profilo.html`
 
-- [ ] **Core.** Recurrence monthly average (monthly equivalent of each cadence, fixed share of fixed income, next
+- [x] **Core.** Recurrence monthly average (monthly equivalent of each cadence, fixed share of fixed income, next
       dates). CSV import value matching (the file's categories and accounts to existing ones, or create new):
       extend the existing CSV parser tests.
-- [ ] **Web.** Menu left in groups (Account, Organizza, Connessioni e dati, Admin for admins), page right, opens on
+- [x] **Web.** Menu left in groups (Account, Organizza, Connessioni e dati, Admin for admins), page right, opens on
       Preferenze. Categories, tags, recurrences, import and admin details open in place of the page.
-- [ ] **Expo** (`apps/mobile/app/profile.tsx`, `app/settings/`, `app/profile/`, `apps/mobile/app/recurrences.tsx`). Grouped
+- [x] **Expo** (`apps/mobile/app/profile.tsx`, `app/settings/`, `app/profile/`, `apps/mobile/app/recurrences.tsx`). Grouped
       list with a hint under each item; pages and form sheets.
-- [ ] **Both.** Preferenze: theme (applies at once), language, period kind and cycle start day with «Il periodo in
+- [x] **Both.** Preferenze: theme (applies at once), language, period kind and cycle start day with «Il periodo in
       corso», currency, time zone.
-- [ ] **Both.** Categories and tags: sub-categories under the parent, reorder with up / down, archive with
+- [x] **Both.** Categories and tags: sub-categories under the parent, reorder with up / down, archive with
       «Sposta e archivia» when transactions use the category; tag rename, merge, delete.
-- [ ] **Both.** Ricorrenti (new on the web): monthly average, groups by cadence, «Finite»; edit (amount, name,
+- [x] **Both.** Ricorrenti (new on the web): monthly average, groups by cadence, «Finite»; edit (amount, name,
       cadence with the next dates, end, scope) and «Interrompi».
-- [ ] **Both.** CSV import in steps: File → Colonne → Anteprima (summary, error rows, match the file's categories
+- [x] **Both.** CSV import in steps: File → Colonne → Anteprima (summary, error rows, match the file's categories
       and accounts) → Importa → result.
-- [ ] **Web.** Admin: accounts (detail, promote, revoke / restore, delete with the typed email), invites (the code
+- [x] **Web.** Admin: accounts (detail, promote, revoke / restore, delete with the typed email), invites (the code
       once, with copy and QR; revoke), instance, server settings (name, registration mode, SMTP with a test
       email), MCP switch with usage numbers. Passkey, Connettori, Dati pages with the content of today.
 - [ ] **Tests.** Playwright: change the period, archive a category with move, import a CSV, admin delete. Maestro:
-      `settings.yaml`, `categories.yaml`, `tags.yaml`.
+      `settings.yaml`, `categories.yaml`, `tags.yaml`. (Playwright passes. These flows and
+      `edit-recurring-following.yaml` are updated; run them on a device, then tick this line.)
+
+Places. Core: `packages/core/src/recurrencePlans.ts`, `views/recurrenceList.ts`, `categoryPlans.ts`, `tagPlans.ts`,
+`io/importValues.ts`, `CYCLE_START_DAY_MAX` in `cycle.ts`. Web: `apps/web/app/(app)/profile/`, `app/(app)/admin/`,
+`src/ui/profile/`, `src/server/trpc/routers/profile/` and `routers/admin/`, `src/server/trpc/undoToken.ts`. Expo:
+`apps/mobile/app/profile.tsx`, `app/profile/`, `app/settings/`, `app/recurrences.tsx`, `app/recurrence/`,
+`app/category/`, `app/tag/`, `src/features/profile/`, `src/features/recurrences/`, `src/features/import/`. Plans:
+`docs/superpowers/plans/2026-12-05-redesign-3-6{a,b,c,d,e,f,g,h}-*.md` and
+`docs/superpowers/plans/2026-12-06-redesign-3-6i-decision-fixes.md`.
 
 ### 3.7 Sign in, register, first run — `accesso.html`
 
