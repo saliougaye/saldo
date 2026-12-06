@@ -1,4 +1,9 @@
-import { type ImportPlan, importOpeningBalances, type LocalDate, type MinorUnits } from '@saldo/core';
+import {
+  type ImportPlan,
+  importOpeningBalances,
+  type LocalDate,
+  type MinorUnits,
+} from '@saldo/core';
 import type { Repositories } from '../../db/repositories';
 import type { RepositoryDatabase } from '../../db/repositories/support';
 import { type SeedInput, seedFromOnboarding } from '../../db/seed';
