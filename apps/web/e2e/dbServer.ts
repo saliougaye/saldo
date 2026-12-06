@@ -21,7 +21,11 @@ async function main(): Promise<void> {
     db: client,
     port: E2E_DB_PORT,
     host: '127.0.0.1',
-    maxConnections: 16,
+    // Node closes every socket above this limit at once, and the query that wanted it fails with
+    // «Connection terminated unexpectedly». The Next server's pool opens up to 10 connections, and a
+    // spec can open its own `Client` (`support/sessions.ts`). Before the pool moved to `globalThis`,
+    // the route handlers and the pages had a pool each, and 16 was too few. The limit keeps headroom.
+    maxConnections: 32,
   });
   await server.start();
   console.log(`[e2e] database ready on ${E2E_DB_PORT}`);
