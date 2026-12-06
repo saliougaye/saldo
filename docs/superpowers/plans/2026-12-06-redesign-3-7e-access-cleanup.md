@@ -472,7 +472,7 @@ Today `knownFingerprints` (`apps/web/src/server/write/import.ts:134-158`) copies
 - Modify: `packages/core/src/io/fingerprint.ts`
 - Test: `packages/core/src/io/fingerprint.test.ts`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 In `packages/core/src/io/fingerprint.test.ts`, replace line 3 with:
 
@@ -540,12 +540,12 @@ describe('storedFingerprints', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to make sure that they fail**
+- [x] **Step 2: Run the tests to make sure that they fail**
 
 Run: `rtk proxy pnpm --filter @saldo/core exec vitest run src/io/fingerprint.test.ts`
 Expected: FAIL, `storedFingerprints is not a function`.
 
-- [ ] **Step 3: Write the rule**
+- [x] **Step 3: Write the rule**
 
 In `packages/core/src/io/fingerprint.ts`, replace line 2:
 
@@ -593,12 +593,12 @@ export function storedFingerprints(
 }
 ```
 
-- [ ] **Step 4: Run the tests to make sure that they pass**
+- [x] **Step 4: Run the tests to make sure that they pass**
 
 Run: `rtk proxy pnpm --filter @saldo/core exec vitest run src/io/fingerprint.test.ts`
 Expected: PASS.
 
-- [ ] **Step 5: Core gates**
+- [x] **Step 5: Core gates**
 
 Run: `rtk proxy pnpm --filter @saldo/core test` and `rtk proxy pnpm --filter @saldo/core typecheck`
 Expected: every core test passes; no `error TS`.
@@ -607,7 +607,7 @@ Run: `rtk proxy pnpm exec biome check packages/core`
 Expected: no `lint/…` line and no `Found … error`. If Biome reports only a format or import-order error in a file of
 this phase, run `rtk proxy pnpm exec biome check --write <that file>` and check again.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git commit -m "feat(core): the fingerprints of the stored transactions" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- packages/core/src/io/fingerprint.ts packages/core/src/io/fingerprint.test.ts

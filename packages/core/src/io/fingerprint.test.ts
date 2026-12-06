@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { normalizeText } from '../filters';
-import { transactionFingerprint } from './fingerprint';
+import { storedFingerprints, transactionFingerprint } from './fingerprint';
 
 describe('normalizeText', () => {
   it('lowercases, strips accents and collapses whitespace', () => {
@@ -35,5 +35,61 @@ describe('transactionFingerprint', () => {
       of({ description: 'Altro' }),
     ]);
     expect(all.size).toBe(6);
+  });
+});
+
+describe('storedFingerprints', () => {
+  const accounts = [
+    { id: 'a1', name: 'Banca' },
+    { id: 'a2', name: 'Contanti' },
+  ];
+  const tx = (
+    patch: Partial<Parameters<typeof storedFingerprints>[1][number]>,
+  ): Parameters<typeof storedFingerprints>[1][number] => ({
+    kind: 'expense',
+    date: '2026-08-12',
+    amount: 500,
+    description: 'Aperitivo',
+    accountId: 'a1',
+    ...patch,
+  });
+
+  it('fingerprints each expense and income by the name of its account', () => {
+    expect(storedFingerprints(accounts, [tx({}), tx({ kind: 'income', accountId: 'a2' })])).toEqual(
+      new Set([
+        transactionFingerprint({
+          date: '2026-08-12',
+          amount: 500,
+          kind: 'expense',
+          description: 'Aperitivo',
+          accountName: 'Banca',
+        }),
+        transactionFingerprint({
+          date: '2026-08-12',
+          amount: 500,
+          kind: 'income',
+          description: 'Aperitivo',
+          accountName: 'Contanti',
+        }),
+      ]),
+    );
+  });
+
+  it('leaves out transfers: the importer never makes one', () => {
+    expect(storedFingerprints(accounts, [tx({ kind: 'transfer' })]).size).toBe(0);
+  });
+
+  it('uses an empty name for an account it does not know', () => {
+    expect(storedFingerprints([], [tx({})])).toEqual(
+      new Set([
+        transactionFingerprint({
+          date: '2026-08-12',
+          amount: 500,
+          kind: 'expense',
+          description: 'Aperitivo',
+          accountName: '',
+        }),
+      ]),
+    );
   });
 });

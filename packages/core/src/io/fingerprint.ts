@@ -1,5 +1,5 @@
 import type { LocalDate } from '../dates';
-import type { TransactionKind } from '../entities';
+import type { Account, Transaction, TransactionKind } from '../entities';
 // The same comparison form the transaction search uses: lowercase, unaccented, single-spaced.
 import { normalizeText } from '../filters';
 import type { MinorUnits } from '../money';
@@ -23,4 +23,33 @@ export function transactionFingerprint(input: {
     normalizeText(input.description),
     normalizeText(input.accountName),
   ].join('|');
+}
+
+/**
+ * §11.3: the fingerprint of each stored transaction, so that an import plan knows what a second run of the same file
+ * skips. The fingerprint uses the account's name, because the file has no ids of ours. A transfer has no importable
+ * equivalent: the importer makes only expenses and income. Pass live rows only. The web and the phone use it.
+ */
+export function storedFingerprints(
+  accounts: readonly Pick<Account, 'id' | 'name'>[],
+  transactions: readonly Pick<
+    Transaction,
+    'kind' | 'date' | 'amount' | 'description' | 'accountId'
+  >[],
+): Set<string> {
+  const accountName = new Map(accounts.map((account) => [account.id, account.name]));
+  const fingerprints = new Set<string>();
+  for (const row of transactions) {
+    if (row.kind === 'transfer') continue;
+    fingerprints.add(
+      transactionFingerprint({
+        date: row.date,
+        amount: row.amount,
+        kind: row.kind,
+        description: row.description,
+        accountName: accountName.get(row.accountId) ?? '',
+      }),
+    );
+  }
+  return fingerprints;
 }
