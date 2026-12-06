@@ -53,6 +53,15 @@ name: Guide, intro and info buttons
 # The Guide: Profile → Guide lists every concept (§6.42). The profile button is the avatar in the
 # Home header. It has no testID, but its accessibility label is «Profile».
 - tapOn: "Profile"
+- extendedWaitUntil:
+    visible:
+      id: "profile-preferences"
+    timeout: 10000
+# «Guide» is in the last group of Profile, below the fold.
+- scrollUntilVisible:
+    element:
+      id: "profile-guide"
+    centerElement: true
 - tapOn:
     id: "profile-guide"
 - extendedWaitUntil:
@@ -79,11 +88,12 @@ name: Guide, intro and info buttons
     id: "back-button"
 
 # An ⓘ opens its topic in a sheet. Profile → Preferences has the one for «The period», on the
-# label of the period card (redesign 3.6, F4).
-- extendedWaitUntil:
-    visible:
+# label of the period card (redesign 3.6, F4). Profile keeps its scroll, so scroll back up to the
+# «Account» group.
+- scrollUntilVisible:
+    element:
       id: "profile-preferences"
-    timeout: 10000
+    direction: UP
 - tapOn:
     id: "profile-preferences"
 - extendedWaitUntil:
@@ -125,8 +135,8 @@ name: Guide, intro and info buttons
     timeout: 10000
 
 # A link that matches no screen must not crash or leave a blank screen. The app's `+not-found`
-# route shows «This page does not exist» with a «Go back» button. The step below lands on Home
-# (the link replaces the screens under it) to prove the way out works.
+# route shows «This page does not exist» with a «Go back» button. The link opens on top of the
+# new budget screen. «Go back» must return to that screen, to prove the way out works.
 - openLink: saldo://does-not-exist
 # iOS sometimes asks «Open in "Saldo"?» for a link opened from outside the app. Confirm it when
 # it shows.
@@ -140,5 +150,12 @@ name: Guide, intro and info buttons
 - takeScreenshot: guide-unknown-link
 - tapOn: "Go back"
 - extendedWaitUntil:
-    visible: "Left to spend"
+    visible:
+      id: "info-budgets"
+    timeout: 10000
+- assertNotVisible: "This page does not exist"
+- tapOn: "Cancel"
+- extendedWaitUntil:
+    notVisible:
+      id: "info-budgets"
     timeout: 10000
