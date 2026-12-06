@@ -561,7 +561,7 @@ next date: the old series ends today and a new series starts. «Anche quelle gi�
 amount and name on the recorded rows. A series with no recorded row yet (no live row dated up to today) changes in
 place, whatever the scope: it keeps its id, and its upcoming rows take the new amount and name (3.6i; the user
 reported the bug on 2026-12-06). So «Le modifiche valgono per» shows only for a series with recorded rows, on both
-apps. A new cadence always splits the series (`planRecurrenceRuleChange`), also a series with no recorded row. An
+apps. A new cadence always splits the series (`planRecurrenceFormSave`), also a series with no recorded row. An
 ended series is read-only. «Interrompi» has «Annulla» for 60 seconds (`UNDO_WINDOW_MS`): the series gets its old end
 back, and the removed rows come back (`canUndoStopRecurrence`).
 
