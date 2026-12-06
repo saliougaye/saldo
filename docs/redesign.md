@@ -73,12 +73,12 @@ tRPC, one procedure for each section, so each section loads on its own. The spec
 - [x] **1.5 Section pattern.** Make the shared pieces for a section: `<Suspense>` with a skeleton of the real
       shape, an error boundary with «Try again», the hover prefetch on the top bar links and on ‹ ›. The skeleton
       shows only when the cache has no data.
-- [ ] **1.6 Remove the server-rendered pieces** after each page moves (spec §07): `readPage`, `PanelSwitch`,
+- [x] **1.6 Remove the server-rendered pieces** after each page moves (spec §07): `readPage`, `PanelSwitch`,
       `NavPending`, `refreshAfterWrite` and the Server Actions that nothing uses. The page of each feature moves
       in its phase 3 pull request. Moved: Home (3.1), Transactions (3.2), Statistics (3.3), Accounts (3.4),
-      Budgets (3.5), Profile and Admin (3.6). `readPage`, `PanelSwitch`, `sharedProps`, `actionApplied`,
-      `refreshAfterWrite` and the Server Actions that tRPC replaced are gone. `NavPending` stays: the shell uses
-      it as its pending state while a page loads.
+      Budgets (3.5), Profile and Admin (3.6), Sign in and First run (3.7). `readPage`, `PanelSwitch`,
+      `sharedProps`, `actionApplied`, `refreshAfterWrite` and every Server Action are gone, and so is the
+      `serverActions` config (3.7e). `NavPending` stays: the shell uses it as its pending state while a page loads.
 
 ## 2. Shared components (web and Expo, in parallel)
 
@@ -253,16 +253,26 @@ Places. Core: `packages/core/src/recurrencePlans.ts`, `views/recurrenceList.ts`,
 
 ### 3.7 Sign in, register, first run — `accesso.html`
 
-- [ ] **Web.** «Modulo e anteprima»: questions on the left, one at a time, with steps and «Indietro»; on the
+- [x] **Web.** «Modulo e anteprima»: questions on the left, one at a time, with steps and «Indietro»; on the
       right, during the first run, a preview of the Home that fills as the user answers; during sign in and
       register, what Saldo offers. Sign in with passkey, «Ho perso la passkey»; register: invite code → name and
       email → passkey.
-- [ ] **Expo** (`app/(onboarding)/`). One question per screen, steps on top, big button at the bottom. Keep the
+- [x] **Expo** (`app/(onboarding)/`). One question per screen, steps on top, big button at the bottom. Keep the
       app-only steps (welcome, server, permissions).
-- [ ] **Both.** First run: how to start (fresh / import / restore) → period → cycle day → first account →
+- [x] **Both.** First run: how to start (fresh / import / restore) → period → cycle day → first account →
       balance → categories → done → Home with «Per iniziare». Error states: wrong invite code, email already
       used, passkey window closed.
 - [ ] **Tests.** Playwright: register and first run. Maestro: `onboarding-and-first-expense.yaml`, `guide.yaml`.
+      (Playwright passes. The Maestro flows and `budget.yaml` are updated; run them on a device, then tick this
+      line.)
+
+Places. Core: `packages/core/src/firstRun.ts`, `firstRunDraft.ts`, `views/firstRunSummary.ts`, `registerSteps.ts`,
+`returnPath.ts`, `CYCLE_START_DAY_CHOICES` in `cycle.ts`, `importOpeningBalances` in `io/importPlan.ts`,
+`storedFingerprints` in `io/fingerprint.ts`, `balanceBufferForCurrency` in `money.ts`. Web: `apps/web/app/(auth)/`,
+`app/auth/mobile/`, `app/onboarding/`, `app/setup/`, `src/ui/auth/`, `src/features/auth/`,
+`src/server/trpc/routers/onboarding.ts`, `setup.ts` and `consent.ts`, `src/server/write/onboarding.ts`,
+`src/server/http/sessionGate.ts`. Expo: `apps/mobile/app/(onboarding)/`, `src/features/onboarding/`. Plans:
+`docs/superpowers/plans/2026-12-06-redesign-3-7{a,b,c,d,e}-*.md`.
 
 ## 4. Docs
 
