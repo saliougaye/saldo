@@ -436,7 +436,7 @@ In `docs/redesign.md:182`, replace `Archived accounts count in the net worth;` w
 Run: `rtk proxy pnpm --filter web exec vitest run src/server/trpc/routers/accounts.test.ts src/features/assistant/parity.test.ts`
 Expected: PASS.
 
-Run: `rtk proxy pnpm --filter web e2e -- accounts-goals.spec.ts`
+Run: `rtk proxy pnpm --filter web e2e accounts-goals.spec.ts` (without `--`: with it, Playwright runs the whole suite)
 Expected: every test passes.
 
 > Note (core executor, 2026-12-06): the core executor did not run Playwright. The web executor runs this spec.
@@ -3033,7 +3033,7 @@ Then tick Tasks 15–17 (one exact-string edit for each box) and commit the plan
 - Modify: `packages/i18n/src/locales/*.ts` (delete `categories.archiveMoveBody_one`, `categories.archiveMoveBody_other`)
 - Modify: this plan file
 
-- [ ] **Step 1: Delete the keys that nothing reads**
+- [x] **Step 1: Delete the keys that nothing reads**
 
 Run: `git grep -n "archiveMoveBody" -- apps packages ':!packages/i18n/src/locales'`
 Expected: no output. If a reader is left, stop and report: Task 10 or 15 is not done.
@@ -3044,40 +3044,41 @@ Delete `archiveMoveBody_one` and `archiveMoveBody_other` (with their continuatio
 git commit -m "chore(i18n): drop categories.archiveMoveBody" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- packages/i18n/src/locales
 ```
 
-- [ ] **Step 2: Lint**
+- [x] **Step 2: Lint**
 
 Run: `rtk proxy pnpm lint`
 Expected: no `lint/…` lines and no `× Some errors were emitted while running checks.` (the exit code is not the
 answer).
 
-- [ ] **Step 3: Typecheck**
+- [x] **Step 3: Typecheck**
 
 Run: `rtk proxy pnpm typecheck --force`
 Expected: no `error TS`.
 
-- [ ] **Step 4: Unit and integration tests**
+- [x] **Step 4: Unit and integration tests**
 
 Run: `rtk proxy pnpm test --force`
 Expected: every package passes. Write the counts in «Report».
 
-- [ ] **Step 5: The affected Playwright specs**
+- [x] **Step 5: The affected Playwright specs**
 
-Run: `rtk proxy pnpm --filter web e2e -- accounts-goals.spec.ts budgets-categories-tags.spec.ts recurrences.spec.ts import.spec.ts profile.spec.ts`
+Run: `rtk proxy pnpm --filter web e2e accounts-goals.spec.ts budgets-categories-tags.spec.ts recurrences.spec.ts import.spec.ts profile.spec.ts`
+(without `--`: with it, Playwright ignores the names and runs the whole suite)
 Expected: every test passes. A skipped or flaky test is not a pass. If a test fails, run its file alone once more. If
 it fails again, stop and report the spec and the error.
 
-- [ ] **Step 6: The site build**
+- [x] **Step 6: The site build**
 
 Run: `fnm exec --using=22.23.3 rtk proxy pnpm --filter site build`
 Expected: the build ends without an error (it fails when a catalog lacks a key that the site reads).
 
-- [ ] **Step 7: Search the old wording**
+- [x] **Step 7: Search the old wording**
 
 Run: `git grep -nE "archived (accounts|ones) included|Transfers count|10 minutes" -- packages apps docs/superpowers/specs docs/redesign.md`
 Expected: only the MCP consent lines (`registered less than 10 minutes ago`, `FRESH_CLIENT_MS`). Fix any other hit
 in a file of this plan, or report it.
 
-- [ ] **Step 8: Fill «Report», tick the boxes, commit this plan**
+- [x] **Step 8: Fill «Report», tick the boxes, commit this plan**
 
 ```bash
 git commit -m "docs(plans): tick redesign 3.6i" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- docs/superpowers/plans/2026-12-06-redesign-3-6i-decision-fixes.md
@@ -3099,13 +3100,59 @@ The user has not confirmed these decisions of the planner:
 
 ## Report
 
-Fill this in at the end:
+Filled on 2026-12-06 by the core executor, after Task 18.
 
-- Commits (hash and subject):
-- Test counts (`@saldo/core`, `@saldo/i18n`, `web`, `mobile`, `@saldo/ui`), lint, typecheck:
-- Playwright result (Step 5 of Task 18) and the site build:
-- Tests whose expected numbers changed with U1 (Task 2, Step 4):
-- The fixture wallet name of Task 9:
+- Commits (hash and subject), in order. Tasks 1–9 commit this plan with each task; the last commit of this plan
+  ticks Task 18 and fills this section.
+  - `707b9f65` feat(i18n): strings of redesign 3.6i
+  - `48587cf1` fix(core): archived accounts leave the net worth
+  - `9e9d2d43` fix(core): the flows of an account leave transfers out
+  - `ee00e146` fix(core): «Annulla» works for 60 seconds
+  - `4a6633a5` fix(core): a series with no recorded row changes in place
+  - `751de1eb` fix(core): templates and budgets are uses of a category
+  - `43356163` feat(core): one rule for the title of a series and for the start of ...
+  - `1e6b951a` feat(core): childLookUpdates, the new look of a main category for it...
+  - `a3dd489f` fix(core): «Crea nuovo» keeps the rows that a same-named account has
+  - `0810a188` fix(mobile): the archive confirm counts templates and budgets
+  - `d0b59e03` refactor(mobile): the title and the count anchor of a series come fr...
+  - `4543b1e9` refactor(mobile): the children's look comes from core childLookUpdates
+  - `ffc060c8` style(mobile): sort the core imports of the recurrence sheet
+  - `cd4d76d5` docs(plans): tick redesign 3.6i phone
+  - `1220a44a` fix(web): the archive confirm counts templates and budgets
+  - `da71cd9c` fix(web): the recurrence form edits the description, counts from the...
+  - `ff6de924` fix(web): a main category gives its new look to its children
+  - `c9beae16` fix(web): a cap on the tRPC body and on the import choices
+  - `7ec7dde1` test(web): guards of the passkey delete and the category reorder
+  - `bb2ae239` chore(i18n): drop categories.archiveMoveBody
+  - `7da86225` docs(spec): the web archive of a category asks for «Sposta in»
+- Test counts (`pnpm test --force`, 8 of 8 tasks, 0 cached): `@saldo/core` 585 passed (64 files); `@saldo/i18n` 43
+  passed (5 files); `@saldo/ui` 34 passed (8 files); `web` 741 passed, 3 skipped (136 files passed, 1 skipped:
+  `s3Store.integration.test.ts`); `mobile` 261 passed (39 suites). `pnpm lint`: 1520 files, no `lint/…` line and no
+  «Some errors were emitted». `pnpm typecheck --force`: 6 of 6 tasks, 0 cached, no `error TS`.
+- Playwright result (Step 5 of Task 18) and the site build: the five specs ran in one call, 36 passed, 0 failed, 0
+  skipped, 0 flaky (the setup test, 13 `accounts-goals`, 6 `budgets-categories-tags`, 1 `import`, 14 `profile`, 1
+  `recurrences`). The web executor also ran the full suite after Task 14: 113 passed, 0 failed, 1 skipped
+  (`admin.spec.ts:617`, a setting that the environment locks). The site build (`fnm exec --using=22.23.3`) built 10
+  pages without an error. It prints three content warnings (`data store cleared`, `collection "i18n" does not exist
+  or is empty`, `Entry docs → 404 was not found`). These are not about a missing catalog key.
+- Tests whose expected numbers changed with U1 (Task 2, Step 4): none outside the four files of Step 1 and the web
+  router test of Step 5. The core suite passed at Step 4 with no other change.
+- The fixture wallet name of Task 9: «My Money» (key `my money`), as the plan expected.
 - Maestro flows updated and not run: `amount-keypad-and-credit-card.yaml`, `categories.yaml`,
-  `edit-recurring-following.yaml`.
+  `edit-recurring-following.yaml`. CI does not run Maestro, and no executor ran these flows.
+- Decisions to confirm: the user has not confirmed I1, I3, I4, I6, I8, I9, I10 and I15 (see «Decisions to confirm»).
+  The other planner decisions (I2, I5, I7, I11–I14, I16) are also not confirmed. They follow from U1–U5 and R1–R8.
 - Anything that differs from this plan, and why:
+  - Task 2, Step 7 and Task 18, Step 5: `pnpm --filter web e2e -- <spec>` runs the whole suite, because Playwright
+    ignores the names after `--`. The commands are now without `--`. The core executor did not run Playwright in
+    Task 2. The web executor ran `accounts-goals.spec.ts` later, and Task 18 ran it again.
+  - Task 4, Step 3: the search finds only `consent.test.ts`. The email test writes `10 * 60 * 1000`, which the
+    pattern does not match. Task 4, Step 5: Task 2 adds one line to §5.3, so the spec lines are one lower. The
+    executor found them by their text.
+  - Tasks 6 and 7: Biome rewrapped the signature of `replaceCategories` and one test line of `recurrenceTitle`. The
+    code blocks of this plan are not changed.
+  - Task 18, Step 7: three hits of «Transfers count» stay (spec §5.10 and §5.12, `ledger.ts:154`). They say that
+    transfers count on neither side of a total, which agrees with U2. The other hits are the MCP consent lines.
+  - Outside the steps: the paragraph of `/profile/categories` in the spec (§ of the web profile, about line 2123)
+    and the comment of `archiveCategoryInputSchema` in `apps/web/src/server/write/categories.ts` still named «Sposta
+    le transazioni in». Commit `7da86225` changes both to «Sposta in» and the rule about uses.
