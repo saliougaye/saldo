@@ -1270,7 +1270,7 @@ git commit -m "feat(web): first-run write for the fresh and the import path" -m 
 - Create: `apps/web/src/server/trpc/routers/onboarding.test.ts`
 - Modify: `apps/web/src/server/trpc/router.ts` (whole file; Task 6 changes it again)
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Create `apps/web/src/server/trpc/routers/onboarding.test.ts`:
 
@@ -1393,12 +1393,12 @@ describe('onboarding (redesign 3.7c)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to see them fail**
+- [x] **Step 2: Run the tests to see them fail**
 
 Run: `rtk proxy pnpm --filter web exec vitest run src/server/trpc/routers/onboarding.test.ts`
 Expected: FAIL — `appRouter` has no `onboarding`.
 
-- [ ] **Step 3: Write the router and mount it**
+- [x] **Step 3: Write the router and mount it**
 
 Create `apps/web/src/server/trpc/routers/onboarding.ts`:
 
@@ -1471,7 +1471,7 @@ export const appRouter = router({
 export type AppRouter = typeof appRouter;
 ```
 
-- [ ] **Step 4: Run the tests to see them pass**
+- [x] **Step 4: Run the tests to see them pass**
 
 Run: `rtk proxy pnpm --filter web exec vitest run src/server/trpc/routers/onboarding.test.ts`
 Expected: 4 tests pass.
@@ -1479,7 +1479,7 @@ Expected: 4 tests pass.
 Run: `rtk proxy pnpm --filter web typecheck`
 Expected: no `error TS`.
 
-- [ ] **Step 5: Format and commit**
+- [x] **Step 5: Format and commit**
 
 Run: `rtk proxy pnpm exec biome check --write apps/web/src/server/trpc/routers/onboarding.ts apps/web/src/server/trpc/routers/onboarding.test.ts apps/web/src/server/trpc/router.ts`
 Expected: no `lint/…` line.
