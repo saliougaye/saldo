@@ -635,7 +635,7 @@ to the core rule, with no visible change.
 - Modify: `apps/web/app/onboarding/FirstRunFlow.tsx:3-25` (the `@saldo/core` import) and `:196-206`
   (`changeCurrency`)
 
-- [ ] **Step 1: Call the core rule**
+- [x] **Step 1: Call the core rule**
 
 In the `@saldo/core` import (lines 3–25), add `balanceBufferForCurrency,` after `amountBufferToMinor,`, and delete
 the line `sanitizeAmountInput,` (line 24). Keep `getCurrency`: line 124 reads it.
@@ -656,7 +656,7 @@ with:
     setBalanceBuffer((buffer) => balanceBufferForCurrency(buffer, next));
 ```
 
-- [ ] **Step 2: Typecheck**
+- [x] **Step 2: Typecheck**
 
 Run: `git grep -n "sanitizeAmountInput" -- apps/web/app/onboarding/FirstRunFlow.tsx`
 Expected: no output.
@@ -664,7 +664,7 @@ Expected: no output.
 Run: `rtk proxy pnpm --filter web typecheck`
 Expected: no `error TS`.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git commit -m "refactor(web): the first-run currency change uses the core rule" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- apps/web/app/onboarding/FirstRunFlow.tsx

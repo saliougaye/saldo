@@ -4,6 +4,7 @@ import {
   type AccountType,
   accountNameForType,
   amountBufferToMinor,
+  balanceBufferForCurrency,
   type CurrencyCode,
   FIRST_RUN_DEFAULTS,
   type FirstRunAccountType,
@@ -21,7 +22,6 @@ import {
   type PeriodKind,
   PICKABLE_SEED_CATEGORIES,
   previousFirstRunStep,
-  sanitizeAmountInput,
 } from '@saldo/core';
 import { type AppLocale, formatDayMonth, formatMoney } from '@saldo/i18n/format';
 import { makeTranslator, plural } from '@saldo/i18n/translate';
@@ -195,9 +195,9 @@ export function FirstRunFlow({ instance, locale, today, currencies, messages }: 
 
   const changeCurrency = (next: CurrencyCode) => {
     setCurrency(next);
-    // The figure keeps only the decimals the new currency has: the server refuses a buffer its field could not type.
-    const { minorDigits: digits } = getCurrency(next);
-    setBalanceBuffer((buffer) => sanitizeAmountInput(buffer, digits, { allowNegative: true }));
+    // The figure keeps only the decimals the new currency has (core, review 3.7 finding 1): the server refuses a
+    // buffer its field could not type.
+    setBalanceBuffer((buffer) => balanceBufferForCurrency(buffer, next));
     // A preview in the old currency counts the wrong rows: plan again from «Colonne». The balances of the import
     // path go with it: they were typed, or filled from the history, in the old currency's decimals.
     setPreview(null);
