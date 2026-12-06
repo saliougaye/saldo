@@ -802,7 +802,8 @@ Run: `rtk proxy pnpm --filter web exec vitest run src/server/write/settings.test
 Expected: PASS.
 
 Run: `git grep -nE "max\(28\)|\b28\b.*cycle" -- apps/web/src apps/web/app`
-Expected: no line that bounds a cycle day with a literal.
+Expected: no line that bounds a cycle day with a literal. The two hits in `write/accounts.ts`
+(`creditCloseDay`, `creditChargeDay`) are the days of a credit card, not a cycle day: they stay.
 
 - [x] **Step 4: Commit**
 
@@ -1137,8 +1138,8 @@ describe('setup.saveServer (redesign 3.7c E14, review 3.7 finding 4)', () => {
 - [x] **Step 2: Run the tests to make sure that they fail**
 
 Run: `rtk proxy pnpm --filter web exec vitest run src/server/trpc/routers/setup.test.ts`
-Expected: the first test FAILS (the procedure saves without a session and resolves `{ ok: true }`), and the third
-FAILS (`alreadySetUp`, because an account exists).
+Expected: all three tests FAIL. The first resolves `{ ok: true }` (the procedure saves without a session). The
+second and the third reject with `BAD_REQUEST` `alreadySetUp`, because an account exists.
 
 - [x] **Step 3: The write takes the admin**
 
@@ -1658,7 +1659,8 @@ describe('consent.answer (redesign 3.7e, E15)', () => {
 - [x] **Step 2: Run the tests to make sure that they fail**
 
 Run: `rtk proxy pnpm --filter web exec vitest run src/server/trpc/routers/consent.test.ts`
-Expected: FAIL, `Cannot read properties of undefined (reading 'answer')` (the router has no `consent` yet).
+Expected: all five tests FAIL with `TRPCError: No procedure found on path "consent,answer"` (`NOT_FOUND`: the
+router has no `consent` yet).
 
 - [x] **Step 3: Write the procedure**
 
@@ -1844,7 +1846,7 @@ git commit -m "feat(web): the MCP consent answer goes through tRPC" -m "Co-Autho
 
 ### Task 13 (web): web track gates
 
-- [ ] **Step 1: Web gates**
+- [x] **Step 1: Web gates**
 
 Run: `rtk proxy pnpm --filter web typecheck` and `rtk proxy pnpm --filter web test`
 Expected: no `error TS`; every web test passes. Write the counts in «Report».
@@ -1852,7 +1854,7 @@ Expected: no `error TS`; every web test passes. Write the counts in «Report».
 Run: `rtk proxy pnpm exec biome check apps/web packages/core`
 Expected: no `lint/…` line.
 
-- [ ] **Step 2: Tick and commit**
+- [x] **Step 2: Tick and commit**
 
 Tick Tasks 6–13 in this plan. Write the web results in «Report». Commit:
 
@@ -2512,11 +2514,27 @@ git commit -m "docs(plans): tick redesign 3.7e" -m "Co-Authored-By: Claude Opus 
 Fill this in at the end:
 
 - Commits (hash and subject), for each phase:
+  - Phase B web: `03cc70bb` refactor(web): the first-run currency change uses the core rule; `08ef5820`
+    refactor(web): the import opening balances use the core rule; `45c516cd` fix(web): the preferences write reads
+    CYCLE_START_DAY_MAX; `f79dfc80` refactor(web): the import duplicate check uses the core rule; `7dd0211b`
+    fix(web): a first account that loses the race keeps its invite; `f122f94d` fix(web): only the admin saves the
+    server step of setup; `97ec13f8` feat(web): the MCP consent answer goes through tRPC. Each commit ticks its own
+    task.
 - Phase A: core test counts:
 - Phase B web: web test counts, Playwright results of Tasks 11 and 12:
+  - `pnpm --filter web test`: 139 files passed, 1 skipped; 764 tests passed, 3 skipped. `pnpm --filter web
+    typecheck`: no `error TS`. `biome check apps/web packages/core` and `pnpm lint`: no `lint/…` line.
+  - Task 11: `01-setup.spec.ts` and `02-first-invite.spec.ts` pass (2 of 2). Task 12: `admin.spec.ts` 21 passed,
+    1 skipped (the old `test.fixme`); the five consent cases pass. Task 13: `first-run.spec.ts` and `auth.spec.ts`
+    21 passed. The full suite: 122 passed, 1 skipped (the same `test.fixme`), no flaky test.
 - Phase B phone: commits, test counts (copied from the phone agent's reply):
 - Searches that cleared each deletion (Tasks 17–20), and anything kept:
 - Keys deleted, and the template cases:
 - §3.7 and §1.6 boxes, and any box left open with the reason:
 - Final gates (Task 23): lint, typecheck, test counts, Playwright, site build:
 - Anything that differs from this plan, and why:
+  - Phase B web: each task commit ticks its own boxes, not Task 13 (the orchestrator's rule). Task 11 Step 2: all
+    three tests fail, not two (the member test gets `alreadySetUp`); the step now says so. Task 12 Step 2: the
+    failure is `No procedure found on path "consent,answer"`; the step now says so. Task 8 Step 3: the search also
+    finds the credit-card days of `write/accounts.ts`; they stay, and the step now says so. Task 11 Step 7: Biome
+    puts the step-2 `<Button type="submit">` on one line.
