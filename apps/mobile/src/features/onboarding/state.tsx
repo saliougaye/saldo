@@ -8,9 +8,6 @@ import {
 } from '@saldo/core';
 import { createContext, type ReactNode, useContext, useMemo, useState } from 'react';
 
-/** Every numbered step on either path: period, two of the path's own, balance(s), permissions. */
-export const ONBOARDING_STEPS = 5;
-
 /** What the onboarding steps collect before anything is written (§6.29). */
 export interface OnboardingDraft {
   /** Chosen on the chooser: the fresh steps, or an import in their place (§6.29). */

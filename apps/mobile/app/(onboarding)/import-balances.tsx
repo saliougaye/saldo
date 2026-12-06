@@ -1,5 +1,4 @@
 import { getCurrency, importedBalances, minorToAmountBuffer, todayLocal } from '@saldo/core';
-import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -8,22 +7,24 @@ import { Card } from '../../src/components/Card';
 import { Screen } from '../../src/components/Screen';
 import { StepFooter } from '../../src/features/onboarding/StepFooter';
 import { StepChunk, StepHeader } from '../../src/features/onboarding/StepHeader';
-import { ONBOARDING_STEPS, useOnboarding } from '../../src/features/onboarding/state';
+import { useOnboarding } from '../../src/features/onboarding/state';
+import { useFirstRunStep } from '../../src/features/onboarding/steps';
 import { useAppLocale } from '../../src/i18n/useAppLocale';
 import { Text } from '../../src/theme/Text';
 import { useTheme } from '../../src/theme/ThemeProvider';
 
 /**
- * §6.29 import step 4: today's balance of every imported account. Each field starts at what the
+ * §6.29, import path: today's balance of every imported account. Each field starts at what the
  * history adds up to, so «Continua» untouched keeps the file as the whole story; a different number
- * becomes the opening balance that reaches it (§6.22), written by «Inizia» on step 5.
+ * becomes the opening balance that reaches it (§6.22), written by «Inizia» on the permissions step.
+ * The fields stay readable in hidden mode, as every amount field does (redesign 3.7, D4).
  */
 export default function ImportBalancesStep() {
   const theme = useTheme();
-  const router = useRouter();
   const { t } = useTranslation();
   const locale = useAppLocale();
   const { draft, setDraft } = useOnboarding();
+  const step = useFirstRunStep('importBalances');
   const plan = draft.importPlan;
   const { minorDigits } = getCurrency(draft.currency);
   const today = useMemo(() => todayLocal(), []);
@@ -39,7 +40,7 @@ export default function ImportBalancesStep() {
   // The keypad stays up on this step, so its tall key is what continues the flow (§5.1).
   const goOn = () => {
     setDraft({ importBalanceBuffers: buffers });
-    router.push('/permissions');
+    step.goNext();
   };
 
   return (
@@ -47,14 +48,14 @@ export default function ImportBalancesStep() {
       footer={
         <StepFooter
           testID="onboarding-import-balances-continue"
-          label={t('common.continue')}
+          label={step.actionLabel}
           disabled={plan === null}
           onPress={goOn}
         />
       }
     >
       <StepHeader
-        step={{ current: 4, total: ONBOARDING_STEPS }}
+        step={step.position}
         title={t('onboarding.importBalancesTitle')}
         body={t('onboarding.importBalancesBody')}
       />
@@ -77,7 +78,7 @@ export default function ImportBalancesStep() {
                   allowNegative
                   negativeLabel={t('common.negative')}
                   keypadPinned
-                  keypadActionLabel={t('common.continue')}
+                  keypadActionLabel={step.actionLabel}
                   onKeypadAction={goOn}
                 />
               </View>

@@ -1951,7 +1951,7 @@ git commit -m "feat(mobile): account tiles, balance and category chips of redesi
 
 The import path keeps the 3.6g `ImportWizard` (E13). Only the dots, the labels and the next route change.
 
-- [ ] **Step 1: Replace `import-currency.tsx`**
+- [x] **Step 1: Replace `import-currency.tsx`**
 
 Replace the whole file `apps/mobile/app/(onboarding)/import-currency.tsx` with:
 
@@ -2010,7 +2010,7 @@ export default function ImportCurrencyStep() {
 }
 ```
 
-- [ ] **Step 2: Replace `import-file.tsx`**
+- [x] **Step 2: Replace `import-file.tsx`**
 
 Replace the whole file `apps/mobile/app/(onboarding)/import-file.tsx` with:
 
@@ -2061,7 +2061,7 @@ export default function ImportFileStep() {
 }
 ```
 
-- [ ] **Step 3: Replace `import-balances.tsx`**
+- [x] **Step 3: Replace `import-balances.tsx`**
 
 Replace the whole file `apps/mobile/app/(onboarding)/import-balances.tsx` with:
 
@@ -2159,7 +2159,7 @@ export default function ImportBalancesStep() {
 }
 ```
 
-- [ ] **Step 4: Remove `ONBOARDING_STEPS`**
+- [x] **Step 4: Remove `ONBOARDING_STEPS`**
 
 Run: `git grep -n "ONBOARDING_STEPS" -- apps`
 Expected: only the definition in `apps/mobile/src/features/onboarding/state.tsx`.
@@ -2171,7 +2171,7 @@ In `apps/mobile/src/features/onboarding/state.tsx`, delete these lines and the e
 export const ONBOARDING_STEPS = 5;
 ```
 
-- [ ] **Step 5: Typecheck, test, lint and commit**
+- [x] **Step 5: Typecheck, test, lint and commit**
 
 Run: `rtk proxy pnpm --filter mobile typecheck`
 Expected: no `error TS`.
