@@ -22,15 +22,38 @@ test('Ricorrenti: edit the amount of a series, then stop another and undo the st
   await expect(page.getByRole('heading', { name: t('recurrence.monthlyAverage') })).toBeVisible();
   await expect(seriesRow(page, 'Netflix')).toContainText('12,99');
 
-  // «Salva» with a new amount: the next ones take it (D3), and the server makes their rows (D2).
+  // «Salva» with a new amount. Netflix has no recorded row: no scope question, and the series keeps its id
+  // (bug 3.6i: the save replaced it with a new series). The server makes the rows of the next dates (D2).
   await seriesRow(page, 'Netflix').click();
   await expect(page).toHaveURL(/\?r=/);
+  const netflixId = new URL(page.url()).searchParams.get('r');
   const form = page.getByRole('form', { name: t('recurrence.editTitle') });
   await form.getByLabel(t('txForm.amount')).fill('20');
-  await expect(form.getByRole('group', { name: t('recurrence.scopeLabel') })).toBeVisible();
+  await expect(form.getByRole('group', { name: t('recurrence.scopeLabel') })).toHaveCount(0);
+
+  // R7: «Il giorno» without a date does not save «Mai».
+  await form
+    .getByRole('group', { name: t('recurrence.end') })
+    .getByRole('button', { name: t('recurrence.endOnDate') })
+    .click();
+  await form.getByRole('button', { name: t('common.save') }).click();
+  await expect(form.getByText(t('recurrence.missing_endDate'))).toBeVisible();
+  await form
+    .getByRole('group', { name: t('recurrence.end') })
+    .getByRole('button', { name: t('recurrence.endNever') })
+    .click();
+
   await form.getByRole('button', { name: t('common.save') }).click();
   await expect(page.getByText(t('recurrence.updatedToast'))).toBeVisible();
   await expect(seriesRow(page, 'Netflix')).toContainText('20,00');
+  await seriesRow(page, 'Netflix').click();
+  // The URL changes in place: wait for it before reading the id.
+  await expect(page).toHaveURL(/\?r=/);
+  expect(new URL(page.url()).searchParams.get('r')).toBe(netflixId);
+  await page
+    .getByRole('form', { name: t('recurrence.editTitle') })
+    .getByRole('button', { name: t('common.cancel') })
+    .click();
 
   // «Interrompi», then «Annulla» (D4).
   await seriesRow(page, 'Spotify').click();

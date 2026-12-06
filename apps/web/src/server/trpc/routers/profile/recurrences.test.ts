@@ -152,9 +152,65 @@ describe('profile.recurrences (redesign 3.6)', () => {
     ).rejects.toMatchObject({ code: 'CONFLICT' });
   });
 
-  it('gives the form its next date and its upcoming count', async () => {
+  it('gives the form its next date, its upcoming count and the raw description', async () => {
     const ada = await member('Ada', true);
     const form = await (await callerFor(ada.bearer)).profile.recurrences.form({ id: 'rec-rent' });
-    expect(form).toMatchObject({ next: '2026-10-27', upcomingCount: 1, name: 'Affitto' });
+    expect(form).toMatchObject({ next: '2026-10-27', upcomingCount: 1, description: 'Affitto' });
+  });
+
+  it('writes nothing when the form sends back a series without a description (bug: review 3.6 R1, the category name split it)', async () => {
+    const session = await createTestSession(harness.db, 'Ada');
+    await seedOnboarded(harness.db, session.userId);
+    const plain = { ...template, description: '' };
+    await writeChanges(
+      harness.db,
+      session.userId,
+      [
+        {
+          entity: 'recurrence',
+          id: 'rec-plain',
+          data: {
+            id: 'rec-plain',
+            frequency: 'monthly',
+            interval: 1,
+            startDate: '2026-07-27',
+            endDate: null,
+            template: plain,
+            ...meta,
+          },
+        },
+        {
+          entity: 'transaction',
+          id: 'rec-plain:2026-09-27',
+          data: {
+            id: 'rec-plain:2026-09-27',
+            ...plain,
+            date: '2026-09-27',
+            note: null,
+            recurrenceId: 'rec-plain',
+            ...meta,
+          },
+        },
+      ],
+      FIXTURE_NOW,
+    );
+    const caller = await callerFor(session.bearer);
+    const form = await caller.profile.recurrences.form({ id: 'rec-plain' });
+    if (form === null) throw new Error('no form');
+    expect(form.description).toBe('');
+    await expect(
+      caller.profile.recurrences.save({
+        id: 'rec-plain',
+        expectedUpdatedAt: form.updatedAt,
+        buffer: '800',
+        description: form.description,
+        frequency: 'monthly',
+        interval: 1,
+        endDate: null,
+        scope: 'following',
+      }),
+    ).resolves.toEqual({ ok: true, id: 'rec-plain' });
+    const after = await caller.profile.recurrences.form({ id: 'rec-plain' });
+    expect(after?.updatedAt).toBe(form.updatedAt);
   });
 });

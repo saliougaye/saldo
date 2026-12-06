@@ -2201,8 +2201,10 @@ git commit -m "fix(web): the archive confirm counts templates and budgets" -m "3
 - Modify: `apps/web/app/(app)/profile/recurrences/RecurrencesView.tsx:133-152`
 - Modify: `apps/web/app/(app)/profile/recurrences/RecurrenceFormCard.tsx`
 - Modify: `apps/web/e2e/recurrences.spec.ts`
+- Modify: `apps/web/src/i18n/recurrenceMessages.ts` (executor's fix: add `kinds.transfer`, which the island did not
+  read, so `recurrenceTitle` got the raw key)
 
-- [ ] **Step 1: Write the failing router test (R1)**
+- [x] **Step 1: Write the failing router test (R1)**
 
 In `apps/web/src/server/trpc/routers/profile/recurrences.test.ts`, change the last test to read `description`:
 
@@ -2277,7 +2279,7 @@ Then add:
 Run: `rtk proxy pnpm --filter web exec vitest run src/server/trpc/routers/profile/recurrences.test.ts`
 Expected: FAIL (`description` is not in the answer).
 
-- [ ] **Step 2: Send the raw description**
+- [x] **Step 2: Send the raw description**
 
 In `apps/web/src/server/trpc/routers/profile/recurrences.ts`, in `seriesFacts`, replace the two lines
 
@@ -2295,7 +2297,7 @@ with:
 
 Run the router test again. Expected: PASS.
 
-- [ ] **Step 3: The list title (R6)**
+- [x] **Step 3: The list title (R6)**
 
 In `RecurrencesView.tsx`, add `recurrenceTitle` to the import of `@saldo/core` (add the import if the file has none).
 In `line`, before `return (`, add:
@@ -2307,7 +2309,7 @@ In `line`, before `return (`, add:
 Replace `data-name={row.name ?? ''}` with `data-name={title}`, and `title={row.name ?? t('common.missing')}` with
 `title={title === '' ? t('common.missing') : title}`.
 
-- [ ] **Step 4: The form (R1, R2, R6, R7, U4)**
+- [x] **Step 4: The form (R1, R2, R6, R7, U4)**
 
 In `RecurrenceFormCard.tsx`:
 
@@ -2405,9 +2407,9 @@ In `RecurrenceFormCard.tsx`:
     `{ name: title === '' ? t('common.missing') : title }`.
 
 Run: `git grep -n "data.name\|row.name" -- "apps/web/app/(app)/profile/recurrences"`
-Expected: no output.
+Expected: only `data-name={title}` in `RecurrencesView.tsx` (the `.` of the pattern matches the `-`).
 
-- [ ] **Step 5: Update the e2e test (U4 regression, R7)**
+- [x] **Step 5: Update the e2e test (U4 regression, R7)**
 
 The seed starts every series after today (`apps/web/scripts/seed.ts:312`), so «Netflix» has no recorded row: it is
 the bug of U4. In `apps/web/e2e/recurrences.spec.ts`, replace the block from the comment
@@ -2447,14 +2449,15 @@ the bug of U4. In `apps/web/e2e/recurrences.spec.ts`, replace the block from the
 ```
 
 If the end chips are not a `group` named `recurrence.end`, read the `ChipGroup` markup and adapt the locator; write
-the change in «Report».
+the change in «Report». (Executor: the locator works. Before the second read of `?r=`, the test waits with
+`await expect(page).toHaveURL(/\?r=/);`, because the URL changes in place after the click.)
 
-- [ ] **Step 6: Typecheck, test, run the e2e spec, commit**
+- [x] **Step 6: Typecheck, test, run the e2e spec, commit**
 
 Run: `rtk proxy pnpm --filter web typecheck` and `rtk proxy pnpm --filter web exec vitest run src/server/trpc/routers/profile/recurrences.test.ts`
 Expected: no `error TS`; PASS.
 
-Run: `rtk proxy pnpm --filter web e2e -- recurrences.spec.ts`
+Run: `rtk proxy pnpm --filter web e2e recurrences.spec.ts` (without `--`)
 Expected: the test passes.
 
 ```bash

@@ -32,8 +32,8 @@ function seriesFacts(recurrence: Recurrence, data: UserData) {
   return {
     id: recurrence.id,
     updatedAt: recurrence.updatedAt,
-    /** The description, else the category name; null when both are missing. */
-    name: template.description.trim() !== '' ? template.description : (category?.name ?? null),
+    /** The stored description, raw: the form edits it. The island makes the title with core `recurrenceTitle` (R1, R6). */
+    description: template.description,
     kind: template.kind,
     amount: template.amount,
     frequency: recurrence.frequency,

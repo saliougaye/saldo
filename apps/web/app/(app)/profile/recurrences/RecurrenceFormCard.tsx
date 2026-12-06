@@ -10,8 +10,10 @@ import {
   nextOccurrences,
   RECURRENCE_PRESETS,
   type RecurrencePresetKey,
+  recurrenceCountAnchor,
   recurrencePresetCadence,
   recurrencePresetOf,
+  recurrenceTitle,
 } from '@saldo/core';
 import { formatDayMonth, formatMoneyParts } from '@saldo/i18n/format';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
@@ -77,7 +79,7 @@ export function RecurrenceFormCard({ id }: { id: string }) {
         <RecurrencesCrumb rowKey={data.id} />
         <section className={styles.formCard} aria-labelledby={`ended-${data.id}`}>
           <h2 id={`ended-${data.id}`} ref={heading} tabIndex={-1} className={styles.title}>
-            {data.name ?? t('common.missing')}
+            {recurrenceTitle(data, data.categoryName, t('kinds.transfer')) || t('common.missing')}
           </h2>
           <p className={styles.note}>{t('recurrence.endedNote')}</p>
           <button type="button" className={styles.action} onClick={() => close(data.id)}>
@@ -111,7 +113,10 @@ function RecurrenceForm({
   const { minorDigits } = getCurrency(data.currency);
   const parts = formatMoneyParts(0, data.currency, locale, 'never');
   const [buffer, setBuffer] = useState(minorToAmountBuffer(data.amount, minorDigits));
-  const [name, setName] = useState(data.name ?? '');
+  const title = recurrenceTitle(data, data.categoryName, t('kinds.transfer'));
+  // R1: the field edits the stored description; the title is only a placeholder.
+  const [name, setName] = useState(data.description);
+  const [missingEnd, setMissingEnd] = useState(false);
   const [cadence, setCadence] = useState<Cadence>(recurrencePresetOf(data));
   const [frequency, setFrequency] = useState<Frequency>(data.frequency);
   const [intervalText, setIntervalText] = useState(String(data.interval));
@@ -146,17 +151,24 @@ function RecurrenceForm({
           ? isLocalDate(endDate)
             ? endDate
             : null
-          : endDateAfterCount(
-              { ...shape, startDate: data.startDate },
+          : // R2: a new cadence counts from the first date of the new series (core `recurrenceCountAnchor`).
+            endDateAfterCount(
+              { ...shape, startDate: recurrenceCountAnchor(data, shape, data.today) },
               Math.max(1, Math.floor(Number(times)) || 1),
             );
     return { ...shape, endDate: end };
   })();
   const upcoming = nextOccurrences({ ...rule, startDate: data.startDate }, data.today, 3);
   const templateChanged =
-    buffer !== minorToAmountBuffer(data.amount, minorDigits) || name.trim() !== (data.name ?? '');
+    buffer !== minorToAmountBuffer(data.amount, minorDigits) || name.trim() !== data.description;
+  // 3.6i I7, as the phone's G4: the scope matters only when some rows are already recorded.
+  const asksScope = templateChanged && data.recent.length > 0;
 
   const submit = async () => {
+    if (endKind === 'date' && !isLocalDate(endDate)) {
+      setMissingEnd(true);
+      return;
+    }
     const minor = buffer === '' ? 0 : amountBufferToMinor(buffer, minorDigits);
     if (!(minor > 0)) {
       setMissingAmount(true);
@@ -173,7 +185,7 @@ function RecurrenceForm({
         frequency: rule.frequency,
         interval: rule.interval,
         endDate: rule.endDate,
-        scope: templateChanged ? scope : 'following',
+        scope: asksScope ? scope : 'following',
       });
     } catch (failure) {
       setError(errorOf(failure));
@@ -284,6 +296,7 @@ function RecurrenceForm({
                 id={fieldId}
                 value={name}
                 maxLength={120}
+                placeholder={title}
                 onChange={(event) => setName(event.target.value)}
               />
             )}
@@ -338,17 +351,24 @@ function RecurrenceForm({
             onToggle={(value) => setEndKind(value as EndKind)}
           />
           {endKind === 'date' ? (
-            <Field label={t('recurrence.lastOccurrence')}>
-              {(fieldId) => (
-                <TextInput
-                  id={fieldId}
-                  type="date"
-                  value={endDate}
-                  min={data.today}
-                  onChange={(event) => setEndDate(event.target.value)}
-                />
-              )}
-            </Field>
+            <>
+              <Field label={t('recurrence.lastOccurrence')}>
+                {(fieldId) => (
+                  <TextInput
+                    id={fieldId}
+                    type="date"
+                    value={endDate}
+                    min={data.today}
+                    onChange={(event) => {
+                      setEndDate(event.target.value);
+                      setMissingEnd(false);
+                    }}
+                    aria-invalid={missingEnd}
+                  />
+                )}
+              </Field>
+              {missingEnd ? <Alert body={t('recurrence.missing_endDate')} /> : null}
+            </>
           ) : null}
           {endKind === 'count' ? (
             <Field label={t('recurrence.times')}>
@@ -362,7 +382,7 @@ function RecurrenceForm({
               )}
             </Field>
           ) : null}
-          {templateChanged ? (
+          {asksScope ? (
             <>
               <ChipGroup
                 label={t('recurrence.scopeLabel')}
@@ -401,7 +421,7 @@ function RecurrenceForm({
         onOpenChange={(open) => {
           if (!stop.isPending) setStopping(open);
         }}
-        title={t('recurrence.stopTitle', { name: data.name ?? t('common.missing') })}
+        title={t('recurrence.stopTitle', { name: title === '' ? t('common.missing') : title })}
         body={
           data.upcomingCount === 0
             ? t('recurrence.stopBodyNone')

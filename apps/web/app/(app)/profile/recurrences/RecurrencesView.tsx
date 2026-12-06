@@ -1,6 +1,6 @@
 'use client';
 
-import { type RecurrenceCadence, recurrencePresetOf } from '@saldo/core';
+import { type RecurrenceCadence, recurrencePresetOf, recurrenceTitle } from '@saldo/core';
 import { type AppLocale, formatDayMonth, formatMoney } from '@saldo/i18n/format';
 import { makeTranslator, plural, type Translate } from '@saldo/i18n/translate';
 import type { IconName } from '@saldo/ui';
@@ -142,13 +142,14 @@ function RecurrencesList({ returnTo }: { returnTo: { current: string | null } })
       row.accountName,
     ].filter((part): part is string => part !== null);
     const monthly = row.frequency === 'monthly' && row.interval === 1;
+    const title = recurrenceTitle(row, row.categoryName, t('kinds.transfer'));
     return (
-      <div key={row.id} data-row={row.id} data-name={row.name ?? ''}>
+      <div key={row.id} data-row={row.id} data-name={title}>
         <ListRow
           open
           icon={(row.icon ?? 'repeat') as IconName}
           {...(row.colorIndex === null ? {} : { colorIndex: row.colorIndex })}
-          title={row.name ?? t('common.missing')}
+          title={title === '' ? t('common.missing') : title}
           subtitle={parts.join(' · ')}
           trailing={
             <span className={styles.amounts}>
