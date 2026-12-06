@@ -126,7 +126,12 @@ name: Profile settings without a server
     timeout: 10000
 - takeScreenshot: settings-timezone-saved
 
-# Back to Profilo.
+# Back to Profilo. The header scrolls with the page, and the time zone row is at its end: scroll
+# back up to the back button first.
+- scrollUntilVisible:
+    element:
+      id: "back-button"
+    direction: UP
 - tapOn:
     id: "back-button"
 - extendedWaitUntil:

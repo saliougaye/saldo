@@ -171,7 +171,12 @@ name: Amount keypad keys, then a credit card with a debt
     timeout: 10000
 - takeScreenshot: credit-card-listed
 
-# 8. The detail of the card (redesign 3.4): «To repay» and the 8-month line.
+# 8. The detail of the card (redesign 3.4): «To repay» and the 8-month line. The new row can sit
+#    under the tab bar, where Maestro still finds it and a tap goes to the tab bar. Scroll it to the
+#    middle of the screen first.
+- scrollUntilVisible:
+    element: "Maestro card.*"
+    centerElement: true
 - tapOn: "Maestro card.*"
 - extendedWaitUntil:
     visible: "To repay"
@@ -201,6 +206,9 @@ name: Amount keypad keys, then a credit card with a debt
 
 # 10. Archive it again. The sheet and the detail close; the card leaves the list and shows in
 #     «Archive», read-only.
+- scrollUntilVisible:
+    element: "Maestro card.*"
+    centerElement: true
 - tapOn: "Maestro card.*"
 - tapOn: "Edit account"
 - scrollUntilVisible:

@@ -6,8 +6,8 @@
 #  * Home with no budget shows «Set a budget». It opens the budget sheet of redesign v2: the
 #    category, the limit, the pace bar and the live box.
 #  * «Delete budget» in the edit sheet, then «Undo» in the toast: the budget is back (D8).
-#  * Home then shows the budget. A first expense inside the limit leaves money «left».
-#  * A second expense in the same category goes over the limit. Home says so on the card.
+#  * Home then shows the budget as a chip. A first expense inside the limit leaves money «left».
+#  * A second expense in the same category goes over the limit. The chip says by how much.
 #
 # WHERE IT STARTS
 # ---------------
@@ -199,11 +199,10 @@ name: Budget from Home, delete and undo, then overspend it
     visible: "Transaction added"
     timeout: 10000
 
-# €60 of €100: the card is a single element, labelled «name, spent of limit, status». The status
-# is «over pace» or «on pace» and changes with the day, so only the figures are exact. The card
-# does not say «over the limit».
-- assertVisible: "Groceries, €60\\.00 of €100\\.00, .*"
-- assertNotVisible: ".*over the limit.*"
+# €60 of €100: the budget chip of Home (redesign 3.1) is a single element, labelled «name, left».
+# €40 is left, and the chip does not say «over».
+- assertVisible: "Groceries, €40\\.00"
+- assertNotVisible: "Groceries, .* over"
 
 # ---- 3. A second expense: the budget goes over the limit -------------------------------------
 
@@ -225,8 +224,8 @@ name: Budget from Home, delete and undo, then overspend it
     visible: "Transaction added"
     timeout: 10000
 
-# €120 of €100: the card header counts the budget as «over the limit», and its row says by how much.
+# €120 of €100: the chip says «€20.00 over» in place of what is left.
 - extendedWaitUntil:
-    visible: "1 over the limit"
+    visible: "Groceries, €20\\.00 over"
     timeout: 10000
-- assertVisible: "Groceries, €120\\.00 of €100\\.00, €20\\.00 over the limit"
+- assertNotVisible: "Groceries, €40\\.00"

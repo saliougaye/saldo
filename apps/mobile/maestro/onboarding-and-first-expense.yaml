@@ -186,13 +186,17 @@ name: Onboarding, then a first expense on Home
 - tapOn:
     id: "keypad-action"
 
-# Back on Home. The row is in the group «Today». A row is one accessible element, labelled
-# "<title>, <category>, <amount>", so use a regex that starts with the title. The sheet closes and the
-# row slides in, so wait for it.
+# Back on Home. An expense and no income: the summary shows what was spent (`homeSummaryState` is
+# `noIncome`), not «Left to spend». The sheet closes first, so wait for it.
 - extendedWaitUntil:
-    visible: "Maestro coffee.*"
+    visible: "Spent in the period"
     timeout: 10000
+- assertVisible: "€12\\.50"
+# The row is in the group «Today», below «Getting started» and under the add bar. Scroll it to the
+# middle of the screen. A row is one accessible element, labelled "<title>, <category>, <amount>",
+# so use a regex that starts with the title.
+- scrollUntilVisible:
+    element: "Maestro coffee.*"
+    centerElement: true
+- assertVisible: "Maestro coffee.*−€12\\.50"
 - assertVisible: "Today"
-# An expense and no income: the summary shows what was spent (`homeSummaryState` is `noIncome`), not
-# «Left to spend».
-- assertVisible: "Spent in the period"

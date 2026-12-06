@@ -71,11 +71,16 @@ name: Tags - create, rename, merge with undo, delete
 - extendedWaitUntil:
     visible: "Edit tag"
     timeout: 10000
+# Maestro does not report the focus of an iOS text field, so the flow proves it another way: it
+# types with no tap first, and the text lands in the field.
 - assertVisible:
     id: "tag-edit-name"
-    focused: true
+    text: "Maestro tag"
 - eraseText: 20
 - inputText: "Rimborsabile"
+- assertVisible:
+    id: "tag-edit-name"
+    text: "Rimborsabile"
 - assertVisible: "A tag with this name already exists."
 - eraseText: 20
 - inputText: "Maestro renamed"
