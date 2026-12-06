@@ -134,9 +134,8 @@ feature changes a screen that the marketing site shows (spec 0.8a §04), update
       day, add bar / floating button and the add sheet of 2.3.
 - [x] **Both.** Empty states: first run («Per iniziare», four steps), new period, no budget, empty day, future
       day.
-- [ ] **Tests.** Playwright: add a transaction with the popovers. Maestro: `onboarding-and-first-expense.yaml`,
-      `period-navigation.yaml`. (Playwright passes. The Maestro flows are updated; run them on a device, then
-      tick this line.)
+- [x] **Tests.** Playwright: add a transaction with the popovers. Maestro: `onboarding-and-first-expense.yaml`,
+      `period-navigation.yaml`. (Playwright passes. The Maestro flows pass on an iOS 26.5 simulator, 2026-12-06.)
 
 Places. Core: `packages/core/src/home.ts`, `gettingStarted` in `firstSteps.ts`. Web: `apps/web/app/(app)/home/`,
 `src/server/trpc/routers/home.ts` and `transactions.ts`, `src/features/home/homeSections.ts`. Expo:
@@ -151,9 +150,9 @@ Places. Core: `packages/core/src/home.ts`, `gettingStarted` in `firstSteps.ts`. 
       list by day, edit sheet.
 - [x] **Both.** States: full, loading, no results (shows the periods where the search matches), empty. Delete
       with «Annulla».
-- [ ] **Tests.** Playwright: filter, edit, delete and undo. Maestro: `transfer-and-settlement.yaml`,
-      `edit-recurring-following.yaml`. (Playwright passes. The Maestro flows are updated; run them on a
-      device, then tick this line.)
+- [x] **Tests.** Playwright: filter, edit, delete and undo. Maestro: `transfer-and-settlement.yaml`,
+      `edit-recurring-following.yaml`. (Playwright passes. The Maestro flows pass on an iOS 26.5 simulator,
+      2026-12-06.)
 
 Places: `apps/web/app/(app)/transactions/`, `apps/mobile/app/(tabs)/transactions.tsx`,
 `apps/mobile/src/features/transactions/`, `packages/core/src/facets.ts`. Plans:
@@ -172,8 +171,8 @@ Places: `apps/web/app/(app)/transactions/`, `apps/mobile/app/(tabs)/transactions
 - [x] **Expo** (`app/(tabs)/stats.tsx`). Figure cards in a column (Spese fisse compact), Periodi with scroll and
       ‹ ›, calendar heat grid, Sankey, donut with list.
 - [x] **Both.** A tap or click on a day, or «Vedi le spese» with a category, opens the expenses under the chart.
-- [ ] **Tests.** Playwright: filter by category, open a day. Maestro: a new stats flow. (Playwright passes.
-      `stats.yaml` is new and `hidden-amounts.yaml` is updated; run them on a device, then tick this line.)
+- [x] **Tests.** Playwright: filter by category, open a day. Maestro: a new stats flow. (Playwright passes. The
+      Maestro flows pass on an iOS 26.5 simulator, 2026-12-06.)
 
 Places. Core: `packages/core/src/statsFigures.ts`, `forecastOccurrences` in `forecast.ts`. Web:
 `apps/web/app/(app)/stats/`, `src/server/trpc/routers/stats.ts`, `src/features/stats/statsSections.ts`. Expo:
@@ -189,9 +188,8 @@ Places. Core: `packages/core/src/statsFigures.ts`, `forecastOccurrences` in `for
 - [x] **Expo** (`app/(tabs)/accounts.tsx`, `app/account/`, `app/settings/archived-accounts.tsx`). Worth card
       without the group bar, groups, goals; full-screen detail; «Archivio» page with closed goals.
 - [x] **Both.** Archive detail is read-only, with «Ripristina» and «Annulla».
-- [ ] **Tests.** Playwright: open an account, archive and restore. Maestro: `amount-keypad-and-credit-card.yaml`. (Playwright passes.
-      The Maestro flows are updated, and `hidden-amounts.yaml` checks the goals; run them on a device, then tick
-      this line.)
+- [x] **Tests.** Playwright: open an account, archive and restore. Maestro: `amount-keypad-and-credit-card.yaml`.
+      (Playwright passes. The Maestro flows pass on an iOS 26.5 simulator, 2026-12-06.)
 
 Places. Core: `packages/core/src/views/accountViews.ts`, `accountSeries.ts`, `goalPlans.ts`, `views/goalPresets.ts`.
 UI: `packages/ui/src/charts/balanceLine.ts`. Web: `apps/web/app/(app)/accounts/`, `src/server/trpc/routers/accounts.ts`.
@@ -211,8 +209,8 @@ Expo: `apps/mobile/src/features/accounts/`. Plans: `docs/superpowers/plans/2026-
 - [x] **Web.** Forms in place of the detail. «Nuova transazione» from an account's detail opens the full form in
       place, with that account chosen.
 - [x] **Expo** (`app/account/`, `app/goal/`, `app/budget/`). Forms as sheets.
-- [ ] **Tests.** Playwright: create, edit, archive with undo. Maestro: `goal.yaml`, `budget.yaml`. (Playwright passes. The
-      Maestro flows are rewritten; run them on a device, then tick this line.)
+- [x] **Tests.** Playwright: create, edit, archive with undo. Maestro: `goal.yaml`, `budget.yaml`. (Playwright passes.
+      The Maestro flows pass on an iOS 26.5 simulator, 2026-12-06.)
 
 Places. Core: `packages/core/src/views/goalDraft.ts`, `views/budgetDraft.ts`, `views/goalPresets.ts`, `goalPlans.ts`;
 `@saldo/i18n/formText`. Web: `apps/web/app/(app)/accounts/`, `apps/web/app/(app)/profile/budgets/`,
@@ -239,9 +237,9 @@ Plans: `docs/superpowers/plans/2026-12-05-redesign-3-5{a,b,c}-*.md`.
 - [x] **Web.** Admin: accounts (detail, promote, revoke / restore, delete with the typed email), invites (the code
       once, with copy and QR; revoke), instance, server settings (name, registration mode, SMTP with a test
       email), MCP switch with usage numbers. Passkey, Connettori, Dati pages with the content of today.
-- [ ] **Tests.** Playwright: change the period, archive a category with move, import a CSV, admin delete. Maestro:
-      `settings.yaml`, `categories.yaml`, `tags.yaml`. (Playwright passes. These flows and
-      `edit-recurring-following.yaml` are updated; run them on a device, then tick this line.)
+- [x] **Tests.** Playwright: change the period, archive a category with move, import a CSV, admin delete. Maestro:
+      `settings.yaml`, `categories.yaml`, `tags.yaml`. (Playwright passes. The Maestro flows pass on an iOS 26.5
+      simulator, 2026-12-06.)
 
 Places. Core: `packages/core/src/recurrencePlans.ts`, `views/recurrenceList.ts`, `categoryPlans.ts`, `tagPlans.ts`,
 `io/importValues.ts`, `CYCLE_START_DAY_MAX` in `cycle.ts`. Web: `apps/web/app/(app)/profile/`, `app/(app)/admin/`,
@@ -262,9 +260,8 @@ Places. Core: `packages/core/src/recurrencePlans.ts`, `views/recurrenceList.ts`,
 - [x] **Both.** First run: how to start (fresh / import / restore) → period → cycle day → first account →
       balance → categories → done → Home with «Per iniziare». Error states: wrong invite code, email already
       used, passkey window closed.
-- [ ] **Tests.** Playwright: register and first run. Maestro: `onboarding-and-first-expense.yaml`, `guide.yaml`.
-      (Playwright passes. The Maestro flows and `budget.yaml` are updated; run them on a device, then tick this
-      line.)
+- [x] **Tests.** Playwright: register and first run. Maestro: `onboarding-and-first-expense.yaml`, `guide.yaml`.
+      (Playwright passes. The Maestro flows pass on an iOS 26.5 simulator, 2026-12-06.)
 
 Places. Core: `packages/core/src/firstRun.ts`, `firstRunDraft.ts`, `views/firstRunSummary.ts`, `registerSteps.ts`,
 `returnPath.ts`, `CYCLE_START_DAY_CHOICES` in `cycle.ts`, `importOpeningBalances` in `io/importPlan.ts`,
