@@ -7,8 +7,10 @@
 # ---------------
 # Run it with --seed: `apps/mobile/maestro/run.sh <udid> apps/mobile/maestro/edit-recurring-following.yaml --seed`.
 # The seeded app starts on the tabs, behind the first-run intro. The flow taps the intro away. It
-# reaches the upcoming occurrence through Transazioni and the next period: the recurrence detail is
-# the edit sheet now, and it lists no upcoming rows (plan 3.6g, G5).
+# creates a daily series and edits tomorrow's occurrence, which is in the «Upcoming» fold of
+# Transazioni. The period navigation stops at the current period (§6.15), and the recurrence detail
+# is the edit sheet now, which lists no upcoming rows (plan 3.6g, G5). So the flow cannot pass on
+# the last day of a period: tomorrow is then in the next period.
 # It uses the seeded account «Conto corrente» (demo data, not UI copy). Any account would do: this
 # flow creates the series it edits. The simulator runs in English.
 #
@@ -46,7 +48,7 @@ name: Edit a recurring transaction, this one and the following ones
       id: "tab-fab"
     timeout: 20000
 
-# 1. A monthly series, dated today. Saving with "Repeat" on turns the row into the first occurrence
+# 1. A daily series, dated today. Saving with "Repeat" on turns the row into the first occurrence
 #    of a new recurrence and materialises the rest up to the end of the period after this one.
 - tapOn:
     id: "tab-fab"
@@ -65,10 +67,17 @@ name: Edit a recurring transaction, this one and the following ones
     id: "txform-category-0"
 # The form does not pick an account for you.
 - tapOn: "Conto corrente"
-# "Repeat" is a chip row under the date (§6.16): "Every month" is the second chip. It is on screen
-# now, above the fold, so tap it before the form is swiped up.
+# "Repeat" is a chip row under the date (§6.16). It is on screen now, above the fold, so tap it before
+# the form is swiped up. «Other» opens the repeat sheet. «Custom» starts on «every 2 months»: «days»
+# and one «Less» make it «Every day».
 - tapOn:
-    id: "txform-repeat-monthly"
+    id: "txform-repeat-other"
+- tapOn:
+    id: "recurrence-preset-custom"
+- tapOn: "days"
+- tapOn: "Less"
+- assertVisible: "Every day · .*"
+- tapOn: "Close"
 # The description card starts under the pinned footer, and Maestro still finds it there. A plain tap
 # or `scrollUntilVisible` would land on the footer's «Add» button. Swipe the form up by hand.
 - swipe:
@@ -89,21 +98,37 @@ name: Edit a recurring transaction, this one and the following ones
     timeout: 10000
 - takeScreenshot: edit-recurring-01-created
 
-# 2. The next occurrence is a month out, in the next period. «In arrivo» stops at the end of the
-#    current period (§5.12, §6.15), so open the next period on Transazioni.
+# 2. The next occurrence is tomorrow. The period navigation stops at the current period (§6.15), so
+#    the occurrence to edit must be in this period: on the last day of a period the flow cannot pass.
+#    Transazioni folds the rows after today behind «Upcoming» (§5.12). Open the fold. An occurrence
+#    after today has the test id `transactions-row-<recurrence id>:<date>`, so the flow finds
+#    tomorrow's row by its date. The script uses the clock of the computer, which is the clock of the
+#    simulator.
+- evalScript: "${output.day = function (offset) { var d = new Date(); d.setDate(d.getDate() + offset); var two = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()); }}"
+- evalScript: "${output.today = output.day(0); output.tomorrow = output.day(1)}"
 - tapOn:
     id: "tab-transactions"
 - tapOn:
-    id: "period-next"
-- extendedWaitUntil:
-    visible: "Maestro rent.*"
-    timeout: 10000
-- tapOn: "Maestro rent.*"
+    id: "transactions-upcoming"
+- scrollUntilVisible:
+    element:
+      id: "transactions-row-.*:${output.tomorrow}"
+      text: "Maestro rent.*"
+    centerElement: true
+    timeout: 30000
 
-# 3. Edit that future occurrence and rename it. The description is what changes, not the amount:
-#    it is the one field whose new value can be asserted without knowing the device's locale.
+# 3. Edit that future occurrence and rename it. A tap on a row of Transazioni opens the edit form
+#    (redesign 3.2). The description is what changes, not the amount: it is the one field whose new
+#    value can be asserted without knowing the device's locale.
 - tapOn:
-    id: "transaction-edit"
+    id: "transactions-row-.*:${output.tomorrow}"
+    text: "Maestro rent.*"
+- extendedWaitUntil:
+    visible: "Edit transaction"
+    timeout: 10000
+- assertNotVisible:
+    text: "Today"
+    selected: true
 # The edit form has two pinned buttons, «Save» and «Delete». They cover the description card, so swipe
 # the form up first. A tap on the covered field would press «Delete», which deletes the row at once.
 - swipe:
@@ -125,27 +150,29 @@ name: Edit a recurring transaction, this one and the following ones
 - tapOn:
     id: "recurrence-scope-this-and-following"
 
-# 5. Back on the list. If the detail of the occurrence that was just tombstoned stays open, leave it.
-- runFlow:
-    when:
-      visible:
-        id: "transaction-edit"
-    commands:
-      - tapOn:
-          id: "back-button"
-# The edit starts a new series from this occurrence on, under the new description.
+# 5. Back on the list, where tomorrow's row was. The edit starts a new series from tomorrow on, under
+#    the new description. The edited row is a recorded row now, so its test id has no date.
 - extendedWaitUntil:
     visible: "Maestro moved.*"
     timeout: 10000
-- takeScreenshot: edit-recurring-02-next-period
-# The row recorded today is untouched, in the current period.
-- tapOn:
-    id: "period-previous"
+- takeScreenshot: edit-recurring-02-edited
+# The row recorded today is untouched. It is the only row left with the old description.
+- scrollUntilVisible:
+    element:
+      id: "transactions-group-${output.today}"
+    centerElement: true
+    timeout: 30000
 - assertVisible: "Maestro rent.*"
-- takeScreenshot: edit-recurring-03-this-period
+- takeScreenshot: edit-recurring-03-today
 
 # 6. Ricorrenti from the Transazioni card: the back button names the screen behind (G1). The new
-#    series is live; the old one ended the day before the edited date, so it is under «Finite».
+#    series is live; the old one ended the day before the edited date, so it is under «Finite». The
+#    card is at the top of the list.
+- scrollUntilVisible:
+    element:
+      id: "transactions-recurrences"
+    direction: UP
+    timeout: 30000
 - tapOn:
     id: "transactions-recurrences"
 - assertVisible:
