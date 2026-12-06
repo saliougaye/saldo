@@ -1,17 +1,20 @@
+import type { IconName } from '@saldo/ui';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useServer } from '../../src/auth/ServerProvider';
 import { Card } from '../../src/components/Card';
-import { ListRow } from '../../src/components/ListRow';
+import { IconBox, ListRow } from '../../src/components/ListRow';
 import { Screen } from '../../src/components/Screen';
 import { StepChunk, StepHeader } from '../../src/features/onboarding/StepHeader';
 import { useOnboarding } from '../../src/features/onboarding/state';
+import { useFirstRunStep } from '../../src/features/onboarding/steps';
 import { useTheme } from '../../src/theme/ThemeProvider';
 
 /**
- * §6.29, before step 1: where the data comes from. Asked first because the answer changes the
- * steps — an import brings its own accounts and categories, and a backup brings everything.
+ * §6.29, the first step (redesign 3.7, E7): where the data comes from. Dot 1 of the first run (A1).
+ * Asked first because the answer changes the steps — an import brings its own accounts and
+ * categories, and a backup brings everything. A tap answers and goes on: the step has no button (D9).
  */
 export default function StartStep() {
   const theme = useTheme();
@@ -19,6 +22,10 @@ export default function StartStep() {
   const { t } = useTranslation();
   const { setDraft } = useOnboarding();
   const { status } = useServer();
+  // Both paths go on to the period step.
+  const step = useFirstRunStep('start');
+  // The icons of the same rows in Profilo (D9).
+  const lead = (name: IconName) => <IconBox name={name} colour={theme.palette.textMuted} />;
 
   return (
     <Screen>
@@ -26,6 +33,7 @@ export default function StartStep() {
           stays open. After a sign-in there is none: going back would mean leaving the account. */}
       <StepHeader
         back={status === 'signed-out'}
+        step={step.position}
         title={t('onboarding.startTitle')}
         body={t('onboarding.startBody')}
       />
@@ -37,9 +45,10 @@ export default function StartStep() {
                 testID="onboarding-start-fresh"
                 title={t('onboarding.startFresh')}
                 subtitle={t('onboarding.startFreshHint')}
+                leading={lead('plus')}
                 onPress={() => {
                   setDraft({ path: 'fresh', importPlan: null });
-                  router.push('/period');
+                  step.goNext();
                 }}
                 chevron
               />
@@ -51,9 +60,10 @@ export default function StartStep() {
                 title={t('onboarding.startImport')}
                 subtitle={t('onboarding.startImportHint')}
                 subtitleLines={2}
+                leading={lead('arrowDL')}
                 onPress={() => {
                   setDraft({ path: 'import' });
-                  router.push('/period');
+                  step.goNext();
                 }}
                 chevron
               />
@@ -65,7 +75,8 @@ export default function StartStep() {
                 title={t('onboarding.startRestore')}
                 subtitle={t('onboarding.startRestoreHint')}
                 subtitleLines={2}
-                // The backup carries its own settings, so the boot router takes it to the tabs.
+                leading={lead('inbox')}
+                // The backup carries its own settings, so the boot router takes it to the tabs. As today.
                 onPress={() => router.push('/profile/restore')}
                 chevron
               />

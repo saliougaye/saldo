@@ -1249,7 +1249,7 @@ git commit -m "feat(mobile): first-run steps from core and the «Tutto pronto» 
 - Modify: `apps/mobile/app/(onboarding)/period.tsx` (whole file, lines 1–102)
 - Modify: `apps/mobile/app/(onboarding)/cycle-day.tsx` (whole file, lines 1–111)
 
-- [ ] **Step 1: Replace `start.tsx`**
+- [x] **Step 1: Replace `start.tsx`**
 
 Replace the whole file `apps/mobile/app/(onboarding)/start.tsx` with:
 
@@ -1345,7 +1345,7 @@ export default function StartStep() {
 }
 ```
 
-- [ ] **Step 2: Replace `period.tsx`**
+- [x] **Step 2: Replace `period.tsx`**
 
 Replace the whole file `apps/mobile/app/(onboarding)/period.tsx` with:
 
@@ -1437,7 +1437,7 @@ export default function PeriodStep() {
 }
 ```
 
-- [ ] **Step 3: Replace `cycle-day.tsx`**
+- [x] **Step 3: Replace `cycle-day.tsx`**
 
 Replace the whole file `apps/mobile/app/(onboarding)/cycle-day.tsx` with:
 
@@ -1459,7 +1459,7 @@ import { useTheme } from '../../src/theme/ThemeProvider';
 /** The grid lays the choices out a week to a row, as a calendar does. */
 const DAYS_PER_ROW = 7;
 
-/** `CYCLE_START_DAY_CHOICES` (1–28, redesign 3.7 E9) in rows: the app never writes the last day itself. */
+/** `CYCLE_START_DAY_CHOICES` (redesign 3.7 E9) in rows: the app never writes the last day itself. */
 const ROWS = Array.from(
   { length: Math.ceil(CYCLE_START_DAY_CHOICES.length / DAYS_PER_ROW) },
   (_, row) => CYCLE_START_DAY_CHOICES.slice(row * DAYS_PER_ROW, (row + 1) * DAYS_PER_ROW),
@@ -1565,12 +1565,13 @@ export default function CycleDayStep() {
 }
 ```
 
-- [ ] **Step 4: Check that no 28 is left**
+- [x] **Step 4: Check that no 28 is left**
 
 Run: `rtk proxy grep -rn "28" "apps/mobile/app/(onboarding)" apps/mobile/src/features/onboarding`
-Expected: no match (E9: no hard-coded 28 in the app).
+Expected: no match (E9: no hard-coded 28 in the app). A comment counts too: the comment above `ROWS` names the
+constant, not its last day.
 
-- [ ] **Step 5: Typecheck, lint and commit**
+- [x] **Step 5: Typecheck, lint and commit**
 
 Run: `rtk proxy pnpm --filter mobile typecheck`
 Expected: no `error TS`.

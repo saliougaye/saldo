@@ -1,101 +1,84 @@
 import { PERIOD_KINDS, type PeriodKind, periodContaining, todayLocal } from '@saldo/core';
 import { formatDayMonth } from '@saldo/i18n';
-import { useRouter } from 'expo-router';
-import { Fragment, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { Card } from '../../src/components/Card';
-import { ListRow } from '../../src/components/ListRow';
+import { ChoiceTiles } from '../../src/components/form';
 import { Screen } from '../../src/components/Screen';
 import { StepFooter } from '../../src/features/onboarding/StepFooter';
-import { StepChunk, StepHeader } from '../../src/features/onboarding/StepHeader';
-import { ONBOARDING_STEPS, useOnboarding } from '../../src/features/onboarding/state';
+import { CHUNK, StepChunk, StepHeader } from '../../src/features/onboarding/StepHeader';
+import { useOnboarding } from '../../src/features/onboarding/state';
+import { useFirstRunStep } from '../../src/features/onboarding/steps';
 import { useAppLocale } from '../../src/i18n/useAppLocale';
-import { Icon } from '../../src/theme/Icon';
 import { Text } from '../../src/theme/Text';
 import { useTheme } from '../../src/theme/ThemeProvider';
 
 /**
- * §6.29 step 1: how the user tracks spending. The month is the default because it needs no
- * decision; the pay cycle is the one kind that asks a second question, and that question gets a
- * screen of its own (`cycle-day`) under the same step number — one screen, one thing to decide.
+ * §6.29: how the user tracks spending, as the mockup's tiles (redesign 3.7, D5), in `PERIOD_KINDS` order (A15).
+ * The month is the default (E8). The pay cycle asks a second question on a screen of its own (`cycle-day`), so the
+ * dots and the next step follow the tile.
  */
 export default function PeriodStep() {
   const theme = useTheme();
-  const router = useRouter();
   const { t } = useTranslation();
+  const locale = useAppLocale();
   const { draft, setDraft } = useOnboarding();
   const [kind, setKind] = useState<PeriodKind>(draft.periodKind);
-  const locale = useAppLocale();
-  // The cycle has no day yet; its timeline waits for the next screen.
-  const preview =
-    kind === 'cycle'
-      ? null
-      : periodContaining({ kind, startDay: draft.cycleStartDay }, todayLocal());
+  const step = useFirstRunStep('period', kind);
+  const today = useMemo(() => todayLocal(), []);
+  // D8: every kind shows what it means today; the pay cycle with the draft's day.
+  const range = periodContaining({ kind, startDay: draft.cycleStartDay }, today);
 
   return (
     <Screen
       footer={
         <StepFooter
           testID="onboarding-period-continue"
-          label={t('common.continue')}
+          label={step.actionLabel}
           onPress={() => {
             setDraft({ periodKind: kind });
-            if (kind === 'cycle') router.push('/cycle-day');
-            else router.push(draft.path === 'import' ? '/import-currency' : '/account-details');
+            step.goNext();
           }}
         />
       }
     >
       <StepHeader
-        step={{ current: 1, total: ONBOARDING_STEPS }}
+        step={step.position}
         title={t('onboarding.periodTitle')}
         body={t('onboarding.periodBody')}
       />
       <StepChunk>
-        <Card padded={false}>
-          <View style={{ paddingHorizontal: theme.layout.cardPadding, paddingVertical: 4 }}>
-            {PERIOD_KINDS.map((value, index) => (
-              <Fragment key={value}>
-                {/* A rule between choices, as the design draws them. */}
-                {index > 0 ? (
-                  <View style={{ height: 1, backgroundColor: theme.palette.border }} />
-                ) : null}
-                {/* 13pt above and below, the design's row height for a choice list. */}
-                <View style={{ paddingVertical: 5 }}>
-                  <ListRow
-                    title={t(`period.kind_${value}`)}
-                    subtitle={t(`period.kindBody_${value}`)}
-                    trailing={
-                      value === kind ? (
-                        <Icon name="check" size={18} color={theme.palette.accent} />
-                      ) : undefined
-                    }
-                    onPress={() => setKind(value)}
-                  />
-                </View>
-              </Fragment>
-            ))}
-          </View>
-          {/* What the choice means today, as the card's last line: it belongs to the choice. */}
-          {preview === null ? null : (
-            <View
-              style={{
-                borderTopWidth: 1,
-                borderTopColor: theme.palette.border,
-                paddingHorizontal: theme.layout.cardPadding,
-                paddingVertical: 12,
-              }}
-            >
-              <Text color="textMuted" size="footnote">
-                {t('onboarding.periodTimeline', {
-                  start: formatDayMonth(preview.start, locale),
-                  end: formatDayMonth(preview.end, locale),
-                })}
-              </Text>
-            </View>
-          )}
-        </Card>
+        <View accessibilityRole="radiogroup" accessibilityLabel={t('period.kind')}>
+          <ChoiceTiles
+            tiles={PERIOD_KINDS.map((value) => ({
+              value,
+              title: t(`period.kind_${value}`),
+              note: t(`period.kindBody_${value}`),
+              testID: `onboarding-period-${value}`,
+            }))}
+            selected={kind}
+            onSelect={setKind}
+          />
+        </View>
+      </StepChunk>
+      <StepChunk index={CHUNK.content + 1}>
+        {/* The mockup's `.xtl`: what the choice means today, in a raised box under the tiles. */}
+        <View
+          style={{
+            marginTop: 12,
+            paddingHorizontal: theme.layout.cardPadding,
+            paddingVertical: 12,
+            borderRadius: theme.radii.input,
+            backgroundColor: theme.palette.raised,
+          }}
+        >
+          <Text color="textMuted" size="footnote">
+            {t('onboarding.periodTimeline', {
+              start: formatDayMonth(range.start, locale),
+              end: formatDayMonth(range.end, locale),
+            })}
+          </Text>
+        </View>
       </StepChunk>
     </Screen>
   );
