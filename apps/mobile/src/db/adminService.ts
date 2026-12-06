@@ -176,12 +176,14 @@ export function archiveCategory(
     if (plan === null) return null;
     const { moveToId } = input;
     if (moveToId !== null) {
-      for (const id of plan.moveTransactionIds) {
-        repos.transactions.update(id, { categoryId: moveToId });
-      }
-      for (const row of plan.moveRecurrenceIds.map((id) => repos.recurrences.byId(id))) {
-        if (row === null) continue;
-        repos.recurrences.update(row.id, { template: { ...row.template, categoryId: moveToId } });
+      for (const move of plan.moves) {
+        for (const id of move.transactionIds) {
+          repos.transactions.update(id, { categoryId: moveToId });
+        }
+        for (const row of move.recurrenceIds.map((id) => repos.recurrences.byId(id))) {
+          if (row === null) continue;
+          repos.recurrences.update(row.id, { template: { ...row.template, categoryId: moveToId } });
+        }
       }
     }
     for (const edit of plan.budgetEdits) {
@@ -210,14 +212,14 @@ export function undoArchiveCategory(
   nowMs: number,
 ): boolean {
   return db.transaction(() => {
-    const recurrences = undo.movedRecurrenceIds
+    const transactionIds = undo.moves.flatMap((move) => move.transactionIds);
+    const recurrences = undo.moves
+      .flatMap((move) => move.recurrenceIds)
       .map((id) => repos.recurrences.byId(id))
       .filter(present);
     const state = {
       categories: repos.categories.list(),
-      transactions: undo.movedTransactionIds
-        .map((id) => repos.transactions.byId(id))
-        .filter(present),
+      transactions: transactionIds.map((id) => repos.transactions.byId(id)).filter(present),
       recurrences,
       budgets: undo.budgets.map((edit) => repos.budgets.byId(edit.id)).filter(present),
     };
@@ -225,13 +227,16 @@ export function undoArchiveCategory(
     for (const id of undo.archivedCategoryIds) {
       repos.categories.update(id, { archivedAt: null });
     }
-    for (const id of undo.movedTransactionIds) {
-      repos.transactions.update(id, { categoryId: undo.categoryId });
-    }
-    for (const row of recurrences) {
-      repos.recurrences.update(row.id, {
-        template: { ...row.template, categoryId: undo.categoryId },
-      });
+    // Each row goes back to the category it left: a child's row to the child (3.6i, I8).
+    for (const move of undo.moves) {
+      for (const id of move.transactionIds) {
+        repos.transactions.update(id, { categoryId: move.fromId });
+      }
+      for (const id of move.recurrenceIds) {
+        const row = repos.recurrences.byId(id);
+        if (row === null) continue;
+        repos.recurrences.update(id, { template: { ...row.template, categoryId: move.fromId } });
+      }
     }
     for (const edit of undo.budgets) {
       repos.budgets.update(edit.id, { categoryIds: edit.categoryIdsBefore });

@@ -170,7 +170,7 @@ export const archiveCategoryTool: WriteToolSpec<ArchiveCategoryInput, ArchivedOu
   name: 'archive_category',
   title: 'Archive or restore a category',
   description:
-    'Archive a category (action "archive") or bring an archived one back (action "restore"). Pass its id and updatedAt exactly as list_categories returned them. Archiving a parent archives its subcategories too. With moveToId (a live category of the same direction from list_categories, not one of its own subcategories), every transaction, recurring template and budget that uses the category moves to that one, in the same write; without it, transactions keep the archived category. A subcategory cannot be restored while its parent is archived. Restoring moves nothing back.',
+    'Archive a category (action "archive") or bring an archived one back (action "restore"). Pass its id and updatedAt exactly as list_categories returned them. Archiving a parent archives its subcategories too. With moveToId (a live category of the same direction from list_categories, not one of its own subcategories), every transaction, recurring template and budget that uses the category or one of its subcategories moves to that one, in the same write. Without it, transactions keep the archived category, and the archive is refused while a recurring template or a budget uses it. A subcategory cannot be restored while its parent is archived. Restoring moves nothing back.',
   scope: 'write',
   input: archiveCategoryInput,
   output: archivedOutput,

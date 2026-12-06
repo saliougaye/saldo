@@ -47,6 +47,7 @@ export const profileMenuProcedure = userProcedure.query(async ({ ctx }) => {
   const categories = categoryListView({
     categories: data.categories,
     transactions: data.transactions,
+    recurrences: data.recurrences,
     budgets: data.budgets,
   });
   const recurrences = recurrenceListView(data.recurrences, today);

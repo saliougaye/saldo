@@ -594,18 +594,23 @@ row its old tags. It is refused when a row changed since, or when a new tag took
 - Sections Uscite / Entrate, children indented (32px, 26px icon box, 13px text), with usage count "N voci".
 - "Riordina" toggles drag handles (`react-native-reorderable-list` or `react-native-draggable-flatlist`). Reorder
   within a sibling group only.
-- **Delete is not offered.** Archive sheet: "Questa categoria non si può eliminare · N transazioni usano questa
-  categoria". Optional "Sposta le transazioni in" target (same direction, not self). Confirm "Sposta e archivia" /
-  "Archivia". Moving rewrites `categoryId` on affected transactions (and budgets' `categoryIds`). A category with
-  0 uses can be archived directly. Archived categories are listed under "Archiviate" with "Ripristina".
+- **Delete is not offered.** The **uses** of a category are the live transactions, the live recurrence templates
+  (ended series too) and the live budgets that name the category or one of its live subcategories (3.6i; the user
+  reported the bug on 2026-12-06). A category with 0 uses can be archived directly. When a category has uses, the
+  confirm shows the three counts and asks for «Sposta in»: a live category of the same direction, not the category
+  and not one of its subcategories. The apps always ask for it. Core refuses an archive without a target while a
+  template or a budget uses the category (`moveRequired`), because a template would make new rows on an archived
+  category. Without a target, transactions keep the archived category (the MCP tool only). Moving rewrites
+  `categoryId` on the transactions and the templates, and `categoryIds` on the budgets. Archived categories are
+  listed under "Archiviate" with "Ripristina".
 - The category form has a "Budget mensile" toggle + amount. On save, it creates or updates a single-category `cycle` budget.
 
 **Redesign 3.6.** Categorie is one list for each direction. Each main category shows its subcategories under it,
 with arrows to change the order. A subcategory takes the icon and the colour of its parent (`categoryLook`). The
 form has «Budget (facoltativo)»: one amount for a main expense category; empty means no budget
-(`categoryBudgetPlan`). «Archivia» archives the subcategories too. With «Sposta le transazioni in», the category's
-own transactions, recurrence templates and budgets move (`planArchiveCategory`). «Archivia» has «Annulla» for 60
-seconds (`canUndoArchiveCategory`).
+(`categoryBudgetPlan`). «Archivia» archives the subcategories too. With «Sposta in», the transactions, recurrence
+templates and budgets of the category and of its subcategories move (`planArchiveCategory`). «Annulla» puts each row
+back on the category it left. «Archivia» has «Annulla» for 60 seconds (`canUndoArchiveCategory`).
 
 ### 5.12 Transactions list behaviour
 

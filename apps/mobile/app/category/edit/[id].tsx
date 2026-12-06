@@ -1,4 +1,4 @@
-import type { ArchiveCategoryUndo, CategoryListRow } from '@saldo/core';
+import { type ArchiveCategoryUndo, archiveMovedCount, type CategoryListRow } from '@saldo/core';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -53,7 +53,7 @@ export default function EditCategory() {
         ? t('categories.archivedToast', { name: category.name })
         : t('categories.movedArchivedToast', {
             name: category.name,
-            count: undo.movedTransactionIds.length,
+            count: archiveMovedCount(undo.moves),
           }),
       {
         label: t('common.undo'),

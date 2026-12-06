@@ -261,7 +261,18 @@ describe('archiveCategory with «Annulla» (redesign 3.6, D4)', () => {
     });
     expect(repos.recurrences.byId('rec-1')?.template.categoryId).toBe('cat-other');
     expect(undo?.archivedCategoryIds).toEqual(['cat-market', 'cat-food']);
-    expect(undo?.movedRecurrenceIds).toEqual(['rec-1']);
+    expect(undo?.moves).toEqual([
+      { fromId: 'cat-food', transactionIds: [], recurrenceIds: ['rec-1'] },
+    ]);
+  });
+
+  it('is refused without a target while a template uses the category (bug 3.6i)', () => {
+    const { db, repos } = setup();
+    recurrence(repos, 'rec-1', 'cat-other');
+    expect(() =>
+      archiveCategory(db, repos, { categoryId: 'cat-other', moveToId: null, nowIso: NOW }),
+    ).toThrow(/moveRequired/);
+    expect(repos.categories.byId('cat-other')?.archivedAt).toBeNull();
   });
 
   it('returns null for a category that is archived already', () => {

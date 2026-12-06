@@ -910,7 +910,7 @@ in the same commit. The confirm screens change in Tasks 10 and 15.
   `apps/mobile/app/category/edit/[id].tsx:50-57`
 - Modify: `docs/superpowers/specs/2026-09-10-saldo-poc-spec.md` §5.11
 
-- [ ] **Step 1: Write the failing core tests**
+- [x] **Step 1: Write the failing core tests**
 
 In `packages/core/src/categoryPlans.test.ts`:
 
@@ -1084,12 +1084,12 @@ At the end of the test `'refuses a crafted token: …'`, add:
     expect(canUndoArchiveCategory({ ...undo, moveToId: 'bar' }, state, NOW)).toBe(false);
 ```
 
-- [ ] **Step 2: Run them and make sure that they fail**
+- [x] **Step 2: Run them and make sure that they fail**
 
 Run: `rtk proxy pnpm --filter @saldo/core exec vitest run src/categoryPlans.test.ts`
 Expected: FAIL (type errors: `recurrences`, `archive`, `moves`, `archiveMovedCount`, `moveRequired` do not exist).
 
-- [ ] **Step 3: Change the list view**
+- [x] **Step 3: Change the list view**
 
 In `packages/core/src/categoryPlans.ts`, keep the imports. Replace the lines from `/** One row of Categorie` to the
 end of `categoryListView` (lines 8–61) with:
@@ -1218,7 +1218,7 @@ export function categoryListView(input: {
 }
 ```
 
-- [ ] **Step 4: Change the archive and its undo**
+- [x] **Step 4: Change the archive and its undo**
 
 In `packages/core/src/categoryPlans.ts`, replace everything from `export interface ArchiveCategoryPlan {` to the end of
 the file with:
@@ -1415,7 +1415,7 @@ export function canUndoArchiveCategory(
 }
 ```
 
-- [ ] **Step 5: Add `moveRequired` to the MCP refusals**
+- [x] **Step 5: Add `moveRequired` to the MCP refusals**
 
 In `packages/core/src/assistant/write/shared.ts`, add `| 'moveRequired'` after `| 'moveInvalid'` in
 `WriteRefusalCode`, and add this entry after `moveInvalid` in `ERRORS`:
@@ -1430,12 +1430,12 @@ In `packages/core/src/assistant/write/categories.ts:173`, in the description of 
 with
 `every transaction, recurring template and budget that uses the category or one of its subcategories moves to that one, in the same write. Without it, transactions keep the archived category, and the archive is refused while a recurring template or a budget uses it.`
 
-- [ ] **Step 6: Run the core suite**
+- [x] **Step 6: Run the core suite**
 
 Run: `rtk proxy pnpm --filter @saldo/core test`
 Expected: PASS.
 
-- [ ] **Step 7: Fix the web server**
+- [x] **Step 7: Fix the web server**
 
 In `apps/web/src/server/write/categories.ts`:
 
@@ -1565,7 +1565,7 @@ In `apps/web/src/features/categories/writeErrors.ts`, add `error_moveRequired: s
 In `apps/web/src/server/trpc/routers/profile/categories.ts:31-35` and `apps/web/src/server/trpc/routers/profile/menu.ts:47-51`,
 add `recurrences: data.recurrences,` to the `categoryListView({ … })` input, after `transactions`.
 
-- [ ] **Step 8: Fix the web tests**
+- [x] **Step 8: Fix the web tests**
 
 In `apps/web/src/server/trpc/routers/profile/categories.test.ts:115-116`, replace the two lines
 `{ movedTransactionIds: [] },` and `{ movedRecurrenceIds: ['rec-x'] },` with:
@@ -1616,7 +1616,7 @@ In `apps/web/src/server/write/categories.test.ts`:
 Run: `rtk proxy pnpm --filter web exec vitest run src/server/write/categories.test.ts src/server/trpc/routers/profile/categories.test.ts src/server/trpc/routers/profile/menu.test.ts`
 Expected: PASS.
 
-- [ ] **Step 9: Fix the phone service and its callers**
+- [x] **Step 9: Fix the phone service and its callers**
 
 In `apps/mobile/src/db/adminService.ts`, in `archiveCategory`, replace the `if (moveToId !== null) { … }` block with:
 
@@ -1702,7 +1702,7 @@ In `apps/mobile/src/features/profile/useProfileMenu.ts:41`, replace the call wit
 Run: `rtk proxy pnpm --filter mobile exec jest src/db/adminService.test.ts`
 Expected: PASS.
 
-- [ ] **Step 10: Amend the spec**
+- [x] **Step 10: Amend the spec**
 
 In §5.11, replace the bullet that starts with `- **Delete is not offered.**` (four lines, to `with "Ripristina".`)
 with:
@@ -1724,7 +1724,7 @@ In the paragraph «**Redesign 3.6.**» of §5.11, replace
 with
 `With «Sposta in», the transactions, recurrence templates and budgets of the category and of its subcategories move (`planArchiveCategory`). «Annulla» puts each row back on the category it left.`
 
-- [ ] **Step 11: Typecheck and commit**
+- [x] **Step 11: Typecheck and commit**
 
 Run: `rtk proxy pnpm typecheck`
 Expected: no `error TS`. The web `CategoryFormCard` and the phone `ArchiveCategoryConfirm` still read `row.uses`:

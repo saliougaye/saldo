@@ -352,6 +352,7 @@ describe('archiveCategoryWithUndo and undoArchiveCategory (redesign 3.6, D4)', (
     await category('cat-health');
     await category('cat-gym', { parentId: 'cat-sport' });
     await transaction('tx-1', 'cat-sport');
+    await transaction('tx-gym', 'cat-gym');
     await recurrence('rec-1', 'cat-sport');
     await budget('bud-1', ['cat-sport', 'cat-health']);
     const result = await archiveCategoryWithUndo(
@@ -361,7 +362,7 @@ describe('archiveCategoryWithUndo and undoArchiveCategory (redesign 3.6, D4)', (
       FIXTURE_NOW,
     );
     if (!result.ok || result.undo === null) throw new Error('archive');
-    expect(result.moved).toBe(1);
+    expect(result.moved).toBe(2);
     return result.undo;
   }
 
@@ -370,6 +371,9 @@ describe('archiveCategoryWithUndo and undoArchiveCategory (redesign 3.6, D4)', (
     expect((await data()).budgets.find((row) => row.id === 'bud-1')?.categoryIds).toEqual([
       'cat-health',
     ]);
+    expect((await data()).transactions.find((row) => row.id === 'tx-gym')?.categoryId).toBe(
+      'cat-health',
+    );
 
     expect(await undoArchiveCategory(harness.db, userId, undo, soon)).toEqual({ ok: true });
 
@@ -377,6 +381,8 @@ describe('archiveCategoryWithUndo and undoArchiveCategory (redesign 3.6, D4)', (
     expect(after.categories.find((row) => row.id === 'cat-sport')?.archivedAt).toBeNull();
     expect(after.categories.find((row) => row.id === 'cat-gym')?.archivedAt).toBeNull();
     expect(after.transactions.find((row) => row.id === 'tx-1')?.categoryId).toBe('cat-sport');
+    // The row of the child goes back to the child, not to the parent (3.6i, I8).
+    expect(after.transactions.find((row) => row.id === 'tx-gym')?.categoryId).toBe('cat-gym');
     expect(after.recurrences.find((row) => row.id === 'rec-1')?.template.categoryId).toBe(
       'cat-sport',
     );
@@ -401,6 +407,21 @@ describe('archiveCategoryWithUndo and undoArchiveCategory (redesign 3.6, D4)', (
       ok: false,
       error: 'conflict',
     });
+  });
+
+  it('refuses an archive without a target while a template uses the category (bug 3.6i: it archived with 0 transactions and left the template behind)', async () => {
+    await onboarded();
+    await category('cat-sport');
+    await recurrence('rec-1', 'cat-sport');
+    expect(
+      await archiveCategoryWithUndo(
+        harness.db,
+        userId,
+        { id: 'cat-sport', moveToId: null },
+        FIXTURE_NOW,
+      ),
+    ).toEqual({ ok: false, error: 'moveRequired' });
+    expect((await find('cat-sport'))?.archivedAt).toBeNull();
   });
 
   it('keeps the old result for the MCP tools', async () => {

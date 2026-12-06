@@ -38,7 +38,7 @@ export function useProfileMenu(): ProfileMenu {
   const { views: goals } = useGoalViews();
   return useMemo(() => {
     // A row count does not depend on transactions (F6).
-    const list = categoryListView({ categories, transactions: [], budgets });
+    const list = categoryListView({ categories, transactions: [], recurrences: [], budgets });
     const rows = [...list.expense, ...list.income];
     const language = settings?.language ?? 'system';
     return {

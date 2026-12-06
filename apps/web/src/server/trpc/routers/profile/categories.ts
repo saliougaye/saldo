@@ -31,6 +31,7 @@ export const profileCategoriesRouter = router({
       view: categoryListView({
         categories: data.categories,
         transactions: data.transactions,
+        recurrences: data.recurrences,
         budgets: data.budgets,
       }),
       categories: data.categories,

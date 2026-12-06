@@ -112,8 +112,8 @@ describe('profile.categories (redesign 3.6)', () => {
       { moveToId: null },
       { archivedAt: '2026-09-29T09:00:00.000Z' },
       { archivedCategoryIds: [] },
-      { movedTransactionIds: [] },
-      { movedRecurrenceIds: ['rec-x'] },
+      { moves: [] },
+      { moves: [{ fromId: 'cat-sport', transactionIds: [], recurrenceIds: ['rec-x'] }] },
       {
         budgets: [{ id: 'b', categoryIdsBefore: ['cat-sport'], categoryIdsAfter: ['cat-health'] }],
       },

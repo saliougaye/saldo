@@ -88,7 +88,8 @@ export type WriteRefusalCode =
   | 'parentArchived'
   | 'taken'
   | 'parentInvalid'
-  | 'moveInvalid';
+  | 'moveInvalid'
+  | 'moveRequired';
 
 /** Every `missing` the server's write functions answer: the forms' own "what is missing" names. */
 export type WriteMissingCode = MissingField | BudgetMissing | GoalMissing;
@@ -134,6 +135,8 @@ const ERRORS: Record<WriteRefusalCode, (subject: WriteSubject) => string> = {
     'The parent must be a live top-level category of the same direction, other than the category itself. A category with subcategories cannot get a parent, and a subcategory cannot be restored while its parent is archived.',
   moveInvalid: () =>
     'moveToId must be a live category of the same direction that is neither the category being archived nor one of its subcategories.',
+  moveRequired: () =>
+    'A recurring template or a budget still uses this category or one of its subcategories. Pass moveToId, a live category of the same direction from list_categories, so they move with the archive.',
 };
 
 const MISSING: Record<WriteMissingCode, string> = {

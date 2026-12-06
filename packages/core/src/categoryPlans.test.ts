@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   archiveCategoryUndo,
+  archiveMovedCount,
   canRestoreCategory,
   canUndoArchiveCategory,
   categoryBudgetPlan,
@@ -107,6 +108,7 @@ describe('categoryListView (redesign 3.6)', () => {
     const view = categoryListView({
       categories: CATEGORIES,
       transactions: TRANSACTIONS,
+      recurrences: [recurrence('r-bar', 'bar')],
       budgets: BUDGETS,
     });
     expect(view.expense.map((row) => row.category.id)).toEqual(['food', 'home']);
@@ -117,6 +119,23 @@ describe('categoryListView (redesign 3.6)', () => {
     expect(view.expense[1]?.budget).toBeNull();
     expect(view.income.map((row) => row.category.id)).toEqual(['salary']);
     expect(view.archivedCount).toBe(1);
+  });
+
+  it('counts what «Archivia» takes: transactions, templates and budgets of the category and its children (3.6i, U5)', () => {
+    const view = categoryListView({
+      categories: CATEGORIES,
+      transactions: TRANSACTIONS,
+      recurrences: [recurrence('r-bar', 'bar')],
+      budgets: BUDGETS,
+    });
+    expect(view.expense[0]?.archive).toEqual({ transactions: 2, recurrences: 1, budgets: 2 });
+    expect(view.expense[0]?.children[0]?.archive).toEqual({
+      transactions: 1,
+      recurrences: 1,
+      budgets: 0,
+    });
+    // «home» has no transaction, but the shared budget holds it.
+    expect(view.expense[1]?.archive).toEqual({ transactions: 0, recurrences: 0, budgets: 1 });
   });
 });
 
@@ -189,24 +208,72 @@ describe('planArchiveCategory', () => {
     budgets: BUDGETS,
   };
 
-  it('archives the children with the category and moves its own rows, budgets without duplicates', () => {
-    expect(planArchiveCategory(input)).toEqual({
+  it('archives the children with the category and moves their rows too, budgets without duplicates (3.6i, U5)', () => {
+    const result = planArchiveCategory(input);
+    expect(result).toEqual({
       ok: true,
       plan: {
         archiveCategoryIds: ['bar', 'food'],
-        moveTransactionIds: ['t1'],
-        moveRecurrenceIds: ['r-food'],
+        moves: [
+          { fromId: 'bar', transactionIds: ['t2'], recurrenceIds: [] },
+          { fromId: 'food', transactionIds: ['t1'], recurrenceIds: ['r-food'] },
+        ],
         budgetEdits: [
           { id: 'b-food', categoryIds: ['home'], previousCategoryIds: ['food'] },
           { id: 'b-mix', categoryIds: ['home'], previousCategoryIds: ['food', 'home'] },
         ],
       },
     });
+    // The confirm says what moves: the toast count is the same number.
+    expect(result.ok && result.plan !== null && archiveMovedCount(result.plan.moves)).toBe(2);
   });
 
-  it('moves nothing without a target, and refuses a child, the other direction or an unknown id', () => {
-    const plain = planArchiveCategory({ ...input, moveToId: null });
-    expect(plain.ok && plain.plan?.moveTransactionIds).toEqual([]);
+  it('leaves a child that was archived before with its own rows', () => {
+    const retro = category('retro', { parentId: 'food', archivedAt: '2026-02-01T10:00:00.000Z' });
+    const result = planArchiveCategory({
+      ...input,
+      categories: [...CATEGORIES, retro],
+      transactions: [...TRANSACTIONS, transaction('t-retro', 'retro')],
+    });
+    if (!result.ok || result.plan === null) throw new Error('no plan');
+    expect(result.plan.archiveCategoryIds).toEqual(['bar', 'food']);
+    expect(result.plan.moves.flatMap((move) => move.transactionIds)).not.toContain('t-retro');
+  });
+
+  it('refuses an archive without a target while a template or a budget uses the category (bug 3.6i: a category with 0 transactions archived and left them behind)', () => {
+    const lone = category('lone', { sortOrder: 2 });
+    const base = {
+      categoryId: 'lone',
+      moveToId: null,
+      categories: [...CATEGORIES, lone],
+      transactions: [],
+      recurrences: [],
+      budgets: [],
+    };
+    expect(planArchiveCategory({ ...base, recurrences: [recurrence('r-lone', 'lone')] })).toEqual({
+      ok: false,
+      reason: 'moveRequired',
+    });
+    expect(planArchiveCategory({ ...base, budgets: [budget('b-lone', ['lone'])] })).toEqual({
+      ok: false,
+      reason: 'moveRequired',
+    });
+    // A template on a live child counts for its parent.
+    expect(planArchiveCategory({ ...input, moveToId: null, budgets: [] })).toEqual({
+      ok: false,
+      reason: 'moveRequired',
+    });
+    // Nothing uses it, or only transactions: the archive goes on, and the rows keep the category.
+    expect(planArchiveCategory(base)).toEqual({
+      ok: true,
+      plan: { archiveCategoryIds: ['lone'], moves: [], budgetEdits: [] },
+    });
+    expect(
+      planArchiveCategory({ ...base, transactions: [transaction('t-lone', 'lone')] }),
+    ).toMatchObject({ ok: true });
+  });
+
+  it('refuses a child, the other direction or an unknown id as the target', () => {
     expect(planArchiveCategory({ ...input, moveToId: 'bar' })).toEqual({
       ok: false,
       reason: 'moveInvalid',
@@ -243,7 +310,10 @@ describe('canUndoArchiveCategory (D4)', () => {
   });
   const state = {
     categories: [{ ...FOOD, archivedAt: AT }, { ...BAR, archivedAt: AT }, HOME],
-    transactions: [{ id: 't1', categoryId: 'home', deletedAt: null }],
+    transactions: [
+      { id: 't1', categoryId: 'home', deletedAt: null },
+      { id: 't2', categoryId: 'home', deletedAt: null },
+    ],
     recurrences: [recurrence('r-home-now', 'home'), { ...recurrence('r-food', 'home') }],
     budgets: [
       { id: 'b-food', categoryIds: ['home'], deletedAt: null },
@@ -259,7 +329,10 @@ describe('canUndoArchiveCategory (D4)', () => {
     expect(canUndoArchiveCategory(undo, state, NOW + 60_000)).toBe(false);
     const recategorised = {
       ...state,
-      transactions: [{ id: 't1', categoryId: 'bar', deletedAt: null }],
+      transactions: [
+        { id: 't1', categoryId: 'bar', deletedAt: null },
+        { id: 't2', categoryId: 'home', deletedAt: null },
+      ],
     };
     expect(canUndoArchiveCategory(undo, recategorised, NOW)).toBe(false);
     const restored = {
@@ -283,5 +356,11 @@ describe('canUndoArchiveCategory (D4)', () => {
       ],
     };
     expect(canUndoArchiveCategory(crafted, state, NOW)).toBe(false);
+    const strayMove = {
+      ...undo,
+      moves: [{ fromId: 'home', transactionIds: ['t1'], recurrenceIds: [] }],
+    };
+    expect(canUndoArchiveCategory(strayMove, state, NOW)).toBe(false);
+    expect(canUndoArchiveCategory({ ...undo, moveToId: 'bar' }, state, NOW)).toBe(false);
   });
 });

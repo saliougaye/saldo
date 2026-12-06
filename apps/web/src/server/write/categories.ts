@@ -2,6 +2,7 @@ import {
   type ArchiveCategoryUndo,
   amountBufferToMinor,
   archiveCategoryUndo,
+  archiveMovedCount,
   type Budget,
   type Category,
   canUndoArchiveCategory,
@@ -28,7 +29,7 @@ import { tombstoned, unstamped } from './rows';
 import type { WriteError } from './transactions';
 import { type EntityWrite, movedSince, WriteRefused, writeInTransaction } from './writeChanges';
 
-export type CategoryWriteError = WriteError | 'parentInvalid' | 'moveInvalid';
+export type CategoryWriteError = WriteError | 'parentInvalid' | 'moveInvalid' | 'moveRequired';
 
 export const categoryInputSchema = z.object({
   /** Null for «Nuova categoria». */
@@ -332,9 +333,10 @@ export type ArchiveCategoryWithUndoResult =
   | { ok: false; error: CategoryWriteError };
 
 /**
- * Archives a category and its children (§5.11) with `planArchiveCategory`. With `moveToId`, the category's
- * transactions, recurrence templates and budgets move to the target in the same batch. Already archived: ok, no
- * undo, nothing written. The result carries the payload of «Annulla» (D4): the router signs it.
+ * Archives a category and its children (§5.11) with `planArchiveCategory`. With `moveToId`, the transactions,
+ * recurrence templates and budgets of the category and of its children move to the target in the same batch. Without
+ * it, a category that a template or a budget uses is `moveRequired`. Already archived: ok, no undo, nothing written.
+ * The result carries the payload of «Annulla» (D4): the router signs it.
  */
 export async function archiveCategoryWithUndo(
   db: ServerDatabase,
@@ -376,25 +378,27 @@ export async function archiveCategoryWithUndo(
         });
       }
       if (moveToId !== null) {
-        for (const rowId of plan.moveTransactionIds) {
-          const row = data.transactions.find((each) => each.id === rowId);
-          if (row === undefined) continue;
-          writes.push({
-            entity: 'transaction',
-            id: row.id,
-            data: { ...unstamped(row), categoryId: moveToId },
-            basis: row.updatedAt,
-          });
-        }
-        for (const rowId of plan.moveRecurrenceIds) {
-          const row = data.recurrences.find((each) => each.id === rowId);
-          if (row === undefined) continue;
-          writes.push({
-            entity: 'recurrence',
-            id: row.id,
-            data: { ...unstamped(row), template: { ...row.template, categoryId: moveToId } },
-            basis: row.updatedAt,
-          });
+        for (const move of plan.moves) {
+          for (const rowId of move.transactionIds) {
+            const row = data.transactions.find((each) => each.id === rowId);
+            if (row === undefined) continue;
+            writes.push({
+              entity: 'transaction',
+              id: row.id,
+              data: { ...unstamped(row), categoryId: moveToId },
+              basis: row.updatedAt,
+            });
+          }
+          for (const rowId of move.recurrenceIds) {
+            const row = data.recurrences.find((each) => each.id === rowId);
+            if (row === undefined) continue;
+            writes.push({
+              entity: 'recurrence',
+              id: row.id,
+              data: { ...unstamped(row), template: { ...row.template, categoryId: moveToId } },
+              basis: row.updatedAt,
+            });
+          }
         }
         for (const edit of plan.budgetEdits) {
           const row = data.budgets.find((each) => each.id === edit.id);
@@ -412,7 +416,7 @@ export async function archiveCategoryWithUndo(
         result: {
           ok: true,
           undo: archiveCategoryUndo({ categoryId: id, moveToId, plan, archivedAt: at }),
-          moved: plan.moveTransactionIds.length,
+          moved: archiveMovedCount(plan.moves),
         },
       };
     });
@@ -434,14 +438,27 @@ export async function archiveCategory(
 
 const rowId = z.string().min(1).max(100);
 
+const moveSchema = z.object({
+  fromId: rowId,
+  transactionIds: z.array(rowId).max(20_000),
+  recurrenceIds: z.array(rowId).max(1_000),
+});
+
 /** The token as the client sends it back. `canUndoArchiveCategory` bounds each field against the stored rows. */
 export const archiveCategoryUndoSchema = z.object({
   categoryId: rowId,
   moveToId: rowId.nullable(),
   archivedAt: z.iso.datetime(),
   archivedCategoryIds: z.array(rowId).max(200),
-  movedTransactionIds: z.array(rowId).max(20_000),
-  movedRecurrenceIds: z.array(rowId).max(1_000),
+  moves: z
+    .array(moveSchema)
+    .max(200)
+    .refine(
+      (moves) =>
+        moves.reduce((sum, move) => sum + move.transactionIds.length, 0) <= 20_000 &&
+        moves.reduce((sum, move) => sum + move.recurrenceIds.length, 0) <= 1_000,
+      'Too many rows',
+    ),
   budgets: z
     .array(
       z.object({
@@ -473,17 +490,19 @@ export async function undoArchiveCategory(
         if (found.status !== 'found') return conflict;
         categories.push(found.row);
       }
-      const transactions: Transaction[] = [];
-      for (const id of undo.movedTransactionIds) {
-        const found = await loadRow(tx, userId, 'transaction', id);
-        if (found.status !== 'found') return conflict;
-        transactions.push(found.row);
-      }
-      const recurrences: Recurrence[] = [];
-      for (const id of undo.movedRecurrenceIds) {
-        const found = await loadRow(tx, userId, 'recurrence', id);
-        if (found.status !== 'found') return conflict;
-        recurrences.push(found.row);
+      const transactions: { row: Transaction; fromId: string }[] = [];
+      const recurrences: { row: Recurrence; fromId: string }[] = [];
+      for (const move of undo.moves) {
+        for (const id of move.transactionIds) {
+          const found = await loadRow(tx, userId, 'transaction', id);
+          if (found.status !== 'found') return conflict;
+          transactions.push({ row: found.row, fromId: move.fromId });
+        }
+        for (const id of move.recurrenceIds) {
+          const found = await loadRow(tx, userId, 'recurrence', id);
+          if (found.status !== 'found') return conflict;
+          recurrences.push({ row: found.row, fromId: move.fromId });
+        }
       }
       const budgets: Budget[] = [];
       for (const edit of undo.budgets) {
@@ -491,7 +510,12 @@ export async function undoArchiveCategory(
         if (found.status !== 'found') return conflict;
         budgets.push(found.row);
       }
-      const state = { categories, transactions, recurrences, budgets };
+      const state = {
+        categories,
+        transactions: transactions.map((each) => each.row),
+        recurrences: recurrences.map((each) => each.row),
+        budgets,
+      };
       if (!canUndoArchiveCategory(undo, state, now.getTime())) return conflict;
 
       const writes: EntityWrite[] = [
@@ -501,16 +525,16 @@ export async function undoArchiveCategory(
           data: { ...unstamped(row), archivedAt: null },
           basis: row.updatedAt,
         })),
-        ...transactions.map((row) => ({
+        ...transactions.map(({ row, fromId }) => ({
           entity: 'transaction' as const,
           id: row.id,
-          data: { ...unstamped(row), categoryId: undo.categoryId },
+          data: { ...unstamped(row), categoryId: fromId },
           basis: row.updatedAt,
         })),
-        ...recurrences.map((row) => ({
+        ...recurrences.map(({ row, fromId }) => ({
           entity: 'recurrence' as const,
           id: row.id,
-          data: { ...unstamped(row), template: { ...row.template, categoryId: undo.categoryId } },
+          data: { ...unstamped(row), template: { ...row.template, categoryId: fromId } },
           basis: row.updatedAt,
         })),
       ];

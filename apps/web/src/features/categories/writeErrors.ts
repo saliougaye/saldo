@@ -8,6 +8,7 @@ interface ErrorLines {
   error_parentInvalid: string;
   error_parentArchived: string;
   error_moveInvalid: string;
+  error_moveRequired: string;
   error_unexpected: string;
 }
 
@@ -27,6 +28,7 @@ export function categoryWriteErrors(
     closedGoal: lines.error_invalid,
     parentInvalid: context === 'restore' ? lines.error_parentArchived : lines.error_parentInvalid,
     moveInvalid: lines.error_moveInvalid,
+    moveRequired: lines.error_moveRequired,
     unexpected: lines.error_unexpected,
   };
 }
