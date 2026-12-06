@@ -728,7 +728,7 @@ No unit test for `steps.ts`: it maps step ids to routes, and the order is core's
 `packages/core/src/firstRun.test.ts` (AGENTS.md «Tests»: no tests for mappings). The write that «Inizia» does is
 tested in Task 2. Maestro covers the screens (Task 8).
 
-- [ ] **Step 1: Replace `state.tsx`**
+- [x] **Step 1: Replace `state.tsx`**
 
 Replace the whole file `apps/mobile/src/features/onboarding/state.tsx` with:
 
@@ -812,7 +812,7 @@ export function useOnboarding(): OnboardingValue {
 
 `ONBOARDING_STEPS` stays until Task 6: the import screens still read it. Task 5 narrows `accountType`.
 
-- [ ] **Step 2: Create `steps.ts`**
+- [x] **Step 2: Create `steps.ts`**
 
 Create `apps/mobile/src/features/onboarding/steps.ts`:
 
@@ -899,7 +899,7 @@ export function useDefaultAccountName(): DefaultAccountName {
 }
 ```
 
-- [ ] **Step 3: Create `done.tsx`**
+- [x] **Step 3: Create `done.tsx`**
 
 Create `apps/mobile/app/(onboarding)/done.tsx`:
 
@@ -1013,7 +1013,7 @@ export default function DoneStep() {
 }
 ```
 
-- [ ] **Step 4: Register `done` without the swipe back**
+- [x] **Step 4: Register `done` without the swipe back**
 
 Replace the whole file `apps/mobile/app/(onboarding)/_layout.tsx` with:
 
@@ -1046,7 +1046,7 @@ export default function OnboardingLayout() {
 }
 ```
 
-- [ ] **Step 5: Replace `permissions.tsx`**
+- [x] **Step 5: Replace `permissions.tsx`**
 
 Replace the whole file `apps/mobile/app/(onboarding)/permissions.tsx` with:
 
@@ -1213,7 +1213,7 @@ export default function PermissionsStep() {
 }
 ```
 
-- [ ] **Step 6: Type the new route**
+- [x] **Step 6: Type the new route**
 
 From `apps/mobile`, start Metro in the background:
 
@@ -1227,7 +1227,7 @@ Wait until this prints a number above 0, then stop Metro:
 grep -c "/done" apps/mobile/.expo/types/router.d.ts
 ```
 
-- [ ] **Step 7: Typecheck, test and commit**
+- [x] **Step 7: Typecheck, test and commit**
 
 Run: `rtk proxy pnpm --filter mobile typecheck`
 Expected: no `error TS`.
