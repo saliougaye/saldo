@@ -4,14 +4,24 @@ import { headers } from 'next/headers';
 import { webLocale } from '../../src/i18n/locale';
 import { requireWebUser } from '../../src/server/auth/currentUser';
 import { getDb } from '../../src/server/db/client';
-import { finishWebOnboarding, type OnboardingResult } from '../../src/server/write/onboarding';
+import { env } from '../../src/server/env';
+import {
+  type FirstRunResult,
+  finishWebOnboarding,
+  firstRunInputSchema,
+} from '../../src/server/write/onboarding';
 
-/**
- * «Inizia» (§17.1.3). The account has no settings yet, so its language is `system`: the browser's
- * order names the seed categories, as `userI18n` resolves the page they were picked on.
- */
-export async function finishOnboardingAction(draft: unknown): Promise<OnboardingResult> {
+/** A bridge until redesign 3.7c Task 8 deletes this file: the old flow sends the fresh draft without `path`. */
+export async function finishOnboardingAction(draft: unknown): Promise<FirstRunResult> {
   const user = await requireWebUser();
+  const parsed = firstRunInputSchema.safeParse(
+    typeof draft === 'object' && draft !== null ? { ...draft, path: 'fresh' } : draft,
+  );
+  if (!parsed.success) return { ok: false, error: 'invalid' };
   const locale = webLocale('system', (await headers()).get('accept-language'));
-  return finishWebOnboarding(getDb(), user.id, draft, locale, new Date());
+  return finishWebOnboarding(getDb(), user.id, parsed.data, {
+    locale,
+    now: new Date(),
+    defaultTimeZone: env().defaultTimeZone,
+  });
 }

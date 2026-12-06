@@ -681,7 +681,7 @@ git commit -m "refactor(web): import plan and preview for the first run" -m "Co-
 - Rewrite: `apps/web/src/server/write/onboarding.test.ts`
 - Modify (bridge until Task 8 deletes it): `apps/web/app/onboarding/actions.ts`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Replace the whole of `apps/web/src/server/write/onboarding.test.ts` with:
 
@@ -899,12 +899,12 @@ describe('previewFirstRunImport (C2)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to see them fail**
+- [x] **Step 2: Run the tests to see them fail**
 
 Run: `rtk proxy pnpm --filter web exec vitest run src/server/write/onboarding.test.ts`
 Expected: FAIL — `previewFirstRunImport` is not exported, and `finishWebOnboarding` takes other arguments.
 
-- [ ] **Step 3: Write the first-run write**
+- [x] **Step 3: Write the first-run write**
 
 Replace the whole of `apps/web/src/server/write/onboarding.ts` with:
 
@@ -1210,7 +1210,7 @@ export async function finishWebOnboarding(
 }
 ```
 
-- [ ] **Step 4: Keep the old page building until Task 8**
+- [x] **Step 4: Keep the old page building until Task 8**
 
 Replace the whole of `apps/web/app/onboarding/actions.ts` with this bridge. Task 8 deletes the file.
 
@@ -1244,7 +1244,7 @@ export async function finishOnboardingAction(draft: unknown): Promise<FirstRunRe
 }
 ```
 
-- [ ] **Step 5: Run the tests to see them pass**
+- [x] **Step 5: Run the tests to see them pass**
 
 Run: `rtk proxy pnpm --filter web exec vitest run src/server/write/onboarding.test.ts`
 Expected: 8 tests pass.
@@ -1252,7 +1252,7 @@ Expected: 8 tests pass.
 Run: `rtk proxy pnpm --filter web typecheck`
 Expected: no `error TS`.
 
-- [ ] **Step 6: Format and commit**
+- [x] **Step 6: Format and commit**
 
 Run: `rtk proxy pnpm exec biome check --write apps/web/src/server/write/onboarding.ts apps/web/src/server/write/onboarding.test.ts apps/web/app/onboarding/actions.ts`
 Expected: no `lint/…` line.
