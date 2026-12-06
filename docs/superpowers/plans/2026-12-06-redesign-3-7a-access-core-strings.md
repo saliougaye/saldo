@@ -881,7 +881,7 @@ Today the defaults are written twice: `apps/mobile/src/features/onboarding/state
 `apps/web/src/server/write/onboarding.ts:94` and `apps/mobile/src/features/onboarding/finish.ts:61`. Plans 3.7c and
 3.7d replace them with this module.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create `packages/core/src/firstRunDraft.test.ts`:
 
@@ -945,12 +945,12 @@ describe('firstRunAccountName', () => {
 });
 ```
 
-- [ ] **Step 2: Run the test to make sure it fails**
+- [x] **Step 2: Run the test to make sure it fails**
 
 Run: `rtk proxy pnpm --filter @saldo/core exec vitest run src/firstRunDraft.test.ts`
 Expected: FAIL. Vitest cannot load `./firstRunDraft` («Does the file exist?»).
 
-- [ ] **Step 3: Write the implementation**
+- [x] **Step 3: Write the implementation**
 
 Create `packages/core/src/firstRunDraft.ts`:
 
@@ -1029,7 +1029,7 @@ export function firstRunAccountName(
 }
 ```
 
-- [ ] **Step 4: Export it**
+- [x] **Step 4: Export it**
 
 In `packages/core/src/index.ts`, after `export * from './firstRun';`, add:
 
@@ -1037,12 +1037,12 @@ In `packages/core/src/index.ts`, after `export * from './firstRun';`, add:
 export * from './firstRunDraft';
 ```
 
-- [ ] **Step 5: Run the test to make sure it passes**
+- [x] **Step 5: Run the test to make sure it passes**
 
 Run: `rtk proxy pnpm --filter @saldo/core exec vitest run src/firstRunDraft.test.ts`
 Expected: PASS, `Tests  6 passed`.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add -- packages/core/src/firstRunDraft.ts packages/core/src/firstRunDraft.test.ts
