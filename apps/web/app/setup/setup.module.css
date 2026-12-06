@@ -120,3 +120,14 @@
   color: var(--color-text-muted);
   overflow-wrap: anywhere;
 }
+
+/* The mark of «Benvenuto» and «Il tuo account» (the old `.passkeyArt` of the auth column), redesign 3.7c. */
+.mark {
+  width: 72px;
+  height: 72px;
+  border-radius: var(--radius-dialog);
+  background: var(--color-raised);
+  display: grid;
+  place-items: center;
+  color: var(--color-text);
+}

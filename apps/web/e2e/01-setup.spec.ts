@@ -10,6 +10,8 @@ test('the first-run wizard creates the admin with a passkey', async ({
   await page.goto('/');
   await expect(page).toHaveURL(/\/setup$/);
   await expect(page.getByRole('heading', { name: t('setup.welcomeTitle') })).toBeVisible();
+  // Redesign 3.7c (E14): the wizard sits in the split frame, with the art column of the auth pages.
+  await expect(page.getByText(t('web.auth.artBody'))).toBeVisible();
   await page.getByRole('button', { name: t('common.start') }).click();
 
   await page.getByLabel(t('setup.nameLabel')).fill(ADMIN.instance);

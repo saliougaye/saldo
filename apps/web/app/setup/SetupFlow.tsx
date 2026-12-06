@@ -1,37 +1,46 @@
 'use client';
 
-import { interpolate } from '@saldo/i18n/translate';
+import { makeTranslator } from '@saldo/i18n/translate';
+import { useMutation } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState, useTransition } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { authClient } from '../../src/client/authClient';
 import { log } from '../../src/client/log';
-import { describeAuthError, fieldForErrorCode } from '../../src/features/auth/authErrors';
+import { useTRPC } from '../../src/client/trpc';
+import {
+  CANCELLED_MESSAGE,
+  describeAuthError,
+  fieldForErrorCode,
+} from '../../src/features/auth/authErrors';
 import { rememberPasskey } from '../../src/features/auth/lastPasskey';
 import { registrationContextJson } from '../../src/features/auth/registrationBody';
+import { reasonOf } from '../../src/features/transactions/useTransactionForm';
+import type { AuthMessages } from '../../src/i18n/authMessages';
 import type { RegistrationMode } from '../../src/server/env';
 import type { InstanceInfo } from '../../src/server/instance';
 import type { SetupMailStatus } from '../../src/server/setup/state';
-import { Alert } from '../../src/ui/Alert';
-import { AuthFooter, Brand } from '../../src/ui/Brand';
+import type { SetupMode } from '../../src/server/setup/write';
+import { AuthArt } from '../../src/ui/auth/AuthArt';
+import { BackButton, InlineError, StepDots } from '../../src/ui/auth/AuthKit';
+import { AuthSplit } from '../../src/ui/auth/AuthSplit';
+import kit from '../../src/ui/auth/authUi.module.css';
 import { Button } from '../../src/ui/Button';
 import { Icon } from '../../src/ui/Icon';
 import { type ListOption, OptionList } from '../../src/ui/OptionList';
-import { Steps, stepsBackClass } from '../../src/ui/Steps';
 import { TextField } from '../../src/ui/TextField';
-import authStyles from '../(auth)/auth.module.css';
-import { type FirstInviteResult, mintFirstInviteAction, saveSetupServerAction } from './actions';
 import styles from './setup.module.css';
 
-/** Benvenuto, Il tuo server, Il tuo account, Pronto. `Steps` counts only the middle two. */
+/** Benvenuto, Il tuo server, Il tuo account, Pronto. The dots count only the middle two. */
 type Step = 0 | 1 | 2 | 3;
 
+const DOTTED_STEPS = 2;
 /** `instanceNameRowSchema`'s limit, checked here so the person is told before the round trip. */
 const MAX_NAME_LENGTH = 60;
 const COPIED_MS = 2000;
 
 interface Props {
-  locale: string;
   instance: InstanceInfo;
+  messages: AuthMessages;
   initialName: string;
   nameLocked: boolean;
   initialMode: RegistrationMode;
@@ -40,40 +49,51 @@ interface Props {
   /** «Impostati da REGISTRATION, INSTANCE_NAME», or null when nothing is locked. */
   lockedNote: string | null;
   mail: SetupMailStatus;
+  /** The `setup.*` key of the email row, from `emailStatusKey` (a server module). */
+  emailStatusKey: string;
   smtpSettingsHref: string;
-  /** Every string this flow can show, resolved by the page. Keys that name an i18n path are the
-   * ones `describeAuthError` answers with. */
-  strings: Record<string, string>;
-  /** «Passo 1 di 2», «Passo 2 di 2». */
-  stepLabels: string[];
+  /** `FIRST_INVITE_TTL_DAYS`, from a server module (C13). */
+  firstInviteTtlDays: number;
 }
 
-/** An error, the step it belongs in, and the field it is about. */
+/** An error, the step it belongs to, and the field it is about. */
 interface Refusal {
   step: Step;
   field: 'name' | 'email' | 'displayName' | null;
-  title: string;
+  title?: string;
   body: string;
 }
 
-type Minted = Extract<FirstInviteResult, { ok: true }>;
+interface Minted {
+  code: string;
+  link: string;
+  expiresOn: string;
+}
 
-export function SetupFlow(props: Props) {
-  const {
-    locale,
-    instance,
-    initialName,
-    nameLocked,
-    initialMode,
-    modeLocked,
-    modeChoices,
-    lockedNote,
-    mail,
-    smtpSettingsHref,
-    strings,
-    stepLabels,
-  } = props;
+/**
+ * 0.3h, redesign 3.7c (E14): the first-run wizard in the split frame, with the art column. Its four steps and its
+ * strings stay. The server step writes through `setup.saveServer` (no session, rate limited), the first invite
+ * through `admin.invites.mint`: the ceremony of step 3 signed this browser in as the admin.
+ */
+export function SetupFlow({
+  instance,
+  messages,
+  initialName,
+  nameLocked,
+  initialMode,
+  modeLocked,
+  modeChoices,
+  lockedNote,
+  mail,
+  emailStatusKey,
+  smtpSettingsHref,
+  firstInviteTtlDays,
+}: Props) {
+  const t = useMemo(() => makeTranslator(messages), [messages]);
   const router = useRouter();
+  const trpc = useTRPC();
+  const saveServer = useMutation(trpc.setup.saveServer.mutationOptions());
+  const mintInvite = useMutation(trpc.admin.invites.mint.mutationOptions());
   const [step, setStep] = useState<Step>(0);
   const [name, setName] = useState(initialName);
   const [mode, setMode] = useState<RegistrationMode>(initialMode);
@@ -84,21 +104,18 @@ export function SetupFlow(props: Props) {
   const [inviteLabel, setInviteLabel] = useState('');
   const [minted, setMinted] = useState<Minted | null>(null);
   const [copied, setCopied] = useState(false);
-  const [pending, startTransition] = useTransition();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const pending = saveServer.isPending || mintInvite.isPending;
 
   useEffect(() => () => clearTimeout(timer.current), []);
-
-  // See RegisterFlow: `strings` is a Record, so fixed labels are read back as plain strings here.
-  const label = (key: string): string => strings[key] ?? '';
 
   // The instance name the person is typing, or the resolved one when it is locked or empty.
   const shownInstanceName = nameLocked || name.trim() === '' ? instance.name : name.trim();
   const modeLabel = modeChoices.find((choice) => choice.value === mode)?.label ?? mode;
 
-  // Changing step swaps the whole heading and its fields: without this the focus is left on a button
-  // that no longer exists, which drops it to the document and announces nothing.
+  // A new step swaps the heading and its fields: the focus goes to the new heading, not to the document.
   const headingRef = useRef<HTMLHeadingElement | null>(null);
+  const errorRef = useRef<HTMLDivElement | null>(null);
   const moved = useRef(false);
   // biome-ignore lint/correctness/useExhaustiveDependencies: the step is the trigger, not a read.
   useEffect(() => {
@@ -111,6 +128,10 @@ export function SetupFlow(props: Props) {
   }, [step]);
 
   const shown = refusal !== null && refusal.step === step ? refusal : null;
+  // An error takes the focus when it shows (E18).
+  useEffect(() => {
+    if (shown !== null) errorRef.current?.focus();
+  }, [shown]);
 
   const go = (next: Step) => {
     setRefusal(null);
@@ -124,40 +145,44 @@ export function SetupFlow(props: Props) {
       setRefusal({
         step: 1,
         field: 'name',
-        title: label('errorInvalid'),
-        body: label('nameTooLong'),
+        title: t('setup.errors.invalid'),
+        body: t('setup.nameTooLong'),
       });
       return;
     }
-    startTransition(async () => {
-      let result: Awaited<ReturnType<typeof saveSetupServerAction>>;
-      try {
-        result = await saveSetupServerAction({ name: name.trim(), mode });
-      } catch {
-        setRefusal({ step: 1, field: null, title: label('errorUnexpected'), body: '' });
-        return;
-      }
-      if (result.ok) {
-        go(2);
-        return;
-      }
-      if (result.error === 'alreadySetUp') {
-        // Somebody finished the wizard in another tab or on the phone: the door is `/login` now.
-        router.replace('/login');
-        return;
-      }
-      setRefusal({ step: 1, field: null, title: label('errorInvalid'), body: '' });
-    });
+    // C12: the server skips a mode that the environment locks; `invite` only passes its input check.
+    const sent: SetupMode = modeLocked || mode === 'first-user' ? 'invite' : mode;
+    saveServer.mutate(
+      { name: name.trim(), mode: sent },
+      {
+        onSuccess: () => go(2),
+        onError: (caught) => {
+          const reason = reasonOf(caught);
+          if (reason === 'alreadySetUp') {
+            // Somebody finished the wizard in another tab or on the phone: the door is `/login` now.
+            router.replace('/login');
+            return;
+          }
+          setRefusal({
+            step: 1,
+            field: null,
+            body: t(reason === 'invalid' ? 'setup.errors.invalid' : 'setup.errors.unexpected'),
+          });
+        },
+      },
+    );
   };
 
   const refuseCeremony = (code: string | undefined) => {
     const message = describeAuthError(code);
     const field = fieldForErrorCode(code);
+    const closed = message.titleKey === CANCELLED_MESSAGE.titleKey;
     setRefusal({
       step: 2,
       field: field === 'name' ? 'displayName' : field === 'email' ? 'email' : null,
-      title: strings[message.titleKey] ?? label('web.auth.genericError'),
-      body: strings[message.bodyKey] ?? '',
+      // A closed prompt is one sentence (3.7b B4), in the words of this wizard (C15).
+      title: closed ? undefined : t(message.titleKey),
+      body: closed ? t('setup.cancelledBody') : t(message.bodyKey),
     });
   };
 
@@ -195,23 +220,26 @@ export function SetupFlow(props: Props) {
     go(3);
   };
 
+  /** Step 4 (decision 6, C13): the admin's first invite; the server formats its expiry. */
   const mint = () => {
     if (pending) return;
-    startTransition(async () => {
-      let result: FirstInviteResult;
-      try {
-        result = await mintFirstInviteAction({ label: inviteLabel.trim() });
-      } catch {
-        setRefusal({ step: 3, field: null, title: label('errorUnexpected'), body: '' });
-        return;
-      }
-      if (!result.ok) {
-        setRefusal({ step: 3, field: null, title: label('errorInvalid'), body: '' });
-        return;
-      }
-      setRefusal(null);
-      setMinted(result);
-    });
+    mintInvite.mutate(
+      { label: inviteLabel.trim(), ttlDays: firstInviteTtlDays },
+      {
+        onSuccess: (result) => {
+          setRefusal(null);
+          setMinted(result);
+        },
+        onError: (caught) =>
+          setRefusal({
+            step: 3,
+            field: null,
+            body: t(
+              reasonOf(caught) === 'invalid' ? 'setup.errors.invalid' : 'setup.errors.unexpected',
+            ),
+          }),
+      },
+    );
   };
 
   const copyLink = async (link: string) => {
@@ -225,80 +253,76 @@ export function SetupFlow(props: Props) {
     timer.current = setTimeout(() => setCopied(false), COPIED_MS);
   };
 
-  const expiresOn = (iso: string) =>
-    new Intl.DateTimeFormat(locale, { dateStyle: 'long' }).format(new Date(iso));
-
-  const alert = shown === null ? null : <Alert title={shown.title} body={shown.body} />;
+  const errorLine =
+    shown === null ? null : <InlineError ref={errorRef} title={shown.title} body={shown.body} />;
+  const back =
+    step === 1 || step === 2 ? (
+      <BackButton
+        label={t('common.back')}
+        // Not while the server step is saving: its reply would move a person who went back.
+        onClick={() => {
+          if (!pending && !busy) go(step === 1 ? 0 : 1);
+        }}
+      />
+    ) : undefined;
 
   return (
-    <>
-      {step === 0 ? <Brand instanceName={nameLocked ? instance.name : undefined} /> : null}
+    <AuthSplit instance={instance} back={back} aside={<AuthArt t={t} />}>
       {step === 1 || step === 2 ? (
-        <>
-          <button
-            type="button"
-            className={stepsBackClass}
-            // Not while the server step is saving: its reply would move a person who went back.
-            disabled={pending || busy}
-            onClick={() => go(step === 1 ? 0 : 1)}
-          >
-            <Icon name="chevL" size={14} />
-            {label('back')}
-          </button>
-          <Steps at={step} total={2} label={stepLabels[step - 1] ?? ''} />
-        </>
+        <StepDots
+          position={{ current: step, total: DOTTED_STEPS }}
+          label={t('onboarding.step', { current: step, total: DOTTED_STEPS })}
+        />
       ) : null}
 
       {step === 0 ? (
         <>
-          <span className={authStyles.passkeyArt}>
+          <span className={styles.mark}>
             <Icon name="server" size={32} />
           </span>
-          <h1 className={authStyles.title} ref={headingRef} tabIndex={-1}>
-            {label('welcomeTitle')}
+          <h1 className={kit.title} ref={headingRef} tabIndex={-1}>
+            {t('setup.welcomeTitle')}
           </h1>
-          <p className={authStyles.lede}>{label('welcomeBody')}</p>
+          <p className={kit.lede}>{t('setup.welcomeBody', { host: instance.host })}</p>
           <dl className={styles.summary}>
             <div className={styles.summaryRow}>
-              <dt>{label('version')}</dt>
+              <dt>{t('setup.version')}</dt>
               <dd>{instance.version}</dd>
             </div>
             <div className={styles.summaryRow}>
-              <dt>{label('database')}</dt>
+              <dt>{t('setup.database')}</dt>
               <dd>
                 <span className={styles.dot} aria-hidden="true" />
-                {label('databaseOk')}
+                {t('setup.databaseOk')}
               </dd>
             </div>
             <div className={styles.summaryRow}>
-              <dt>{label('accounts')}</dt>
-              <dd>{label('accountsNone')}</dd>
+              <dt>{t('setup.accounts')}</dt>
+              <dd>{t('setup.accountsNone')}</dd>
             </div>
           </dl>
-          <Button onClick={() => go(1)}>{label('start')}</Button>
-          <p className={`${authStyles.hint} ${authStyles.centred}`}>{label('welcomeHint')}</p>
-          <AuthFooter version={instance.version} host={instance.host} />
+          <Button onClick={() => go(1)}>{t('common.start')}</Button>
+          <p className={`${kit.hint} ${kit.centred}`}>{t('setup.welcomeHint')}</p>
         </>
       ) : null}
 
       {step === 1 ? (
         <>
-          <h1 className={authStyles.title} ref={headingRef} tabIndex={-1}>
-            {label('serverTitle')}
+          <h1 className={kit.title} ref={headingRef} tabIndex={-1}>
+            {t('setup.serverTitle')}
           </h1>
-          <p className={authStyles.lede}>{label('serverBody')}</p>
-          {alert}
+          <p className={kit.lede}>{t('setup.serverBody')}</p>
           <form
-            className={authStyles.form}
+            className={kit.form}
             onSubmit={(event) => {
               event.preventDefault();
               submitServer();
             }}
           >
-            <div className={authStyles.fields}>
+            <div className={kit.fields}>
               <TextField
-                label={label('nameLabel')}
-                placeholder={label('namePlaceholder')}
+                label={t('setup.nameLabel')}
+                placeholder={t('setup.namePlaceholder')}
                 value={nameLocked ? instance.name : name}
                 onChange={(event) => setName(event.target.value)}
                 disabled={nameLocked}
@@ -308,9 +332,9 @@ export function SetupFlow(props: Props) {
               />
               {/* `OptionList` names the group for assistive tech only; this is the visible label. */}
               <div className={styles.group}>
-                <span className={styles.groupLabel}>{label('registrationLabel')}</span>
+                <span className={styles.groupLabel}>{t('setup.registrationLabel')}</span>
                 <OptionList
-                  label={label('registrationLabel')}
+                  label={t('setup.registrationLabel')}
                   groups={[{ options: modeChoices }]}
                   selected={mode}
                   onSelect={setMode}
@@ -324,8 +348,9 @@ export function SetupFlow(props: Props) {
                 </p>
               )}
             </div>
-            <Button type="submit" busy={pending} busyLabel={label('working')}>
-              {label('continue')}
+            {errorLine}
+            <Button type="submit" busy={saveServer.isPending} busyLabel={t('common.loading')}>
+              {t('common.continue')}
             </Button>
           </form>
         </>
@@ -333,27 +358,24 @@ export function SetupFlow(props: Props) {
 
       {step === 2 ? (
         <>
-          <span className={authStyles.passkeyArt}>
+          <span className={styles.mark}>
             <Icon name="key" size={32} />
           </span>
-          <h1 className={authStyles.title} ref={headingRef} tabIndex={-1}>
-            {label('accountTitle')}
+          <h1 className={kit.title} ref={headingRef} tabIndex={-1}>
+            {t('setup.accountTitle')}
           </h1>
-          <p className={authStyles.lede}>
-            {interpolate(label('accountBody'), { instance: shownInstanceName })}
-          </p>
-          {alert}
+          <p className={kit.lede}>{t('setup.accountBody', { instance: shownInstanceName })}</p>
           <form
-            className={authStyles.form}
+            className={kit.form}
             onSubmit={(event) => {
               event.preventDefault();
               void createAccount();
             }}
           >
-            <div className={authStyles.fields}>
+            <div className={kit.fields}>
               <TextField
-                label={label('yourNameLabel')}
-                placeholder={label('yourNamePlaceholder')}
+                label={t('setup.yourNameLabel')}
+                placeholder={t('setup.yourNamePlaceholder')}
                 value={displayName}
                 onChange={(event) => setDisplayName(event.target.value)}
                 autoComplete="given-name"
@@ -361,9 +383,9 @@ export function SetupFlow(props: Props) {
                 invalid={shown?.field === 'displayName'}
               />
               <TextField
-                label={label('emailLabel')}
-                placeholder={label('emailPlaceholder')}
-                hint={label('emailHint')}
+                label={t('web.auth.emailLabel')}
+                placeholder={t('web.auth.emailPlaceholder')}
+                hint={t('web.auth.emailHint')}
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 type="email"
@@ -373,51 +395,48 @@ export function SetupFlow(props: Props) {
                 invalid={shown?.field === 'email'}
               />
             </div>
-            <Button type="submit" icon="key" busy={busy} busyLabel={label('waiting')}>
-              {label('createButton')}
+            {errorLine}
+            <Button type="submit" icon="key" busy={busy} busyLabel={t('setup.waiting')}>
+              {t('setup.createButton')}
             </Button>
           </form>
-          <p className={`${authStyles.hint} ${authStyles.centred}`}>{label('passkeyHint')}</p>
+          <p className={`${kit.hint} ${kit.centred}`}>{t('setup.passkeyHint')}</p>
         </>
       ) : null}
 
       {step === 3 ? (
         <>
-          <div className={authStyles.done}>
-            <span className={authStyles.check}>
+          <div className={kit.done}>
+            <span className={kit.check}>
               <Icon name="check" size={26} />
             </span>
-            <h1 className={authStyles.title} ref={headingRef} tabIndex={-1}>
-              {label('doneTitle')}
+            <h1 className={kit.title} ref={headingRef} tabIndex={-1}>
+              {t('setup.doneTitle')}
             </h1>
-            <p className={authStyles.lede}>
-              {interpolate(label('doneBody'), {
-                name: displayName.trim(),
-                instance: shownInstanceName,
-              })}
+            <p className={kit.lede}>
+              {t('setup.doneBody', { name: displayName.trim(), instance: shownInstanceName })}
             </p>
           </div>
           <dl className={styles.summary}>
             <div className={styles.summaryRow}>
-              <dt>{label('summaryInstance')}</dt>
+              <dt>{t('setup.summaryInstance')}</dt>
               <dd>{shownInstanceName}</dd>
             </div>
             <div className={styles.summaryRow}>
-              <dt>{label('summaryRegistration')}</dt>
+              <dt>{t('setup.summaryRegistration')}</dt>
               <dd>{modeLabel}</dd>
             </div>
             <div className={styles.summaryRow}>
-              <dt>{label('summaryEmail')}</dt>
+              <dt>{t('setup.summaryEmail')}</dt>
               <dd>
                 {mail === 'none' ? (
                   <>
-                    {label('emailStatus')} ·{' '}
-                    <a href={smtpSettingsHref}>{label('emailConfigure')}</a>
+                    {t(emailStatusKey)} · <a href={smtpSettingsHref}>{t('setup.emailConfigure')}</a>
                   </>
                 ) : (
                   <>
                     <span className={styles.dot} aria-hidden="true" />
-                    {label('emailStatus')}
+                    {t(emailStatusKey)}
                   </>
                 )}
               </dd>
@@ -432,36 +451,39 @@ export function SetupFlow(props: Props) {
               }}
             >
               <h2 className={styles.inviteTitle}>
-                {label('inviteTitle')} <small>· {label('optional')}</small>
+                {t('setup.inviteTitle')} <small>· {t('setup.optional')}</small>
               </h2>
-              {alert}
               <TextField
-                label={label('inviteFor')}
-                placeholder={label('inviteForPlaceholder')}
+                label={t('setup.inviteFor')}
+                placeholder={t('setup.inviteForPlaceholder')}
                 value={inviteLabel}
                 onChange={(event) => setInviteLabel(event.target.value)}
                 maxLength={80}
                 autoComplete="off"
               />
-              <Button type="submit" variant="secondary" busy={pending} busyLabel={label('working')}>
-                {label('inviteCreate')}
+              {errorLine}
+              <Button
+                type="submit"
+                variant="secondary"
+                busy={mintInvite.isPending}
+                busyLabel={t('common.loading')}
+              >
+                {t('setup.inviteCreate')}
               </Button>
             </form>
           ) : null}
           {mode === 'invite' && minted !== null ? (
             <div className={styles.invite}>
-              <h2 className={styles.inviteTitle}>{label('inviteCreated')}</h2>
+              <h2 className={styles.inviteTitle}>{t('setup.inviteCreated')}</h2>
               <p className={styles.code}>{minted.code}</p>
               <div className={styles.group}>
-                <span className={styles.groupLabel}>{label('inviteLink')}</span>
+                <span className={styles.groupLabel}>{t('setup.inviteLink')}</span>
                 <div className={styles.linkBox}>{minted.link}</div>
               </div>
               <Button variant="secondary" onClick={() => void copyLink(minted.link)}>
-                {copied ? label('copied') : label('copyLink')}
+                {copied ? t('setup.copied') : t('setup.copyLink')}
               </Button>
-              <p className={authStyles.hint}>
-                {interpolate(label('inviteOnce'), { date: expiresOn(minted.expiresAt) })}
-              </p>
+              <p className={kit.hint}>{t('setup.inviteOnce', { date: minted.expiresOn })}</p>
             </div>
           ) : null}
           <Button
@@ -470,10 +492,10 @@ export function SetupFlow(props: Props) {
               router.refresh();
             }}
           >
-            {label('go')}
+            {t('setup.go')}
           </Button>
         </>
       ) : null}
-    </>
+    </AuthSplit>
   );
 }

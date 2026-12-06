@@ -3430,12 +3430,12 @@ git commit -m "feat(web): first run in the split frame with a live Home preview"
 
 No unit test: Tasks 6 and 7 test the server step and the race; `01-setup.spec.ts` walks the screens.
 
-- [ ] **Step 1: Check the string group**
+- [x] **Step 1: Check the string group**
 
 Run: `rtk grep -n "setup: catalog.setup\|'start'" apps/web/src/i18n/authMessages.ts`
 Expected: both lines. If not, do Task 1 Step 3 now and commit it with this task.
 
-- [ ] **Step 2: Add the mark class**
+- [x] **Step 2: Add the mark class**
 
 Append to `apps/web/app/setup/setup.module.css`:
 
@@ -3453,7 +3453,7 @@ Append to `apps/web/app/setup/setup.module.css`:
 }
 ```
 
-- [ ] **Step 3: Rewrite the flow**
+- [x] **Step 3: Rewrite the flow**
 
 Replace the whole of `apps/web/app/setup/SetupFlow.tsx` with:
 
@@ -3961,7 +3961,7 @@ export function SetupFlow({
 }
 ```
 
-- [ ] **Step 4: Rewrite the page and the layout**
+- [x] **Step 4: Rewrite the page and the layout**
 
 Replace the whole of `apps/web/app/setup/page.tsx` with:
 
@@ -4048,7 +4048,7 @@ export default function SetupLayout({ children }: { children: ReactNode }) {
 }
 ```
 
-- [ ] **Step 5: Delete the Server Actions**
+- [x] **Step 5: Delete the Server Actions**
 
 Run: `git rm -- apps/web/app/setup/actions.ts`
 Expected: one `rm` line.
@@ -4056,7 +4056,7 @@ Expected: one `rm` line.
 Run: `rtk grep -rn "saveSetupServerAction\|mintFirstInviteAction\|FirstInviteResult" apps/web`
 Expected: no match.
 
-- [ ] **Step 6: Check the art column in the setup spec**
+- [x] **Step 6: Check the art column in the setup spec**
 
 In `apps/web/e2e/01-setup.spec.ts`, after line 12
 (`await expect(page.getByRole('heading', { name: t('setup.welcomeTitle') })).toBeVisible();`) add:
@@ -4068,7 +4068,7 @@ In `apps/web/e2e/01-setup.spec.ts`, after line 12
 
 Do not mint the first invite in this spec: `02-first-invite.spec.ts` needs an instance with no invite (C17).
 
-- [ ] **Step 7: Typecheck, test, format**
+- [x] **Step 7: Typecheck, test, format**
 
 Run: `rtk proxy pnpm --filter web typecheck`
 Expected: no `error TS`.
@@ -4079,12 +4079,12 @@ Expected: every test passes.
 Run: `rtk proxy pnpm exec biome check --write apps/web/app/setup apps/web/e2e/01-setup.spec.ts`
 Expected: no `lint/…` line.
 
-- [ ] **Step 8: Walk the wizard**
+- [x] **Step 8: Walk the wizard**
 
 Run: `pgrep -fl "playwright test"` (expected: no line), then `pnpm --filter web e2e 01-setup.spec.ts 02-first-invite.spec.ts`
 Expected: 2 passed.
 
-- [ ] **Step 9: Commit**
+- [x] **Step 9: Commit**
 
 ```bash
 git commit -m "feat(web): setup wizard in the split frame on tRPC" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- apps/web/app/setup apps/web/e2e/01-setup.spec.ts apps/web/src/i18n/authMessages.ts
