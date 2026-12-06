@@ -17,7 +17,7 @@ const META = {
   deletedAt: null,
 };
 const AT = '2026-09-15T18:00:00.000Z';
-const NOW = Date.parse(AT) + 60_000;
+const NOW = Date.parse(AT) + 30_000;
 
 const tag = (id: string, name: string, deletedAt: string | null = null): Tag => ({
   ...META,
@@ -155,8 +155,8 @@ describe('canUndoMergeTags and canUndoDeleteTag (D4)', () => {
     expect(canUndoMergeTags(undo, state, NOW)).toBe(true);
   });
 
-  it('refuses after 10 minutes, after a row changed, or when a new tag took the name', () => {
-    expect(canUndoMergeTags(undo, state, NOW + 10 * 60_000)).toBe(false);
+  it('refuses after 60 seconds, after a row changed, or when a new tag took the name', () => {
+    expect(canUndoMergeTags(undo, state, NOW + 60_000)).toBe(false);
     const edited = {
       ...state,
       transactions: [transaction('t1', ['holiday', 'work']), state.transactions[1]].filter(

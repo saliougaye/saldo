@@ -225,7 +225,7 @@ describe('planArchiveCategory', () => {
 
 describe('canUndoArchiveCategory (D4)', () => {
   const AT = '2026-09-15T18:00:00.000Z';
-  const NOW = Date.parse(AT) + 60_000;
+  const NOW = Date.parse(AT) + 30_000;
   const result = planArchiveCategory({
     categoryId: 'food',
     moveToId: 'home',
@@ -255,8 +255,8 @@ describe('canUndoArchiveCategory (D4)', () => {
     expect(canUndoArchiveCategory(undo, state, NOW)).toBe(true);
   });
 
-  it('refuses after 10 minutes, and when a row changed since', () => {
-    expect(canUndoArchiveCategory(undo, state, NOW + 10 * 60_000)).toBe(false);
+  it('refuses after 60 seconds, and when a row changed since', () => {
+    expect(canUndoArchiveCategory(undo, state, NOW + 60_000)).toBe(false);
     const recategorised = {
       ...state,
       transactions: [{ id: 't1', categoryId: 'bar', deletedAt: null }],

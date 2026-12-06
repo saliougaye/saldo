@@ -213,8 +213,8 @@ describe('deleteTag', () => {
   });
 });
 
-const soon = new Date(FIXTURE_NOW.getTime() + 60_000);
-const tooLate = new Date(FIXTURE_NOW.getTime() + 11 * 60_000);
+const soon = new Date(FIXTURE_NOW.getTime() + 30_000);
+const tooLate = new Date(FIXTURE_NOW.getTime() + 2 * 60_000);
 
 describe('tag merge and delete with undo (redesign 3.6, D4)', () => {
   async function tagged() {
@@ -242,7 +242,7 @@ describe('tag merge and delete with undo (redesign 3.6, D4)', () => {
     expect((await tagRow('tag-family'))?.name).toBe('Famiglia');
   });
 
-  it('undoes a delete, and refuses after ten minutes', async () => {
+  it('undoes a delete, and refuses after 60 seconds', async () => {
     await tagged();
     const deleted = await deleteTagWithUndo(harness.db, userId, 'tag-family', FIXTURE_NOW);
     if (!deleted.ok) throw new Error(deleted.error);

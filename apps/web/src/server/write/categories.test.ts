@@ -287,8 +287,8 @@ describe('reorderCategory', () => {
   });
 });
 
-const soon = new Date(FIXTURE_NOW.getTime() + 60_000);
-const tooLate = new Date(FIXTURE_NOW.getTime() + 11 * 60_000);
+const soon = new Date(FIXTURE_NOW.getTime() + 30_000);
+const tooLate = new Date(FIXTURE_NOW.getTime() + 2 * 60_000);
 const formInput = {
   id: null,
   name: 'Ristoranti',
@@ -395,7 +395,7 @@ describe('archiveCategoryWithUndo and undoArchiveCategory (redesign 3.6, D4)', (
     });
   });
 
-  it('refuses after the ten minutes of the undo window', async () => {
+  it('refuses after the 60 seconds of the undo window', async () => {
     const undo = await archivedSport();
     expect(await undoArchiveCategory(harness.db, userId, undo, tooLate)).toEqual({
       ok: false,

@@ -498,7 +498,7 @@ describe('the occurrence ids of the materialiser (redesign 3.6, D2)', () => {
 });
 
 describe('undoStopRecurrence (redesign 3.6, D4)', () => {
-  const LATER_MS = Date.parse(NOW) + 60_000;
+  const LATER_MS = Date.parse(NOW) + 30_000;
 
   it('brings back the end and the upcoming rows', () => {
     const { db, repos, recurrence } = rentSeries();
@@ -530,7 +530,7 @@ describe('undoStopRecurrence (redesign 3.6, D4)', () => {
   it('is refused after the window, and after a new end', () => {
     const { db, repos, recurrence } = rentSeries();
     const undo = stopRecurrence(db, repos, recurrence, TODAY, NOW);
-    expect(undoStopRecurrence(db, repos, undo, Date.parse(NOW) + 11 * 60_000)).toBe(false);
+    expect(undoStopRecurrence(db, repos, undo, Date.parse(NOW) + 2 * 60_000)).toBe(false);
     repos.recurrences.update('rec-rent', { endDate: '2026-04-10' });
     expect(undoStopRecurrence(db, repos, undo, LATER_MS)).toBe(false);
     expect(dates(repos)).toEqual(['2026-02-27', '2026-03-27']);

@@ -227,7 +227,7 @@ describe('restoreBudget (D8)', () => {
     });
   });
 
-  it('refuses after 10 minutes, and for another user', async () => {
+  it('refuses after 60 seconds, and for another user', async () => {
     const { food } = await setup();
     const first = await saveBudgetForm(
       harness.db,
@@ -243,7 +243,7 @@ describe('restoreBudget (D8)', () => {
       ok: false,
       error: 'notFound',
     });
-    const late = new Date(FIXTURE_NOW.getTime() + 11 * 60_000);
+    const late = new Date(FIXTURE_NOW.getTime() + 2 * 60_000);
     expect(await restoreBudget(harness.db, userId, first.id, late)).toEqual({
       ok: false,
       error: 'notFound',

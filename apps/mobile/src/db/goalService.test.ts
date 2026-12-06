@@ -379,13 +379,13 @@ describe('undoCloseGoal (redesign 3.5, D7)', () => {
     }
   });
 
-  it('refuses after 10 minutes, and after a change to the goal since', () => {
+  it('refuses after 60 seconds, and after a change to the goal since', () => {
     const { db, repos } = setup();
     const pocket = createGoal(db, repos, input);
     const undo = closeGoal(db, repos, pocket.id, TODAY, NOW);
-    expect(() => undoCloseGoal(db, repos, undo, Date.parse(NOW) + 11 * 60_000)).toThrow();
+    expect(() => undoCloseGoal(db, repos, undo, Date.parse(NOW) + 2 * 60_000)).toThrow();
     repos.transactions.remove(undo.createdTransactionIds[0] ?? '');
-    expect(() => undoCloseGoal(db, repos, undo, Date.parse(NOW) + 60_000)).toThrow();
+    expect(() => undoCloseGoal(db, repos, undo, Date.parse(NOW) + 30_000)).toThrow();
     expect(repos.accounts.byId(pocket.id)?.archivedAt).toBe(NOW);
   });
 
@@ -400,7 +400,7 @@ describe('undoCloseGoal (redesign 3.5, D7)', () => {
     });
     // The expense of 4 500 and the 500 back to the parent: the pocket held 5 000.
     expect(undo.createdTransactionIds).toHaveLength(2);
-    undoCloseGoal(db, repos, undo, Date.parse(NOW) + 60_000);
+    undoCloseGoal(db, repos, undo, Date.parse(NOW) + 30_000);
     expect(balanceOf(repos, pocket.id)).toBe(500_000);
   });
 });

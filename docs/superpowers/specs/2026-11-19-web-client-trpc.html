@@ -617,7 +617,7 @@ figure { padding: 22px; }
       <p>All finance views come from the same <code>UserData</code>. A new expense changes the list, «Rimasto», the calendar, the budgets, the statistics and an account balance. Thus a successful finance mutation invalidates the routers <code>home</code>, <code>transactions</code>, <code>stats</code> and <code>accounts</code>. Only the queries on the screen fetch again. The others refresh when the user opens them.</p>
       <p>A mutation of <code>profile</code> or <code>admin</code> invalidates only its own router. A change of the period settings also invalidates the finance routers.</p>
       <h3 style="font-size:17px;margin:18px 0 6px">«Annulla»</h3>
-      <p>The toast keeps the procedures of today. «Annulla» after a delete calls <code>transactions.restore</code>, which uses <code>loadRow</code> and works for 10 minutes (§17.1.3). «Annulla» after an archive or a close calls the matching restore mutation.</p>
+      <p>The toast keeps the procedures of today. «Annulla» after a delete calls <code>transactions.restore</code>, which uses <code>loadRow</code> and works for 60 seconds (§17.1.3). «Annulla» after an archive or a close calls the matching restore mutation.</p>
       <h3 style="font-size:17px;margin:18px 0 6px">The save status in the page head</h3>
       <p>The head of each page shows one status. Each page mounts <code>SaveStatus</code> in its head when it moves in phase 3. It counts the mutations in flight with <code>useIsMutating</code>. Add the three strings to <code>it.ts</code> and <code>en.ts</code>.</p>
     </div>

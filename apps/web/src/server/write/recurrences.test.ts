@@ -19,8 +19,8 @@ afterAll(async () => {
   await harness.close();
 });
 
-const soon = new Date(FIXTURE_NOW.getTime() + 60_000);
-const tooLate = new Date(FIXTURE_NOW.getTime() + 11 * 60_000);
+const soon = new Date(FIXTURE_NOW.getTime() + 30_000);
+const tooLate = new Date(FIXTURE_NOW.getTime() + 2 * 60_000);
 const created = { createdAt: FIXTURE_NOW.toISOString() };
 const template = {
   kind: 'expense',
@@ -171,7 +171,7 @@ describe('stopRecurrence and undoStopRecurrence (redesign 3.6, D4)', () => {
     expect(after.transactions.map((row) => row.id)).toContain('rec-rent:2026-10-27');
   });
 
-  it('refuses the undo after ten minutes', async () => {
+  it('refuses the undo after 60 seconds', async () => {
     await rent({ upcoming: true });
     const stopped = await stopRecurrence(harness.db, userId, { id: 'rec-rent' }, FIXTURE_NOW);
     if (!stopped.ok) throw new Error(stopped.error);

@@ -105,7 +105,7 @@ export function autoBudgetName(names: readonly string[], conjunction: string): s
 
 /**
  * «Annulla» after «Elimina budget» (redesign 3.5, D8): the deleted row comes back while the delete is less than
- * 10 minutes old and no live budget took one of its categories since (§5.8, a category is in one budget only).
+ * 60 seconds old and no live budget took one of its categories since (§5.8, a category is in one budget only).
  * `budgets` are the live ones.
  */
 export function canRestoreBudget(input: {

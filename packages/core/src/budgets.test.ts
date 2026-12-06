@@ -55,7 +55,7 @@ describe('canRestoreBudget (D8)', () => {
     { id: 'fun', parentId: null },
   ];
   const DELETED_AT = '2026-11-19T10:00:00.000Z';
-  const NOW = Date.parse(DELETED_AT) + 60_000;
+  const NOW = Date.parse(DELETED_AT) + 30_000;
   const deleted = { id: 'b1', categoryIds: ['food'], deletedAt: DELETED_AT };
 
   it('brings back a deleted budget while its categories are free', () => {
@@ -80,7 +80,7 @@ describe('canRestoreBudget (D8)', () => {
     ).toEqual({ ok: false, reason: 'taken' });
   });
 
-  it('refuses a live budget, and a delete older than 10 minutes', () => {
+  it('refuses a live budget, and a delete older than 60 seconds', () => {
     expect(
       canRestoreBudget({
         budget: { ...deleted, deletedAt: null },
@@ -90,7 +90,7 @@ describe('canRestoreBudget (D8)', () => {
       }),
     ).toEqual({ ok: false, reason: 'notDeleted' });
     expect(
-      canRestoreBudget({ budget: deleted, budgets: [], categories, nowMs: NOW + 11 * 60_000 }),
+      canRestoreBudget({ budget: deleted, budgets: [], categories, nowMs: NOW + 60_000 }),
     ).toEqual({ ok: false, reason: 'expired' });
   });
 });

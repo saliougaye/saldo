@@ -249,7 +249,7 @@ describe('saveCategoryForm (redesign 3.6)', () => {
 });
 
 describe('archiveCategory with «Annulla» (redesign 3.6, D4)', () => {
-  const LATER_MS = NOW_MS + 60_000;
+  const LATER_MS = NOW_MS + 30_000;
 
   it('moves the recurrence templates too, and returns the undo', () => {
     const { db, repos } = setup();
@@ -318,7 +318,7 @@ describe('archiveCategory with «Annulla» (redesign 3.6, D4)', () => {
       nowIso: NOW,
     });
     if (undo === null) throw new Error('expected an undo');
-    expect(undoArchiveCategory(db, repos, undo, NOW_MS + 11 * 60_000)).toBe(false);
+    expect(undoArchiveCategory(db, repos, undo, NOW_MS + 2 * 60_000)).toBe(false);
     repos.transactions.update('t1', { categoryId: 'cat-market' });
     expect(undoArchiveCategory(db, repos, undo, LATER_MS)).toBe(false);
     expect(repos.categories.byId('cat-food')?.archivedAt).toBe(NOW);
@@ -442,7 +442,7 @@ describe('mergeTags with «Annulla» (redesign 3.6, D4, F11)', () => {
     recurrence(repos, 'rec-1', 'cat-food', ['tag-a']);
     const undo = mergeTags(db, repos, 'tag-a', 'tag-b');
     clock.now = '2026-04-18T10:01:00.000Z';
-    expect(undoMergeTags(db, repos, undo, NOW_MS + 60_000)).toBe(true);
+    expect(undoMergeTags(db, repos, undo, NOW_MS + 30_000)).toBe(true);
     expect(repos.tags.byId('tag-a')?.deletedAt).toBeNull();
     expect(repos.transactions.byId('t1')?.tagIds).toEqual(['tag-a', 'tag-b']);
     expect(repos.recurrences.byId('rec-1')?.template.tagIds).toEqual(['tag-a']);
@@ -455,10 +455,10 @@ describe('mergeTags with «Annulla» (redesign 3.6, D4, F11)', () => {
     expense(repos, 't1', 'cat-food', ['tag-a']);
     const undo = mergeTags(db, repos, 'tag-a', 'tag-b');
     repos.tags.create({ id: 'tag-c', name: 'vacanza' });
-    expect(undoMergeTags(db, repos, undo, NOW_MS + 60_000)).toBe(false);
+    expect(undoMergeTags(db, repos, undo, NOW_MS + 30_000)).toBe(false);
     repos.tags.remove('tag-c');
     repos.transactions.update('t1', { tagIds: [] });
-    expect(undoMergeTags(db, repos, undo, NOW_MS + 60_000)).toBe(false);
+    expect(undoMergeTags(db, repos, undo, NOW_MS + 30_000)).toBe(false);
     expect(repos.tags.byId('tag-a')?.deletedAt).not.toBeNull();
   });
 });
@@ -482,8 +482,8 @@ describe('deleteTag with «Annulla» (redesign 3.6, D4, F11)', () => {
     repos.tags.create({ id: 'tag-a', name: 'A' });
     expense(repos, 't1', 'cat-food', ['tag-a']);
     const undo = deleteTag(db, repos, 'tag-a');
-    expect(undoDeleteTag(db, repos, undo, NOW_MS + 11 * 60_000)).toBe(false);
-    expect(undoDeleteTag(db, repos, undo, NOW_MS + 60_000)).toBe(true);
+    expect(undoDeleteTag(db, repos, undo, NOW_MS + 2 * 60_000)).toBe(false);
+    expect(undoDeleteTag(db, repos, undo, NOW_MS + 30_000)).toBe(true);
     expect(repos.tags.byId('tag-a')?.deletedAt).toBeNull();
     expect(repos.transactions.byId('t1')?.tagIds).toEqual(['tag-a']);
   });

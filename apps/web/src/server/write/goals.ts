@@ -424,7 +424,7 @@ export const closeGoalUndoSchema = z.object({
  * come back, each recurrence gets its old end date. The client sends the token, so the server bounds it:
  * - `expectedUpdatedAt` is required: the version that the close wrote. Any other version is `conflict`.
  * - every row is read for this user only (`loadRow`), tombstones included; a row of another user is missing;
- * - `canUndoCloseGoal` checks each row against the token, and the 10 minutes. A failure is `conflict`.
+ * - `canUndoCloseGoal` checks each row against the token, and the 60 seconds. A failure is `conflict`.
  */
 export async function undoCloseGoal(
   db: ServerDatabase,

@@ -153,7 +153,7 @@ export const transactionsRouter = router({
       ),
     ),
 
-  /** «Annulla» after a delete. It works for 10 minutes (§17.1.3). */
+  /** «Annulla» after a delete. It works for 60 seconds (§17.1.3). */
   restore: userProcedure
     .input(z.object({ id: z.string().min(1) }))
     .mutation(async ({ ctx, input }) =>

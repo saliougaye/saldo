@@ -80,12 +80,12 @@ describe('restoreBudget (D8)', () => {
       conjunction: 'e',
     });
     deleteBudget(repos, budget.id);
-    expect(restoreBudget(repos, budget.id, Date.parse(NOW) + 60_000)).toEqual({ ok: true });
+    expect(restoreBudget(repos, budget.id, Date.parse(NOW) + 30_000)).toEqual({ ok: true });
     expect(repos.budgets.list().map((row) => row.id)).toEqual([budget.id]);
 
     deleteBudget(repos, budget.id);
     saveBudgetForm(db, repos, { id: null, categoryIds: [food.id], limit: 50, conjunction: 'e' });
-    expect(restoreBudget(repos, budget.id, Date.parse(NOW) + 60_000)).toEqual({
+    expect(restoreBudget(repos, budget.id, Date.parse(NOW) + 30_000)).toEqual({
       ok: false,
       reason: 'taken',
     });
@@ -96,7 +96,7 @@ describe('restoreBudget (D8)', () => {
     });
   });
 
-  it('refuses after 10 minutes', () => {
+  it('refuses after 60 seconds', () => {
     const { db, repos, food } = setup();
     const budget = saveBudgetForm(db, repos, {
       id: null,
@@ -105,7 +105,7 @@ describe('restoreBudget (D8)', () => {
       conjunction: 'e',
     });
     deleteBudget(repos, budget.id);
-    expect(restoreBudget(repos, budget.id, Date.parse(NOW) + 11 * 60_000)).toEqual({
+    expect(restoreBudget(repos, budget.id, Date.parse(NOW) + 2 * 60_000)).toEqual({
       ok: false,
       reason: 'expired',
     });

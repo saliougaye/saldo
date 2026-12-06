@@ -456,7 +456,7 @@ export const archiveCategoryUndoSchema = z.object({
 /**
  * «Annulla» after «Archivia» (D4): every row of the token goes back. The client sends the token, so the server
  * bounds it: the router checks the signature, each row is read for this user only (`loadRow`, tombstones
- * included), and `canUndoArchiveCategory` checks each field and the ten minutes (A1). A failure is `conflict`.
+ * included), and `canUndoArchiveCategory` checks each field and the 60 seconds (A1). A failure is `conflict`.
  */
 export async function undoArchiveCategory(
   db: ServerDatabase,

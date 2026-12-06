@@ -579,7 +579,7 @@ git commit -m "fix(core): the flows of an account leave transfers out" -m "The u
 - Modify: `docs/superpowers/specs/2026-09-10-saldo-poc-spec.md` (lines 517, 558, 584, 603–604, 751, 1761),
   `docs/superpowers/specs/2026-11-19-web-client-trpc.html:620`
 
-- [ ] **Step 1: Change the window**
+- [x] **Step 1: Change the window**
 
 Replace the top of `packages/core/src/undo.ts` (the comment and the constant):
 
@@ -599,13 +599,13 @@ In `packages/core/src/undo.test.ts`, change the title `'accepts «Annulla» for 
 In `packages/core/src/budgets.ts:107-108`, change `while the delete is less than\n * 10 minutes old` so that the
 comment says `while the delete is less than\n * 60 seconds old` (keep the rest of the sentence).
 
-- [ ] **Step 2: Run the suites and see which tests cross the window**
+- [x] **Step 2: Run the suites and see which tests cross the window**
 
 Run: `rtk proxy pnpm --filter @saldo/core test`, `rtk proxy pnpm --filter web test`, `rtk proxy pnpm --filter mobile test`
 Expected: the core, web and phone suites pass or fail only on the lines of the table below. A test «inside the window»
 at exactly +60 s still passes (the check is `<=`), but it sits on the edge: change it anyway.
 
-- [ ] **Step 3: Move every test instant away from the edge**
+- [x] **Step 3: Move every test instant away from the edge**
 
 Inside the window is now +30 s. Too late is now +2 min. Make these changes:
 
@@ -646,14 +646,17 @@ Then search: `git grep -nE "10 minut|ten minutes|11 \* 60" -- 'apps/**/*.test.ts
 Expected: only `apps/web/src/server/mcp/consent.test.ts` (the MCP consent rule, not the undo window) and
 `apps/web/app/api/me/email/route.test.ts` (the email ceremony). Leave them.
 
-- [ ] **Step 4: Fix the comments**
+> Note (core executor, 2026-12-06): the search shows only `consent.test.ts`. The email test writes `10 * 60 * 1000`,
+> which the pattern does not match.
+
+- [x] **Step 4: Fix the comments**
 
 - `apps/web/src/server/trpc/routers/transactions.ts:156`: `It works for 10 minutes (§17.1.3).` →
   `It works for 60 seconds (§17.1.3).`
 - `apps/web/src/server/write/categories.ts:459`: `the ten minutes (A1)` → `the 60 seconds (A1)`.
 - `apps/web/src/server/write/goals.ts:427`: `and the 10 minutes.` → `and the 60 seconds.`
 
-- [ ] **Step 5: Amend the specs**
+- [x] **Step 5: Amend the specs**
 
 In `docs/superpowers/specs/2026-09-10-saldo-poc-spec.md`, replace `for 10 minutes` with `for 60 seconds` at lines 517,
 558, 584 and 751 (`works for 10 minutes` → `works for 60 seconds`). At lines 603–604 replace `«Annulla» for 10\nminutes`
@@ -666,7 +669,10 @@ In `docs/superpowers/specs/2026-11-19-web-client-trpc.html:620`, replace `works 
 Run: `git grep -n "10 minutes" -- docs/superpowers/specs`
 Expected: only the MCP line (registered less than 10 minutes ago).
 
-- [ ] **Step 6: Run the three suites and commit**
+> Note (core executor, 2026-12-06): Task 2 adds one line to §5.3, so these spec lines are one lower (518, 559, 585,
+> 604–605, 752, 1762; MCP 2427). Find them by their text.
+
+- [x] **Step 6: Run the three suites and commit**
 
 Run: `rtk proxy pnpm --filter @saldo/core test`, `rtk proxy pnpm --filter web test`, `rtk proxy pnpm --filter mobile test`
 Expected: PASS.

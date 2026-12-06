@@ -330,7 +330,7 @@ describe('deleteTransaction and restoreTransaction', () => {
     const created = await saveTransaction(harness.db, userId, expense, FIXTURE_NOW);
     if (!created.ok) throw new Error('not created');
     await deleteTransaction(harness.db, userId, created.id, FIXTURE_NOW);
-    const later = new Date(FIXTURE_NOW.getTime() + 11 * 60 * 1000);
+    const later = new Date(FIXTURE_NOW.getTime() + 2 * 60 * 1000);
     expect(await restoreTransaction(harness.db, userId, created.id, later)).toEqual({
       ok: false,
       error: 'notFound',

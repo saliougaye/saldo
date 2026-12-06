@@ -515,7 +515,7 @@ Let `today = todayLocal()`.
   un budget», and a note names the categories that are taken (redesign 3.5). The edited budget's own categories
   stay free.
 - **Delete and «Annulla» (redesign 3.5):** «Elimina budget» asks first. The toast has «Annulla», which brings
-  the deleted row back for 10 minutes. «Annulla» is refused when another budget took one of its categories since
+  the deleted row back for 60 seconds. «Annulla» is refused when another budget took one of its categories since
   (`canRestoreBudget`).
 - **Budget detail sheet:** spent, "su {limit}", bar with pace tick, "Periodi precedenti" 6 bars (5 previous + current
   in accent), "Media 6 periodi".
@@ -556,7 +556,7 @@ Let `today = todayLocal()`.
 end (`planRecurrenceFormSave`). «Le modifiche valgono per» has two choices. «Le prossime» splits the series at its
 next date: the old series ends today and a new series starts. «Anche quelle già registrate» also writes the new
 amount and name on the recorded rows. A new cadence always splits the series (`planRecurrenceRuleChange`). An ended
-series is read-only. «Interrompi» has «Annulla» for 10 minutes (`UNDO_WINDOW_MS`): the series gets its old end
+series is read-only. «Interrompi» has «Annulla» for 60 seconds (`UNDO_WINDOW_MS`): the series gets its old end
 back, and the removed rows come back (`canUndoStopRecurrence`).
 
 The web can edit a recurrence. After a web edit, the server creates the missing occurrences up to the horizon with
@@ -582,7 +582,7 @@ create two rows for one date.
 - **Reached from:** the Tag card on Statistiche, a tag chip on a transaction, or Profilo → Gestisci i tag.
 - Transactions list: when a tag filter is active, rows show their tags joined by " · ".
 
-A merge and a delete have «Annulla» for 10 minutes (`UNDO_WINDOW_MS`). «Annulla» brings the tag back and gives each
+A merge and a delete have «Annulla» for 60 seconds (`UNDO_WINDOW_MS`). «Annulla» brings the tag back and gives each
 row its old tags. It is refused when a row changed since, or when a new tag took the name (`canUndoMergeTags`,
 `canUndoDeleteTag`).
 
@@ -601,8 +601,8 @@ row its old tags. It is refused when a row changed since, or when a new tag took
 with arrows to change the order. A subcategory takes the icon and the colour of its parent (`categoryLook`). The
 form has «Budget (facoltativo)»: one amount for a main expense category; empty means no budget
 (`categoryBudgetPlan`). «Archivia» archives the subcategories too. With «Sposta le transazioni in», the category's
-own transactions, recurrence templates and budgets move (`planArchiveCategory`). «Archivia» has «Annulla» for 10
-minutes (`canUndoArchiveCategory`).
+own transactions, recurrence templates and budgets move (`planArchiveCategory`). «Archivia» has «Annulla» for 60
+seconds (`canUndoArchiveCategory`).
 
 ### 5.12 Transactions list behaviour
 
@@ -749,7 +749,7 @@ that balance afterwards. Restoring it (Ripristina, on the goals screen) reopens 
 
 **«Annulla» after a close (redesign 3.5).** The toast after a close has «Annulla». It reverts the whole close:
 the goal opens again with its money, the settlement and the expense of «Registra la spesa» go, the rows that the
-close removed come back, and each recurrence gets its old end date. «Annulla» works for 10 minutes, and only
+close removed come back, and each recurrence gets its old end date. «Annulla» works for 60 seconds, and only
 while nothing touched the goal since (`canUndoCloseGoal`). A close no longer changes a recurrence that already
 ended.
 
@@ -1759,7 +1759,7 @@ public. The decisions behind this section are D30–D36.
   otherwise. `writeChanges` is the wrapper for a caller with nothing to read first.
 - **`loadRow`** (`src/server/userData/row.ts`) reads one row **tombstones included** — the one thing the projection
   cannot answer. «Annulla» after a delete writes that row back with `deletedAt: null` and a new stamp, and only for a
-  tombstone deleted in the last 10 minutes.
+  tombstone deleted in the last 60 seconds (`UNDO_WINDOW_MS`; the user decided on 2026-12-06).
 - **The seed** (`@saldo/core` `seed.ts`, shared with the phone): every seed category's id is
   `seed-category-{nameKey}` on both sides, so an offline phone onboarding and a web onboarding of the same account
   converge on one row per category by LWW. The **first account keeps a random id**: two onboardings that named two

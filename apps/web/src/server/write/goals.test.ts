@@ -309,7 +309,7 @@ describe('undoCloseGoal (redesign 3.5, D7)', () => {
     const { id, undo, version, before } = await closedGoal();
     expect(undo.createdTransactionIds).toHaveLength(1);
     expect((await balances()).get(id)).toBe(0);
-    const later = new Date(FIXTURE_NOW.getTime() + 60_000);
+    const later = new Date(FIXTURE_NOW.getTime() + 30_000);
     expect(await undoCloseGoal(harness.db, userId, undo, version, later)).toEqual({ ok: true });
     const data = await readUserData(harness.db, userId);
     expect(data.accounts.find((row) => row.id === id)?.archivedAt).toBeNull();
@@ -357,7 +357,7 @@ describe('undoCloseGoal (redesign 3.5, D7)', () => {
     if (pocket === undefined) throw new Error('pocket');
     expect(pocket.archivedAt).not.toBeNull();
 
-    const later = new Date(FIXTURE_NOW.getTime() + 60_000);
+    const later = new Date(FIXTURE_NOW.getTime() + 30_000);
     expect(
       await undoCloseGoal(harness.db, userId, spent.closeUndo, pocket.updatedAt, later),
     ).toEqual({ ok: true });
@@ -369,14 +369,14 @@ describe('undoCloseGoal (redesign 3.5, D7)', () => {
     expect(after.get('acc-main')).toBe(before.get('acc-main'));
   });
 
-  it('refuses after 10 minutes, and after a later edit of the goal', async () => {
+  it('refuses after 60 seconds, and after a later edit of the goal', async () => {
     const { undo, version } = await closedGoal();
-    const late = new Date(FIXTURE_NOW.getTime() + 11 * 60_000);
+    const late = new Date(FIXTURE_NOW.getTime() + 2 * 60_000);
     expect(await undoCloseGoal(harness.db, userId, undo, version, late)).toEqual({
       ok: false,
       error: 'conflict',
     });
-    const soon = new Date(FIXTURE_NOW.getTime() + 60_000);
+    const soon = new Date(FIXTURE_NOW.getTime() + 30_000);
     expect(await undoCloseGoal(harness.db, userId, undo, 'stale-version', soon)).toEqual({
       ok: false,
       error: 'conflict',
@@ -404,7 +404,7 @@ describe('undoCloseGoal (redesign 3.5, D7)', () => {
     );
     if (!other.ok) throw new Error('transfer');
     const crafted = { ...undo, createdTransactionIds: [other.id] };
-    const soon = new Date(FIXTURE_NOW.getTime() + 60_000);
+    const soon = new Date(FIXTURE_NOW.getTime() + 30_000);
     expect(await undoCloseGoal(harness.db, userId, crafted, version, soon)).toEqual({
       ok: false,
       error: 'conflict',
@@ -419,7 +419,7 @@ describe('undoCloseGoal (redesign 3.5, D7)', () => {
     const owner = userId;
     const stranger = (await createTestSession(harness.db, 'Altro')).userId;
     await seedOnboarded(harness.db, stranger);
-    const soon = new Date(FIXTURE_NOW.getTime() + 60_000);
+    const soon = new Date(FIXTURE_NOW.getTime() + 30_000);
     expect(await undoCloseGoal(harness.db, stranger, undo, version, soon)).toEqual({
       ok: false,
       error: 'notFound',

@@ -247,7 +247,7 @@ describe('planRecurrenceFormSave (D3)', () => {
 
 describe('canUndoStopRecurrence (D4)', () => {
   const STOPPED = '2026-09-15T18:00:00.000Z';
-  const NOW = Date.parse(STOPPED) + 60_000;
+  const NOW = Date.parse(STOPPED) + 30_000;
   const plan = planStopRecurrence(RENT, OCCURRENCES, TODAY);
   const undo = stopRecurrenceUndo({ recurrence: RENT, plan, stoppedAt: STOPPED });
   const tombstone = (date: string) => ({
@@ -275,8 +275,8 @@ describe('canUndoStopRecurrence (D4)', () => {
     expect(canUndoStopRecurrence(undo, state, NOW)).toBe(true);
   });
 
-  it('refuses after 10 minutes, and when the series or a row changed since', () => {
-    expect(canUndoStopRecurrence(undo, state, NOW + 10 * 60_000)).toBe(false);
+  it('refuses after 60 seconds, and when the series or a row changed since', () => {
+    expect(canUndoStopRecurrence(undo, state, NOW + 60_000)).toBe(false);
     const moved = { ...state, recurrence: { ...state.recurrence, endDate: '2026-12-31' } };
     expect(canUndoStopRecurrence(undo, moved, NOW)).toBe(false);
     const back = {

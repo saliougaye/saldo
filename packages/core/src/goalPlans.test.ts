@@ -209,7 +209,7 @@ describe('planCloseGoal', () => {
 
 describe('canUndoCloseGoal (D7)', () => {
   const CLOSED = '2026-09-30T18:00:00.000Z';
-  const NOW = Date.parse(CLOSED) + 60_000;
+  const NOW = Date.parse(CLOSED) + 30_000;
   const parent = account({ id: 'main' });
   const closed = pocket('g1', 'main', { archivedAt: CLOSED });
   const settlement = tx('s1', {
@@ -267,8 +267,8 @@ describe('canUndoCloseGoal (D7)', () => {
     ).toEqual(undo);
   });
 
-  it('refuses after 10 minutes, after a restore or a new close, and when the account is archived', () => {
-    expect(canUndoCloseGoal(undo, state, NOW + 10 * 60_000)).toBe(false);
+  it('refuses after 60 seconds, after a restore or a new close, and when the account is archived', () => {
+    expect(canUndoCloseGoal(undo, state, NOW + 60_000)).toBe(false);
     expect(canUndoCloseGoal(undo, { ...state, pocket: { ...closed, archivedAt: null } }, NOW)).toBe(
       false,
     );

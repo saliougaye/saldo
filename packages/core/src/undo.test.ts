@@ -5,7 +5,7 @@ describe('withinUndoWindow', () => {
   const at = '2026-11-19T10:00:00.000Z';
   const ms = Date.parse(at);
 
-  it('accepts «Annulla» for 10 minutes', () => {
+  it('accepts «Annulla» for 60 seconds (3.6i, U3)', () => {
     expect(withinUndoWindow(at, ms)).toBe(true);
     expect(withinUndoWindow(at, ms + UNDO_WINDOW_MS)).toBe(true);
   });
