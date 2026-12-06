@@ -9,6 +9,7 @@ describe('safeReturnPath', () => {
     '/admin/invites',
     '/stats?period=2026-11-01',
     '/transactions?ref=https://example.com',
+    '/transactions?ref=a%2Fb',
   ])('accepts the app path %s', (path) => {
     expect(safeReturnPath(path)).toBe(path);
   });
@@ -33,6 +34,13 @@ describe('safeReturnPath', () => {
     ['a dot-dot segment', '/home/../login'],
     ['a dot segment', '/home/./x'],
     ['a double slash inside the path', '/home//evil.example'],
+    // Review 3.7, finding 2: a browser reads %2e as a dot, so these left the app pages.
+    ['an encoded dot-dot segment', '/home/%2e%2e/setup'],
+    ['a mixed encoded dot-dot segment', '/home/.%2E/api/auth/sign-out'],
+    ['two encoded dot-dot segments', '/home/%2e%2e/%2e%2e/login?x'],
+    ['an encoded dot segment', '/home/%2E./x'],
+    ['an encoded slash in the path', '/home/a%2fb'],
+    ['an encoded backslash in the path', '/home/a%5Cb'],
   ])('refuses %s', (_label, raw) => {
     expect(safeReturnPath(raw)).toBeNull();
   });

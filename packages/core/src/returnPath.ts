@@ -27,9 +27,15 @@ function hasUnsafeCharacter(value: string): boolean {
 }
 
 /**
+ * An encoded dot, slash or backslash (review 3.7, finding 2). A browser reads `%2e` as `.`, so `/home/%2e%2e/setup`
+ * opens `/setup`. No app path needs one, so the path part refuses all three. The query keeps them.
+ */
+const ENCODED_PATH_CHARACTER = /%(2e|2f|5c)/i;
+
+/**
  * The `?next=` value that `/login` and `/register` may follow after a sign-in, or null (E5, A8). Only a path of
- * this site under an app page passes: no scheme, no `//`, no `.` or `..` segment. Null means «go to `/home`». The
- * query and the hash stay as they are.
+ * this site under an app page passes: no scheme, no `//`, no `.` or `..` segment, no encoded dot, slash or
+ * backslash. Null means «go to `/home`». The query and the hash stay as they are.
  */
 export function safeReturnPath(raw: string | null | undefined): string | null {
   if (typeof raw !== 'string' || raw.length === 0 || raw.length > RETURN_PATH_MAX_LENGTH) {
@@ -38,7 +44,7 @@ export function safeReturnPath(raw: string | null | undefined): string | null {
   if (!raw.startsWith('/') || hasUnsafeCharacter(raw)) return null;
   const queryAt = raw.search(/[?#]/);
   const path = queryAt < 0 ? raw : raw.slice(0, queryAt);
-  if (path.includes('//')) return null;
+  if (path.includes('//') || ENCODED_PATH_CHARACTER.test(path)) return null;
   if (path.split('/').some((segment) => segment === '.' || segment === '..')) return null;
   const underApp = RETURN_PATH_PREFIXES.some(
     (prefix) => path === prefix || path.startsWith(`${prefix}/`),

@@ -285,7 +285,7 @@ git commit -m "feat(core): the balance buffer after a change of currency" -m "Co
 - Modify: `packages/core/src/returnPath.ts:29-47`
 - Test: `packages/core/src/returnPath.test.ts:16-38`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 In `packages/core/src/returnPath.test.ts`, add these rows at the end of the `it.each` list of «refuses %s», after
 `['a double slash inside the path', '/home//evil.example'],`:
@@ -306,12 +306,12 @@ Add this row to the «accepts the app path %s» list, after `'/transactions?ref=
     '/transactions?ref=a%2Fb',
 ```
 
-- [ ] **Step 2: Run the tests to make sure that they fail**
+- [x] **Step 2: Run the tests to make sure that they fail**
 
 Run: `rtk proxy pnpm --filter @saldo/core exec vitest run src/returnPath.test.ts`
 Expected: FAIL for the six new «refuses» rows (`expected '/home/%2e%2e/setup' to be null`, and so on).
 
-- [ ] **Step 3: Write the check**
+- [x] **Step 3: Write the check**
 
 In `packages/core/src/returnPath.ts`, replace lines 29–47 (the comment of `safeReturnPath` and the function) with:
 
@@ -343,12 +343,12 @@ export function safeReturnPath(raw: string | null | undefined): string | null {
 }
 ```
 
-- [ ] **Step 4: Run the tests to make sure that they pass**
+- [x] **Step 4: Run the tests to make sure that they pass**
 
 Run: `rtk proxy pnpm --filter @saldo/core exec vitest run src/returnPath.test.ts`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git commit -m "fix(core): the return path refuses encoded dot segments" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- packages/core/src/returnPath.ts packages/core/src/returnPath.test.ts
