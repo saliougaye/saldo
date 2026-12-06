@@ -4099,7 +4099,7 @@ Leave `authMessages.ts` out of the list when Task 1 already committed it.
 **Files:**
 - Create: `apps/web/e2e/first-run.spec.ts`
 
-- [ ] **Step 1: Write the cases**
+- [x] **Step 1: Write the cases**
 
 Create `apps/web/e2e/first-run.spec.ts`:
 
@@ -4184,7 +4184,8 @@ test('first run from zero: restore line, pay cycle, a tile that names the accoun
 
   // E11: twelve chips, all on; one off leaves eleven.
   await expect(page.getByRole('heading', { name: t('onboarding.categoriesTitle') })).toBeFocused();
-  await page.getByRole('button', { name: t('seed.sport') }).click();
+  // Exact: «Trasporti» holds «sport» too.
+  await page.getByRole('button', { name: t('seed.sport'), exact: true }).click();
   await expect(page.getByText(t('onboarding.categoriesSelected', { count: 11 }))).toBeVisible();
   await page.getByRole('button', { name: t('common.start') }).click();
 
@@ -4261,18 +4262,18 @@ test('first run from an export: currency, file, preview, balances, «Tutto pront
 });
 ```
 
-- [ ] **Step 2: Run the new spec**
+- [x] **Step 2: Run the new spec**
 
 Run: `pgrep -fl "playwright test"` (expected: no line), then `pnpm --filter web e2e first-run.spec.ts`
 Expected: 2 passed (plus the setup project). If `page.getByRole('status')` finds more than one element, scope it:
 `page.getByRole('main').getByRole('status')`.
 
-- [ ] **Step 3: Run the full suite**
+- [x] **Step 3: Run the full suite**
 
 Run: `pgrep -fl "playwright test"` (expected: no line), then `pnpm --filter web e2e`
 Expected: every test passes. The 14 specs of Task 8 Step 10 use the new helper. Write the count in «Report».
 
-- [ ] **Step 4: Format and commit**
+- [x] **Step 4: Format and commit**
 
 Run: `rtk proxy pnpm exec biome check --write apps/web/e2e/first-run.spec.ts`
 Expected: no `lint/…` line.
@@ -4386,8 +4387,17 @@ Fill this in at the end:
 
 Plan 3.7e deletes these when their last reader goes. Fill in the results of Task 11.
 
-- Keys (expected, web): `seed.firstAccount`, `onboarding.accountNamePlaceholder`, `setup.cancelledTitle`,
-  `setup.errors.alreadySetUp`; `common.stepOf` on the web (the phone keeps it).
-- Files (expected): `apps/web/src/ui/Steps.tsx`, `apps/web/src/ui/Steps.module.css` (no reader after 3.7b and 3.7c).
-- CSS classes of `apps/web/app/(auth)/auth.module.css` (expected): `.passkeyArt`, `.check`, `.title`, `.lede`,
-  `.form`, `.fields`, `.hint`, `.centred` if no page of the old column reads them.
+Results of Task 11 (2026-12-06, `git grep` over `apps` and `packages/core`, the locales left out):
+
+- Keys with no reader in the web app and on the phone: `seed.firstAccount`, `onboarding.accountNamePlaceholder`,
+  `setup.cancelledTitle`, `setup.errors.alreadySetUp`.
+- `common.stepOf`: no reader on the web. The phone still reads it (`apps/mobile/src/components/Stepper.tsx`), so it
+  stays.
+- Files with no reader: `apps/web/src/ui/Steps.tsx`, `apps/web/src/ui/Steps.module.css`.
+- CSS classes of `apps/web/app/(auth)/auth.module.css` with no reader: `.fields`, `.form`, `.or`, `.rocky`,
+  `.switchLine`, `.textLink`.
+- CSS classes of `apps/web/app/(auth)/auth.module.css` that `/setup` and `/onboarding` stop reading, but other pages
+  still read: `.column` (`/email-change`, `/email-verified`, `/oauth/consent`, `/recover/confirm`, `/auth/mobile`),
+  `.done` and `.check` (`/email-change`, `/email-verified`), `.title` and `.lede` (the same pages and
+  `/oauth/consent`), `.hint` and `.centred` (`/oauth/consent`), `.passkeyArt` (`ConsentStop.tsx`). `/setup` and
+  `/onboarding` read only `.page` now (in their layouts).
