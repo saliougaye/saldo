@@ -205,6 +205,51 @@ describe('planImport, duplicates', () => {
     expect(plan.duplicates).toBe(1);
     expect(plan.transactions).toHaveLength(10);
   });
+
+  it('keeps the rows of a value forced to «Crea nuovo», even when an account of that name has them (bug: review 3.6 R4)', () => {
+    const existingFingerprints = new Set([
+      transactionFingerprint({
+        date: '2026-08-12',
+        amount: 500,
+        kind: 'expense',
+        description: 'APERITIVO',
+        accountName: 'my money',
+      }),
+    ]);
+    const plan = planImport(
+      body,
+      spendee(),
+      context({
+        accounts: [account('My Money')],
+        existingFingerprints,
+        matches: {
+          accounts: new Map([['my money', { kind: 'new' as const }]]),
+          categories: { expense: new Map(), income: new Map() },
+        },
+      }),
+    );
+    expect(plan.duplicates).toBe(0);
+    expect(plan.transactions).toHaveLength(11);
+    expect(plan.transactions.every((tx) => tx.accountId === null)).toBe(true);
+  });
+
+  it('still counts a line repeated inside the file once for a value forced to «Crea nuovo»', () => {
+    const first = body[0];
+    if (first === undefined) throw new Error('the fixture lost its first row');
+    const plan = planImport(
+      [first, [...first]],
+      spendee(),
+      context({
+        accounts: [account('My Money')],
+        matches: {
+          accounts: new Map([['my money', { kind: 'new' as const }]]),
+          categories: { expense: new Map(), income: new Map() },
+        },
+      }),
+    );
+    expect(plan.transactions).toHaveLength(1);
+    expect(plan.duplicates).toBe(1);
+  });
 });
 
 describe('planImport, rows it refuses', () => {

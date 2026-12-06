@@ -148,6 +148,8 @@ interface Resolved {
  */
 class NameRegistry {
   private readonly known = new Map<string, Resolved>();
+  /** The values that the user forced to «Crea nuovo»: their rows are new, not copies of stored rows (R4). */
+  private readonly forcedNew = new Set<string>();
   readonly created: string[] = [];
 
   constructor(
@@ -159,6 +161,7 @@ class NameRegistry {
       this.known.set(normalizeText(row.name), { name: row.name, id: row.id });
     for (const [key, target] of matches) {
       if (target.kind === 'new') {
+        this.forcedNew.add(key);
         this.known.delete(key);
         continue;
       }
@@ -170,6 +173,11 @@ class NameRegistry {
   /** The name a value resolves to, without registering anything. */
   peek(name: string): string {
     return this.known.get(normalizeText(name))?.name ?? name;
+  }
+
+  /** True for a value that the user forced to «Crea nuovo». */
+  isForcedNew(name: string): boolean {
+    return this.forcedNew.has(normalizeText(name));
   }
 
   resolve(name: string): Resolved {
@@ -188,7 +196,8 @@ class NameRegistry {
  * so what the user confirmed is what happens.
  *
  * Rows are processed in order, and the fingerprints of the rows already planned join the existing
- * ones — two identical lines in the same file are one transaction and one duplicate.
+ * ones — two identical lines in the same file are one transaction and one duplicate. A value forced to «Crea nuovo»
+ * is not compared with the stored rows.
  */
 export function planImport(
   rows: readonly (readonly string[])[],
@@ -223,7 +232,9 @@ export function planImport(
     newCategories: [],
     newTags: [],
   };
-  const seen = new Set(context.existingFingerprints);
+  // The rows already planned. A row is a duplicate of one of them, or of a stored row, except a row of a value
+  // forced to «Crea nuovo»: it goes to a new account, so a stored row of a same-named account is not a copy (R4).
+  const seen = new Set<string>();
 
   rows.forEach((row, index) => {
     const rowNumber = index + 1;
@@ -295,7 +306,9 @@ export function planImport(
       description,
       accountName: accounts.peek(accountName),
     });
-    if (seen.has(fingerprint)) {
+    const stored =
+      !accounts.isForcedNew(accountName) && context.existingFingerprints.has(fingerprint);
+    if (stored || seen.has(fingerprint)) {
       plan.duplicates += 1;
       return;
     }

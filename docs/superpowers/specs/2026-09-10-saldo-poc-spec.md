@@ -1435,6 +1435,9 @@ Rules:
 - **Duplicate fingerprint:** `date | amountMinor | kind | normalize(description) | accountName`. `normalize` =
   lowercase, accent-stripped, collapsed whitespace. Skip rows whose fingerprint already exists (in DB or earlier in
   the same file).
+- A value of «Valori nel file» set to «Crea nuovo» makes a new account. Its rows are not compared with the stored
+  rows, also when a stored account has the same name (review of 3.6). They are still compared with the earlier rows
+  of the same file.
 - Transfers are not imported at all. The real Spendee export contains only `Expense` and `Income`, so an unknown
   `Type` is reported as a row error naming the value rather than guessed at.
 - All inserts happen in a single SQLite transaction; any exception rolls back.

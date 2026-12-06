@@ -1953,7 +1953,7 @@ git commit -m "feat(core): childLookUpdates, the new look of a main category for
 - Modify: `packages/core/src/io/importPlan.test.ts` (`describe('planImport, duplicates')`)
 - Modify: `docs/superpowers/specs/2026-09-10-saldo-poc-spec.md` §11.3
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 In `packages/core/src/io/importPlan.test.ts`, inside `describe('planImport, duplicates', …)`, add:
 
@@ -2007,12 +2007,12 @@ In `packages/core/src/io/importPlan.test.ts`, inside `describe('planImport, dupl
 If the wallet of the fixture's first row is not «my money», read `__fixtures__/spendee.csv` and use its wallet name
 (normalized: lower case) as the key and in `account(…)`. Write the name in «Report».
 
-- [ ] **Step 2: Run them and make sure that the first one fails**
+- [x] **Step 2: Run them and make sure that the first one fails**
 
 Run: `rtk proxy pnpm --filter @saldo/core exec vitest run src/io/importPlan.test.ts`
 Expected: FAIL on the first new test: `duplicates` is 1.
 
-- [ ] **Step 3: Change the plan**
+- [x] **Step 3: Change the plan**
 
 In `NameRegistry` (`packages/core/src/io/importPlan.ts`), add a field and a method:
 
@@ -2050,12 +2050,12 @@ Replace the duplicate check `if (seen.has(fingerprint)) {` with:
 Update the doc comment of `planImport`: the sentence about «the fingerprints of the rows already planned join the
 existing ones» stays true; add «A value forced to «Crea nuovo» is not compared with the stored rows.».
 
-- [ ] **Step 4: Run the import tests**
+- [x] **Step 4: Run the import tests**
 
 Run: `rtk proxy pnpm --filter @saldo/core exec vitest run src/io`
 Expected: PASS.
 
-- [ ] **Step 5: Amend the spec and commit**
+- [x] **Step 5: Amend the spec and commit**
 
 In §11.3, after the bullet `- **Duplicate fingerprint:** …` (three lines), add:
 
