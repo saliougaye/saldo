@@ -395,7 +395,7 @@ git commit -m "feat(web): the return path after a sign-in" -m "Co-Authored-By: C
 - Create: `apps/web/src/i18n/authMessages.ts`
 - Modify: `apps/web/src/features/auth/authErrors.ts:45-60`
 
-- [ ] **Step 1: Write `authMessages.ts`**
+- [x] **Step 1: Write `authMessages.ts`**
 
 Create `apps/web/src/i18n/authMessages.ts`:
 
@@ -429,7 +429,7 @@ export function authMessages(catalog: Messages): AuthMessages {
 }
 ```
 
-- [ ] **Step 2: Export the closed-window message**
+- [x] **Step 2: Export the closed-window message**
 
 In `apps/web/src/features/auth/authErrors.ts`, replace lines 45–60 (the comment of `describeAuthError` and the
 function) with:
@@ -460,7 +460,7 @@ export function describeAuthError(code: string | undefined): AuthMessage {
 }
 ```
 
-- [ ] **Step 3: Typecheck, format and commit**
+- [x] **Step 3: Typecheck, format and commit**
 
 Run: `rtk proxy pnpm --filter web typecheck`
 Expected: no `error TS`.

@@ -43,14 +43,21 @@ export function fieldForErrorCode(code: string | undefined): 'name' | 'email' | 
 }
 
 /**
+ * A closed passkey prompt. The inline line of redesign 3.7 shows only its body, the one sentence of the mockup
+ * (B4); the title stays for the phone's own copy.
+ */
+export const CANCELLED_MESSAGE: AuthMessage = {
+  titleKey: 'sync.cancelled',
+  bodyKey: 'web.auth.cancelledBody',
+};
+
+/**
  * The two i18n keys an error becomes. Deliberately not the server's `message`: it is English, written
  * for a log, and the page has seven languages. An unrecognised code is one sentence and the hint that
  * covers the commonest real cause — a browser with no passkey on it.
  */
 export function describeAuthError(code: string | undefined): AuthMessage {
-  if (code !== undefined && CANCELLED.has(code)) {
-    return { titleKey: 'sync.cancelled', bodyKey: 'web.auth.cancelledBody' };
-  }
+  if (code !== undefined && CANCELLED.has(code)) return CANCELLED_MESSAGE;
   return (
     (code === undefined ? undefined : BY_CODE[code]) ?? {
       titleKey: 'web.auth.genericError',
