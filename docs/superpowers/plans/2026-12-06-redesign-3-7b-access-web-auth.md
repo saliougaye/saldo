@@ -1070,6 +1070,8 @@ pages that do not draw the frame read them.
    use this class too, so plan 3.7c needs no rule of its own. */
 .page:has([data-auth-split]) {
   display: block;
+  /* Chromium aligns block children by `justify-items` too: `normal`, or the frame shrinks to its content. */
+  place-items: normal;
   padding: 0;
 }
 ```
@@ -2917,12 +2919,12 @@ depends on the helpers:
 | `shell.spec.ts` | `createMember`; it opens `/login` signed out (now `/login?next=…`, the regex has no `$`) |
 | `transactions.spec.ts` | `createMember` |
 
-- [ ] **Step 1: Make sure no spec still waits for the autofill or the old order**
+- [x] **Step 1: Make sure no spec still waits for the autofill or the old order**
 
 Run: `git grep -n "autofill\|fill('Zio')\|nameLabel')).fill(options" -- apps/web/e2e`
 Expected: no line.
 
-- [ ] **Step 2: Run the full suite**
+- [x] **Step 2: Run the full suite**
 
 Run: `rtk proxy pnpm --filter web e2e`
 Expected: every test passes. Read the list of results: a skipped test is not a pass. Write the counts in
@@ -2933,7 +2935,7 @@ If a spec of another plan fails, read its failure before you change anything. A 
 yours: fix it in the smallest way, in that spec only, and name the change in «Report». Any other failure: stop
 and report.
 
-- [ ] **Step 3: Commit the fixes, if any**
+- [x] **Step 3: Commit the fixes, if any**
 
 Commit only the spec files that you changed, with their exact paths:
 
@@ -2947,7 +2949,7 @@ git commit -m "test(web): the e2e suite follows the redesign v2 register and sig
 
 Do not delete anything here: 3.7e does (B15).
 
-- [ ] **Step 1: The keys**
+- [x] **Step 1: The keys**
 
 Run each command. A key with no line outside the locales has no reader:
 
@@ -2964,7 +2966,7 @@ the phone (`apps/mobile/src/features/server/ServerSignIn.tsx`). `common.stepOf` 
 the phone. `sync.cancelled` stays read by `authErrors.ts` and the phone. `web.auth.passkeyAccount` is read now
 (`RegisterScreen.tsx`). Write the result in «Keys and files that stop being read» below.
 
-- [ ] **Step 2: The CSS classes and the asset**
+- [x] **Step 2: The CSS classes and the asset**
 
 Run each command:
 
@@ -2981,7 +2983,7 @@ reads stays.
 
 ### Task 10: Gates and screens
 
-- [ ] **Step 1: Lint, typecheck, tests**
+- [x] **Step 1: Lint, typecheck, tests**
 
 Run: `rtk proxy pnpm lint`
 Expected: no `lint/…` lines and no `× Some errors were emitted while running checks.` If Biome reports only the
@@ -2994,7 +2996,7 @@ Expected: every task successful, no `error TS`.
 Run: `rtk proxy pnpm test --force`
 Expected: every package passes. Write the `web` count in «Report».
 
-- [ ] **Step 2: Look at the screens**
+- [x] **Step 2: Look at the screens**
 
 Start the web app (`docs/self-hosting.md`, or the memory recipe of the repository). Open `/login`, `/recover`,
 `/register`, `/register?invite=AAAA-BBBB-CCCC-DDDD` and `/auth/mobile?redirect_uri=saldo%3A%2F%2Fauth&state=x` at
@@ -3012,7 +3014,7 @@ theme). Make sure that:
 
 Write what you saw in «Report».
 
-- [ ] **Step 3: Tick the boxes, fill «Report», commit this plan**
+- [x] **Step 3: Tick the boxes, fill «Report», commit this plan**
 
 ```bash
 git commit -m "docs(plans): tick redesign 3.7b" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- docs/superpowers/plans/2026-12-06-redesign-3-7b-access-web-auth.md
@@ -3020,13 +3022,55 @@ git commit -m "docs(plans): tick redesign 3.7b" -m "Co-Authored-By: Claude Opus 
 
 ## Report
 
-Fill this in at the end:
+Filled in on 2026-12-06.
 
 - Commits (hash and subject):
-- Test counts (`web` unit; Playwright of Tasks 4–7; the full suite of Task 8):
-- Specs of other plans that this plan changed, and why:
-- The screens of Task 10 Step 2:
+  - `4226f009` feat(web): the return path after a sign-in
+  - `b187a6de` feat(web): the string group of the auth pages
+  - `f1cf8e59` feat(web): the frame of the auth pages
+  - `cc43b547` feat(web): sign in without an email field, in the redesign v2 frame
+  - `48d6b0f0` feat(web): «Ho perso la passkey» in the redesign v2 frame
+  - `61fb8117` feat(web): register with the invite code first, in the redesign v2 frame
+  - `6504b836` feat(web): the phone's sign-in page in the redesign v2 frame, invite first
+  - `c723076c` fix(web): the auth frame fills the window under a centring layout
+  - the commit of this plan: docs(plans): tick redesign 3.7b
+- Test counts:
+  - `web` unit: 136 files passed, 1 skipped; 742 tests passed, 3 skipped. `pnpm test --force`: 8 of 8 tasks
+    pass (core 639, ui 34, i18n 43, mobile 264, web 742).
+  - Playwright, Task 4: `auth.spec.ts` + `admin.spec.ts` 34 passed, 1 skipped. Task 5: `auth.spec.ts` 14 passed.
+    Task 6: 38 passed, 1 skipped. Task 7: `auth.spec.ts` 19 passed. After the frame fix: `auth.spec.ts` 19 passed.
+  - Full suite, Task 8: 120 passed, 1 skipped, 0 failed. The skipped test is the `test.fixme` of
+    `admin.spec.ts` («a setting locked by the environment…»): it was skipped before this plan.
+- Specs of other plans that this plan changed, and why: none. The full suite passed with the helpers of Task 6.
+- The screens of Task 10 Step 2: a scratch Playwright script (not committed) ran the setup with a virtual
+  authenticator on its own database and server, then took screenshots of `/login`, `/recover`, `/register`,
+  `/register?invite=AAAA-BBBB-CCCC-DDDD`, a good `?invite=`, the who step with an error, the passkey step, the
+  closed window, the waiting box, and `/auth/mobile` (sign in and register), at 1280, 1024, 834 and 390 px, in the
+  light and the dark scheme.
+  - At 1280 px the columns are 640 and 640 px. At 1024 px they are 614 and 410 px. At 834 and 390 px there is one
+    column and no art column. No page scrolls sideways, and no element clips its text.
+  - The bar shows the brand and «· Casa E2E». The version line is at the foot of the form column. The dots, the
+    «Indietro» row, the waiting box, the inline errors and the account line show as the plan describes. A long
+    email wraps in the account line.
+  - The console shows one error in each run: the 403 of `/api/auth/invite/check` for the bad code. That is the
+    expected refusal, not a page error.
+  - `/email-verified` and `/recover/confirm?token=x` keep the old centred column. `/email-change` and
+    `/oauth/consent` send a browser with no session to `/login`, so the script saw the frame there.
+  - `/recover` shows the «recovery off» state only: the screen server has no SMTP. The e2e recovery test covers the
+    form and the sent heading.
+  - The first run showed a bug: the frame was centred and only as wide as its content. See below.
 - Anything that differs from this plan, and why:
+  - Task 3, `AuthKit.tsx`: `dotClass` returns `string | undefined`. A CSS module class is `string | undefined`
+    under `noUncheckedIndexedAccess`, so `return kit.dot` did not typecheck. The plan text is fixed.
+  - Task 3, `auth.module.css`: `.page:has([data-auth-split])` also sets `place-items: normal`. Chromium applies
+    `justify-items` to the children of a block container, so `place-items: center` of the layout still centred the
+    frame and shrank it to its content. The Playwright cases did not see it: they check visibility, not width.
+    Fixed in `c723076c`. The plan text is fixed. The layouts of `/setup` and `/onboarding` get the fix too.
+  - Task 8 Step 1: the grep is not empty. It finds the two comments «the login page has no autofill» that Task 4
+    adds to `admin.spec.ts`, and `support/members.ts:85`, which is the name field in the new order (after the
+    code). No spec waits for the autofill or uses the old order.
+  - Task 9 Step 2: the command does not work on macOS (`git grep -E` has no `\b`). The results below come from a
+    check of the files that import `auth.module.css`.
 
 ## Keys and files that stop being read
 
@@ -3035,6 +3079,19 @@ Plan 3.7e deletes these when their last reader goes. Fill in the results of Task
 - Keys (expected): `web.auth.recoverSent`.
 - CSS classes of `apps/web/app/(auth)/auth.module.css` (expected): `.rocky`, `.textLink`, `.switchLine`, `.done`.
 - Asset (expected): `apps/web/public/rocky/idle.png`.
+
+Results of Task 9 (2026-12-06):
+
+- Keys: `web.auth.recoverSent` has no reader. `sync.createAccount` stays read by the phone
+  (`ServerSignIn.tsx`). `common.stepOf` stays read by `/setup` and the phone (`Stepper.tsx`). `sync.cancelled`
+  stays read by `authErrors.ts`, `authMessages.ts`, `/setup` and the phone. `web.auth.passkeyAccount` is read by
+  `RegisterScreen.tsx`.
+- CSS classes with no reader: `.rocky`, `.textLink`, `.switchLine`, `.or`. `.done` is still read by
+  `/email-change`, `/email-verified` and `/setup`: it stays. `.or` was read only by the old login page and the old
+  phone page.
+- Asset with no reader: `apps/web/public/rocky/idle.png`.
+- The command of Task 9 Step 2 is wrong on macOS: `git grep -E` does not know `\b`, so every class shows no file.
+  Use `git grep -P`, and check only the files that import `auth.module.css` (other modules have a `title` too).
 
 ## Interfaces for plan 3.7c
 
