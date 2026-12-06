@@ -89,6 +89,14 @@ export function amountBufferToMinor(buffer: string, minorDigits: MinorDigits): M
   return negative && value !== 0 ? -value : value;
 }
 
+/**
+ * A balance buffer after a change of currency (review 3.7, finding 1). It keeps the sign and only the decimals that
+ * the new currency has, so the stored amount is the amount on the screen. The web and the phone first run call it.
+ */
+export function balanceBufferForCurrency(buffer: string, currency: CurrencyCode): string {
+  return sanitizeAmountInput(buffer, getCurrency(currency).minorDigits, { allowNegative: true });
+}
+
 export function minorToAmountBuffer(minor: MinorUnits, minorDigits: MinorDigits): string {
   const scale = 10 ** minorDigits;
   const abs = Math.abs(Math.trunc(minor));

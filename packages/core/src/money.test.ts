@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   amountBufferToMinor,
+  balanceBufferForCurrency,
   formatMinorUnits,
   minorToAmountBuffer,
   parseDecimalAmount,
@@ -64,6 +65,21 @@ describe('sanitizeAmountInput with allowNegative', () => {
 
   it('still drops the minus by default', () => {
     expect(sanitizeAmountInput('−12', 2)).toBe('12');
+  });
+});
+
+describe('balanceBufferForCurrency', () => {
+  // Review 3.7, finding 1: the phone kept «12.50» after a change to JPY, and stored ¥12.
+  it('drops the decimals that the new currency does not have', () => {
+    expect(balanceBufferForCurrency('12.50', 'JPY')).toBe('12');
+    expect(balanceBufferForCurrency('-12.5', 'JPY')).toBe('-12');
+  });
+
+  it('keeps the decimals that the new currency has, and the sign', () => {
+    expect(balanceBufferForCurrency('12.50', 'KWD')).toBe('12.50');
+    expect(balanceBufferForCurrency('-12.505', 'EUR')).toBe('-12.50');
+    expect(balanceBufferForCurrency('-', 'JPY')).toBe('-');
+    expect(balanceBufferForCurrency('', 'JPY')).toBe('');
   });
 });
 

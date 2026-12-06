@@ -193,7 +193,7 @@ The planner took these decisions on 2026-12-06. **The user has not confirmed the
 
 ### Task 1: Preflight
 
-- [ ] **Step 1: Read the sources**
+- [x] **Step 1: Read the sources**
 
 Read the review file and the four «Report» sections:
 
@@ -205,7 +205,7 @@ for plan in docs/superpowers/plans/2026-12-06-redesign-3-7{a,b,c,d}-*.md; do
 done
 ```
 
-- [ ] **Step 2: Check the state of the branch**
+- [x] **Step 2: Check the state of the branch**
 
 Run: `git log --oneline -15` and `git status --short`
 
@@ -213,7 +213,7 @@ Expected: the 3.7a–3.7d commits are there (`docs(plans): tick redesign 3.7c` o
 a commit after `6ec949d9` touches a file of this plan, read its diff before you start, and adjust each step that
 the diff changes. Write what you adjusted in «Report».
 
-- [ ] **Step 3: Check the one Server Action**
+- [x] **Step 3: Check the one Server Action**
 
 Run: `git grep -n "'use server'" -- apps packages`
 
@@ -226,7 +226,7 @@ fix added a Server Action, and §1.6 cannot close.
 - Modify: `packages/core/src/money.ts` (after `amountBufferToMinor`, line 90)
 - Test: `packages/core/src/money.test.ts`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 In `packages/core/src/money.test.ts`, add `balanceBufferForCurrency` to the import from `./money` (keep the names in
 alphabetical order). Add this block after the `describe('sanitizeAmountInput with allowNegative', …)` block:
@@ -248,12 +248,12 @@ describe('balanceBufferForCurrency', () => {
 });
 ```
 
-- [ ] **Step 2: Run the test to make sure that it fails**
+- [x] **Step 2: Run the test to make sure that it fails**
 
 Run: `rtk proxy pnpm --filter @saldo/core exec vitest run src/money.test.ts`
 Expected: FAIL, `balanceBufferForCurrency is not a function` (or not exported).
 
-- [ ] **Step 3: Write the rule**
+- [x] **Step 3: Write the rule**
 
 In `packages/core/src/money.ts`, after the closing `}` of `amountBufferToMinor` (line 90), add:
 
@@ -268,12 +268,12 @@ export function balanceBufferForCurrency(buffer: string, currency: CurrencyCode)
 }
 ```
 
-- [ ] **Step 4: Run the test to make sure that it passes**
+- [x] **Step 4: Run the test to make sure that it passes**
 
 Run: `rtk proxy pnpm --filter @saldo/core exec vitest run src/money.test.ts`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git commit -m "feat(core): the balance buffer after a change of currency" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- packages/core/src/money.ts packages/core/src/money.test.ts
