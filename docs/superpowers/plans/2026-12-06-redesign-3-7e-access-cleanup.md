@@ -1495,7 +1495,7 @@ goes there with `window.location.assign`. This task keeps all of that. Only the 
 - Modify: `apps/web/src/server/trpc/router.ts`, `apps/web/app/(auth)/oauth/consent/ConsentForm.tsx`,
   `apps/web/src/features/consent/consentView.ts:53-56`
 
-- [ ] **Step 1: Write the failing guard tests**
+- [x] **Step 1: Write the failing guard tests**
 
 Create `apps/web/src/server/trpc/routers/consent.test.ts`:
 
@@ -1655,12 +1655,12 @@ describe('consent.answer (redesign 3.7e, E15)', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to make sure that they fail**
+- [x] **Step 2: Run the tests to make sure that they fail**
 
 Run: `rtk proxy pnpm --filter web exec vitest run src/server/trpc/routers/consent.test.ts`
 Expected: FAIL, `Cannot read properties of undefined (reading 'answer')` (the router has no `consent` yet).
 
-- [ ] **Step 3: Write the procedure**
+- [x] **Step 3: Write the procedure**
 
 Create `apps/web/src/server/trpc/routers/consent.ts`:
 
@@ -1742,13 +1742,13 @@ with:
  */
 ```
 
-- [ ] **Step 4: Run the tests to make sure that they pass**
+- [x] **Step 4: Run the tests to make sure that they pass**
 
 Run: `rtk proxy pnpm --filter web exec vitest run src/server/trpc/routers/consent.test.ts src/server/mcp/consent.test.ts`
 Expected: PASS (5 new tests; the `submitConsent` tests do not change). The planner ran the five tests against a
 copy of this procedure: they pass.
 
-- [ ] **Step 5: Give the page the tRPC client (H2)**
+- [x] **Step 5: Give the page the tRPC client (H2)**
 
 Create `apps/web/app/(auth)/oauth/consent/layout.tsx`:
 
@@ -1765,7 +1765,7 @@ export default function ConsentLayout({ children }: { children: ReactNode }) {
 }
 ```
 
-- [ ] **Step 6: The form calls the procedure (H1)**
+- [x] **Step 6: The form calls the procedure (H1)**
 
 In `apps/web/app/(auth)/oauth/consent/ConsentForm.tsx`:
 
@@ -1818,7 +1818,7 @@ In `apps/web/app/(auth)/oauth/consent/ConsentForm.tsx`:
 
 `actions.ts` stays until Task 17: after this step nothing imports it.
 
-- [ ] **Step 7: Typecheck and lint the web app**
+- [x] **Step 7: Typecheck and lint the web app**
 
 Run: `rtk proxy pnpm --filter web typecheck`
 Expected: no `error TS`.
@@ -1827,7 +1827,7 @@ Run: `rtk proxy pnpm exec biome check apps/web`
 Expected: no `lint/…` line and no `Found … error`. If Biome reports only a format or import-order error in a file of
 this task, run `rtk proxy pnpm exec biome check --write <that file>` and check again.
 
-- [ ] **Step 8: Run the consent specs**
+- [x] **Step 8: Run the consent specs**
 
 Run: `pgrep -fl "playwright test"`, then `rtk proxy pnpm --filter web e2e admin.spec.ts`
 Expected: the consent cases pass: «… authorized on the consent page, listed in Profile, and revoked there»,
@@ -1835,7 +1835,7 @@ Expected: the consent cases pass: «… authorized on the consent page, listed i
 the consent page», «a consent link that was not signed …», «with MCP off …». A skipped `test.fixme` (the locked
 setting) was skipped before this plan.
 
-- [ ] **Step 9: Commit**
+- [x] **Step 9: Commit**
 
 ```bash
 git add -- apps/web/src/server/trpc/routers/consent.ts apps/web/src/server/trpc/routers/consent.test.ts "apps/web/app/(auth)/oauth/consent/layout.tsx"

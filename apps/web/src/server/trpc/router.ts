@@ -2,6 +2,7 @@ import { router } from './init';
 import { accountsRouter } from './routers/accounts';
 import { adminRouter } from './routers/admin';
 import { budgetsRouter } from './routers/budgets';
+import { consentRouter } from './routers/consent';
 import { homeRouter } from './routers/home';
 import { onboardingRouter } from './routers/onboarding';
 import { profileRouter } from './routers/profile';
@@ -15,6 +16,7 @@ export const appRouter = router({
   accounts: accountsRouter,
   admin: adminRouter,
   budgets: budgetsRouter,
+  consent: consentRouter,
   home: homeRouter,
   onboarding: onboardingRouter,
   profile: profileRouter,

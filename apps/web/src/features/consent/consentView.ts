@@ -52,7 +52,7 @@ const SCOPES: readonly ToolScope[] = ['read', 'write'];
 
 /**
  * What the browser sent as the chosen scopes, checked: each a known scope, once, `read` among
- * them, returned read-first. Anything else is `null` and the action answers no.
+ * them, returned read-first. Anything else is `null`, and `consent.answer` refuses it.
  */
 export function parseChosenScopes(raw: unknown): ToolScope[] | null {
   if (!Array.isArray(raw)) return null;

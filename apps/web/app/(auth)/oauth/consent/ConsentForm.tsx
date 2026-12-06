@@ -2,6 +2,7 @@
 
 import type { ToolScope } from '@saldo/core';
 import { useState, useTransition } from 'react';
+import { useTRPCClient } from '../../../../src/client/trpc';
 import {
   authorizeReadOnly,
   chosenScopes,
@@ -13,7 +14,6 @@ import { Icon } from '../../../../src/ui/Icon';
 import { SignOutButton } from '../../../../src/ui/SignOutButton';
 import { VisuallyHidden } from '../../../../src/ui/VisuallyHidden';
 import authStyles from '../../auth.module.css';
-import { type ConsentActionResult, submitConsentAction } from './actions';
 import { ConsentStop } from './ConsentStop';
 import styles from './consent.module.css';
 
@@ -81,6 +81,7 @@ export function ConsentForm({
   const [denied, setDenied] = useState(false);
   const [failed, setFailed] = useState(false);
   const [pending, startTransition] = useTransition();
+  const trpcClient = useTRPCClient();
   const busy = pending || leaving;
 
   const answer = (accept: boolean) => {
@@ -88,23 +89,23 @@ export function ConsentForm({
     setFailed(false);
     setChoice(accept ? 'accept' : 'deny');
     startTransition(async () => {
-      let result: ConsentActionResult;
+      let redirectTo: string;
       try {
-        result = await submitConsentAction(
+        // The plain client, not a mutation hook (H1): every refusal, a lapsed session too, shows «failed» here.
+        // A mutation hook hands UNAUTHORIZED to the global handler, which opens `/login` without the signed query.
+        ({ redirectTo } = await trpcClient.consent.answer.mutate({
           query,
           accept,
-          accept ? chosenScopes(requestedScopes, writeOn) : [],
-        );
+          scopes: accept ? chosenScopes(requestedScopes, writeOn) : [],
+        }));
       } catch {
-        result = { ok: false };
-      }
-      if (!result.ok) {
         setFailed(true);
         return;
       }
       setLeaving(true);
       if (!accept) setDenied(true);
-      window.location.assign(result.redirectTo);
+      // The server chose it from the signed query: the authorize endpoint, the client's redirect, or this page.
+      window.location.assign(redirectTo);
     });
   };
 
