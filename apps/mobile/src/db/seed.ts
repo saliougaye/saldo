@@ -27,6 +27,8 @@ export interface SeedInput {
     type: AccountType;
     openingBalance: number;
     icon: IconName;
+    /** The palette index of the type (`accountTypeColorIndex`), as the first-run tile shows it (redesign 3.7, A6). */
+    colorIndex?: number;
   } | null;
   /** `nameKey`s the user kept selected. Hidden rows are created regardless. */
   selectedCategoryKeys: readonly string[];

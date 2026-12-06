@@ -463,7 +463,7 @@ git commit -m "feat(mobile): the onboarding frame of redesign v2" -m "Co-Authore
 
 These tests use the real SQLite of `src/db/testing.ts` (AGENTS.md «Tests», point 2).
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 In `apps/mobile/src/features/onboarding/finish.test.ts`, replace lines 1–2:
 
@@ -538,14 +538,14 @@ closing `});` of `describe`, add:
   });
 ```
 
-- [ ] **Step 2: Run the tests to make sure they fail**
+- [x] **Step 2: Run the tests to make sure they fail**
 
 Run: `rtk proxy pnpm --filter mobile test -- src/features/onboarding/finish.test.ts`
 Expected: FAIL, 3 tests. The first: `Expected: "default:cash"`, `Received: "  "` (today a blank name is not
 empty). The second:
 `Expected: "Banca"`, `Received: " Banca "`. The third: `Expected: true`, `Received: undefined`.
 
-- [ ] **Step 3: Let the seed take a colour**
+- [x] **Step 3: Let the seed take a colour**
 
 In `apps/mobile/src/db/seed.ts`, replace lines 25–30:
 
@@ -573,7 +573,7 @@ with:
 
 `seedFromOnboarding` passes `input` to core `onboardingSeed`, which reads `account.colorIndex` (plan 3.7a Task 2).
 
-- [ ] **Step 4: Replace `finish.ts`**
+- [x] **Step 4: Replace `finish.ts`**
 
 Replace the whole file `apps/mobile/src/features/onboarding/finish.ts` with:
 
@@ -667,7 +667,7 @@ export function finishOnboarding(
 }
 ```
 
-- [ ] **Step 5: Pass the default name from the permissions step**
+- [x] **Step 5: Pass the default name from the permissions step**
 
 In `apps/mobile/app/(onboarding)/permissions.tsx`, replace lines 92–98:
 
@@ -696,7 +696,7 @@ with:
 
 Task 3 replaces this file. This step keeps the commit compiling.
 
-- [ ] **Step 6: Run the tests to make sure they pass**
+- [x] **Step 6: Run the tests to make sure they pass**
 
 Run: `rtk proxy pnpm --filter mobile test -- src/features/onboarding/finish.test.ts`
 Expected: PASS, `Tests: 5 passed, 5 total`.
@@ -707,7 +707,7 @@ Expected: PASS.
 Run: `rtk proxy pnpm --filter mobile typecheck`
 Expected: no `error TS`.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git commit -m "feat(mobile): first account named and coloured after its type" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- apps/mobile/src/features/onboarding/finish.ts apps/mobile/src/features/onboarding/finish.test.ts apps/mobile/src/db/seed.ts "apps/mobile/app/(onboarding)/permissions.tsx"

@@ -1,4 +1,5 @@
 import { mappingFor, parseCsv, planImport } from '@saldo/core';
+import { accountTypeColorIndex, accountTypeIcons } from '@saldo/ui';
 import { createRepositories } from '../../db/repositories';
 import { createTestDatabase } from '../../db/testing';
 import { finishOnboarding } from './finish';
@@ -31,6 +32,8 @@ function setup() {
   const kv = { set: jest.fn() };
   const input = {
     translate: (key: string) => `t:${key}`,
+    // `accounts.namePlaceholder.<type>` in the app (A3).
+    defaultName: (type: string) => `default:${type}`,
     today: '2026-09-22',
     completedAt: COMPLETED_AT,
     timeZone: 'Europe/Rome',
@@ -67,5 +70,33 @@ describe('finishOnboarding', () => {
     const { db, repos, kv, input } = setup();
     finishOnboarding(db, repos, kv, { ...input, draft: { ...DRAFT, appLock: true } });
     expect(kv.set).toHaveBeenCalledWith('appLockEnabled', 'true');
+  });
+
+  it('names an empty account after its type and gives it the colour of the type (redesign 3.7, A3, A6)', () => {
+    const { db, repos, kv, input } = setup();
+    finishOnboarding(db, repos, kv, {
+      ...input,
+      draft: { ...DRAFT, accountName: '  ', accountType: 'cash' },
+    });
+    const account = repos.accounts.list()[0];
+    expect(account?.name).toBe('default:cash');
+    expect(account?.icon).toBe(accountTypeIcons.cash);
+    expect(account?.colorIndex).toBe(accountTypeColorIndex.cash);
+  });
+
+  it('trims a typed name', () => {
+    const { db, repos, kv, input } = setup();
+    finishOnboarding(db, repos, kv, { ...input, draft: { ...DRAFT, accountName: ' Banca ' } });
+    expect(repos.accounts.list()[0]?.name).toBe('Banca');
+  });
+
+  it('says whether it wrote, so «Tutto pronto» shows only after a real write (D3)', () => {
+    const { db, repos, kv, input } = setup();
+    expect(finishOnboarding(db, repos, kv, { ...input, draft: DRAFT })).toBe(true);
+    // A second «Inizia»: «Rivedi la configurazione iniziale», or a sync that delivered the settings first.
+    expect(
+      finishOnboarding(db, repos, kv, { ...input, draft: { ...DRAFT, accountName: 'Altro' } }),
+    ).toBe(false);
+    expect(repos.accounts.list().map((account) => account.name)).toEqual(['Banca']);
   });
 });

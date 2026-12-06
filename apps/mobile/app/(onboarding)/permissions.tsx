@@ -92,6 +92,7 @@ export default function PermissionsStep() {
     finishOnboarding(db, repos, kv, {
       draft,
       translate: (key) => t(`seed.${key}`),
+      defaultName: (type) => t(`accounts.namePlaceholder.${type}`),
       today: todayLocal(),
       completedAt: new Date().toISOString(),
       timeZone: systemTimeZone(),
