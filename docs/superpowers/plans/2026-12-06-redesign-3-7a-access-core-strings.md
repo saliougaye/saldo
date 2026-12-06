@@ -612,7 +612,7 @@ and a fixed `current` on each screen), and the web has three fixed steps
 (`apps/web/app/onboarding/OnboardingFlow.tsx:70`). This task gives both apps one list. Plans 3.7c and 3.7d make the
 apps read it. Do not change the apps here.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create `packages/core/src/firstRun.test.ts`:
 
@@ -734,12 +734,12 @@ describe('nextFirstRunStep and previousFirstRunStep', () => {
 });
 ```
 
-- [ ] **Step 2: Run the test to make sure it fails**
+- [x] **Step 2: Run the test to make sure it fails**
 
 Run: `rtk proxy pnpm --filter @saldo/core exec vitest run src/firstRun.test.ts`
 Expected: FAIL. Vitest cannot load `./firstRun` («Does the file exist?»).
 
-- [ ] **Step 3: Write the implementation**
+- [x] **Step 3: Write the implementation**
 
 Create `packages/core/src/firstRun.ts`:
 
@@ -847,7 +847,7 @@ export function previousFirstRunStep(
 }
 ```
 
-- [ ] **Step 4: Export it**
+- [x] **Step 4: Export it**
 
 In `packages/core/src/index.ts`, before `export * from './firstSteps';` (Biome sorts `firstRun` first), add:
 
@@ -855,12 +855,12 @@ In `packages/core/src/index.ts`, before `export * from './firstSteps';` (Biome s
 export * from './firstRun';
 ```
 
-- [ ] **Step 5: Run the test to make sure it passes**
+- [x] **Step 5: Run the test to make sure it passes**
 
 Run: `rtk proxy pnpm --filter @saldo/core exec vitest run src/firstRun.test.ts`
 Expected: PASS, `Tests  9 passed`.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add -- packages/core/src/firstRun.ts packages/core/src/firstRun.test.ts
