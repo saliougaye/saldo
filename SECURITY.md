@@ -38,7 +38,8 @@ will tell you what happens.
 - Reading, writing or deleting the data of a different account.
 - Signing in as a different person, or getting a session that nobody gave you: the passkey ceremony,
   the one-time handoff token, the invite codes, the admin role.
-- Anything that lets a caller with no sign-in reach data or actions behind `requireUser`.
+- Anything that lets a caller with no sign-in reach data or actions behind `requireUser`. The same applies
+  to the tRPC procedures of the web app, behind `userProcedure` and `adminProcedure`.
 - Making a server keep, send or delete attachment bytes outside the space of the caller.
 - Anything that makes the app talk to a host that is not the server that the user chose.
 

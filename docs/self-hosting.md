@@ -31,7 +31,7 @@ The scheme is `saldo`, unless the app was built with a different `SALDO_SCHEME`.
 
 | Variable | Example | Purpose |
 | --- | --- | --- |
-| `PUBLIC_URL` | `https://saldo.example.com` | The origin for WebAuthn and for links. Use `https`, or `http://localhost` for development. |
+| `PUBLIC_URL` | `https://saldo.example.com` | The origin for WebAuthn and for links. Use `https`, or `http://localhost` for development. Use the exact address that the browser shows, with its port if it has one. The web app refuses a write from a different origin (`403 forbidden_origin`). |
 | `WEBAUTHN_RP_ID` | `saldo.example.com` | The relying party id: the **registrable domain** of `PUBLIC_URL`. No scheme, no port, no path. |
 | `WEBAUTHN_RP_NAME` | `Saldo` | The name that the passkey prompt shows. |
 | `JWT_SECRET` | 32+ random bytes, base64 | Signs the access tokens. Make one with `openssl rand -base64 48`. |
@@ -84,6 +84,15 @@ Read these points before you start:
 
 4. Put a reverse proxy in front of the container, for HTTPS. `apps/web/docker/Caddyfile.example` is a
    short Caddy configuration. Caddy gets and renews the certificate automatically.
+
+   If your proxy limits the size of a request body, allow at least 10 MB. These are the largest bodies:
+
+   - An attachment that the phone sends to the server, with `ATTACHMENT_STORAGE=fs`: up to 10 MB.
+   - A CSV import on the web: the file is up to 2 MB, and `/api/trpc` accepts a body of up to 8 MB.
+   - A sync from the phone to `/api/sync/push`: up to 5 MB.
+
+   Caddy and Traefik have no limit by default. nginx has a limit of 1 MB by default: set
+   `client_max_body_size 10m;`.
 
 5. Set `TRUSTED_PROXIES` to the address of the proxy, and start the stack again.
 
@@ -278,6 +287,10 @@ go to `/setup`. The wizard asks for:
 3. Your passkey. The wizard makes your account with no code, in all `REGISTRATION` modes. Your account
    is the admin.
 
+The wizard saves the name and the mode only after your passkey makes your account. If the save fails, the
+button of step 3 tries the save again, not the passkey. When two persons send step 3 at the same time,
+the server makes one account and refuses the other.
+
 The last step tells you if email is configured. With `invite`, it also makes the first invite for a
 different person. After the first account exists, `/setup` is not available, and the exception stops.
 From then on, with `invite`, each account needs a code.
@@ -367,13 +380,15 @@ server runs and restart, or remove the variable and choose in the panel.
 - **SMTP in the environment or in the panel.** Set `SMTP_HOST` and the rest of the group in the
   environment, or leave them out and fill in the panel. Mail is optional: registration and sign-in work
   without it. **Manda un'email di prova** sends a message to *your own* address, with the saved
-  configuration. If the send fails, the panel shows the error of the server. Port 465 uses implicit TLS.
-  All other ports require STARTTLS, except to `localhost` (a development catcher such as Mailpit).
+  configuration. If the send fails, the panel shows the error of the server. Each admin can send one test
+  each 10 seconds. Like the rate limiter, this counter is in the memory of the process. Port 465 uses
+  implicit TLS. All other ports require STARTTLS, except to `localhost` (a development catcher such as
+  Mailpit).
 - **What SMTP adds.** A new account gets a link that verifies the address. Profilo → Account sends the
   same link on request. The link is valid 24 hours. It does not sign anybody in, and the app does not
   require a verified address.
 
-  `/login` also gets **«Hai perso la passkey?»**. A person who lost a passkey asks for a link at
+  `/login` also gets **«Ho perso la passkey»**. A person who lost a passkey asks for a link at
   `/recover`. The server sends that link **only** to a verified address of an account that is not
   revoked. The link is valid 15 minutes, and it works one time. It signs a browser in, and it asks for a
   new passkey. Thus the mailbox is as strong as the passkey (see [`SECURITY.md`](../SECURITY.md)).
@@ -612,7 +627,8 @@ other values, and it sends the user to sign in with a passkey.
   The issuer in them is `{PUBLIC_URL}/api/auth`, and the OAuth endpoints are under `/api/auth/oauth2/`.
 
   Thus `PUBLIC_URL` must be the address that clients reach. A reverse proxy must pass `/mcp`,
-  `/.well-known/` and `/api/auth/` like all other paths. `/admin/mcp` shows the two documents. It also
+  `/.well-known/`, `/api/auth/` and `/api/trpc` like all other paths. The consent page sends the answer
+  of the user to `/api/trpc`. `/admin/mcp` shows the two documents. It also
   shows a warning when `PUBLIC_URL` is plain `http` on a different host.
 - **Turning it off.** The endpoint is on by default. An admin turns it off at `/admin/mcp`. That page
   also shows how many users have connectors. `MCP_ENABLED=false` does the same from the environment, and

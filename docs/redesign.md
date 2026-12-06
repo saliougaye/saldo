@@ -276,7 +276,11 @@ Places. Core: `packages/core/src/firstRun.ts`, `firstRunDraft.ts`, `views/firstR
 
 ## 4. Docs
 
-- [ ] **4.1** Update `docs/self-hosting.md` if the tRPC web app changes what the server must serve.
+- [x] **4.1** Update `docs/self-hosting.md` if the tRPC web app changes what the server must serve.
+      Done: `PUBLIC_URL` must be the exact origin (the `/api/trpc` write guard), the proxy body size (10 MB),
+      `/api/trpc` for the consent page, the `/setup` save order and race, the test email limit, the
+      «Ho perso la passkey» label. `SECURITY.md` names the tRPC guards in scope. No change: the environment
+      variables, `TRUSTED_PROXIES` and the auth rate limits, the recovery link, the diagrams.
 
 ## 5. Done when
 
