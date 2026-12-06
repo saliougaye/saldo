@@ -402,3 +402,24 @@ test.describe('recovery', () => {
     }
   });
 });
+
+test.describe("the phone's browser page", () => {
+  test('registers in the same order at phone width and hands back to the app (E16)', async ({
+    page,
+    t,
+    authenticator,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/auth/mobile?redirect_uri=saldo%3A%2F%2Fauth&state=e2e-state&mode=register');
+    await expect(page.getByRole('heading', { name: t('web.auth.inviteTitle') })).toBeVisible();
+    // E6: no art column at phone width.
+    await expect(page.getByText(t('web.auth.artBody'))).toBeHidden();
+
+    await fillInvite(page, t, await mintInvite('Telefono'));
+    await fillIdentity(page, t, { name: 'Telefono', email: 'telefono@e2e.test' });
+    await page.getByRole('button', { name: t('web.auth.passkeyButton') }).click();
+    // The page mints the one-time token and opens `saldo://…`, which the test browser cannot follow.
+    await expect(page.getByRole('heading', { name: t('web.auth.mobileDoneTitle') })).toBeVisible();
+    expect(await authenticator.credentials()).toHaveLength(1);
+  });
+});

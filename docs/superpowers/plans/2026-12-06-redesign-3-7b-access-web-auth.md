@@ -2458,7 +2458,7 @@ git commit -m "feat(web): register with the invite code first, in the redesign v
 The page keeps the server-side check of `redirect_uri` and `state` before any ceremony (§9.3, risk 6), the
 one-time token and the «Riprova» of a failed handoff (risk 9). Its error page (`problem()`) keeps the old column.
 
-- [ ] **Step 1: Write the Playwright case first**
+- [x] **Step 1: Write the Playwright case first**
 
 Append to the end of `apps/web/e2e/auth.spec.ts`:
 
@@ -2485,7 +2485,7 @@ test.describe("the phone's browser page", () => {
 });
 ```
 
-- [ ] **Step 2: Write the page**
+- [x] **Step 2: Write the page**
 
 Replace the whole `apps/web/app/auth/mobile/page.tsx` with:
 
@@ -2589,7 +2589,7 @@ export default async function MobileAuthPage({
 }
 ```
 
-- [ ] **Step 3: Write the island**
+- [x] **Step 3: Write the island**
 
 Replace the whole `apps/web/app/auth/mobile/MobileAuth.tsx` with:
 
@@ -2862,14 +2862,14 @@ export function MobileAuth({
 }
 ```
 
-- [ ] **Step 4: Delete the old step rule**
+- [x] **Step 4: Delete the old step rule**
 
 Run: `git grep -n "features/auth/registerSteps" -- apps/web`
 Expected: no line.
 
 Run: `git rm -- apps/web/src/features/auth/registerSteps.ts`
 
-- [ ] **Step 5: Typecheck, unit tests and format**
+- [x] **Step 5: Typecheck, unit tests and format**
 
 Run: `rtk proxy pnpm --filter web typecheck`
 Expected: no `error TS`.
@@ -2881,12 +2881,12 @@ Expected: every file passes. `src/server/auth/registrationContext.test.ts` and
 Run: `rtk proxy pnpm exec biome check --write apps/web/app/auth/mobile apps/web/e2e/auth.spec.ts`
 Expected: no `lint/…` line.
 
-- [ ] **Step 6: Run the spec**
+- [x] **Step 6: Run the spec**
 
 Run: `rtk proxy pnpm --filter web e2e auth.spec.ts`
 Expected: every test passes, the new phone case too.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git commit -m "feat(web): the phone's sign-in page in the redesign v2 frame, invite first" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- apps/web/app/auth/mobile/page.tsx apps/web/app/auth/mobile/MobileAuth.tsx apps/web/src/features/auth/registerSteps.ts apps/web/e2e/auth.spec.ts
