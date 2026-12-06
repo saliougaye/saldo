@@ -14,9 +14,10 @@
 # ------------------------------------
 # The simulator clock is the real clock. The flow never names a month or a day count. The header
 # button has the testID "period-picker", and its label holds the dates and "day N of M", which change
-# with the date. So the flow reads the first card of Home. It says "Left to spend" in the current
-# period and "Saved this period" in a period that is closed. The two arrows have testIDs, and the
-# flow reads their enabled state.
+# with the date. A closed period says "closed period" in place of "day N of M", so the flow matches
+# the label with a pattern. It does not read the first card of Home in a closed period: with no
+# income in the period, the card shows "Spent in the period", and the demo data has no income in
+# some past periods. The two arrows have testIDs, and the flow reads their enabled state.
 # For a custom range the flow picks the 15th and the 18th of the month that the calendar opens on.
 # That month is the one of the period start, and it is never later than today's month.
 #
@@ -58,14 +59,18 @@ name: Period navigation - stops at the current period, custom range, sheets afte
 - tapOn:
     id: "period-previous"
 - extendedWaitUntil:
-    visible: "Saved this period"
+    visible:
+      id: "period-picker"
+      text: "Period: .*, closed period"
     timeout: 10000
 - assertVisible:
     id: "period-next"
     enabled: true
 - tapOn:
     id: "period-previous"
-- assertVisible: "Saved this period"
+- assertVisible:
+    id: "period-picker"
+    text: "Period: .*, closed period"
 - takeScreenshot: period-two-back
 
 # The closed period has no add bar, and Home lists it by day. A tap on a day of the calendar filters the
@@ -107,7 +112,9 @@ name: Period navigation - stops at the current period, custom range, sheets afte
 # Forward again, two taps. The second one reaches the current period and turns › off.
 - tapOn:
     id: "period-next"
-- assertVisible: "Saved this period"
+- assertVisible:
+    id: "period-picker"
+    text: "Period: .*, closed period"
 - tapOn:
     id: "period-next"
 - extendedWaitUntil:
@@ -135,7 +142,9 @@ name: Period navigation - stops at the current period, custom range, sheets afte
 
 # Both sheets go away, one after the other. The range ends before today, so Home shows a closed period.
 - extendedWaitUntil:
-    visible: "Saved this period"
+    visible:
+      id: "period-picker"
+      text: "Period: .*, closed period"
     timeout: 10000
 # The header shows the two ends of the range, and the screenshot keeps them. The flow does not read
 # them: they change with the date (see the header of this file).
@@ -192,7 +201,9 @@ name: Period navigation - stops at the current period, custom range, sheets afte
     timeout: 10000
 - tapOn: "Close"
 - extendedWaitUntil:
-    visible: "Left to spend"
+    visible:
+      id: "period-picker"
+      text: "Period: .*, day [0-9]+ of [0-9]+"
     timeout: 10000
 - assertVisible:
     id: "period-next"
@@ -200,5 +211,7 @@ name: Period navigation - stops at the current period, custom range, sheets afte
 - tapOn:
     id: "period-previous"
 - extendedWaitUntil:
-    visible: "Saved this period"
+    visible:
+      id: "period-picker"
+      text: "Period: .*, closed period"
     timeout: 10000

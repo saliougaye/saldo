@@ -73,6 +73,12 @@ name: Statistics, the day list and the category filter
     visible:
       id: "stats-list"
     timeout: 10000
+# The list opens under the day grid, so its head can sit under the tab bar, where Maestro still finds
+# it and a tap goes to the tab bar. Scroll the close button to the middle of the screen first.
+- scrollUntilVisible:
+    element:
+      id: "stats-list-close"
+    centerElement: true
 - takeScreenshot: stats-day-list
 - tapOn:
     id: "stats-list-close"
