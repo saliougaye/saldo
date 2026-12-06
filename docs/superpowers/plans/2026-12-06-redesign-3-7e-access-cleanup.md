@@ -818,7 +818,7 @@ time») covers the web wiring.
 **Files:**
 - Modify: `apps/web/src/server/write/import.ts:1-27` (import), `:134-158` (`knownFingerprints`), `:186`
 
-- [ ] **Step 1: Call the core rule**
+- [x] **Step 1: Call the core rule**
 
 In the `@saldo/core` import, delete the line `transactionFingerprint,` (line 25) and add `storedFingerprints,` after
 `planImport,`. `normalizeText` and `type UserData` stay: other lines read them.
@@ -838,7 +838,7 @@ with:
     existingFingerprints: storedFingerprints(data.accounts, data.transactions),
 ```
 
-- [ ] **Step 2: Run the tests**
+- [x] **Step 2: Run the tests**
 
 Run: `git grep -n "knownFingerprints" -- apps packages`
 Expected: no output.
@@ -846,7 +846,7 @@ Expected: no output.
 Run: `rtk proxy pnpm --filter web exec vitest run src/server/trpc/routers/profile/import.test.ts src/server/write/onboarding.test.ts`
 Expected: PASS.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git commit -m "refactor(web): the import duplicate check uses the core rule" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- apps/web/src/server/write/import.ts

@@ -22,7 +22,7 @@ import {
   normalizeText,
   parseCsv,
   planImport,
-  transactionFingerprint,
+  storedFingerprints,
   type UserData,
 } from '@saldo/core';
 import { z } from 'zod';
@@ -131,32 +131,6 @@ export function readImportFile(text: string, mapping: ImportMapping): FileRead {
   return { ok: true, rows };
 }
 
-/**
- * The fingerprints of the rows that exist (§11.3). A transfer has no importable equivalent: the importer makes only
- * expenses and income.
- *
- * A STAND-IN, not the rule's home: the phone has the same rule (`existingFingerprints` in
- * `apps/mobile/src/io/importService.ts`), and «no rule in two apps» puts it in `@saldo/core` io. When core exports
- * it, delete this function and call core's in `contextOf`, the one caller.
- */
-function knownFingerprints(data: UserData): Set<string> {
-  const accountName = new Map(data.accounts.map((account) => [account.id, account.name]));
-  const fingerprints = new Set<string>();
-  for (const row of data.transactions) {
-    if (row.kind === 'transfer') continue;
-    fingerprints.add(
-      transactionFingerprint({
-        date: row.date,
-        amount: row.amount,
-        kind: row.kind,
-        description: row.description,
-        accountName: accountName.get(row.accountId) ?? '',
-      }),
-    );
-  }
-  return fingerprints;
-}
-
 function matchesOf(input: ImportMatchesInput): ImportValueMatches {
   const map = (choices: ImportMatchesInput['accounts']) =>
     new Map(choices.map((choice) => [choice.key, choice.target]));
@@ -183,7 +157,7 @@ export function contextOf(
     accounts: data.accounts,
     categories: data.categories,
     tags: data.tags,
-    existingFingerprints: knownFingerprints(data),
+    existingFingerprints: storedFingerprints(data.accounts, data.transactions),
     matches: matches === undefined ? undefined : matchesOf(matches),
   };
 }
