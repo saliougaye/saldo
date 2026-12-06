@@ -300,16 +300,20 @@ export function CurrencySelect({
   currencies,
   currency,
   onCurrency,
+  defaultOpen,
 }: {
   t: Translate;
   currencies: readonly CurrencyOption[];
   currency: CurrencyCode;
   onCurrency: (currency: CurrencyCode) => void;
+  /** «Cambia» asked for the list: it opens at once, and the focus goes into it, not to the page. */
+  defaultOpen?: boolean;
 }) {
   return (
     <Select
       label={t('onboarding.accountCurrency')}
       value={currency}
+      defaultOpen={defaultOpen}
       options={currencies.map((option) => ({ ...option, hint: option.value }))}
       placeholder={t('onboarding.accountCurrency')}
       onChange={(value) => {
@@ -361,6 +365,7 @@ export function BalanceStep({
             currencies={currencies}
             currency={currency}
             onCurrency={onCurrency}
+            defaultOpen
           />
         ) : (
           <p className={own.currencyLine}>
