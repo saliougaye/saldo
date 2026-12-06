@@ -1452,7 +1452,7 @@ Today `apps/web/src/server/http/sessionGate.ts:10-13` sends a signed-out browser
 Plan 3.7b adds `?next=` there and reads it on `/login` and `/register` through `safeReturnPath`. This task is the
 security guard (AGENTS.md «Tests», 3): an open redirect test for each way out of the site.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create `packages/core/src/returnPath.test.ts`:
 
@@ -1502,12 +1502,12 @@ describe('safeReturnPath', () => {
 });
 ```
 
-- [ ] **Step 2: Run the test to make sure it fails**
+- [x] **Step 2: Run the test to make sure it fails**
 
 Run: `rtk proxy pnpm --filter @saldo/core exec vitest run src/returnPath.test.ts`
 Expected: FAIL. Vitest cannot load `./returnPath` («Does the file exist?»).
 
-- [ ] **Step 3: Write the implementation**
+- [x] **Step 3: Write the implementation**
 
 Create `packages/core/src/returnPath.ts`:
 
@@ -1561,7 +1561,7 @@ export function safeReturnPath(raw: string | null | undefined): string | null {
 }
 ```
 
-- [ ] **Step 4: Export it**
+- [x] **Step 4: Export it**
 
 In `packages/core/src/index.ts`, after `export * from './registerSteps';`, add:
 
@@ -1569,12 +1569,12 @@ In `packages/core/src/index.ts`, after `export * from './registerSteps';`, add:
 export * from './returnPath';
 ```
 
-- [ ] **Step 5: Run the test to make sure it passes**
+- [x] **Step 5: Run the test to make sure it passes**
 
 Run: `rtk proxy pnpm --filter @saldo/core exec vitest run src/returnPath.test.ts`
 Expected: PASS, `Tests  26 passed`.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add -- packages/core/src/returnPath.ts packages/core/src/returnPath.test.ts

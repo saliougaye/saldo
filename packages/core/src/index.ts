@@ -37,6 +37,7 @@ export * from './recents';
 export * from './recurrence';
 export * from './recurrencePlans';
 export * from './registerSteps';
+export * from './returnPath';
 export * from './rollover';
 export * from './search';
 export * from './seed';
