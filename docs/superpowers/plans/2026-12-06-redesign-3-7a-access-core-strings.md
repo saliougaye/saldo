@@ -1591,7 +1591,7 @@ git commit -m "feat(core): the safe return path after a sign-in" -m "Co-Authored
 Write the new text in STE (AGENTS.md «Writing docs»). Do not rewrite old text that this task does not change. Each
 «Find» below is unique in the file. Use the Edit tool with the exact text.
 
-- [ ] **Step 1: D26 (line 83)**
+- [x] **Step 1: D26 (line 83)**
 
 Find: `only the waiting ones (`loading`, `sleep`) loop |`
 
@@ -1601,7 +1601,7 @@ Replace with:
 only the waiting ones (`loading`, `sleep`) loop. Redesign 3.7: the web sign-in page has no Rocky; its art column is the welcome. The phone welcome keeps him |
 ```
 
-- [ ] **Step 2: §4.2 (lines 291 and 313)**
+- [x] **Step 2: §4.2 (lines 291 and 313)**
 
 Find: `### 4.2 Seed data (onboarding step 3)`
 Replace with: `### 4.2 Seed data (the categories step of the first run)`
@@ -1609,12 +1609,12 @@ Replace with: `### 4.2 Seed data (the categories step of the first run)`
 Find: `Onboarding step 3 shows the 12 top-level entries`
 Replace with: `The categories step of the first run (§6.29) shows the 12 top-level entries`
 
-- [ ] **Step 3: §5.2 (line 370)**
+- [x] **Step 3: §5.2 (line 370)**
 
 Find: `onboarding step 1 reveals its day grid only when it is chosen.`
 Replace with: `the first run asks for its start day on a step of its own, only when it is chosen (§6.29).`
 
-- [ ] **Step 4: §6 route tree (line 915)**
+- [x] **Step 4: §6 route tree (line 915)**
 
 Find: `(onboarding)/               welcome, cycle-day, first-account, categories`
 
@@ -1624,7 +1624,7 @@ Replace with:
 (onboarding)/               welcome, server, start, period, cycle-day, account-details, balance, categories, import-currency, import-file, import-balances, permissions, done
 ```
 
-- [ ] **Step 5: §6.29 (end of the row, line 969)**
+- [x] **Step 5: §6.29 (end of the row, line 969)**
 
 Find: `nothing at all if a sync delivered settings meanwhile. |`
 
@@ -1634,7 +1634,7 @@ Replace with (one line in the file, no line break inside the table cell):
 nothing at all if a sync delivered settings meanwhile. **Redesign 3.7 (`accesso.html`).** This paragraph wins over the step numbers above. Each screen asks one question, with dots on top and the big button at the bottom. `firstRunSteps` (`@saldo/core`) gives the steps of each path, and the chooser is dot 1. *Da zero*: the chooser, the period, the cycle day, the account, the balance, the categories («Continua»), the permissions («Inizia», which writes), then «Tutto pronto». The cycle day is a step and a dot of its own, only for the pay cycle; its grid is 1–28 (`CYCLE_START_DAY_CHOICES`). The account step has four type tiles: Conto, Carta di debito, Contanti, Risparmi (`FIRST_RUN_ACCOUNT_TYPES`). A credit card and an investment come later, from «Nuovo conto» (§6.22). The name follows the type until the user types one (`accountNameForType`); the defaults are the «Nome» placeholders of §6.22. The first account takes the colour of its type. The categories stay the 12 of §4.2, all selected. The import path: the chooser, the period, the cycle day (pay cycle only), the currency, the §11.3 wizard, the balances, the permissions («Inizia»), then «Tutto pronto». «Tutto pronto» sums up the answers (`firstRunSummary`): the account and its balance, the period and the number of categories. On the import path it gives the number of imported transactions and the period. «Vai alla Home» opens Home with «Per iniziare», and then the first-run intro (§6.40). The default period stays `month` (§5.2). The hidden-amounts mode covers the balance step and «Tutto pronto». |
 ```
 
-- [ ] **Step 6: §6.40 (end of the row, line 980)**
+- [x] **Step 6: §6.40 (end of the row, line 980)**
 
 Find: `Each row is one accessibility element (title, summary). No Rocky (D26). |`
 
@@ -1644,7 +1644,7 @@ Replace with:
 Each row is one accessibility element (title, summary). No Rocky (D26). Redesign 3.7: it opens after «Vai alla Home» on «Tutto pronto» (§6.29). |
 ```
 
-- [ ] **Step 7: §9.3 step 3 (line 1219)**
+- [x] **Step 7: §9.3 step 3 (line 1219)**
 
 Find:
 
@@ -1661,7 +1661,7 @@ Replace with:
      app has no native sign-in screen.
 ```
 
-- [ ] **Step 8: §17.1.1 (line 1671)**
+- [x] **Step 8: §17.1.1 (line 1671)**
 
 Find: `the login page shows the version in its footer instead.`
 
@@ -1671,7 +1671,7 @@ Replace with:
 the login page shows the version in its footer instead. Redesign 3.7: the version and the host are one small line under the sign-in form.
 ```
 
-- [ ] **Step 9: §17.1.3 (line 1781)**
+- [x] **Step 9: §17.1.3 (line 1781)**
 
 Find: `` `finishWebOnboarding` writes settings, the account and the seed in one `writeInTransaction`. ``
 
@@ -1683,7 +1683,7 @@ Replace with:
   settings, the hidden seed categories and the import in one transaction too (§6.29).
 ```
 
-- [ ] **Step 10: §17.1.4 (before line 1960)**
+- [x] **Step 10: §17.1.4 (before line 1960)**
 
 Find: `#### 17.1.5 «Today» on the server`
 
@@ -1717,7 +1717,7 @@ Replace with:
 #### 17.1.5 «Today» on the server
 ```
 
-- [ ] **Step 11: §17.1.7 (after the «Auth pages» bullet, line 2167)**
+- [x] **Step 11: §17.1.7 (after the «Auth pages» bullet, line 2167)**
 
 Find: `` component's own state; `/register?invite=CODE` prefills step 2, which is what a link in an invite message opens. ``
 
@@ -1745,7 +1745,7 @@ component's own state; `/register?invite=CODE` prefills step 2, which is what a 
   the first day (a faint zero), the account with its balance, and up to eight category icons.
 ```
 
-- [ ] **Step 12: Check and commit**
+- [x] **Step 12: Check and commit**
 
 Run: `rtk proxy grep -ci "redesign 3.7" docs/superpowers/specs/2026-09-10-saldo-poc-spec.md`
 Expected: `9` (the file had none before this task).
