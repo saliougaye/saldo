@@ -306,7 +306,11 @@ test.describe('recovery', () => {
       await expect(page.getByRole('heading', { name: t('web.auth.recoverTitle') })).toBeVisible();
       await page.getByLabel(t('web.auth.emailLabel')).fill(email);
       await page.getByRole('button', { name: t('web.auth.recoverSubmit') }).click();
-      await expect(alertWith(page, t('web.auth.recoverSent'))).toBeVisible();
+      // B10: the sent state has its own heading, which takes the focus, and names the typed address.
+      await expect(
+        page.getByRole('heading', { name: t('web.auth.recoverSentTitle') }),
+      ).toBeFocused();
+      await expect(page.getByText(t('web.auth.recoverSentBody', { email }))).toBeVisible();
 
       const recovery = await sink.waitFor(email, /recover\/confirm/);
       const link = linkIn(recovery);

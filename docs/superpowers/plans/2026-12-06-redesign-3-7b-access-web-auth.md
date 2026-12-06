@@ -1467,7 +1467,7 @@ git commit -m "feat(web): sign in without an email field, in the redesign v2 fra
 Do not touch `apps/web/app/(auth)/recover/confirm/**` or `src/features/auth/recoverView.ts`: the magic-link flow,
 the confirm button, the 15 minutes and the one answer for every address stay (E4, risk 3).
 
-- [ ] **Step 1: Change the Playwright case first**
+- [x] **Step 1: Change the Playwright case first**
 
 In `apps/web/e2e/auth.spec.ts`, in the test «a lost passkey: the link in the mail signs in once and asks for a new
 passkey», replace this line:
@@ -1486,7 +1486,7 @@ with:
       await expect(page.getByText(t('web.auth.recoverSentBody', { email }))).toBeVisible();
 ```
 
-- [ ] **Step 2: Write the page**
+- [x] **Step 2: Write the page**
 
 Replace the whole `apps/web/app/(auth)/recover/page.tsx` with:
 
@@ -1539,7 +1539,7 @@ export default async function RecoverPage({
 }
 ```
 
-- [ ] **Step 3: Write the form**
+- [x] **Step 3: Write the form**
 
 Replace the whole `apps/web/app/(auth)/recover/RecoverForm.tsx` with:
 
@@ -1654,7 +1654,7 @@ export function RecoverForm({ messages, expired }: { messages: AuthMessages; exp
 }
 ```
 
-- [ ] **Step 4: Typecheck and format**
+- [x] **Step 4: Typecheck and format**
 
 Run: `rtk proxy pnpm --filter web typecheck`
 Expected: no `error TS`.
@@ -1662,12 +1662,12 @@ Expected: no `error TS`.
 Run: `rtk proxy pnpm exec biome check --write "apps/web/app/(auth)/recover/page.tsx" "apps/web/app/(auth)/recover/RecoverForm.tsx" apps/web/e2e/auth.spec.ts`
 Expected: no `lint/…` line.
 
-- [ ] **Step 5: Run the spec**
+- [x] **Step 5: Run the spec**
 
 Run: `rtk proxy pnpm --filter web e2e auth.spec.ts`
 Expected: every test passes, the two recovery tests too.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git commit -m "feat(web): «Ho perso la passkey» in the redesign v2 frame" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- "apps/web/app/(auth)/recover/page.tsx" "apps/web/app/(auth)/recover/RecoverForm.tsx" apps/web/e2e/auth.spec.ts
