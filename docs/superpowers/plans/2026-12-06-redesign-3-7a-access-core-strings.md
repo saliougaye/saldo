@@ -182,7 +182,7 @@ These are the planner's decisions too. **The user has not confirmed them.**
 **Files:**
 - Modify: `packages/i18n/src/locales/{it,en,de,es,fr,pt,sv}.ts`
 
-- [ ] **Step 1: Know the keys that exist**
+- [x] **Step 1: Know the keys that exist**
 
 Do not add a key for a text that the catalogs already have. Plans 3.7b–3.7d read these existing keys:
 
@@ -198,7 +198,7 @@ Do not add a key for a text that the catalogs already have. Plans 3.7b–3.7d re
 | Import in the first run | `csvImport.*`, `currencyPicker.*` |
 | Setup | `setup.*` (unchanged, E14) |
 
-- [ ] **Step 2: Change these values**
+- [x] **Step 2: Change these values**
 
 In `web.auth`, in each catalog, replace the value of each key below. Keep the key and its position.
 
@@ -229,7 +229,7 @@ In `web.auth`, in each catalog, replace the value of each key below. Keep the ke
 In `it.ts` only: `recoverSubmit: 'Invia il link'` and `backToSignIn: 'Torna ad Accedi'`. The other six catalogs
 already say «send the link» and «back to sign in»: do not change them.
 
-- [ ] **Step 3: Add the new keys to `web.auth`**
+- [x] **Step 3: Add the new keys to `web.auth`**
 
 In each catalog, at the end of the `web.auth` object (after `emailChangeDoneBody`), add the block of that catalog.
 
@@ -359,7 +359,7 @@ In each catalog, at the end of the `web.auth` object (after `emailChangeDoneBody
       namePlaceholder: 'Sara',
 ```
 
-- [ ] **Step 4: Add the new keys to `onboarding`**
+- [x] **Step 4: Add the new keys to `onboarding`**
 
 In each catalog, at the end of the `onboarding` object (after `permissionsNote`), add the block of that catalog.
 
@@ -510,7 +510,7 @@ Before you add a key, search `it.ts` for its Italian text. If another key has th
 reuse it, do not add the new key, and write the pair in «Reused keys» at the end of this file. Then stop and report:
 «Interfaces» names the key for the other plans.
 
-- [ ] **Step 5: Format, test and commit**
+- [x] **Step 5: Format, test and commit**
 
 Run: `rtk proxy pnpm exec biome format --write packages/i18n/src/locales`
 Expected: `Formatted N files` with no error.
@@ -1793,6 +1793,8 @@ Fill this in at the end:
 ## Reused keys
 
 Fill this in during Task 1: one line for each new key that you did not add, with the existing key that you reused.
+
+None. `it.ts` had no key with the Italian text of a new key.
 
 ## Keys that stop being read after 3.7
 

@@ -348,6 +348,21 @@ export const sv: Messages = {
     permissionsBody:
       'Vi frågar nu så att vi inte avbryter dig senare. Allt går att ändra i Profil.',
     permissionsNote: 'En i taget. Det du hoppar över väntar i Profil.',
+    currencyLine: 'Valuta: {{name}} · {{code}}',
+    doneTitle: 'Allt klart',
+    doneBody_one:
+      '{{account}} med {{amount}}, period från {{start}} till {{end}}, {{count}} kategori. På Hem hittar du nästa steg: lägg till din första utgift, sätt en budget.',
+    doneBody_other:
+      '{{account}} med {{amount}}, period från {{start}} till {{end}}, {{count}} kategorier. På Hem hittar du nästa steg: lägg till din första utgift, sätt en budget.',
+    doneImportBody_one:
+      '{{count}} transaktion importerad, period från {{start}} till {{end}}. På Hem hittar du nästa steg.',
+    doneImportBody_other:
+      '{{count}} transaktioner importerade, period från {{start}} till {{end}}. På Hem hittar du nästa steg.',
+    goHome: 'Gå till Hem',
+    previewTitle: 'Förhandsvisning av ditt Hem',
+    previewHint: 'Ändra svaren till vänster: Hem uppdateras.',
+    previewMore: '+{{count}}',
+    restoreOnPhone: 'En säkerhetskopia återställer du i telefonappen.',
   },
   setup: {
     welcomeTitle: 'Låt oss ställa in din server',
@@ -1794,10 +1809,10 @@ export const sv: Messages = {
       handoffFailedTitle: 'Du är inloggad, men appen fick det inte',
       handoffFailedBody:
         'Ditt konto är klart. Tryck på «Försök igen» för att gå tillbaka till appen.',
-      recoverLink: 'Har du tappat bort din passkey?',
-      recoverTitle: 'Kom in utan passkey',
+      recoverLink: 'Jag har tappat bort min passkey',
+      recoverTitle: 'Återfå åtkomsten',
       recoverBody:
-        'Skriv in e-postadressen till ditt konto. Om den är verifierad skickar vi en länk så att du kan logga in och lägga till en ny passkey.',
+        'Skriv in din e-postadress: om den är verifierad skickar vi en länk så att du kan skapa en ny passkey på den här enheten.',
       recoverSubmit: 'Skicka länken',
       recoverSent:
         'Om den här adressen har ett konto med verifierad e-post har vi skickat en länk. Den gäller i 15 minuter.',
@@ -1823,6 +1838,19 @@ export const sv: Messages = {
       emailChangeButton: 'Bekräfta',
       emailChangeDoneTitle: 'E-postadressen har ändrats',
       emailChangeDoneBody: 'Ditt konto använder nu den här adressen. Du kan stänga den här sidan.',
+      passkeyWaitingTitle: 'Bekräfta med fingeravtryck, ansikte eller PIN-kod…',
+      passkeyWaitingBody: 'Webbläsarfönstret är öppet.',
+      noAccount: 'Har du inget konto?',
+      registerLink: 'Registrera dig',
+      artBody: 'Dina utgifter, period för period. På din server, på dina enheter.',
+      artPasskey: 'Inga lösenord: passkeys',
+      artSync: 'Telefon och webb i synk',
+      artOwnServer: 'Datan stannar på din server',
+      recoverSentTitle: 'Kolla din e-post',
+      recoverSentBody:
+        'Om {{email}} har ett konto med verifierad e-post på den här servern har vi skickat en länk för att lägga till en ny passkey. Den gäller i 15 minuter.',
+      invitePlaceholder: 'XXXX-XXXX-XXXX-XXXX',
+      namePlaceholder: 'Sara',
     },
     offline: {
       title: 'Du är offline',

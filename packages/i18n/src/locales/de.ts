@@ -354,6 +354,21 @@ export const de: Messages = {
     permissionsBody:
       'Wir fragen jetzt, damit wir dich später nicht unterbrechen. Alles lässt sich im Profil ändern.',
     permissionsNote: 'Eins nach dem anderen. Was du überspringst, wartet im Profil.',
+    currencyLine: 'Währung: {{name}} · {{code}}',
+    doneTitle: 'Alles bereit',
+    doneBody_one:
+      '{{account}} mit {{amount}}, Zeitraum vom {{start}} bis {{end}}, {{count}} Kategorie. Auf Start findest du die nächsten Schritte: erste Ausgabe erfassen, ein Budget festlegen.',
+    doneBody_other:
+      '{{account}} mit {{amount}}, Zeitraum vom {{start}} bis {{end}}, {{count}} Kategorien. Auf Start findest du die nächsten Schritte: erste Ausgabe erfassen, ein Budget festlegen.',
+    doneImportBody_one:
+      '{{count}} Buchung importiert, Zeitraum vom {{start}} bis {{end}}. Auf Start findest du die nächsten Schritte.',
+    doneImportBody_other:
+      '{{count}} Buchungen importiert, Zeitraum vom {{start}} bis {{end}}. Auf Start findest du die nächsten Schritte.',
+    goHome: 'Zum Start',
+    previewTitle: 'Vorschau deiner Startseite',
+    previewHint: 'Ändere die Antworten links: Start passt sich an.',
+    previewMore: '+{{count}}',
+    restoreOnPhone: 'Ein Backup stellst du in der Handy-App wieder her.',
   },
   setup: {
     welcomeTitle: 'Richten wir deinen Server ein',
@@ -1813,10 +1828,10 @@ export const de: Messages = {
       handoffFailedTitle: 'Du bist angemeldet, aber die App hat es nicht bekommen',
       handoffFailedBody:
         'Dein Konto ist fertig. Tippe auf «Wiederholen», um zur App zurückzukehren.',
-      recoverLink: 'Passkey verloren?',
-      recoverTitle: 'Ohne Passkey zurück ins Konto',
+      recoverLink: 'Ich habe meinen Passkey verloren',
+      recoverTitle: 'Zugang wiederherstellen',
       recoverBody:
-        'Gib die E-Mail-Adresse deines Kontos ein. Ist sie bestätigt, schicken wir dir einen Link zum Anmelden und zum Hinzufügen eines neuen Passkeys.',
+        'Gib deine E-Mail-Adresse ein: Ist sie bestätigt, schicken wir dir einen Link, um auf diesem Gerät einen neuen Passkey zu erstellen.',
       recoverSubmit: 'Link senden',
       recoverSent:
         'Wenn diese Adresse ein Konto mit bestätigter E-Mail hat, haben wir einen Link geschickt. Er gilt 15 Minuten.',
@@ -1844,6 +1859,19 @@ export const de: Messages = {
       emailChangeDoneTitle: 'E-Mail-Adresse geändert',
       emailChangeDoneBody:
         'Dein Konto verwendet jetzt diese Adresse. Du kannst diese Seite schließen.',
+      passkeyWaitingTitle: 'Mit Fingerabdruck, Gesicht oder PIN bestätigen…',
+      passkeyWaitingBody: 'Das Browserfenster ist offen.',
+      noAccount: 'Noch kein Konto?',
+      registerLink: 'Registrieren',
+      artBody: 'Deine Ausgaben, Zeitraum für Zeitraum. Auf deinem Server, auf deinen Geräten.',
+      artPasskey: 'Keine Passwörter: Passkeys',
+      artSync: 'Handy und Web synchron',
+      artOwnServer: 'Die Daten bleiben auf deinem Server',
+      recoverSentTitle: 'Schau in dein Postfach',
+      recoverSentBody:
+        'Wenn {{email}} auf diesem Server ein Konto mit bestätigter E-Mail hat, haben wir einen Link zum Hinzufügen eines neuen Passkeys geschickt. Er gilt 15 Minuten.',
+      invitePlaceholder: 'XXXX-XXXX-XXXX-XXXX',
+      namePlaceholder: 'Sara',
     },
     offline: {
       title: 'Du bist offline',

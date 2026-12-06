@@ -350,6 +350,21 @@ export const en: Messages = {
     permissionsBody:
       'We ask now so we don’t interrupt you later. You can change each one from your Profile.',
     permissionsNote: 'One at a time. Anything you skip is waiting in your Profile.',
+    currencyLine: 'Currency: {{name}} · {{code}}',
+    doneTitle: 'All set',
+    doneBody_one:
+      '{{account}} with {{amount}}, period from {{start}} to {{end}}, {{count}} category. On Home you find the next steps: add your first expense, set a budget.',
+    doneBody_other:
+      '{{account}} with {{amount}}, period from {{start}} to {{end}}, {{count}} categories. On Home you find the next steps: add your first expense, set a budget.',
+    doneImportBody_one:
+      '{{count}} transaction imported, period from {{start}} to {{end}}. On Home you find the next steps.',
+    doneImportBody_other:
+      '{{count}} transactions imported, period from {{start}} to {{end}}. On Home you find the next steps.',
+    goHome: 'Go to Home',
+    previewTitle: 'Preview of your Home',
+    previewHint: 'Change the answers on the left: Home updates.',
+    previewMore: '+{{count}}',
+    restoreOnPhone: 'You restore a backup from the phone app.',
   },
   setup: {
     welcomeTitle: 'Let’s set up your server',
@@ -1791,10 +1806,10 @@ export const en: Messages = {
       nameRequiredBody: 'Write the name Saldo should call you by.',
       handoffFailedTitle: 'You are signed in, but the app did not get it',
       handoffFailedBody: 'Your account is ready. Tap «Retry» to hand it back to the app.',
-      recoverLink: 'Lost your passkey?',
-      recoverTitle: 'Get back in without a passkey',
+      recoverLink: 'I lost my passkey',
+      recoverTitle: 'Recover access',
       recoverBody:
-        'Enter your account’s email. If it is verified, we will send you a link to sign in and add a new passkey.',
+        'Enter your email: if it is verified, we send you a link to create a new passkey on this device.',
       recoverSubmit: 'Send the link',
       recoverSent:
         'If this address has an account with a verified email, we have sent a link. It lasts 15 minutes.',
@@ -1820,6 +1835,19 @@ export const en: Messages = {
       emailChangeButton: 'Confirm',
       emailChangeDoneTitle: 'Email changed',
       emailChangeDoneBody: 'Your account now uses this address. You can close this page.',
+      passkeyWaitingTitle: 'Confirm with your fingerprint, face or PIN…',
+      passkeyWaitingBody: 'The browser window is open.',
+      noAccount: 'Don’t have an account?',
+      registerLink: 'Register',
+      artBody: 'Your spending, period by period. On your server, on your devices.',
+      artPasskey: 'No passwords: passkeys',
+      artSync: 'Phone and web in sync',
+      artOwnServer: 'Your data stays on your server',
+      recoverSentTitle: 'Check your email',
+      recoverSentBody:
+        'If {{email}} has an account with a verified email on this server, we have sent a link to add a new passkey. It lasts 15 minutes.',
+      invitePlaceholder: 'XXXX-XXXX-XXXX-XXXX',
+      namePlaceholder: 'Sara',
     },
     offline: {
       title: 'You are offline',

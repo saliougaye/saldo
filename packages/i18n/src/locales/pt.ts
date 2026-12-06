@@ -350,6 +350,21 @@ export const pt: Messages = {
     permissionsTitle: 'Só mais três coisas',
     permissionsBody: 'Pedimos agora para não te interrompermos depois. Cada uma muda-se no Perfil.',
     permissionsNote: 'Uma de cada vez. O que saltares fica à tua espera no Perfil.',
+    currencyLine: 'Moeda: {{name}} · {{code}}',
+    doneTitle: 'Tudo pronto',
+    doneBody_one:
+      '{{account}} com {{amount}}, período de {{start}} a {{end}}, {{count}} categoria. No Início tens os próximos passos: adiciona a primeira despesa, define um orçamento.',
+    doneBody_other:
+      '{{account}} com {{amount}}, período de {{start}} a {{end}}, {{count}} categorias. No Início tens os próximos passos: adiciona a primeira despesa, define um orçamento.',
+    doneImportBody_one:
+      '{{count}} movimento importado, período de {{start}} a {{end}}. No Início tens os próximos passos.',
+    doneImportBody_other:
+      '{{count}} movimentos importados, período de {{start}} a {{end}}. No Início tens os próximos passos.',
+    goHome: 'Ir para o Início',
+    previewTitle: 'Pré-visualização do teu Início',
+    previewHint: 'Muda as respostas à esquerda: o Início atualiza-se.',
+    previewMore: '+{{count}}',
+    restoreOnPhone: 'A cópia de segurança restaura-se na app do telemóvel.',
   },
   setup: {
     welcomeTitle: 'Vamos configurar o teu servidor',
@@ -1795,10 +1810,10 @@ export const pt: Messages = {
       nameRequiredBody: 'Escreve o nome com que o Saldo te deve tratar.',
       handoffFailedTitle: 'Entraste, mas a app não recebeu',
       handoffFailedBody: 'A tua conta está pronta. Toca em «Tentar outra vez» para voltar à app.',
-      recoverLink: 'Perdeste a passkey?',
-      recoverTitle: 'Voltar a entrar sem passkey',
+      recoverLink: 'Perdi a passkey',
+      recoverTitle: 'Recuperar o acesso',
       recoverBody:
-        'Escreve o e-mail da tua conta. Se estiver verificado, enviamos-te um link para entrares e adicionares uma nova passkey.',
+        'Escreve o teu e-mail: se estiver verificado, enviamos-te um link para criares uma nova passkey neste dispositivo.',
       recoverSubmit: 'Enviar o link',
       recoverSent:
         'Se este endereço tiver uma conta com e-mail verificado, enviámos um link. Vale 15 minutos.',
@@ -1824,6 +1839,19 @@ export const pt: Messages = {
       emailChangeButton: 'Confirmar',
       emailChangeDoneTitle: 'E-mail alterado',
       emailChangeDoneBody: 'A sua conta usa agora este endereço. Pode fechar esta página.',
+      passkeyWaitingTitle: 'Confirma com impressão digital, rosto ou PIN…',
+      passkeyWaitingBody: 'A janela do navegador está aberta.',
+      noAccount: 'Não tens conta?',
+      registerLink: 'Regista-te',
+      artBody: 'Os teus gastos, período a período. No teu servidor, nos teus dispositivos.',
+      artPasskey: 'Sem palavras-passe: passkeys',
+      artSync: 'Telemóvel e web sincronizados',
+      artOwnServer: 'Os dados ficam no teu servidor',
+      recoverSentTitle: 'Vê o teu e-mail',
+      recoverSentBody:
+        'Se {{email}} tiver uma conta com e-mail verificado neste servidor, enviámos um link para adicionares uma nova passkey. Vale 15 minutos.',
+      invitePlaceholder: 'XXXX-XXXX-XXXX-XXXX',
+      namePlaceholder: 'Sara',
     },
     offline: {
       title: 'Estás offline',
