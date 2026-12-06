@@ -90,7 +90,17 @@ export interface OnboardingSeedInput {
   completedAt: string;
   timeZone: string;
   /** Null when the accounts come from somewhere else — an import (§6.29). */
-  account: { name: string; type: AccountType; openingBalance: number; icon: string } | null;
+  account: {
+    name: string;
+    type: AccountType;
+    openingBalance: number;
+    icon: string;
+    /**
+     * The palette index of the type (`accountTypeColorIndex` of `@saldo/ui`), as the first-run tile shows it
+     * (redesign 3.7, A6). Without it the account takes colour 0, as before.
+     */
+    colorIndex?: number;
+  } | null;
   /** `nameKey`s the user kept selected. Hidden rows are created regardless. */
   selectedCategoryKeys: readonly string[];
   /** Resolves a `seed.*` key to the user's language. */
@@ -158,7 +168,7 @@ export function onboardingSeed(input: OnboardingSeedInput): OnboardingSeed {
             institution: null,
             openingBalance: input.account.openingBalance,
             includeInSpendable: true,
-            colorIndex: 0,
+            colorIndex: input.account.colorIndex ?? 0,
             icon: input.account.icon,
             creditCloseDay: null,
             creditChargeDay: null,

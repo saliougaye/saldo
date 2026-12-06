@@ -535,7 +535,7 @@ git commit -m "feat(i18n): strings of the redesign v2 access pages" -m "Co-Autho
 
 No test: a constant and an optional field with a default (AGENTS.md «Tests»).
 
-- [ ] **Step 1: Add the day choices**
+- [x] **Step 1: Add the day choices**
 
 In `packages/core/src/cycle.ts`, under `shownCycleStartDay` (it ends at line 36), add:
 
@@ -551,7 +551,7 @@ export const CYCLE_START_DAY_CHOICES: readonly number[] = Array.from(
 );
 ```
 
-- [ ] **Step 2: Let the first account take a colour**
+- [x] **Step 2: Let the first account take a colour**
 
 In `packages/core/src/seed.ts`, in `OnboardingSeedInput`, replace line 93:
 
@@ -589,7 +589,7 @@ with:
             icon: input.account.icon,
 ```
 
-- [ ] **Step 3: Typecheck and commit**
+- [x] **Step 3: Typecheck and commit**
 
 Run: `rtk proxy pnpm --filter @saldo/core typecheck`
 Expected: no `error TS`.

@@ -35,6 +35,15 @@ export function shownCycleStartDay(stored: number): number {
   return Math.min(Math.max(Math.trunc(stored), 1), CYCLE_START_DAY_MAX);
 }
 
+/**
+ * The days that a cycle-day grid offers (redesign 3.7, E9): 1 to `CYCLE_START_DAY_MAX`. The web and the phone
+ * draw their grids from this list, so neither app writes 28.
+ */
+export const CYCLE_START_DAY_CHOICES: readonly number[] = Array.from(
+  { length: CYCLE_START_DAY_MAX },
+  (_, index) => index + 1,
+);
+
 /** Effective start date in a month: the start day clamped to the month length. */
 function cycleStartIn(ym: YearMonth, startDay: number): LocalDate {
   return makeLocalDate(ym.year, ym.month, Math.min(startDay, daysInMonth(ym.year, ym.month)));
