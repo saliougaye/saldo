@@ -695,7 +695,7 @@ the files of this task may show. If another file shows, leave it out of the path
 - Modify: `apps/web/src/server/write/recurrences.test.ts` (one regression test)
 - Modify: `docs/superpowers/specs/2026-09-10-saldo-poc-spec.md` §5.9 («Redesign 3.6 (Profile).» paragraph)
 
-- [ ] **Step 1: Write the failing core tests**
+- [x] **Step 1: Write the failing core tests**
 
 In `packages/core/src/recurrencePlans.test.ts`, inside `describe('planRecurrenceFormSave (D3)', …)`, after the test
 `'writes nothing when nothing changed'`, add:
@@ -760,12 +760,12 @@ In `packages/core/src/recurrencePlans.test.ts`, inside `describe('planRecurrence
   });
 ```
 
-- [ ] **Step 2: Run them and make sure that they fail**
+- [x] **Step 2: Run them and make sure that they fail**
 
 Run: `rtk proxy pnpm --filter @saldo/core exec vitest run src/recurrencePlans.test.ts`
 Expected: FAIL on the first two new tests (the plan deletes the series and creates `rec-new`). The third passes.
 
-- [ ] **Step 3: Change `changePlan`**
+- [x] **Step 3: Change `changePlan`**
 
 In `packages/core/src/recurrencePlans.ts`, in `changePlan`, replace the lines from `const upcoming = …` to the `if`
 of the same-series branch (included) with:
@@ -797,12 +797,12 @@ Replace the comment of `planRecurrenceFormSave` with:
  */
 ```
 
-- [ ] **Step 4: Run the core tests**
+- [x] **Step 4: Run the core tests**
 
 Run: `rtk proxy pnpm --filter @saldo/core exec vitest run src/recurrencePlans.test.ts`
 Expected: PASS, the old tests too (their fixture has rows on 2026-07-27 and 2026-08-27, before `TODAY`).
 
-- [ ] **Step 5: Add the web integration test**
+- [x] **Step 5: Add the web integration test**
 
 In `apps/web/src/server/write/recurrences.test.ts`, inside `describe('saveRecurrenceForm (redesign 3.6, D2, D3)')`,
 add:
@@ -874,7 +874,7 @@ Expected: PASS.
 Run: `rtk proxy pnpm --filter mobile exec jest src/db/recurrenceService.test.ts`
 Expected: PASS. If a phone test expected a split of a series without a recorded row, stop and report it.
 
-- [ ] **Step 6: Amend the spec and commit**
+- [x] **Step 6: Amend the spec and commit**
 
 In §5.9, in the paragraph «**Redesign 3.6 (Profile).**», replace the sentence
 `A new cadence always splits the series (`planRecurrenceRuleChange`).` with:

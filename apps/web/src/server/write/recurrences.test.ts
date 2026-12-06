@@ -154,6 +154,62 @@ describe('saveRecurrenceForm (redesign 3.6, D2, D3)', () => {
       error: 'ended',
     });
   });
+
+  it('renames a series with no recorded row in place (bug 3.6i: the rename replaced it with a new series id)', async () => {
+    userId = (await createTestSession(harness.db)).userId;
+    await seedOnboarded(harness.db, userId);
+    const gym = { ...template, description: 'Palestra' };
+    await writeChanges(
+      harness.db,
+      userId,
+      [
+        {
+          entity: 'recurrence',
+          id: 'rec-gym',
+          data: {
+            id: 'rec-gym',
+            frequency: 'monthly',
+            interval: 1,
+            startDate: '2026-10-03',
+            endDate: null,
+            template: gym,
+            ...created,
+            deletedAt: null,
+          },
+        },
+        {
+          entity: 'transaction',
+          id: 'rec-gym:2026-10-03',
+          data: {
+            id: 'rec-gym:2026-10-03',
+            ...gym,
+            date: '2026-10-03',
+            note: null,
+            recurrenceId: 'rec-gym',
+            ...created,
+            deletedAt: null,
+          },
+        },
+      ],
+      FIXTURE_NOW,
+    );
+    const result = await saveRecurrenceForm(
+      harness.db,
+      userId,
+      { ...input, id: 'rec-gym', buffer: '800', description: 'Piscina', scope: 'following' },
+      FIXTURE_NOW,
+    );
+    expect(result).toEqual({ ok: true, id: 'rec-gym' });
+    const after = await data();
+    expect(after.recurrences.map((row) => [row.id, row.template.description])).toEqual([
+      ['rec-gym', 'Piscina'],
+    ]);
+    expect(
+      after.transactions
+        .filter((row) => row.recurrenceId === 'rec-gym')
+        .map((row) => [row.id, row.description]),
+    ).toEqual([['rec-gym:2026-10-03', 'Piscina']]);
+  });
 });
 
 describe('stopRecurrence and undoStopRecurrence (redesign 3.6, D4)', () => {

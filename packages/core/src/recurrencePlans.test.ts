@@ -230,6 +230,64 @@ describe('planRecurrenceFormSave (D3)', () => {
     expect(result.ok && result.plan.changed).toBe(false);
   });
 
+  it('renames a series with no recorded row in place (bug 3.6i: a rename replaced it with a new series id)', () => {
+    const future = { ...RENT, startDate: '2026-09-27' };
+    const rows = [occurrence('2026-09-27'), occurrence('2026-10-27')];
+    const result = planRecurrenceFormSave({
+      ...BASE,
+      recurrence: future,
+      occurrences: rows,
+      values: values({ amount: 80000, description: 'Casa' }),
+    });
+    expect(result).toEqual({
+      ok: true,
+      plan: {
+        changed: true,
+        updateOccurrenceIds: ['rec-rent:2026-09-27', 'rec-rent:2026-10-27'],
+        tombstoneOccurrenceIds: [],
+        current: {
+          endDate: null,
+          template: { ...TEMPLATE, amount: 80000, description: 'Casa' },
+          delete: false,
+        },
+        create: null,
+      },
+    });
+  });
+
+  it('keeps the id of a series with no recorded row when the end moves with the name (3.6i, U4)', () => {
+    const future = { ...RENT, startDate: '2026-09-27' };
+    const rows = [occurrence('2026-09-27'), occurrence('2026-10-27')];
+    const result = planRecurrenceFormSave({
+      ...BASE,
+      recurrence: future,
+      occurrences: rows,
+      values: values({
+        description: 'Casa',
+        rule: { frequency: 'monthly', interval: 1, endDate: '2026-09-30' },
+      }),
+    });
+    if (!result.ok) throw new Error('refused');
+    expect(result.plan.create).toBeNull();
+    expect(result.plan.current.delete).toBe(false);
+    expect(result.plan.current.endDate).toBe('2026-09-30');
+    expect(result.plan.updateOccurrenceIds).toEqual(['rec-rent:2026-09-27']);
+    expect(result.plan.tombstoneOccurrenceIds).toEqual(['rec-rent:2026-10-27']);
+  });
+
+  it('still splits a series with no recorded row on a new cadence (3.6i, I6)', () => {
+    const future = { ...RENT, startDate: '2026-09-27' };
+    const result = planRecurrenceFormSave({
+      ...BASE,
+      recurrence: future,
+      occurrences: [occurrence('2026-09-27')],
+      values: values({ rule: { frequency: 'weekly', interval: 1, endDate: null } }),
+    });
+    if (!result.ok) throw new Error('refused');
+    expect(result.plan.current.delete).toBe(true);
+    expect(result.plan.create).toMatchObject({ id: 'rec-new', frequency: 'weekly' });
+  });
+
   it('refuses an ended series and an amount of zero', () => {
     expect(
       planRecurrenceFormSave({

@@ -127,11 +127,15 @@ function changePlan(
   const endChanged = rule.endDate !== recurrence.endDate;
   const upcoming = occurrences.filter((row) => row.date > today);
   const past = occurrences.filter((row) => row.date <= today);
-  const rewrite = templateChanged && scope === 'all';
+  // A series with no row recorded yet has nothing to keep: a new amount or name edits it in place, whatever the
+  // scope. The id stays and the upcoming rows take the new values (3.6i, U4). The ids are fixed
+  // (`${recurrenceId}:${date}`), so the rows are updated, never tombstoned and made again.
+  const started = past.length > 0;
+  const rewrite = templateChanged && (scope === 'all' || !started);
   const currentTemplate = rewrite ? template : recurrence.template;
 
   // The same series goes on: the end moves, and «Anche quelle già registrate» rewrites every row.
-  if (!cadenceChanged && !(templateChanged && scope === 'following')) {
+  if (!cadenceChanged && !(templateChanged && scope === 'following' && started)) {
     const end = rule.endDate;
     const gone = upcoming.filter((row) => end !== null && row.date > end);
     const goneIds = new Set(gone.map((row) => row.id));
@@ -207,8 +211,9 @@ export interface RecurrenceFormValues {
 
 /**
  * «Salva» of «Modifica ricorrenza» (redesign 3.6, D3). Amount and name follow the scope: «Le prossime» splits the
- * series at its next date, «Anche quelle già registrate» rewrites the rows already recorded too. Cadence and end
- * follow the rule of `planRecurrenceRuleChange`. A series that has ended is read-only.
+ * series at its next date, «Anche quelle già registrate» rewrites the rows already recorded too. A series with no
+ * recorded row changes in place, whatever the scope (3.6i, U4). Cadence and end follow the rule of
+ * `planRecurrenceRuleChange`: a new cadence always splits. A series that has ended is read-only.
  */
 export function planRecurrenceFormSave(
   input: RecurrenceChangeInput & { values: RecurrenceFormValues },
