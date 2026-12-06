@@ -1,4 +1,7 @@
+import { catalogs } from '@saldo/i18n';
 import { redirect } from 'next/navigation';
+import { returnPathParam } from '../../../src/features/auth/returnPath';
+import { authMessages } from '../../../src/i18n/authMessages';
 import { publicI18n } from '../../../src/i18n/server';
 import { currentUser } from '../../../src/server/auth/currentUser';
 import { registrationAllowed } from '../../../src/server/auth/policy';
@@ -11,17 +14,17 @@ import {
   pageRegistrationMode,
   pageSetupNeeded,
 } from '../../../src/server/page/instanceSettings';
-import { Alert } from '../../../src/ui/Alert';
-import { AuthFooter, Brand } from '../../../src/ui/Brand';
-import styles from '../auth.module.css';
+import { AuthArt } from '../../../src/ui/auth/AuthArt';
+import { AuthSplit } from '../../../src/ui/auth/AuthSplit';
 import { LoginForm } from './LoginForm';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /**
- * §17.1.1: `/login` for a browser with no session. One already signed in has nothing to do here —
- * unless an MCP client sent it (§17.4.1): then it goes straight back to the authorization.
+ * §17.1.1: `/login` for a browser with no session. One already signed in has nothing to do here: it goes back to
+ * an MCP authorization (§17.4.1), or to its return path (E5), or to `/home`. Redesign 3.7 (E3, E6): the split
+ * frame, no Rocky, no email field; the version and the host are the line under the form.
  */
 export default async function LoginPage({
   searchParams,
@@ -29,49 +32,23 @@ export default async function LoginPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   if (await pageSetupNeeded()) redirect('/setup');
-  const resume = await oauthResumePath(consentSearchParams(await searchParams));
-  if ((await currentUser()) !== null) redirect(resume ?? '/home');
-  const { t } = await publicI18n();
+  const params = await searchParams;
+  const resume = await oauthResumePath(consentSearchParams(params));
+  const next = returnPathParam(params.next);
+  if ((await currentUser()) !== null) redirect(resume ?? next ?? '/home');
+  const { t, locale } = await publicI18n();
   const instance = await pageInstanceInfo();
   const canRegister = await registrationAllowed(getDb(), await pageRegistrationMode());
   const canRecover = await pageMailEnabled();
   return (
-    <div className={styles.column}>
-      {/* D26: Rocky is the welcome, and appears on this page only — never beside an error. */}
-      {/* biome-ignore lint/performance/noImgElement: decision 10 — a plain static PNG, no next/image
-          optimizer (which this standalone Docker build ships with no sharp binary) for one 96px mascot. */}
-      <img className={styles.rocky} src="/rocky/idle.png" alt="" width={96} height={96} />
-      <Brand instanceName={instance.name} />
-      <h1 className={styles.title}>{t('web.auth.signInTitle')}</h1>
-      <p className={styles.lede}>{t('web.auth.signInBody')}</p>
+    <AuthSplit instance={instance} aside={<AuthArt t={t} />}>
       <LoginForm
-        next={resume}
-        strings={{
-          emailLabel: t('web.auth.emailLabel'),
-          emailPlaceholder: t('web.auth.emailPlaceholder'),
-          signIn: t('sync.signIn'),
-          working: t('common.loading'),
-          crossDeviceHint: t('web.auth.crossDeviceHint'),
-          cancelledTitle: t('sync.cancelled'),
-          cancelledBody: t('web.auth.cancelledBody'),
-          genericTitle: t('web.auth.genericError'),
-          genericBody: t('web.auth.crossDeviceHint'),
-        }}
+        messages={authMessages(catalogs[locale])}
+        resume={resume}
+        next={next}
+        canRegister={canRegister}
+        canRecover={canRecover}
       />
-      {canRecover ? (
-        <a className={styles.textLink} href="/recover">
-          {t('web.auth.recoverLink')}
-        </a>
-      ) : null}
-      <div className={styles.or}>{t('web.auth.or')}</div>
-      {canRegister ? (
-        <a className={styles.secondaryLink} href="/register">
-          {t('sync.createAccount')}
-        </a>
-      ) : (
-        <Alert title={t('web.auth.closedTitle')} body={t('web.auth.closedBody')} />
-      )}
-      <AuthFooter version={instance.version} host={instance.host} />
-    </div>
+    </AuthSplit>
   );
 }

@@ -212,8 +212,9 @@ test.describe('accounts', () => {
     ).toBeVisible();
     await expect(revokedChip).toHaveCount(0);
 
-    // The login page arms the passkey autofill as it loads, and the authenticator answers at once.
+    // Redesign 3.7 (E3): the login page has no autofill. The button opens the passkey prompt.
     await member.page.reload();
+    await member.page.getByRole('button', { name: t('sync.signIn') }).click();
     await expect(member.page).toHaveURL(/\/home$/);
     expect((await member.context.request.get('/api/me')).status()).toBe(200);
 
@@ -771,7 +772,10 @@ test.describe('MCP and OAuth', () => {
     // Sign out: the cookie goes, the passkey stays on the virtual device.
     await member.context.clearCookies();
     await page.goto(request.authorizeUrl);
-    // The login page arms the passkey autofill as it loads, and the authenticator answers at once.
+    // Redesign 3.7 (E3): the login page has no autofill. The button opens the passkey prompt, and the
+    // signed query takes the browser back to the consent page.
+    await expect(page).toHaveURL(/\/login\?/);
+    await page.getByRole('button', { name: t('sync.signIn') }).click();
     await expect(page).toHaveURL(/\/oauth\/consent\?/);
     await expect(page.getByRole('heading', { name: t('web.consent.title') })).toBeVisible();
     await member.context.close();

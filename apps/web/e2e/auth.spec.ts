@@ -97,50 +97,73 @@ test.describe('register with an invite', () => {
 });
 
 test.describe('passkey sign-in', () => {
-  test('the stored credential signs in from the login page and lands on /home', async ({
+  test('the login page has no email field: the button signs in and lands on /home (E3)', async ({
     browser,
     t,
   }) => {
     const member = await createMember(browser, t, { name: 'Chiara', email: 'chiara@e2e.test' });
     const { page } = member;
-
-    // Signing out sends the browser to /login. The page arms the passkey autofill as it loads, and a
-    // virtual authenticator that holds the credential answers it at once.
     await signOut(page, t);
+    await expect(page.getByRole('heading', { name: t('web.auth.signInTitle') })).toBeVisible();
+    await expect(page.getByRole('textbox')).toHaveCount(0);
+    // The art column says what Saldo offers (E6, 1280 px).
+    await expect(page.getByText(t('web.auth.artBody'))).toBeVisible();
+
+    await page.getByRole('button', { name: t('sync.signIn') }).click();
     await expect(page).toHaveURL(/\/home$/);
     await expect(page.getByRole('navigation', { name: t('web.shell.mainNav') })).toBeVisible();
     await member.context.close();
   });
 
-  test('a signed-out browser is sent to the login page', async ({ browser, t }) => {
+  test('a signed-out browser is sent to the login page and comes back to the page it asked for (E5)', async ({
+    browser,
+    t,
+  }) => {
     const member = await createMember(browser, t, { name: 'Dario', email: 'dario@e2e.test' });
-    const { page, authenticator } = member;
-
-    // With the authenticator refusing, nothing answers the passkey autofill: the page stays on /login.
-    await authenticator.setUserVerified(false);
+    const { page } = member;
     await signOut(page, t);
-    await page.goto('/home');
-    await expect(page).toHaveURL(/\/login$/);
+    await page.goto('/profile/passkeys');
+    await expect(page).toHaveURL(/\/login\?next=%2Fprofile%2Fpasskeys$/);
     await expect(page.getByRole('heading', { name: t('web.auth.signInTitle') })).toBeVisible();
+
+    await page.getByRole('button', { name: t('sync.signIn') }).click();
+    await expect(page).toHaveURL(/\/profile\/passkeys$/);
+
+    // Signed in already: `/login` sends the browser straight to its return path.
+    await page.goto('/login?next=%2Fstats');
+    await expect(page).toHaveURL(/\/stats$/);
     await member.context.close();
   });
 
-  test('a refused ceremony shows an alert, and the person can retry', async ({ browser, t }) => {
+  test('SECURITY GUARD: a return path that leaves the site is ignored, and the sign-in lands on /home', async ({
+    browser,
+    t,
+  }) => {
+    const member = await createMember(browser, t, { name: 'Nadia', email: 'nadia@e2e.test' });
+    const { page } = member;
+    await signOut(page, t);
+    await page.goto('/login?next=%2F%2Fevil.example%2Fhome');
+    await page.getByRole('button', { name: t('sync.signIn') }).click();
+    await expect(page).toHaveURL(/^http:\/\/localhost:\d+\/home$/);
+    await member.context.close();
+  });
+
+  test('a refused ceremony shows a line under the button, and the person can retry', async ({
+    browser,
+    t,
+  }) => {
     const member = await createMember(browser, t, { name: 'Dario', email: 'dario2@e2e.test' });
     const { page, authenticator } = member;
-    await authenticator.setUserVerified(false);
     await signOut(page, t);
     const signIn = page.getByRole('button', { name: t('sync.signIn') });
 
     // The device holds only a passkey that no account holds: the server turns the assertion down.
-    // (An authenticator that does not verify the person never reaches the server: the browser
-    // rejects with `NotAllowedError`, which is the cancelled alert.)
     const kept = await authenticator.credentials();
     await authenticator.remove();
     const stranger = await addVirtualAuthenticator(page);
     await stranger.add(unknownCredential());
     await signIn.click();
-    await expect(alertWith(page, t('web.auth.genericError'))).toBeVisible();
+    await expect(alertWith(page, t('web.auth.genericError'))).toBeFocused();
     await expect(page).toHaveURL(/\/login$/);
 
     await stranger.remove();
@@ -154,27 +177,44 @@ test.describe('passkey sign-in', () => {
   // Regression: closing the browser's passkey prompt rejects with `NotAllowedError`.
   // `@simplewebauthn/browser` wraps it as `WebAuthnError` with code
   // `ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY`, and Better Auth's client passes that code on. The person
-  // saw the generic alert, not `sync.cancelled`.
-  test('a cancelled ceremony shows the cancelled alert', async ({ browser, t }) => {
+  // saw the generic alert, not the closed-window message.
+  test('a closed passkey prompt shows the one line of the mockup, with the focus on it (E18)', async ({
+    browser,
+    t,
+  }) => {
     const member = await createMember(browser, t, { name: 'Dario', email: 'dario3@e2e.test' });
     const { page, authenticator } = member;
-    await authenticator.setUserVerified(false);
     await signOut(page, t);
 
-    // What «Annulla» on the browser's own prompt does, once.
-    await page.evaluate(() => {
-      const credentials = navigator.credentials;
-      const original = credentials.get.bind(credentials);
-      let cancelled = false;
-      credentials.get = (options) => {
-        if (cancelled || options?.mediation === 'conditional') return original(options);
-        cancelled = true;
-        return Promise.reject(new DOMException('The prompt was closed.', 'NotAllowedError'));
-      };
-    });
+    // What «Annulla» on the browser's prompt does: the authenticator does not verify the person, and
+    // Chromium rejects with `NotAllowedError` (B13).
+    await authenticator.setUserVerified(false);
     await page.getByRole('button', { name: t('sync.signIn') }).click();
-    await expect(alertWith(page, t('sync.cancelled'))).toBeVisible();
+    await expect(alertWith(page, t('web.auth.cancelledBody'))).toBeFocused();
+    await expect(alertWith(page, t('sync.cancelled'))).toHaveCount(0);
+    await expect(page).toHaveURL(/\/login$/);
+
+    await authenticator.setUserVerified(true);
+    await page.getByRole('button', { name: t('sync.signIn') }).click();
+    await expect(page).toHaveURL(/\/home$/);
     await member.context.close();
+  });
+
+  test('the frame keeps the art column at 1024 px and hides it below 900 px (E6)', async ({
+    page,
+    t,
+  }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.goto('/login');
+    await expect(page.getByText(t('web.auth.artBody'))).toBeVisible();
+
+    await page.setViewportSize({ width: 834, height: 1112 });
+    await expect(page.getByText(t('web.auth.artBody'))).toBeHidden();
+    await expect(page.getByRole('button', { name: t('sync.signIn') })).toBeVisible();
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.getByText(t('web.auth.artBody'))).toBeHidden();
+    await expect(page.getByRole('button', { name: t('sync.signIn') })).toBeVisible();
   });
 });
 

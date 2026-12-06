@@ -1,116 +1,106 @@
 'use client';
 
+import { makeTranslator } from '@saldo/i18n/translate';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { authClient } from '../../../src/client/authClient';
 import { log } from '../../../src/client/log';
-import { describeAuthError } from '../../../src/features/auth/authErrors';
+import { type AuthMessage, describeAuthError } from '../../../src/features/auth/authErrors';
 import { rememberPasskey } from '../../../src/features/auth/lastPasskey';
+import { withReturnPath } from '../../../src/features/auth/returnPath';
+import type { AuthMessages } from '../../../src/i18n/authMessages';
 import { Alert } from '../../../src/ui/Alert';
+import { AuthErrorLine, PasskeyWait } from '../../../src/ui/auth/AuthKit';
+import kit from '../../../src/ui/auth/authUi.module.css';
 import { Button } from '../../../src/ui/Button';
-import { TextField } from '../../../src/ui/TextField';
-import styles from '../auth.module.css';
 
-export interface LoginStrings {
-  emailLabel: string;
-  emailPlaceholder: string;
-  signIn: string;
-  working: string;
-  crossDeviceHint: string;
-  cancelledTitle: string;
-  cancelledBody: string;
-  genericTitle: string;
-  genericBody: string;
+interface Props {
+  messages: AuthMessages;
+  /** §17.4.1: the authorize URL of an MCP client that sent this browser here, or null. */
+  resume: string | null;
+  /** E5: a return path that `safeReturnPath` accepted on the server, or null for `/home`. */
+  next: string | null;
+  canRegister: boolean;
+  canRecover: boolean;
 }
 
 /**
- * The passkey ceremony, twice over: armed for the browser's **conditional UI** as soon as the page
- * loads — which is what makes the email field offer the passkey when it is focused, together with
- * `autocomplete="username webauthn"` — and run outright by the button.
- *
- * `@simplewebauthn/browser` aborts any ceremony in flight when a new one starts, so pressing the
- * button while autofill is armed is safe; the armed one then fails with an abort, which is ignored.
+ * `/login` (redesign 3.7, E3, B5): no email field and no autofill. The button opens the browser's passkey prompt;
+ * the credentials are discoverable, so the page asks for no identifier. While the prompt is open the button
+ * becomes a box. A closed prompt or a refusal is one line under it, and the focus goes there (E18).
  */
-export function LoginForm({ strings, next }: { strings: LoginStrings; next: string | null }) {
+export function LoginForm({ messages, resume, next, canRegister, canRecover }: Props) {
+  const t = useMemo(() => makeTranslator(messages), [messages]);
   const router = useRouter();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<{ title: string; body: string } | null>(null);
-  const armed = useRef(false);
+  const [waiting, setWaiting] = useState(false);
+  const [error, setError] = useState<AuthMessage | null>(null);
+  const errorRef = useRef<HTMLDivElement | null>(null);
 
-  const succeed = (credentialId: string | undefined) => {
-    if (credentialId !== undefined) rememberPasskey(credentialId);
-    // §17.4.1: an MCP authorization in progress. A full navigation, because the next stop is an API
-    // route that redirects (to the consent page, or straight back to the client).
-    if (next !== null) {
-      window.location.assign(next);
-      return;
-    }
-    // `replace`: the sign-in page must not come back on a hardware back from inside the app.
-    router.replace('/home');
-  };
-
-  // The ceremony is armed once per page, not once per render — `succeed` is stable enough for that
-  // (it only closes over `router`, which Next guarantees stable, and `next`, fixed by the server for
-  // the page) and listing it would re-arm on
-  // every render of a component that never unmounts before the ceremony resolves.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: armed once per page, not once per render.
   useEffect(() => {
-    if (armed.current) return;
-    armed.current = true;
-    void (async () => {
-      log('auth', 'arming the browser’s passkey autofill');
-      const result = await authClient.signIn.passkey({
-        autoFill: true,
-        returnWebAuthnResponse: true,
-      });
-      // An abort is the button taking over, and a browser with no conditional UI simply never
-      // resolves this — neither is worth a word on screen.
-      if (result.error !== null || result.data === null) return;
-      succeed('webauthn' in result ? result.webauthn?.response.id : undefined);
-    })();
-  }, []);
+    if (error !== null) errorRef.current?.focus();
+  }, [error]);
 
   const signIn = async () => {
-    setBusy(true);
     setError(null);
-    const result = await authClient.signIn.passkey({
-      returnWebAuthnResponse: true,
-    });
+    setWaiting(true);
+    const result = await authClient.signIn.passkey({ returnWebAuthnResponse: true });
     if (result.error !== null || result.data === null) {
       const failure = result.error;
       const code = failure === null ? undefined : 'code' in failure ? failure.code : undefined;
       log('auth', 'the passkey ceremony failed', { status: failure?.status, code });
-      const message = describeAuthError(typeof code === 'string' ? code : undefined);
-      setError(
-        message.titleKey === 'sync.cancelled'
-          ? { title: strings.cancelledTitle, body: strings.cancelledBody }
-          : { title: strings.genericTitle, body: strings.genericBody },
-      );
-      setBusy(false);
+      setError(describeAuthError(typeof code === 'string' ? code : undefined));
+      setWaiting(false);
       return;
     }
-    succeed('webauthn' in result ? result.webauthn?.response.id : undefined);
+    const credentialId = 'webauthn' in result ? result.webauthn?.response.id : undefined;
+    if (credentialId !== undefined) rememberPasskey(credentialId);
+    // §17.4.1: an MCP authorization in progress. A full navigation, because the next stop is an API
+    // route that redirects (to the consent page, or straight back to the client).
+    if (resume !== null) {
+      window.location.assign(resume);
+      return;
+    }
+    // `replace`: the sign-in page must not come back on a hardware back from inside the app.
+    router.replace(next ?? '/home');
   };
 
   return (
     <>
-      {error === null ? null : <Alert title={error.title} body={error.body} />}
-      <div className={styles.fields}>
-        <TextField
-          label={strings.emailLabel}
-          placeholder={strings.emailPlaceholder}
-          type="email"
-          name="email"
-          /** What makes the browser offer the passkey the moment this field is touched. */
-          autoComplete="username webauthn"
-          autoCapitalize="none"
-          spellCheck={false}
+      <h1 className={kit.title}>{t('web.auth.signInTitle')}</h1>
+      <p className={kit.lede}>{t('web.auth.signInBody')}</p>
+      {waiting ? (
+        <PasskeyWait
+          title={t('web.auth.passkeyWaitingTitle')}
+          body={t('web.auth.passkeyWaitingBody')}
         />
+      ) : (
+        <Button icon="key" onClick={() => void signIn()}>
+          {t('sync.signIn')}
+        </Button>
+      )}
+      {error === null ? null : <AuthErrorLine ref={errorRef} message={error} t={t} />}
+      <p className={`${kit.hint} ${kit.centred}`}>{t('web.auth.crossDeviceHint')}</p>
+      <div className={kit.or}>{t('web.auth.or')}</div>
+      <div className={kit.links}>
+        {canRecover ? (
+          <a className={kit.link} href="/recover">
+            {t('web.auth.recoverLink')}
+          </a>
+        ) : null}
+        {canRecover && canRegister ? <span aria-hidden="true">·</span> : null}
+        {canRegister ? (
+          <span>
+            {t('web.auth.noAccount')}{' '}
+            <a className={`${kit.link} ${kit.strong}`} href={withReturnPath('/register', next)}>
+              {t('web.auth.registerLink')}
+            </a>
+          </span>
+        ) : null}
       </div>
-      <Button icon="key" busy={busy} busyLabel={strings.working} onClick={() => void signIn()}>
-        {strings.signIn}
-      </Button>
-      <p className={`${styles.hint} ${styles.centred}`}>{strings.crossDeviceHint}</p>
+      {/* B9: the mockup draws an open server. A closed one says so where the register link would be. */}
+      {canRegister ? null : (
+        <Alert quiet title={t('web.auth.closedTitle')} body={t('web.auth.closedBody')} />
+      )}
     </>
   );
 }

@@ -1097,7 +1097,7 @@ git commit -m "feat(web): the frame of the auth pages" -m "Co-Authored-By: Claud
 - Test: `apps/web/e2e/auth.spec.ts` (the `passkey sign-in` block, today lines 99–179)
 - Test: `apps/web/e2e/admin.spec.ts` (today lines 215–217 and 774–775)
 
-- [ ] **Step 1: Write the Playwright cases first**
+- [x] **Step 1: Write the Playwright cases first**
 
 In `apps/web/e2e/auth.spec.ts`, replace the whole block `test.describe('passkey sign-in', () => { … });` (today
 lines 99–179) with:
@@ -1261,7 +1261,7 @@ with:
     await expect(page).toHaveURL(/\/oauth\/consent\?/);
 ```
 
-- [ ] **Step 2: Write the page**
+- [x] **Step 2: Write the page**
 
 Replace the whole `apps/web/app/(auth)/login/page.tsx` with:
 
@@ -1322,7 +1322,7 @@ export default async function LoginPage({
 }
 ```
 
-- [ ] **Step 3: Write the form**
+- [x] **Step 3: Write the form**
 
 Replace the whole `apps/web/app/(auth)/login/LoginForm.tsx` with:
 
@@ -1435,7 +1435,7 @@ export function LoginForm({ messages, resume, next, canRegister, canRecover }: P
 }
 ```
 
-- [ ] **Step 4: Typecheck and format**
+- [x] **Step 4: Typecheck and format**
 
 Run: `rtk proxy pnpm --filter web typecheck`
 Expected: no `error TS`.
@@ -1443,13 +1443,13 @@ Expected: no `error TS`.
 Run: `rtk proxy pnpm exec biome check --write "apps/web/app/(auth)/login" apps/web/e2e/auth.spec.ts apps/web/e2e/admin.spec.ts`
 Expected: no `lint/…` line.
 
-- [ ] **Step 5: Run the specs of this task**
+- [x] **Step 5: Run the specs of this task**
 
 Run: `rtk proxy pnpm --filter web e2e auth.spec.ts admin.spec.ts`
 Expected: every test passes. Read the list: a skipped test is not a pass. The register tests of `auth.spec.ts`
 still use the old order, and they pass: `/register` changes in Task 6.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git commit -m "feat(web): sign in without an email field, in the redesign v2 frame" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- "apps/web/app/(auth)/login/page.tsx" "apps/web/app/(auth)/login/LoginForm.tsx" apps/web/e2e/auth.spec.ts apps/web/e2e/admin.spec.ts
