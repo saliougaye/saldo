@@ -6,10 +6,6 @@ import type { Connector } from '../../server/mcp/connectors';
  * Profilo › Connettori (§17.4.3). Server-only: it reads the clock through `@saldo/i18n`'s root,
  * which carries the catalogs — a client component gets what it needs from here as props.
  */
-export const CONNECTORS_PATH = '/profile/connectors';
-
-/** The parameter that carries the connector open in the panel: `?connector={clientId}`. */
-export const CONNECTOR_PARAM = 'connector';
 
 /** The two documents an MCP client reads to find the rest (RFC 9728, RFC 8414). */
 export const PROTECTED_RESOURCE_PATH = '/.well-known/oauth-protected-resource';
@@ -67,19 +63,14 @@ export function lastUsed(at: Date | null, now: Date, timeZone: string): LastUsed
   return { kind: 'on', iso: at.toISOString() };
 }
 
-/** The strings of `lastUsed` other than a date: «usato oggi» on a row, «oggi» beside «Ultimo uso». */
+/** The strings of `lastUsed` other than a date: «usato oggi» on a row. */
 export const LAST_USED_KEYS = {
   row: {
     never: 'web.connectors.neverUsed',
     today: 'web.connectors.usedToday',
     yesterday: 'web.connectors.usedYesterday',
   },
-  fact: {
-    never: 'web.connectors.lastUsedNever',
-    today: 'web.connectors.lastUsedToday',
-    yesterday: 'web.connectors.lastUsedYesterday',
-  },
-} as const satisfies Record<'row' | 'fact', Record<Exclude<LastUsed['kind'], 'on'>, string>>;
+} as const satisfies Record<'row', Record<Exclude<LastUsed['kind'], 'on'>, string>>;
 
 export interface ConnectorRowView {
   clientId: string;
@@ -91,8 +82,6 @@ export interface ConnectorRowView {
   authorizedIso: string;
   lastUsed: LastUsed;
   calls: number;
-  /** The same page with this connector in the panel. */
-  href: string;
 }
 
 const usedAt = (connector: Connector): number | null =>
@@ -124,7 +113,6 @@ export function connectorRows(
       authorizedIso: connector.authorizedAt.toISOString(),
       lastUsed: lastUsed(connector.lastUsedAt, now, timeZone),
       calls: connector.calls,
-      href: `${CONNECTORS_PATH}?${CONNECTOR_PARAM}=${encodeURIComponent(connector.clientId)}`,
     }));
 }
 

@@ -3,7 +3,7 @@ import { Icon } from './Icon';
 import { paletteIndex } from './IconBox';
 import styles from './PickTile.module.css';
 
-/** The grid around the tiles, and the class of the link each tile is (a `PanelLink` or a `Link`). */
+/** The grid around the tiles, and the class of the link each tile is. */
 export const pickTilesClassName = styles.tiles;
 export const pickTileClassName = styles.tile;
 

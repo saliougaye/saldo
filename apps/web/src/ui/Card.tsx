@@ -2,13 +2,10 @@ import type { ReactNode } from 'react';
 import { AppLink as Link } from './AppLink';
 import styles from './Card.module.css';
 import { Icon } from './Icon';
-import { PanelLink } from './PanelNav';
 
 interface CardProps {
   /** A card that opens something. Absent, the card is a box (it may hold links of its own). */
   href?: string;
-  /** The card's whole panel key (`a:ID`), for a page whose panel lives in client state. */
-  selectId?: string;
   /** No surface: «Non a budget», «Nessun obiettivo», «Nuovo conto». */
   ghost?: boolean;
   children: ReactNode;
@@ -18,21 +15,9 @@ interface CardProps {
  * The §5.13 card of G2 (2026-10-11): a surface with a 1px inset border; on hover the border stays
  * and a shadow adds depth; a press scales to 0.96 (D11).
  */
-export function Card({ href, selectId, ghost = false, children }: CardProps) {
+export function Card({ href, ghost = false, children }: CardProps) {
   const className = `${styles.card} ${ghost ? styles.ghost : ''}`;
   if (href === undefined) return <div className={className}>{children}</div>;
-  if (selectId !== undefined) {
-    return (
-      <PanelLink
-        className={className}
-        selectedClassName={styles.selected}
-        selectId={selectId}
-        href={href}
-      >
-        {children}
-      </PanelLink>
-    );
-  }
   return (
     <Link className={className} href={href}>
       {children}

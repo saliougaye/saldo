@@ -227,16 +227,6 @@
   min-width: 0;
 }
 
-/* A `PanelSwitch` page (B6): its list and its panel take the page's place. 3.6h removes this rule. */
-.page:has(> [data-panel-switch]) {
-  display: contents;
-}
-
-/* A panel in the slot is fixed over the page, so the slot takes no place. 3.6h removes it. */
-.slot {
-  display: contents;
-}
-
 /* The page's title and the line under it: «Preferenze», «Valgono anche sul telefono». */
 .pageTitle {
   margin: 0;
@@ -416,8 +406,7 @@
 
 /* `--layout-shell-breakpoint` (760): the list of groups, or a page alone (B3, B4). */
 @media (max-width: 759px) {
-  .frame[data-index] .page,
-  .frame[data-index] .slot {
+  .frame[data-index] .page {
     display: none;
   }
 

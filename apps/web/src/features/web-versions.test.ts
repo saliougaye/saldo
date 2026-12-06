@@ -1,7 +1,5 @@
 import { categorySchema, tagSchema } from '@saldo/core';
 import { describe, expect, it } from 'vitest';
-import { categoryFormView } from './categories/formView';
-import { tagsView } from './tags/tagsView';
 import { ACCOUNT, account, CATEGORY, CATEGORY_2, dataWith, TAG, tx } from './test/fixtures';
 import { formView } from './transactions/formView';
 
@@ -25,26 +23,13 @@ const data = dataWith([tx({ id: 't1', amount: 500, date: '2026-09-10', updatedAt
   tags: [tagSchema.parse({ ...TAG, updatedAt: STAMP })],
 });
 
-// Accounts, goals and budgets: the router tests send the form's `updatedAt` back (redesign 3.5).
+// Accounts, goals, budgets, categories and tags: the router tests send the form's `updatedAt` back
+// (redesign 3.5 and 3.6).
 describe('the web hands each edit the version it loaded (§17.4.2 «As built (0.4b)»)', () => {
   it('transactions: the form', () => {
     const edit = formView({ data, today: TODAY, currency: 'EUR', mode: 'edit', id: 't1' });
     expect(edit?.updatedAt).toBe(STAMP);
     const fresh = formView({ data, today: TODAY, currency: 'EUR', mode: 'new', id: null });
     expect(fresh?.updatedAt).toBeNull();
-  });
-
-  // The archive dialog sends the form's version: the page gives it `updatedAt` of the form view.
-  it('categories: the form and the archive dialog', () => {
-    expect(
-      categoryFormView({ data, currency: 'EUR', mode: 'edit', id: CATEGORY.id })?.updatedAt,
-    ).toBe(STAMP);
-    expect(
-      categoryFormView({ data, currency: 'EUR', mode: 'new', id: null })?.updatedAt,
-    ).toBeNull();
-  });
-
-  it('tags', () => {
-    expect(tagsView(data).find((row) => row.id === TAG.id)?.updatedAt).toBe(STAMP);
   });
 });

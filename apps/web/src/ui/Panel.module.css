@@ -11,7 +11,7 @@
   flex-direction: column;
   gap: 12px;
   max-block-size: 92dvh;
-  /* The bottom padding, named: a form's foot sticks over it (see FormFoot). */
+  /* The bottom padding, named: a form's foot sticks over it. */
   --dialog-pad-end: calc(24px + env(safe-area-inset-bottom));
   padding: 8px var(--layout-screen-padding-x) var(--dialog-pad-end);
   overflow-y: auto;

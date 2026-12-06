@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Icon } from './Icon';
 import styles from './MoreRow.module.css';
 
-/** The class of the link a `MoreRow` holds: a `PanelLink` on the page that owns the panel, a `Link` elsewhere. */
+/** The class of the link a `MoreRow` holds. */
 export const moreRowLinkClassName = styles.link;
 
 /** The inside of that link: the label, then ›. */

@@ -234,9 +234,8 @@ export async function accountDetail(
 }
 
 /**
- * `accountDetail` for every account, in `listAccounts`'s order (oldest first). Admin → Account
- * renders the panel of each row (`PanelSwitch`), so it reads them all: five queries for the whole
- * list, not four for each account.
+ * `accountDetail` for every account, in `listAccounts`'s order (oldest first). `admin.accounts.list`
+ * reads them all: five queries for the whole list, not four for each account.
  */
 export async function accountDetails(db: ServerDatabase): Promise<AccountDetail[]> {
   const [rows, sessions, passkeys, synced, used] = await Promise.all([

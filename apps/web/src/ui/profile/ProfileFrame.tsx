@@ -9,7 +9,6 @@ import type { ProfileMessages } from '../../i18n/profileMessages';
 import { AppLink as Link } from '../AppLink';
 import { AsyncSection } from '../AsyncSection';
 import { Icon } from '../Icon';
-import { PANEL_SLOT } from '../panelSlot';
 import { SignOutButton } from '../SignOutButton';
 import { SplitLayout } from '../SplitLayout';
 import { ProfileMenu, type ProfileMenuGroup } from './ProfileMenu';
@@ -58,13 +57,7 @@ export function ProfileFrame({
             />
           </div>
         }
-        second={
-          <>
-            <div className={styles.page}>{children}</div>
-            {/* The old `PanelSwitch` pages open their panel here (B6). 3.6h removes it. */}
-            <div id={PANEL_SLOT} className={styles.slot} />
-          </>
-        }
+        second={<div className={styles.page}>{children}</div>}
       />
     </div>
   );

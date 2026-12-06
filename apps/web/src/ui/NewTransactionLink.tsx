@@ -2,7 +2,7 @@
 
 import type { MouseEvent, ReactNode } from 'react';
 import { AppLink as Link } from './AppLink';
-import { isPlainClick } from './PanelNav';
+import { isPlainClick } from './isPlainClick';
 
 /** Decision 8: «Nuova transazione» is the form on Transazioni, from any page. */
 export const NEW_TRANSACTION_HREF = '/transactions?new';

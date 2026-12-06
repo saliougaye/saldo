@@ -31,8 +31,8 @@ const nextConfig: NextConfig = {
    * The index page of Admin only redirects (`app/(app)/admin/page.tsx`). Under a `loading.tsx` that
    * redirect streams after the shell and a skeleton, with the status 200. Here it is a 307 before
    * any render. The page stays as the fallback. A member still gets 404 for Admin:
-   * `/admin/accounts` answers it. `/profile` does not redirect since W10: it is the first section,
-   * and below 760px the menu (`SubnavLayout`).
+   * `/admin/accounts` answers it. `/profile` does not redirect since W10: it shows Preferenze,
+   * and below 760px the menu (`ProfileFrame`).
    */
   async redirects() {
     return [{ source: '/admin', destination: '/admin/accounts', permanent: false }];

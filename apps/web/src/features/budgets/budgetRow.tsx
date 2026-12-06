@@ -28,8 +28,6 @@ interface Input {
   /** Where a row goes; absent, the row is not a link. */
   href?: (item: BudgetView) => string;
   selectedId?: string | null;
-  /** The row's whole panel key (`b:ID`), for a page whose panel lives in client state (`PanelSwitch`). */
-  selectId?: (item: BudgetView) => string;
   /** Without `href`: the row is a button (the budgets island opens the form in place). */
   onPress?: (item: BudgetView) => void;
 }
@@ -46,7 +44,6 @@ export function budgetRowFor({
   styles,
   href,
   selectedId,
-  selectId,
   onPress,
 }: Input) {
   const deps = { t, money };
@@ -57,7 +54,6 @@ export function budgetRowFor({
       label={budgetLabel(item, deps)}
       href={href?.(item)}
       selected={selectedId === item.budget.id}
-      selectId={selectId?.(item)}
       onPress={onPress === undefined ? undefined : () => onPress(item)}
       leading={
         <TargetRing

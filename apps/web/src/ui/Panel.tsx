@@ -13,9 +13,9 @@ import {
 import { AppLink as Link } from './AppLink';
 import { Icon } from './Icon';
 import { isEditable } from './isEditable';
+import { isPlainClick } from './isPlainClick';
 import { useNavTransition } from './NavPending';
 import styles from './Panel.module.css';
-import { isPlainClick } from './PanelNav';
 
 /** How a close came: Esc is the keyboard; the ✕ and the scrim are the pointer. */
 export type CloseFrom = 'key' | 'pointer';
