@@ -1,4 +1,4 @@
-import { type ImportPlan, importedBalances, type LocalDate, type MinorUnits } from '@saldo/core';
+import { type ImportPlan, importOpeningBalances, type LocalDate, type MinorUnits } from '@saldo/core';
 import type { Repositories } from '../../db/repositories';
 import type { RepositoryDatabase } from '../../db/repositories/support';
 import { type SeedInput, seedFromOnboarding } from '../../db/seed';
@@ -16,9 +16,8 @@ export interface ImportSeedInput extends Omit<SeedInput, 'account' | 'selectedCa
  * import, in one transaction — an onboarding that stopped halfway would leave an account with
  * settings and half a history.
  *
- * Each account's opening balance is the entered balance minus what its imported history adds up
- * to, the same rule as editing a balance in the account sheet (§6.22), so the history stays as the
- * file had it and today's balance is the one the bank shows.
+ * Each account's opening balance comes from `importOpeningBalances` (core, review 3.7 finding 6): the entered
+ * balance minus what its imported history adds up to, as the web computes it.
  *
  * Returns false and writes nothing when a sync already delivered the account's settings, as
  * `seedFromOnboarding` does.
@@ -29,14 +28,13 @@ export function seedFromImport(
   input: ImportSeedInput,
 ): boolean {
   const { plan, currentBalances, today, ...seed } = input;
+  const openingBalances = importOpeningBalances(plan, today, currentBalances);
+  // The keypad caps the digits and the import caps the rows, so this cannot happen; refuse before any write.
+  if (openingBalances === null) throw new RangeError('an opening balance is out of range');
   return db.transaction(() => {
     if (!seedFromOnboarding(repos, { ...seed, account: null, selectedCategoryKeys: [] })) {
       return false;
     }
-    const imported = importedBalances(plan, today);
-    const openingBalances = new Map(
-      [...currentBalances].map(([name, current]) => [name, current - (imported.get(name) ?? 0)]),
-    );
     writeImport(repos, plan, { openingBalances });
     return true;
   });
