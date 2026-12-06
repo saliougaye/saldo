@@ -7,6 +7,7 @@ import {
   categoryBudgetPlan,
   categoryListView,
   categoryLook,
+  childLookUpdates,
   planArchiveCategory,
 } from './categoryPlans';
 import type { Budget, Category, Recurrence, Transaction } from './entities';
@@ -143,6 +144,30 @@ describe('categoryLook (D5)', () => {
   it('gives a subcategory the look of its parent', () => {
     expect(categoryLook(BAR, CATEGORIES)).toEqual({ icon: 'fork', colorIndex: 3 });
     expect(categoryLook(HOME, CATEGORIES)).toEqual({ icon: 'cart', colorIndex: 1 });
+  });
+});
+
+describe('childLookUpdates (review 3.6 R3)', () => {
+  it('gives the new look of a main category to each child that differs, archived ones too (bug: the web left them on the old look)', () => {
+    const kid = category('kid', {
+      parentId: 'food',
+      icon: 'old',
+      colorIndex: 2,
+      archivedAt: '2026-02-01T10:00:00.000Z',
+    });
+    const same = category('same', { parentId: 'food', icon: 'key', colorIndex: 5 });
+    const gone = category('gone', { parentId: 'food', deletedAt: '2026-02-01T10:00:00.000Z' });
+    expect(
+      childLookUpdates([FOOD, kid, same, gone, HOME], {
+        id: 'food',
+        parentId: null,
+        icon: 'key',
+        colorIndex: 5,
+      }),
+    ).toEqual([{ id: 'kid', icon: 'key', colorIndex: 5 }]);
+    expect(
+      childLookUpdates(CATEGORIES, { id: 'bar', parentId: 'food', icon: 'x', colorIndex: 1 }),
+    ).toEqual([]);
   });
 });
 

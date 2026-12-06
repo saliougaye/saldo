@@ -609,9 +609,9 @@ row its old tags. It is refused when a row changed since, or when a new tag took
 - The category form has a "Budget mensile" toggle + amount. On save, it creates or updates a single-category `cycle` budget.
 
 **Redesign 3.6.** Categorie is one list for each direction. Each main category shows its subcategories under it,
-with arrows to change the order. A subcategory takes the icon and the colour of its parent (`categoryLook`). The
-form has «Budget (facoltativo)»: one amount for a main expense category; empty means no budget
-(`categoryBudgetPlan`). «Archivia» archives the subcategories too. With «Sposta in», the transactions, recurrence
+with arrows to change the order. A subcategory takes the icon and the colour of its parent (`categoryLook`). A new
+look of a main category goes to its subcategories in the same write, on both apps (`childLookUpdates`). The form
+has «Budget (facoltativo)»: one amount for a main expense category; empty means no budget (`categoryBudgetPlan`). «Archivia» archives the subcategories too. With «Sposta in», the transactions, recurrence
 templates and budgets of the category and of its subcategories move (`planArchiveCategory`). «Annulla» puts each row
 back on the category it left. «Archivia» has «Annulla» for 60 seconds (`canUndoArchiveCategory`).
 

@@ -1870,7 +1870,7 @@ git commit -m "feat(core): one rule for the title of a series and for the start 
 - Modify: `packages/core/src/categoryPlans.ts` (after `categoryLook`), `packages/core/src/categoryPlans.test.ts`
 - Modify: `docs/superpowers/specs/2026-09-10-saldo-poc-spec.md` §5.11
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 In `packages/core/src/categoryPlans.test.ts`, add `childLookUpdates` to the import, and after
 `describe('categoryLook (D5)', …)` add:
@@ -1901,12 +1901,12 @@ describe('childLookUpdates (review 3.6 R3)', () => {
 });
 ```
 
-- [ ] **Step 2: Run it and make sure that it fails**
+- [x] **Step 2: Run it and make sure that it fails**
 
 Run: `rtk proxy pnpm --filter @saldo/core exec vitest run src/categoryPlans.test.ts`
 Expected: FAIL (`childLookUpdates` does not exist).
 
-- [ ] **Step 3: Add the rule**
+- [x] **Step 3: Add the rule**
 
 In `packages/core/src/categoryPlans.ts`, after `categoryLook`, add:
 
@@ -1932,7 +1932,7 @@ export function childLookUpdates(
 }
 ```
 
-- [ ] **Step 4: Run the test, amend the spec, commit**
+- [x] **Step 4: Run the test, amend the spec, commit**
 
 Run: `rtk proxy pnpm --filter @saldo/core exec vitest run src/categoryPlans.test.ts`
 Expected: PASS.

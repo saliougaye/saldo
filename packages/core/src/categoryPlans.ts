@@ -144,6 +144,26 @@ export function categoryLook(
     : { icon: parent.icon, colorIndex: parent.colorIndex };
 }
 
+/**
+ * The children that take the new look of their main category (D5, F7, review 3.6 R3), archived ones too: they come
+ * back with the look of their parent. A subcategory has no children: no update. Both apps write these updates in the
+ * same batch as the parent.
+ */
+export function childLookUpdates(
+  categories: readonly Category[],
+  saved: Pick<Category, 'id' | 'parentId' | 'icon' | 'colorIndex'>,
+): { id: string; icon: string; colorIndex: number }[] {
+  if (saved.parentId !== null) return [];
+  return categories
+    .filter(
+      (row) =>
+        row.parentId === saved.id &&
+        row.deletedAt === null &&
+        (row.icon !== saved.icon || row.colorIndex !== saved.colorIndex),
+    )
+    .map((row) => ({ id: row.id, icon: saved.icon, colorIndex: saved.colorIndex }));
+}
+
 /** What «Budget (facoltativo)» writes when the category form saves. */
 export type CategoryBudgetPlan =
   | { kind: 'none' }
