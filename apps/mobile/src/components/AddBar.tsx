@@ -59,12 +59,13 @@ export function AddBar({
   onPressRecent: (description: string) => void;
 }) {
   const theme = useTheme();
-  const { duration } = useMotion();
+  // A worklet cannot call `duration` (a JS function): read the number here, on the JS thread.
+  const ms = useMotion().duration(240);
   const { width } = useWindowDimensions();
   const full = width - 24;
   const fab = theme.layout.fabSize;
   const progress = useDerivedValue(() =>
-    withTiming(collapsed.get(), { duration: duration(240), easing: EASE }),
+    withTiming(collapsed.get(), { duration: ms, easing: EASE }),
   );
 
   const shell = useAnimatedStyle(() => ({

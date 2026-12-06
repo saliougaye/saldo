@@ -111,10 +111,11 @@ export function HomeMiniRemaining({
   const { t } = useTranslation();
   const locale = useAppLocale();
   const insets = useSafeAreaInsets();
-  const { duration } = useMotion();
+  // A worklet cannot call `duration` (a JS function): read the number here, on the JS thread.
+  const ms = useMotion().duration(150);
   const shown = useDerivedValue(() =>
     withTiming(threshold.get() > 0 && scrollY.get() > threshold.get() ? 1 : 0, {
-      duration: duration(150),
+      duration: ms,
       easing: EASE,
     }),
   );
