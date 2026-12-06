@@ -7,7 +7,7 @@ import {
   type ImportValueMatches,
   type MinorUnits,
   normalizeText,
-  transactionFingerprint,
+  storedFingerprints,
 } from '@saldo/core';
 import type { Repositories } from '../db/repositories';
 import type { RepositoryDatabase } from '../db/repositories/support';
@@ -20,26 +20,10 @@ export interface ImportOutcome {
 
 /**
  * Every live transaction's fingerprint, so the preview knows what a second run of the same file
- * would skip (§11.3). Account names are resolved here because the fingerprint is built from names,
- * not ids: the file being imported has no ids of ours.
+ * would skip (§11.3). The rule is core's (`storedFingerprints`); the repositories return live rows only.
  */
 export function existingFingerprints(repos: Repositories): Set<string> {
-  const accountName = new Map(repos.accounts.list().map((account) => [account.id, account.name]));
-  const fingerprints = new Set<string>();
-  for (const tx of repos.transactions.list()) {
-    // A transfer has no importable equivalent: the importer only ever produces expense and income.
-    if (tx.kind === 'transfer') continue;
-    fingerprints.add(
-      transactionFingerprint({
-        date: tx.date,
-        amount: tx.amount,
-        kind: tx.kind,
-        description: tx.description,
-        accountName: accountName.get(tx.accountId) ?? '',
-      }),
-    );
-  }
-  return fingerprints;
+  return storedFingerprints(repos.accounts.list(), repos.transactions.list());
 }
 
 export interface ImportWriteOptions {
