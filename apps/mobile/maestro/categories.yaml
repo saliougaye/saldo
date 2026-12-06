@@ -159,7 +159,8 @@ name: Categories - create, reorder, archive with a move and undo
 - extendedWaitUntil:
     visible: "This category cannot be deleted"
     timeout: 10000
-- assertVisible: "The 2 transactions of “Sport” move to the category you choose."
+# The confirm counts every use (3.6i, U5): the demo's gym series uses Sport too.
+- assertVisible: "Everything that uses “Sport” moves to the category you choose: 2 transactions.*"
 - tapOn: "Health"
 - takeScreenshot: categories-archive-confirm
 - tapOn:

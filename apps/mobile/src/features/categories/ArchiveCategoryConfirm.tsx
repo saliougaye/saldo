@@ -1,4 +1,9 @@
-import { type ArchiveCategoryUndo, type Category, movableTargets } from '@saldo/core';
+import {
+  type ArchiveCategoryUndo,
+  type Category,
+  type CategoryArchiveUses,
+  movableTargets,
+} from '@saldo/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
@@ -12,15 +17,16 @@ export interface ArchiveCategoryConfirmProps {
   category: Category;
   /** The live categories: the targets of the move. */
   categories: readonly Category[];
-  /** The category's own transactions: the rows that the move takes (its children are archived with theirs). */
-  uses: number;
+  /** What the archive takes: the rows of the category and of its live children (core, 3.6i U5). */
+  uses: CategoryArchiveUses;
   onCancel: () => void;
   onArchived: (undo: ArchiveCategoryUndo | null) => void;
 }
 
 /**
- * «Archivia» of the category sheet (§5.11, redesign 3.6, F9). A category with transactions cannot be archived
- * without a move: the confirm stays off until a target is chosen. A category without transactions archives at once.
+ * «Archivia» of the category sheet (§5.11, redesign 3.6, F9, 3.6i U5). A category that transactions, templates or
+ * budgets use cannot be archived without a move: the confirm shows the counts and stays off until a target is
+ * chosen. A category that nothing uses archives at once.
  */
 export function ArchiveCategoryConfirm({
   visible,
@@ -34,8 +40,15 @@ export function ArchiveCategoryConfirm({
   const repos = useRepositories();
   const [targetId, setTargetId] = useState<string | null>(null);
   const targets = movableTargets(categories, category);
-  const moving = uses > 0;
+  const moving = uses.transactions + uses.recurrences + uses.budgets > 0;
   const moveToId = moving && targets.some((row) => row.id === targetId) ? targetId : null;
+  const usesLine = [
+    uses.transactions > 0 ? t('transactions.periodCount', { count: uses.transactions }) : null,
+    uses.recurrences > 0 ? t('recurrence.count', { count: uses.recurrences }) : null,
+    uses.budgets > 0 ? t('categories.usesBudgets', { count: uses.budgets }) : null,
+  ]
+    .filter((part): part is string => part !== null)
+    .join(' · ');
 
   const confirm = () => {
     if (moving && moveToId === null) return;
@@ -58,7 +71,7 @@ export function ArchiveCategoryConfirm({
       }
       body={
         moving
-          ? t('categories.archiveMoveBody', { count: uses, name: category.name })
+          ? t('categories.archiveMoveUsesBody', { name: category.name, uses: usesLine })
           : t('categories.archiveUnusedBody')
       }
       confirmLabel={moving ? t('categories.moveAndArchive') : t('common.archive')}

@@ -274,10 +274,8 @@ export function CategorySheet({
             visible={archiveOpen}
             category={category}
             categories={categories}
-            // `row.uses` folds the children in (A3); the move takes only the category's own rows.
-            uses={
-              row === null ? 0 : row.uses - row.children.reduce((sum, each) => sum + each.uses, 0)
-            }
+            // Core counts the category and its live children: the same rows that the move takes (3.6i, I8).
+            uses={row?.archive ?? { transactions: 0, recurrences: 0, budgets: 0 }}
             onCancel={() => setArchiveOpen(false)}
             onArchived={(undo) => {
               setArchiveOpen(false);
