@@ -1,4 +1,4 @@
-import type { CurrencyCode } from '@saldo/core';
+import { balanceBufferForCurrency, type CurrencyCode } from '@saldo/core';
 import { currencyName } from '@saldo/i18n';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -27,6 +27,13 @@ export default function BalanceStep() {
   const [currency, setCurrency] = useState<CurrencyCode>(draft.currency);
   const [pickingCurrency, setPickingCurrency] = useState(false);
   const name = currencyName(currency, locale);
+
+  // Review 3.7, finding 1: «12.50» in EUR, then JPY, must not store ¥12 while the field shows «12,50». The buffer
+  // keeps only the decimals of the new currency, as the web does.
+  const changeCurrency = (next: CurrencyCode) => {
+    setCurrency(next);
+    setBuffer((current) => balanceBufferForCurrency(current, next));
+  };
 
   // The keypad stays up on this step, so its tall key is what continues the flow (§5.1).
   const goOn = () => {
@@ -91,7 +98,7 @@ export default function BalanceStep() {
         visible={pickingCurrency}
         onClose={() => setPickingCurrency(false)}
         value={currency}
-        onSelect={setCurrency}
+        onSelect={changeCurrency}
       />
     </Screen>
   );
