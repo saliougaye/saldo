@@ -720,7 +720,7 @@ git commit -m "refactor(web): the import opening balances use the core rule" -m 
 - Modify: `apps/web/src/server/write/settings.ts:1,20-22`
 - Modify: `apps/web/src/server/write/settings.test.ts:44,71`, `apps/web/src/server/trpc/routers/profile/preferences.test.ts:38-45`
 
-- [ ] **Step 1: Make the tests follow the constant (H14)**
+- [x] **Step 1: Make the tests follow the constant (H14)**
 
 In `apps/web/src/server/write/settings.test.ts`, add `import { CYCLE_START_DAY_MAX } from '@saldo/core';` as the
 first import line. Replace line 44:
@@ -763,7 +763,7 @@ with:
 and replace `{ key: 'cycleStartDay', value: 31 }` in that test with
 `{ key: 'cycleStartDay', value: CYCLE_START_DAY_MAX + 1 }`.
 
-- [ ] **Step 2: Use the constant**
+- [x] **Step 2: Use the constant**
 
 In `apps/web/src/server/write/settings.ts`, replace line 1:
 
@@ -796,7 +796,7 @@ with:
   }),
 ```
 
-- [ ] **Step 3: Run the tests**
+- [x] **Step 3: Run the tests**
 
 Run: `rtk proxy pnpm --filter web exec vitest run src/server/write/settings.test.ts src/server/trpc/routers/profile/preferences.test.ts`
 Expected: PASS.
@@ -804,7 +804,7 @@ Expected: PASS.
 Run: `git grep -nE "max\(28\)|\b28\b.*cycle" -- apps/web/src apps/web/app`
 Expected: no line that bounds a cycle day with a literal.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git commit -m "fix(web): the preferences write reads CYCLE_START_DAY_MAX" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- apps/web/src/server/write/settings.ts apps/web/src/server/write/settings.test.ts apps/web/src/server/trpc/routers/profile/preferences.test.ts

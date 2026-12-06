@@ -1,4 +1,4 @@
-import { type Settings, settingsSchema } from '@saldo/core';
+import { CYCLE_START_DAY_MAX, type Settings, settingsSchema } from '@saldo/core';
 import { canonicalTimeZone, isTimeZone } from '@saldo/i18n';
 import { z } from 'zod';
 import type { ServerDatabase } from '../db/types';
@@ -17,9 +17,12 @@ export const settingInputSchema = z.discriminatedUnion('key', [
   z.object({ key: z.literal('theme'), value: shape.theme }),
   z.object({ key: z.literal('currency'), value: shape.currency }),
   z.object({ key: z.literal('periodKind'), value: shape.periodKind }),
-  // §5.2: the grid stops at 28, a day every month has. The entity's own schema allows up to 31
-  // (a row an older build wrote), so the range is stated here.
-  z.object({ key: z.literal('cycleStartDay'), value: z.number().int().min(1).max(28) }),
+  // §5.2: the grid stops at CYCLE_START_DAY_MAX, a day every month has (E9, review 3.7 finding 7). The entity's own
+  // schema allows up to 31 (a row an older build wrote), so the range is stated here.
+  z.object({
+    key: z.literal('cycleStartDay'),
+    value: z.number().int().min(1).max(CYCLE_START_DAY_MAX),
+  }),
   // Core has no `Intl`, so its schema takes any name; the server is where a zone is checked (§17.1.5).
   z.object({ key: z.literal('timeZone'), value: z.string().min(1).max(64).refine(isTimeZone) }),
 ]);

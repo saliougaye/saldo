@@ -1,3 +1,4 @@
+import { CYCLE_START_DAY_MAX } from '@saldo/core';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { createTestDatabase, type TestDatabase } from '../test/harness';
 import { createTestSession } from '../test/session';
@@ -41,7 +42,7 @@ describe('saveSetting', () => {
     [{ key: 'periodKind', value: 'week' }, { periodKind: 'week' }],
     [{ key: 'periodKind', value: 'cycle' }, { periodKind: 'cycle' }],
     [{ key: 'cycleStartDay', value: 1 }, { cycleStartDay: 1 }],
-    [{ key: 'cycleStartDay', value: 28 }, { cycleStartDay: 28 }],
+    [{ key: 'cycleStartDay', value: CYCLE_START_DAY_MAX }, { cycleStartDay: CYCLE_START_DAY_MAX }],
     [{ key: 'timeZone', value: 'Europe/Stockholm' }, { timeZone: 'Europe/Stockholm' }],
   ])('saves %o', async (input, expected) => {
     await onboarded();
@@ -68,7 +69,7 @@ describe('saveSetting', () => {
     ['an unknown currency', { key: 'currency', value: 'XXX_' }],
     ['a lower-case currency', { key: 'currency', value: 'eur' }],
     ['day 0', { key: 'cycleStartDay', value: 0 }],
-    ['day 29', { key: 'cycleStartDay', value: 29 }],
+    ['the day after CYCLE_START_DAY_MAX', { key: 'cycleStartDay', value: CYCLE_START_DAY_MAX + 1 }],
     ['half a day', { key: 'cycleStartDay', value: 1.5 }],
     ['a day as text', { key: 'cycleStartDay', value: '5' }],
     ['a zone Intl does not know', { key: 'timeZone', value: 'Mars/Olympus' }],

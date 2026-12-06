@@ -1,3 +1,4 @@
+import { CYCLE_START_DAY_MAX } from '@saldo/core';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { createTestDatabase, type TestDatabase } from '../../../test/harness';
 import { createTestSession } from '../../../test/session';
@@ -35,12 +36,12 @@ describe('profile.preferences (redesign 3.6)', () => {
     expect(read.settings).toMatchObject({ periodKind: 'cycle', cycleStartDay: 15 });
   });
 
-  it('refuses a day above 28 and an unknown zone', async () => {
+  it('refuses a day above CYCLE_START_DAY_MAX and an unknown zone', async () => {
     const session = await createTestSession(harness.db);
     await seedOnboarded(harness.db, session.userId);
     const caller = await callerFor(session.bearer);
     await expect(
-      caller.profile.preferences.save({ key: 'cycleStartDay', value: 31 }),
+      caller.profile.preferences.save({ key: 'cycleStartDay', value: CYCLE_START_DAY_MAX + 1 }),
     ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
     await expect(
       caller.profile.preferences.save({ key: 'timeZone', value: 'Mars/Base' }),
