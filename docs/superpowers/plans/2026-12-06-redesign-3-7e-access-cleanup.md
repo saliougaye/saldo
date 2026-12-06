@@ -678,7 +678,7 @@ the import path of the first run.
 **Files:**
 - Modify: `apps/web/src/server/write/onboarding.ts:1-22` (import) and `:283-290`
 
-- [ ] **Step 1: Call the core rule**
+- [x] **Step 1: Call the core rule**
 
 In the `@saldo/core` import, add `importOpeningBalances,` after `importedBalances,`. Keep `importedBalances`:
 line 216 (`previewFirstRunImport`) reads it.
@@ -703,12 +703,12 @@ with:
     if (openingBalances === null) return { error: 'invalid' };
 ```
 
-- [ ] **Step 2: Run the tests**
+- [x] **Step 2: Run the tests**
 
 Run: `rtk proxy pnpm --filter web exec vitest run src/server/write/onboarding.test.ts src/server/trpc/routers/onboarding.test.ts`
 Expected: PASS.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git commit -m "refactor(web): the import opening balances use the core rule" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- apps/web/src/server/write/onboarding.ts

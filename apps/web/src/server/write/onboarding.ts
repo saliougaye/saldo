@@ -9,6 +9,7 @@ import {
   getCurrency,
   IMPORT_LIMITS,
   importedBalances,
+  importOpeningBalances,
   type MinorUnits,
   newId,
   type OnboardingSeed,
@@ -280,14 +281,8 @@ export async function finishWebOnboarding(
   return writeFirstRun(db, userId, options.now, (data) => {
     const plan = planImport(file.rows, input.mapping, contextOf(data, input.currency, undefined));
     if (plan.transactions.length === 0) return { error: 'empty' };
-    const imported = importedBalances(plan, today);
-    const openingBalances = new Map<string, MinorUnits>();
-    for (const name of plan.newAccounts) {
-      const history = imported.get(name) ?? 0;
-      const opening = (entered.get(name) ?? history) - history;
-      if (!Number.isSafeInteger(opening)) return { error: 'invalid' };
-      openingBalances.set(name, opening);
-    }
+    const openingBalances = importOpeningBalances(plan, today, entered);
+    if (openingBalances === null) return { error: 'invalid' };
     return {
       writes: [
         ...seedWrites(seed, input.timeZone, options.now),
