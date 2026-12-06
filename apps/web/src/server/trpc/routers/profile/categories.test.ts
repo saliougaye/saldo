@@ -185,4 +185,18 @@ describe('profile.categories (redesign 3.6)', () => {
       }),
     ).rejects.toMatchObject({ code: 'CONFLICT' });
   });
+
+  it('refuses to reorder a category of another user, and her order stays (review 3.6 R8)', async () => {
+    const ada = await member('Ada', true);
+    const bob = await member('Bob', false);
+    const order = async () =>
+      (await (await callerFor(ada.bearer)).profile.categories.list()).categories
+        .filter((row) => row.parentId === null && row.direction === 'expense')
+        .map((row) => [row.id, row.sortOrder]);
+    const before = await order();
+    await expect(
+      (await callerFor(bob.bearer)).profile.categories.reorder({ id: 'cat-sport', direction: 1 }),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    expect(await order()).toEqual(before);
+  });
 });

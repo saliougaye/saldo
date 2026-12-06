@@ -2632,7 +2632,7 @@ git commit -m "fix(web): a cap on the tRPC body and on the import choices" -m "R
 - Create: `apps/web/src/server/trpc/routers/profile/passkeys.test.ts`
 - Modify: `apps/web/src/server/trpc/routers/profile/categories.test.ts`
 
-- [ ] **Step 1: The passkey tests**
+- [x] **Step 1: The passkey tests**
 
 Create `apps/web/src/server/trpc/routers/profile/passkeys.test.ts`:
 
@@ -2719,8 +2719,10 @@ Run: `rtk proxy pnpm --filter web exec vitest run src/server/trpc/routers/profil
 Expected: PASS. These tests guard code that works today: a failure is a real bug. Stop and report it; do not change
 the router to make a test pass. If better-auth cannot answer in the harness (an error that is not a refusal), write
 the error in «Report».
+(Executor: better-auth answers in the harness. A probe deleted an own passkey that was not the last one, so the
+refusal of Bob's passkey is a real ownership check.)
 
-- [ ] **Step 2: The reorder test**
+- [x] **Step 2: The reorder test**
 
 In `apps/web/src/server/trpc/routers/profile/categories.test.ts`, add inside `describe('profile.categories (redesign 3.6)')`:
 
@@ -2743,7 +2745,7 @@ In `apps/web/src/server/trpc/routers/profile/categories.test.ts`, add inside `de
 Run: `rtk proxy pnpm --filter web exec vitest run src/server/trpc/routers/profile/categories.test.ts`
 Expected: PASS.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add -- apps/web/src/server/trpc/routers/profile/passkeys.test.ts
