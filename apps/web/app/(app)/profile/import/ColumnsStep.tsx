@@ -1,6 +1,6 @@
 'use client';
 
-import { IMPORT_FIELDS, type ImportField, type ImportMapping } from '@saldo/core';
+import { ACCOUNT_NAME_MAX, IMPORT_FIELDS, type ImportField, type ImportMapping } from '@saldo/core';
 import {
   type LoadedImportFile,
   NO_COLUMN,
@@ -9,6 +9,7 @@ import {
 import { Button } from '../../../../src/ui/Button';
 import { ChipGroup } from '../../../../src/ui/form/ChipGroup';
 import { Select, type SelectOption } from '../../../../src/ui/Select';
+import { TextField } from '../../../../src/ui/TextField';
 import type { ImportEnv } from './ImportView';
 import styles from './import.module.css';
 
@@ -89,13 +90,33 @@ export function ColumnsStep({
       </div>
 
       <h3 className={styles.sectionTitle}>{t('csvImport.options')}</h3>
-      <ChipGroup
-        label={t('csvImport.defaultAccount')}
-        options={accounts.map((account) => ({ value: account.name, label: account.name }))}
-        selected={mapping.defaultAccountName === null ? [] : [mapping.defaultAccountName]}
-        onToggle={toggleAccount}
-      />
-      <p className={styles.note}>{t('csvImport.defaultAccountPlaceholder')}</p>
+      {accounts.length === 0 ? (
+        // The first run, or a user whose accounts are all archived: nothing to pick, so a name to type, as the
+        // phone's wizard (redesign 3.7c, C5). A blank field is no default account.
+        <TextField
+          label={t('csvImport.defaultAccount')}
+          placeholder={t('csvImport.defaultAccountPlaceholder')}
+          value={mapping.defaultAccountName ?? ''}
+          maxLength={ACCOUNT_NAME_MAX}
+          autoComplete="off"
+          onChange={(event) =>
+            onMapping({
+              ...mapping,
+              defaultAccountName: event.target.value.trim() === '' ? null : event.target.value,
+            })
+          }
+        />
+      ) : (
+        <>
+          <ChipGroup
+            label={t('csvImport.defaultAccount')}
+            options={accounts.map((account) => ({ value: account.name, label: account.name }))}
+            selected={mapping.defaultAccountName === null ? [] : [mapping.defaultAccountName]}
+            onToggle={toggleAccount}
+          />
+          <p className={styles.note}>{t('csvImport.defaultAccountPlaceholder')}</p>
+        </>
+      )}
     </>
   );
 }

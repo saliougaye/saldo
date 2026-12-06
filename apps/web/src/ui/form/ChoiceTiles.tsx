@@ -7,15 +7,17 @@ import styles from './form.module.css';
 export interface ChoiceTile<V extends string> {
   value: V;
   title: string;
-  note: string;
+  /** The line under the title. The first-run account tiles have none (redesign 3.7c, C19). */
+  note?: string;
   /** With an icon (the account types), the tile shows it instead of the radio dot. */
   icon?: IconName;
   colour?: string;
 }
 
 /**
- * Tiles that pick one value (mockup `.kind` and `.ptile`): the period kind in Preferenze, the account type
- * as the first step of «Nuovo conto». `columns` is 3 or 4 on the desktop; the phone uses at most 2.
+ * Tiles that pick one value (mockup `.kind` and `.ptile`): the period kind in Preferenze and in the first run, the
+ * account type of «Nuovo conto» and of the first run. `columns` is 2, 3 or 4 on the desktop; the phone uses at
+ * most 2.
  */
 export function ChoiceTiles<V extends string>({
   label,
@@ -28,7 +30,7 @@ export function ChoiceTiles<V extends string>({
   tiles: readonly ChoiceTile<V>[];
   selected: V | null;
   onSelect: (value: V) => void;
-  columns?: 3 | 4;
+  columns?: 2 | 3 | 4;
 }) {
   return (
     <div
@@ -59,7 +61,7 @@ export function ChoiceTiles<V extends string>({
             </span>
           )}
           <span className={styles.tileTitle}>{tile.title}</span>
-          <span className={styles.tileNote}>{tile.note}</span>
+          {tile.note === undefined ? null : <span className={styles.tileNote}>{tile.note}</span>}
         </button>
       ))}
     </div>

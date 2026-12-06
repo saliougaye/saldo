@@ -43,13 +43,16 @@ export function PreviewStep({
   preview,
   choices,
   busy,
+  values = true,
   onChoose,
 }: {
   env: ImportEnv;
   preview: ImportPreview;
   choices: ImportChoices;
   busy: boolean;
-  onChoose: (group: ImportChoiceGroup, key: string, target: ImportMatchTarget) => void;
+  /** «Valori nel file». The first run has no row to match a value to, so it hides them (redesign 3.7c, C5). */
+  values?: boolean;
+  onChoose?: (group: ImportChoiceGroup, key: string, target: ImportMatchTarget) => void;
 }) {
   const { t, locale, currency } = env;
   const { summary } = preview;
@@ -99,7 +102,7 @@ export function PreviewStep({
           }
           hintInTrigger={false}
           onChange={(next) => {
-            if (!busy) onChoose(group, value.key, targetOf(next));
+            if (!busy) onChoose?.(group, value.key, targetOf(next));
           }}
         />
       </div>
@@ -169,22 +172,26 @@ export function PreviewStep({
         </ul>
       )}
 
-      <h3 className={styles.sectionTitle}>{t('csvImport.fileValues')}</h3>
-      <div className={styles.values}>
-        <section className={styles.valueColumn} aria-label={t('csvImport.fileCategories')}>
-          <h4 className={styles.valueTitle}>{t('csvImport.fileCategories')}</h4>
-          {preview.values.categories.expense.map((value) =>
-            picker('expense', value, categoryOptions('expense')),
-          )}
-          {preview.values.categories.income.map((value) =>
-            picker('income', value, categoryOptions('income')),
-          )}
-        </section>
-        <section className={styles.valueColumn} aria-label={t('csvImport.fileAccounts')}>
-          <h4 className={styles.valueTitle}>{t('csvImport.fileAccounts')}</h4>
-          {preview.values.accounts.map((value) => picker('accounts', value, accountOptions))}
-        </section>
-      </div>
+      {values ? (
+        <>
+          <h3 className={styles.sectionTitle}>{t('csvImport.fileValues')}</h3>
+          <div className={styles.values}>
+            <section className={styles.valueColumn} aria-label={t('csvImport.fileCategories')}>
+              <h4 className={styles.valueTitle}>{t('csvImport.fileCategories')}</h4>
+              {preview.values.categories.expense.map((value) =>
+                picker('expense', value, categoryOptions('expense')),
+              )}
+              {preview.values.categories.income.map((value) =>
+                picker('income', value, categoryOptions('income')),
+              )}
+            </section>
+            <section className={styles.valueColumn} aria-label={t('csvImport.fileAccounts')}>
+              <h4 className={styles.valueTitle}>{t('csvImport.fileAccounts')}</h4>
+              {preview.values.accounts.map((value) => picker('accounts', value, accountOptions))}
+            </section>
+          </div>
+        </>
+      ) : null}
     </>
   );
 }

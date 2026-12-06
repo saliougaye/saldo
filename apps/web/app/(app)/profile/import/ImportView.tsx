@@ -39,8 +39,8 @@ export interface ImportEnv {
   currency: CurrencyCode;
 }
 
-/** E13: a reason of the server as a sentence. */
-function errorText(t: Translate, reason: string | null): string {
+/** E13: a reason of the server as a sentence. The first run reads it too (redesign 3.7c, C4). */
+export function errorText(t: Translate, reason: string | null): string {
   if (reason !== null && (reason.startsWith('limit_') || reason === 'empty')) {
     return t(`csvImport.${reason}`);
   }

@@ -321,7 +321,7 @@ If you skipped Step 3, leave `authMessages.ts` out of the path list, and do Step
 No new unit test: these are components (AGENTS.md «Tests»). `import.spec.ts` covers the profile import, and
 `first-run.spec.ts` (Task 10) covers the first run.
 
-- [ ] **Step 1: `ChoiceTiles` with two columns and no note**
+- [x] **Step 1: `ChoiceTiles` with two columns and no note**
 
 Replace the whole of `apps/web/src/ui/form/ChoiceTiles.tsx` with:
 
@@ -397,7 +397,7 @@ export function ChoiceTiles<V extends string>({
 }
 ```
 
-- [ ] **Step 2: `ColumnsStep`: a typed default account when there is no account**
+- [x] **Step 2: `ColumnsStep`: a typed default account when there is no account**
 
 In `apps/web/app/(app)/profile/import/ColumnsStep.tsx`, replace line 3 with:
 
@@ -446,7 +446,7 @@ with:
 
 The server trims the name (`importMappingSchema`: `defaultAccountName` is `z.string().trim().min(1)`).
 
-- [ ] **Step 3: `PreviewStep`: no «Valori nel file» on request**
+- [x] **Step 3: `PreviewStep`: no «Valori nel file» on request**
 
 In `apps/web/app/(app)/profile/import/PreviewStep.tsx`, replace lines 40–53 (from `export function PreviewStep({`
 to the `}) {` that closes the props) with:
@@ -502,7 +502,7 @@ that closes `styles.values`) with:
       ) : null}
 ```
 
-- [ ] **Step 4: Export `errorText`**
+- [x] **Step 4: Export `errorText`**
 
 In `apps/web/app/(app)/profile/import/ImportView.tsx`, replace line 42–43:
 
@@ -518,7 +518,7 @@ with:
 export function errorText(t: Translate, reason: string | null): string {
 ```
 
-- [ ] **Step 5: Typecheck, test the import, format, commit**
+- [x] **Step 5: Typecheck, test the import, format, commit**
 
 Run: `rtk proxy pnpm --filter web typecheck`
 Expected: no `error TS`.
