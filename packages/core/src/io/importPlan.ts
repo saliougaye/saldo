@@ -366,3 +366,26 @@ export function importedBalances(plan: ImportPlan, today: LocalDate): Map<string
   }
   return balances;
 }
+
+/**
+ * The opening balance of each new account of an import (§6.22, §6.29): the balance that the user says the account
+ * holds today, minus what its imported history adds up to. So the history stays as the file has it, and today's
+ * balance is the one the bank shows. A name without a typed balance keeps its history as its balance: its opening
+ * balance is 0. Null when a result is not a safe integer. The web and the phone first run use it (review 3.7,
+ * finding 6).
+ */
+export function importOpeningBalances(
+  plan: ImportPlan,
+  today: LocalDate,
+  current: ReadonlyMap<string, MinorUnits>,
+): Map<string, MinorUnits> | null {
+  const imported = importedBalances(plan, today);
+  const openings = new Map<string, MinorUnits>();
+  for (const name of plan.newAccounts) {
+    const history = imported.get(name) ?? 0;
+    const opening = (current.get(name) ?? history) - history;
+    if (!Number.isSafeInteger(opening)) return null;
+    openings.set(name, opening);
+  }
+  return openings;
+}

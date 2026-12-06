@@ -361,7 +361,7 @@ git commit -m "fix(core): the return path refuses encoded dot segments" -m "Co-A
 - Test: `packages/core/src/io/importPlan.test.ts:10`, and the `describe('importedBalances', …)` block (ends at
   line 440)
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 In `packages/core/src/io/importPlan.test.ts`, line 10, add `importOpeningBalances` to the import:
 
@@ -415,12 +415,12 @@ balance does (§5.3)» and before the `});` that closes the block (line 440), ad
   });
 ```
 
-- [ ] **Step 2: Run the tests to make sure that they fail**
+- [x] **Step 2: Run the tests to make sure that they fail**
 
 Run: `rtk proxy pnpm --filter @saldo/core exec vitest run src/io/importPlan.test.ts`
 Expected: FAIL, `importOpeningBalances is not a function`.
 
-- [ ] **Step 3: Write the rule**
+- [x] **Step 3: Write the rule**
 
 In `packages/core/src/io/importPlan.ts`, after the closing `}` of `importedBalances` (line 368), add:
 
@@ -452,12 +452,12 @@ export function importOpeningBalances(
 
 `LocalDate` and `MinorUnits` are already imported at the top of the file (lines 1 and 4).
 
-- [ ] **Step 4: Run the tests to make sure that they pass**
+- [x] **Step 4: Run the tests to make sure that they pass**
 
 Run: `rtk proxy pnpm --filter @saldo/core exec vitest run src/io/importPlan.test.ts`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git commit -m "feat(core): one rule for the opening balances of an import" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- packages/core/src/io/importPlan.ts packages/core/src/io/importPlan.test.ts

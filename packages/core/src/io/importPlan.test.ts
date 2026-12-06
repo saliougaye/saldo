@@ -7,7 +7,13 @@ import FIXTURE from './__fixtures__/spendee.csv?raw';
 import { parseCsv } from './csvParse';
 import { transactionFingerprint } from './fingerprint';
 import { type ImportMapping, mappingFor } from './importMapping';
-import { type ImportContext, type ImportPlan, importedBalances, planImport } from './importPlan';
+import {
+  type ImportContext,
+  type ImportPlan,
+  importedBalances,
+  importOpeningBalances,
+  planImport,
+} from './importPlan';
 
 const { rows } = parseCsv(FIXTURE);
 const headers = rows[0] ?? [];
@@ -436,5 +442,39 @@ describe('importedBalances', () => {
       '2026-09-17',
     );
     expect(balances.get('My Money')).toBe(0);
+  });
+
+  // Review 3.7, finding 6: the web and the phone each wrote this rule. It is the one rule of both apps now.
+  it('opens each new account at the typed balance minus its history (§6.22)', () => {
+    const plan = importPlan([
+      row('My Money', 'income', 7000, '2026-08-12'),
+      row('My Money', 'expense', 500, '2026-08-12'),
+      row('Carta', 'expense', 1399, '2026-08-15'),
+      row('My Money', 'expense', 200, '2026-09-18'),
+    ]);
+    const openings = importOpeningBalances(
+      plan,
+      '2026-09-17',
+      new Map([
+        ['My Money', 10000],
+        ['Not in the file', 5],
+      ]),
+    );
+    // My Money: 10000 − 6500 (the scheduled 200 is not history yet). Carta and Vuoto: no typed balance, so the
+    // history is the balance and the opening is 0. A name that the plan does not create is left out.
+    expect(openings).toEqual(
+      new Map([
+        ['My Money', 3500],
+        ['Carta', 0],
+        ['Vuoto', 0],
+      ]),
+    );
+  });
+
+  it('answers null when an opening balance is not a safe integer', () => {
+    const plan = importPlan([row('Carta', 'expense', 1399, '2026-08-15')]);
+    expect(
+      importOpeningBalances(plan, '2026-09-17', new Map([['Carta', Number.MAX_SAFE_INTEGER]])),
+    ).toBeNull();
   });
 });
