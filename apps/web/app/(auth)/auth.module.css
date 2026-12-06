@@ -36,18 +36,6 @@
   margin-top: -12px;
 }
 
-.form {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-}
-
-.fields {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
 .hint {
   font-size: var(--font-size-footnote);
   color: var(--color-text-faint);
@@ -56,28 +44,6 @@
 }
 
 .centred {
-  text-align: center;
-}
-
-.or {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: var(--font-size-footnote);
-  color: var(--color-text-faint);
-}
-
-.or::before,
-.or::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: var(--color-border);
-}
-
-.switchLine {
-  font-size: var(--font-size-footnote);
-  color: var(--color-text-muted);
   text-align: center;
 }
 
@@ -92,13 +58,6 @@
   font-size: var(--font-size-body);
   font-weight: var(--font-weight-medium);
   text-decoration: none;
-}
-
-.rocky {
-  width: 96px;
-  height: 96px;
-  object-fit: contain;
-  margin-bottom: -8px;
 }
 
 /* The passkey step's mark, where the other steps have the brand. */
@@ -128,15 +87,6 @@
   color: var(--color-positive);
   display: grid;
   place-items: center;
-}
-
-.textLink {
-  align-self: center;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-footnote);
-  text-decoration: underline;
-  text-decoration-color: var(--color-border-strong);
-  text-underline-offset: 3px;
 }
 
 /* Redesign 3.7 (B3): a page that draws `AuthSplit` (src/ui/auth) fills the window, and the frame sets its own
