@@ -485,7 +485,7 @@ git commit -m "feat(web): the string group of the auth pages" -m "Co-Authored-By
 
 No unit test: these are components with no rule (AGENTS.md «Tests»). The Playwright cases of Tasks 4–7 cover them.
 
-- [ ] **Step 1: Write the frame**
+- [x] **Step 1: Write the frame**
 
 Create `apps/web/src/ui/auth/AuthSplit.tsx`:
 
@@ -651,7 +651,7 @@ Create `apps/web/src/ui/auth/AuthSplit.module.css`:
 }
 ```
 
-- [ ] **Step 2: Write the art column**
+- [x] **Step 2: Write the art column**
 
 Create `apps/web/src/ui/auth/AuthArt.tsx`:
 
@@ -689,7 +689,7 @@ export function AuthArt({ t }: { t: Translate }) {
 }
 ```
 
-- [ ] **Step 3: Write the kit**
+- [x] **Step 3: Write the kit**
 
 Create `apps/web/src/ui/auth/AuthKit.tsx`:
 
@@ -701,7 +701,7 @@ import { type AuthMessage, CANCELLED_MESSAGE } from '../../features/auth/authErr
 import { Icon } from '../Icon';
 import kit from './authUi.module.css';
 
-function dotClass(step: number, current: number): string {
+function dotClass(step: number, current: number): string | undefined {
   if (step < current) return `${kit.dot} ${kit.dotDone}`;
   if (step === current) return `${kit.dot} ${kit.dotOn}`;
   return kit.dot;
@@ -1058,7 +1058,7 @@ Create `apps/web/src/ui/auth/authUi.module.css`:
 }
 ```
 
-- [ ] **Step 4: Let the layouts give way to the frame**
+- [x] **Step 4: Let the layouts give way to the frame**
 
 Append to the end of `apps/web/app/(auth)/auth.module.css` (after line 140). Do not change the other rules: the
 pages that do not draw the frame read them.
@@ -1074,7 +1074,7 @@ pages that do not draw the frame read them.
 }
 ```
 
-- [ ] **Step 5: Typecheck, format and commit**
+- [x] **Step 5: Typecheck, format and commit**
 
 Run: `rtk proxy pnpm --filter web typecheck`
 Expected: no `error TS`.

@@ -1,0 +1,111 @@
+/*
+ * Redesign 3.7 (E6, B2): the frame of the auth pages (mockup `.xsplit`). The bar spans both columns. At 1280 px
+ * and wider: two equal columns. From 900 to 1279 px: the right column is narrower. Below 900 px: one column, and
+ * the right column hides or goes above the form (`data-aside-narrow`). A media query cannot read a custom
+ * property, so 1279 and 899 are written here.
+ */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: var(--layout-topbar-height) 1fr;
+  grid-template-areas:
+    "bar bar"
+    "form aside";
+  min-height: 100dvh;
+}
+
+.bar {
+  grid-area: bar;
+  display: flex;
+  align-items: center;
+  padding: 0 32px;
+}
+
+.formColumn {
+  grid-area: form;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0 64px 32px;
+}
+
+/* The «Indietro» row (mockup `.xtop`): 36 px, empty or not, so the question does not jump. */
+.back {
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+}
+
+.question {
+  width: 100%;
+  max-width: 440px;
+  margin: 28px auto 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.foot {
+  margin-top: auto;
+  padding-top: 40px;
+}
+
+.aside {
+  grid-area: aside;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+  background: var(--color-raised);
+}
+
+@media (max-width: 1279px) {
+  .split {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+
+  .formColumn {
+    padding: 0 48px 32px;
+  }
+}
+
+/* The phone frame (mockup `.xph`): one column, 20 px at the sides. */
+@media (max-width: 899px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: var(--layout-topbar-height) 1fr;
+    grid-template-areas:
+      "bar"
+      "form";
+  }
+
+  .bar {
+    padding: 0 20px;
+  }
+
+  .formColumn {
+    padding: 0 20px 32px;
+  }
+
+  .question {
+    margin-top: 8px;
+  }
+
+  .split[data-aside-narrow="hide"] .aside {
+    display: none;
+  }
+
+  .split[data-aside-narrow="above"] {
+    grid-template-rows: var(--layout-topbar-height) auto 1fr;
+    grid-template-areas:
+      "bar"
+      "aside"
+      "form";
+  }
+
+  .split[data-aside-narrow="above"] .aside {
+    padding: 8px 20px 0;
+    background: none;
+  }
+}

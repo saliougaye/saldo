@@ -138,3 +138,11 @@
   text-decoration-color: var(--color-border-strong);
   text-underline-offset: 3px;
 }
+
+/* Redesign 3.7 (B3): a page that draws `AuthSplit` (src/ui/auth) fills the window, and the frame sets its own
+   padding. The other pages of this layout keep the centred column. The layouts of `/setup` and `/onboarding`
+   use this class too, so plan 3.7c needs no rule of its own. */
+.page:has([data-auth-split]) {
+  display: block;
+  padding: 0;
+}

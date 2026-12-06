@@ -1,0 +1,254 @@
+/*
+ * Redesign 3.7 (accesso.html): the parts of the auth pages, for 3.7b and 3.7c. Colours, radii and font sizes come
+ * from the `@saldo/ui` tokens. The values in px are gaps and paddings of the mockup.
+ */
+
+.title {
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--tracking-tighter);
+}
+
+.lede {
+  margin: -4px 0 4px;
+  font-size: var(--font-size-control);
+  line-height: 1.55;
+  color: var(--color-text-muted);
+  text-wrap: pretty;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.hint {
+  font-size: var(--font-size-figure-note);
+  line-height: 1.5;
+  color: var(--color-text-faint);
+  text-wrap: pretty;
+}
+
+.centred {
+  text-align: center;
+}
+
+.or {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--font-size-choice-note);
+  color: var(--color-text-faint);
+}
+
+.or::before,
+.or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--color-border);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: var(--font-size-choice);
+  color: var(--color-text-muted);
+}
+
+/* A link in a sentence: an `<a>` or a `<button>`. */
+.link {
+  color: var(--color-text);
+  text-decoration: underline;
+  text-decoration-color: var(--color-border-strong);
+  text-underline-offset: 3px;
+}
+
+.strong {
+  font-weight: var(--font-weight-medium);
+}
+
+.switchLine {
+  margin-top: 6px;
+  text-align: center;
+  font-size: var(--font-size-choice);
+  color: var(--color-text-muted);
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 30px;
+  padding: 0 8px 0 4px;
+  border-radius: var(--radius-icon-box);
+  font-size: var(--font-size-choice);
+  color: var(--color-text-muted);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .back:hover {
+    color: var(--color-text);
+    background: var(--color-raised);
+  }
+}
+
+.backLink {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: var(--font-size-choice);
+  color: var(--color-text-muted);
+}
+
+.dots {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+
+.dot {
+  width: 22px;
+  height: 4px;
+  border-radius: var(--radius-chart-mark);
+  background: var(--color-track);
+}
+
+.dotDone {
+  background: var(--color-text-muted);
+}
+
+.dotOn {
+  background: var(--color-text);
+}
+
+.wait {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 18px;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-button);
+  font-size: var(--font-size-footnote);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.wait b {
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text);
+}
+
+.waitIcon {
+  animation: authPulse 1s ease-in-out infinite alternate;
+}
+
+@keyframes authPulse {
+  from {
+    opacity: 0.45;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .waitIcon {
+    animation: none;
+  }
+}
+
+.error {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--font-size-footnote);
+  line-height: 1.45;
+  color: var(--color-accent);
+}
+
+.error b {
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text);
+}
+
+.account {
+  padding: 10px 12px;
+  border-radius: var(--radius-input);
+  background: var(--color-raised);
+  font-size: var(--font-size-footnote);
+  overflow-wrap: anywhere;
+}
+
+.done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.check {
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-positive) 14%, transparent);
+  color: var(--color-positive);
+}
+
+.art {
+  max-width: 340px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.artMark {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-button);
+  background:
+    url("/brand/rocky-mark.png") center / 100% 100% no-repeat,
+    var(--color-card);
+}
+
+.artName {
+  font-size: var(--font-size-amount-key);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--tracking-tighter);
+}
+
+.artBody {
+  line-height: 1.5;
+  color: var(--color-text-muted);
+}
+
+.artList {
+  list-style: none;
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: var(--font-size-control);
+}
+
+.artList li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
