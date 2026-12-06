@@ -4289,7 +4289,7 @@ git commit -m "test(web): first-run cases for the fresh and the import path" -m 
 
 **Files:** this plan («Keys and files that stop being read»). Do not delete a key, a class or a file: plan 3.7e does.
 
-- [ ] **Step 1: Search the candidates**
+- [x] **Step 1: Search the candidates**
 
 Run each command and note the files that still read the key or the file:
 
@@ -4307,12 +4307,12 @@ Expected on the web after this plan: no reader of `seed.firstAccount`, `onboardi
 kept it, and on the phone (`apps/mobile/src/components/Stepper.tsx`); `ui/Steps` with no reader once 3.7b is done;
 `.passkeyArt` of `app/(auth)/auth.module.css` with no reader on `/setup`.
 
-- [ ] **Step 2: Write the results**
+- [x] **Step 2: Write the results**
 
 Fill «Keys and files that stop being read» below with what Step 1 found. A key that the phone still reads stays
 out of the list: 3.7d reports it.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git commit -m "docs(plans): keys that the web first run stops reading" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- docs/superpowers/plans/2026-12-06-redesign-3-7c-access-web-first-run.md
