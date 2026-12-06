@@ -176,8 +176,17 @@ function CategoryForm({
     });
   };
 
-  // C4: a used category needs a target; an unused one is archived as it is.
-  const used = (row?.uses ?? 0) > 0;
+  // C4, 3.6i U5: a category that anything uses needs a target; an unused one is archived as it is. The counts are
+  // core's: the category and its live children, so the toast count is the count of the confirm.
+  const uses = row?.archive ?? { transactions: 0, recurrences: 0, budgets: 0 };
+  const used = uses.transactions + uses.recurrences + uses.budgets > 0;
+  const usesLine = [
+    uses.transactions > 0 ? count('transactions.periodCount', uses.transactions) : null,
+    uses.recurrences > 0 ? count('recurrence.count', uses.recurrences) : null,
+    uses.budgets > 0 ? count('categories.usesBudgets', uses.budgets) : null,
+  ]
+    .filter((part): part is string => part !== null)
+    .join(' · ');
   const targets = existing === null ? [] : movableTargets(data.categories, existing);
   const confirmArchive = async () => {
     if (existing === null) return;
@@ -355,7 +364,7 @@ function CategoryForm({
           }
           body={
             used
-              ? count('categories.archiveMoveBody', row?.uses ?? 0, { name: existing.name })
+              ? t('categories.archiveMoveUsesBody', { name: existing.name, uses: usesLine })
               : t('categories.archiveUnusedBody')
           }
           confirmLabel={t(used ? 'categories.moveAndArchive' : 'categories.archive')}

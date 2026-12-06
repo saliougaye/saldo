@@ -155,6 +155,13 @@ test('archive a category with move, undo it, and restore an archived one', async
     await form.getByRole('button', { name: t('categories.archive') }).click();
     const dialog = page.getByRole('alertdialog');
     await expect(dialog).toContainText(t('categories.archiveTitle'));
+    // The confirm counts what moves (3.6i, U5).
+    await expect(dialog).toContainText(
+      t('categories.archiveMoveUsesBody', {
+        name: 'Sport',
+        uses: plural(t, 'it', 'transactions.periodCount', 1),
+      }),
+    );
     const confirm = dialog.getByRole('button', { name: t('categories.moveAndArchive') });
     await expect(confirm).toBeDisabled();
     await dialog
@@ -190,6 +197,37 @@ test('archive a category with move, undo it, and restore an archived one', async
   await expect(plain).toContainText(t('categories.archiveUnusedTitle', { name: 'Formazione' }));
   await plain.getByRole('button', { name: t('categories.archive'), exact: true }).click();
   await expect(nameRow(page, 'Formazione')).toHaveCount(0);
+
+  // A category with a budget and no transaction asks for a target too (bug 3.6i: it archived and left the budget).
+  const expenses = page.getByRole('region', { name: t('categories.expenses') });
+  await expenses.getByRole('button', { name: t('categories.newShort') }).click();
+  const form = page.getByRole('form', { name: t('categories.newCategory') });
+  await form.getByLabel(t('categories.name'), { exact: true }).fill('Corsi');
+  await form.getByRole('textbox', { name: t('categories.budgetOptional') }).fill('50');
+  await form.getByRole('button', { name: t('common.create') }).click();
+  await expect(page.getByText(t('categories.createdToast', { name: 'Corsi' }))).toBeVisible();
+  await nameRow(page, 'Corsi').click();
+  await page
+    .getByRole('form', { name: t('categories.editCategory') })
+    .getByRole('button', { name: t('categories.archive') })
+    .click();
+  const budgeted = page.getByRole('alertdialog');
+  await expect(budgeted).toContainText(t('categories.archiveTitle'));
+  await expect(budgeted).toContainText(
+    t('categories.archiveMoveUsesBody', {
+      name: 'Corsi',
+      uses: plural(t, 'it', 'categories.usesBudgets', 1),
+    }),
+  );
+  const moveCorsi = budgeted.getByRole('button', { name: t('categories.moveAndArchive') });
+  await expect(moveCorsi).toBeDisabled();
+  await budgeted
+    .getByRole('group', { name: t('categories.moveTo') })
+    .getByRole('button', { name: 'Salute', exact: true })
+    .click();
+  await moveCorsi.click();
+  await expect(page.getByText(t('categories.archivedToast', { name: 'Corsi' }))).toBeVisible();
+  await expect(nameRow(page, 'Corsi')).toHaveCount(0);
 
   // Both wait in the archived list; «Ripristina» returns one of them.
   await page

@@ -2084,8 +2084,10 @@ git commit -m "docs(plans): tick redesign 3.6i core" -m "Co-Authored-By: Claude 
 **Files:**
 - Modify: `apps/web/app/(app)/profile/categories/CategoryFormCard.tsx:180-230,340-380`
 - Modify: `apps/web/e2e/budgets-categories-tags.spec.ts:137-205`
+- Modify: `apps/web/src/i18n/categoryMessages.ts` (executor's fix: the island reads only these namespaces, so
+  `transactions.periodCount_*` and `recurrence.count_*` showed as raw keys)
 
-- [ ] **Step 1: Count every use and ask for a target**
+- [x] **Step 1: Count every use and ask for a target**
 
 In `CategoryFormCard.tsx`, replace the two lines
 
@@ -2123,7 +2125,7 @@ In the `ConfirmDialog`, replace the `body` prop with:
 Run: `git grep -n "archiveMoveBody" -- apps/web`
 Expected: no output.
 
-- [ ] **Step 2: Update the e2e test**
+- [x] **Step 2: Update the e2e test**
 
 In `apps/web/e2e/budgets-categories-tags.spec.ts`, in `archiveSport`, after
 `await expect(dialog).toContainText(t('categories.archiveTitle'));`, add:
@@ -2176,12 +2178,13 @@ Before the comment `// Both wait in the archived list; «Ripristina» returns on
 If the archived list later in the test counts its rows, add «Corsi» to that expectation. If the budget field has
 another accessible name, read `AmountField` and use its label; write the change in «Report».
 
-- [ ] **Step 3: Typecheck, run the e2e spec, commit**
+- [x] **Step 3: Typecheck, run the e2e spec, commit**
 
 Run: `rtk proxy pnpm --filter web typecheck`
 Expected: no `error TS`.
 
-Run: `rtk proxy pnpm --filter web e2e -- budgets-categories-tags.spec.ts`
+Run: `rtk proxy pnpm --filter web e2e budgets-categories-tags.spec.ts` (without `--`: with it, Playwright runs the
+whole suite)
 Expected: every test passes.
 
 ```bash
