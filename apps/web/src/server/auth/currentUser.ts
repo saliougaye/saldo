@@ -27,9 +27,9 @@ export async function requireWebUser(): Promise<AuthenticatedUser> {
 }
 
 /**
- * What every admin page and every admin Server Action starts with. A member gets a 404, not a 403:
- * the panel does not admit that it exists. A layout does not run for a Server Action, so the guard
- * belongs in each page **and** each action, never only in `app/(app)/admin/layout.tsx`.
+ * What every admin page starts with; every admin procedure is an `adminProcedure`. A member gets a 404, not a 403:
+ * the panel does not admit that it exists. A layout does not run for a tRPC call, so the guard
+ * belongs in each page **and** each procedure, never only in `app/(app)/admin/layout.tsx`.
  */
 export async function requireWebAdmin(): Promise<AuthenticatedUser> {
   const user = await requireWebUser();

@@ -33,7 +33,7 @@ import { type CloseGoalWrites, closeGoalWrites } from './goals';
 import { tombstoned, unstamped } from './rows';
 import { movedSince, WriteRefused, writeInTransaction } from './writeChanges';
 
-/** What the form sends. Parsed here, because a Server Action's argument is whatever a client posts. */
+/** What the form sends. Parsed here, because a procedure's input is whatever a client posts. */
 export const transactionInputSchema = z.object({
   /** Null for «Nuova transazione». */
   id: z.string().min(1).nullable(),

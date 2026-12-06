@@ -129,7 +129,7 @@ export const invites = pgTable(
 
 /**
  * §17.1.3. The instance's own HLC when it writes as a sync client: one row (`id = 1`), advanced
- * under a row lock so two Server Actions never mint the same stamp. `deviceId` is generated the first
+ * under a row lock so two writes never mint the same stamp. `deviceId` is generated the first
  * time the row is created and never changes, so the server's writes are told apart from every
  * phone's and tie-breaks stay deterministic.
  */

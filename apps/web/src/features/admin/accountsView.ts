@@ -158,7 +158,7 @@ export function deleteConfirmation(
     : { kind: 'email', expected: account.email, labelKey: 'admin.accounts.deleteTypeEmail' };
 }
 
-/** The dialog enables its button with this, and the Server Action checks again with the same one. */
+/** The dialog enables its button with this, and the procedure checks again with the same one. */
 export function deleteConfirmationMatches(
   typed: string,
   account: Pick<AccountDetail, 'email' | 'displayName'>,

@@ -168,7 +168,7 @@ export function movedSince(row: { updatedAt: string }, expected: string | undefi
 }
 
 /**
- * The version a Server Action received (§17.4.2). Its arguments are untrusted: anything but a
+ * The version a write received (§17.4.2). Its input is untrusted: anything but a
  * non-empty string — a page from an older bundle sends none — checks nothing, as before 0.4b.
  */
 export function postedVersion(updatedAt: unknown): string | undefined {

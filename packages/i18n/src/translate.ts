@@ -12,7 +12,7 @@ export function interpolate(template: string, vars: TranslationVars = {}): strin
 export type Translate = (key: string, vars?: TranslationVars) => string;
 
 /**
- * The `t` of code with no React context: the web's server components and Server Actions (§17.1.7).
+ * The `t` of code with no React context: the web's server components and server code (§17.1.7).
  * A missing key answers with itself, so a gap shows up on the page as `web.auth.signInTitle` rather
  * than as an empty element or a crash — and `locales.test.ts` is what stops one being shipped.
  *

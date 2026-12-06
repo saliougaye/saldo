@@ -35,7 +35,7 @@ export function passkeyRows<T extends StoredPasskey>(
 
 /**
  * §17.1.7: never the last one. Deleting it would lock the account out of every device at once, and
- * there is no recovery until SMTP exists (0.3f). The button says why; the Server Action refuses too.
+ * there is no recovery until SMTP exists (0.3f). The button says why; the procedure refuses too.
  */
 export function canDeletePasskey(total: number): boolean {
   return total > 1;

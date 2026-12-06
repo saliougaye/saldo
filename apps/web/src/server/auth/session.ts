@@ -8,7 +8,7 @@ export interface AuthenticatedUser {
   emailVerified: boolean;
   /**
    * `ADMIN_ROLE`, `MEMBER_ROLE`, or null for an account older than roles. Read with the session, so
-   * it is good for a page render only: a Server Action and an admin route call `isAdmin` again.
+   * it is good for a page render only: `adminProcedure` and an admin route call `isAdmin` again.
    */
   role: string | null;
   /**

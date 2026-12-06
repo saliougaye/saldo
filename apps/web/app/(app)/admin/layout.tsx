@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
 
 /**
  * Admin keeps its routes and takes Profilo's frame (D13). The guard is here, before anything streams, and in every
- * admin page, Server Action and procedure: a layout does not run for an action or for a request to `/api/trpc`.
+ * admin page and procedure: a layout does not run for a request to `/api/trpc`.
  */
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   const admin = await requireWebAdmin();

@@ -29,8 +29,8 @@ export type MintResult =
   | { ok: false; error: 'invalid' };
 
 /**
- * §17.1.7. `raw` is whatever the Server Action was posted, so it is validated here. `publicUrl`
- * is passed in rather than read from `env()`, so the link is testable and the action decides.
+ * §17.1.7. `raw` is whatever the procedure was sent, so it is validated here. `publicUrl`
+ * is passed in rather than read from `env()`, so the link is testable and the caller decides.
  */
 export async function mintInvite(
   db: ServerDatabase,

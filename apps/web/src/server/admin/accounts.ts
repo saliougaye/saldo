@@ -7,7 +7,7 @@ import { log, shortId } from '../log';
 import { type AttachmentStore, objectKey } from '../storage';
 
 /**
- * §17.1.7. What the admin panel's Server Actions call: each wraps the function `auth/admin.ts`
+ * §17.1.7. What the admin panel's procedures call: each wraps the function `auth/admin.ts`
  * already has (the CLI calls the same ones) and adds the two things the CLI does not need — the
  * refusals that keep an admin from locking themselves out, and the attachment bytes.
  *
@@ -74,7 +74,7 @@ async function attachmentIds(db: ServerDatabase, userId: string): Promise<string
 
 /**
  * Irreversible. The typed confirmation is checked here with the same predicate the dialog uses to
- * enable its button, because a Server Action is a public endpoint whatever the page shows.
+ * enable its button, because a procedure is a public endpoint whatever the page shows.
  *
  * The bytes go **before** the rows: once the account is deleted nothing says which objects were
  * its. Best effort — an unreachable bucket is logged and must not stop somebody being deleted —
