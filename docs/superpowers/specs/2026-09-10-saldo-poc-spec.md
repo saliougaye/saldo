@@ -421,10 +421,10 @@ Let `today = todayLocal()`.
     follows hidden mode). One per card (`card-charge:{id}`), rescheduled whenever the cards or transactions change;
     none when the statement is paid, the charge day has passed or the card has no charge day. Tapping it opens the
     card detail (`creditChargeReminders`).
-- **Flows of one account (redesign 3.4):** «Entrate» and «Uscite» of an account detail count the money in and
-  out of that account in the current period, up to today. Transfers count, because this is the flow of one
-  account and not a total. Rows with `excludeFromTotals` do not count. A move between an account and its own
-  pockets does not count. The rule is `accountPeriodFlows`.
+- **Flows of one account (redesign 3.4, changed 2026-12-06):** «Entrate» and «Uscite» of an account detail count the
+  income and the expenses of that account and of its pockets in the current period, up to today. Transfers do not
+  count, in or out: the user decided this on 2026-12-06. Rows with `excludeFromTotals` do not count. The rule is
+  `accountPeriodFlows`.
 
 ### 5.4 Categories in aggregates
 

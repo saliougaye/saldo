@@ -455,7 +455,7 @@ Add to the pathspec any other test file that Step 4 changed.
 - Modify: `packages/core/src/accountSeries.ts:116-155`, `packages/core/src/accountSeries.test.ts:217-255`
 - Modify: `docs/superpowers/specs/2026-09-10-saldo-poc-spec.md` (§5.3, the bullet «Flows of one account»)
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 In `packages/core/src/accountSeries.test.ts`, replace the `describe('accountPeriodFlows', …)` block:
 
@@ -502,12 +502,12 @@ describe('accountPeriodFlows', () => {
 });
 ```
 
-- [ ] **Step 2: Run them and make sure that they fail**
+- [x] **Step 2: Run them and make sure that they fail**
 
 Run: `rtk proxy pnpm --filter @saldo/core exec vitest run src/accountSeries.test.ts`
 Expected: FAIL. The rule gives `{ income: 57000, expenses: 25000, net: 32000 }` and `{ income: 20000, expenses: 7000, … }`.
 
-- [ ] **Step 3: Change the rule**
+- [x] **Step 3: Change the rule**
 
 In `packages/core/src/accountSeries.ts`, replace `AccountFlows` and `accountPeriodFlows` with:
 
@@ -547,12 +547,12 @@ export function accountPeriodFlows(input: {
 }
 ```
 
-- [ ] **Step 4: Run the core suite**
+- [x] **Step 4: Run the core suite**
 
 Run: `rtk proxy pnpm --filter @saldo/core test`
 Expected: PASS. `accountViews.test.ts` keeps `periodNet` 5000 for «main»: its only flow in October is the salary.
 
-- [ ] **Step 5: Amend the spec and commit**
+- [x] **Step 5: Amend the spec and commit**
 
 In §5.3, replace the bullet that starts with `- **Flows of one account (redesign 3.4):**` (four lines) with:
 

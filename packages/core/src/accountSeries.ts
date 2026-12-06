@@ -125,19 +125,18 @@ export function bankBalanceSeries(input: {
 }
 
 export interface AccountFlows {
-  /** «Entrate»: income on the account and transfers into it. */
+  /** «Entrate»: the income of the account and of its pockets. */
   income: MinorUnits;
-  /** «Uscite»: expenses from the account and transfers out of it. */
+  /** «Uscite»: the expenses of the account and of its pockets. */
   expenses: MinorUnits;
   /** `income − expenses`: «{±x} in questo periodo» on the account row. */
   net: MinorUnits;
 }
 
 /**
- * «Entrate» and «Uscite» of one account (redesign 3.4): the money in and out of it in `range`, up to `today`.
- * Transfers count: this is the account's own flow, not a total (§5.3 keeps transfers out of the totals). A row
- * with `excludeFromTotals` does not count. The account and its pockets are one bank account
- * (`bankAccountIds`), so a move between them is not a flow.
+ * «Entrate» and «Uscite» of one account (redesign 3.4, §5.3): its income and its expenses in `range`, up to `today`.
+ * The account and its pockets are one bank account (`bankAccountIds`), so an expense from a goal counts. Transfers do
+ * not count, in or out: the user decided this on 2026-12-06 (3.6i, U2). A row with `excludeFromTotals` does not count.
  */
 export function accountPeriodFlows(input: {
   accounts: readonly GroupAccount[];
@@ -150,10 +149,11 @@ export function accountPeriodFlows(input: {
   let income = 0;
   let expenses = 0;
   for (const tx of input.txs) {
-    if (tx.excludeFromTotals || tx.date > input.today || !isWithin(input.range, tx.date)) continue;
-    const effect = groupEffect(tx, ids);
-    if (effect > 0) income += effect;
-    else expenses -= effect;
+    if (tx.kind === 'transfer' || tx.excludeFromTotals) continue;
+    if (tx.date > input.today || !isWithin(input.range, tx.date)) continue;
+    if (!ids.has(tx.accountId)) continue;
+    if (tx.kind === 'income') income += tx.amount;
+    else expenses += tx.amount;
   }
   return { income, expenses, net: income - expenses };
 }

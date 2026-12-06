@@ -225,12 +225,13 @@ describe('accountPeriodFlows', () => {
     move('2026-04-06', 20000, 'main', 'save'),
     move('2026-04-07', 7000, 'save', 'main'),
     tx({ date: '2026-04-08', amount: 9000, accountId: 'main', excludeFromTotals: true }),
+    tx({ date: '2026-04-09', amount: 2000, accountId: 'goal' }),
     tx({ date: '2026-04-20', amount: 4000, accountId: 'main' }),
   ];
 
-  it('counts the transfers in and out, and not a move to its own goal (redesign 3.4)', () => {
-    // In: the salary 50 000 and 7 000 back from savings. Out: 3 000 and 20 000 to savings. The excluded row,
-    // the row after today and the row before the period do not count.
+  it('counts the income and the expenses of the account and its goals, and no transfer (3.6i, U2)', () => {
+    // In: the salary 50 000. Out: 3 000 and the 2 000 spent from the goal. The transfers to and from savings, the
+    // move into the goal, the excluded row, the row after today and the row before the period do not count.
     expect(
       accountPeriodFlows({
         accounts: ACCOUNTS,
@@ -239,10 +240,10 @@ describe('accountPeriodFlows', () => {
         range: APRIL,
         today: '2026-04-18',
       }),
-    ).toEqual({ income: 57000, expenses: 23000, net: 34000 });
+    ).toEqual({ income: 50000, expenses: 5000, net: 45000 });
   });
 
-  it('gives a savings account fed by a transfer its «Entrate»', () => {
+  it('gives a savings account that only transfers feed no flows (3.6i, U2)', () => {
     expect(
       accountPeriodFlows({
         accounts: ACCOUNTS,
@@ -251,7 +252,7 @@ describe('accountPeriodFlows', () => {
         range: APRIL,
         today: '2026-04-18',
       }),
-    ).toEqual({ income: 20000, expenses: 7000, net: 13000 });
+    ).toEqual({ income: 0, expenses: 0, net: 0 });
   });
 });
 
