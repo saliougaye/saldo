@@ -2758,7 +2758,7 @@ Then tick Tasks 10–14 (one exact-string edit for each box) and commit the plan
 - Modify: `apps/mobile/src/features/categories/CategorySheet.tsx:273-285`
 - Modify: `apps/mobile/maestro/categories.yaml:144-171`
 
-- [ ] **Step 1: Replace the confirm**
+- [x] **Step 1: Replace the confirm**
 
 Replace the whole of `apps/mobile/src/features/categories/ArchiveCategoryConfirm.tsx`:
 
@@ -2858,7 +2858,7 @@ export function ArchiveCategoryConfirm({
 }
 ```
 
-- [ ] **Step 2: Pass the counts**
+- [x] **Step 2: Pass the counts**
 
 In `apps/mobile/src/features/categories/CategorySheet.tsx`, in `<ArchiveCategoryConfirm …>`, replace the comment and
 the `uses={…}` prop (four lines) with:
@@ -2871,7 +2871,7 @@ the `uses={…}` prop (four lines) with:
 Run: `git grep -n "archiveMoveBody" -- apps/mobile`
 Expected: no output.
 
-- [ ] **Step 3: Update the Maestro flow**
+- [x] **Step 3: Update the Maestro flow**
 
 In `apps/mobile/maestro/categories.yaml`, replace the line
 `- assertVisible: "The 2 transactions of “Sport” move to the category you choose."` with:
@@ -2883,7 +2883,7 @@ In `apps/mobile/maestro/categories.yaml`, replace the line
 
 Maestro cannot run on this machine. Do not run it. Write in «Report» that the flow is updated and not run.
 
-- [ ] **Step 4: Typecheck, test, commit**
+- [x] **Step 4: Typecheck, test, commit**
 
 Run: `rtk proxy pnpm --filter mobile typecheck` and `rtk proxy pnpm --filter mobile test`
 Expected: no `error TS`; PASS.
@@ -2902,7 +2902,7 @@ git commit -m "fix(mobile): the archive confirm counts templates and budgets" -m
 - Modify: `apps/mobile/src/features/recurrences/RecurrencesCard.tsx:17,47-51`, `apps/mobile/app/recurrences.tsx:21,73-77`
 - Modify: `apps/mobile/maestro/edit-recurring-following.yaml:160`
 
-- [ ] **Step 1: Call core `recurrenceTitle`**
+- [x] **Step 1: Call core `recurrenceTitle`**
 
 In each of the three files, remove the import of `recurrenceTitle` from `recurrenceViews` and add `recurrenceTitle`
 to the import of `@saldo/core`. Replace each call:
@@ -2938,7 +2938,7 @@ Then delete the old file: `git rm -- apps/mobile/src/features/recurrences/recurr
 Run: `git grep -n "recurrenceViews" -- apps/mobile`
 Expected: no output.
 
-- [ ] **Step 2: Call core `recurrenceCountAnchor`**
+- [x] **Step 2: Call core `recurrenceCountAnchor`**
 
 In `RecurrenceEditSheet.tsx`, add `recurrenceCountAnchor` to the import of `@saldo/core`, and replace the whole
 `anchorFor` constant with:
@@ -2952,7 +2952,7 @@ In `RecurrenceEditSheet.tsx`, add `recurrenceCountAnchor` to the import of `@sal
 If `nextOccurrence` has no other reader in the file after this change, remove it from the import (`next` at line
 113 still reads it today).
 
-- [ ] **Step 3: The Maestro comment**
+- [x] **Step 3: The Maestro comment**
 
 In `apps/mobile/maestro/edit-recurring-following.yaml`, replace the comment line
 `# 7. The edit sheet. The new series has no row recorded yet, so a new name asks no scope (G4).` with:
@@ -2962,7 +2962,7 @@ In `apps/mobile/maestro/edit-recurring-following.yaml`, replace the comment line
 #    the same series (3.6i, U4): the stop in step 8 deletes the series that this step renamed.
 ```
 
-- [ ] **Step 4: Typecheck, test, commit**
+- [x] **Step 4: Typecheck, test, commit**
 
 Run: `rtk proxy pnpm --filter mobile typecheck` and `rtk proxy pnpm --filter mobile test`
 Expected: no `error TS`; PASS.
@@ -2978,7 +2978,7 @@ git commit -m "refactor(mobile): the title and the count anchor of a series come
 **Files:**
 - Modify: `apps/mobile/src/db/adminService.ts:120-126`
 
-- [ ] **Step 1: Call core `childLookUpdates`**
+- [x] **Step 1: Call core `childLookUpdates`**
 
 In `apps/mobile/src/db/adminService.ts`, add `childLookUpdates` to the import of `@saldo/core`, and replace the block
 
@@ -3003,7 +3003,7 @@ with:
     }
 ```
 
-- [ ] **Step 2: Test and commit**
+- [x] **Step 2: Test and commit**
 
 Run: `rtk proxy pnpm --filter mobile exec jest src/db/adminService.test.ts`
 Expected: PASS (the existing cascade test, if any, covers it; the core test covers the rule).
