@@ -1,5 +1,5 @@
 import type { IconName } from '@saldo/ui';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 import { Card } from '../src/components/Card';
@@ -8,21 +8,21 @@ import { IconBox, ListRow } from '../src/components/ListRow';
 import { Screen } from '../src/components/Screen';
 import { BackButton } from '../src/components/ScreenHeader';
 import { SectionLabel } from '../src/components/SectionLabel';
+import { GroupHead } from '../src/features/accounts/GroupHead';
 import { useAccountWrites } from '../src/features/accounts/useAccountWrites';
-import { GoalCard } from '../src/features/goals/GoalCard';
-import { useGoalText } from '../src/features/goals/useGoalText';
+import { GoalRow } from '../src/features/goals/GoalRow';
 import { useGoalViews } from '../src/features/goals/useGoalViews';
-import { FeaturedTarget } from '../src/features/targets/FeaturedTarget';
+import { HeadLink } from '../src/features/profile/HeadLink';
 import { Text } from '../src/theme/Text';
 import { useTheme } from '../src/theme/ThemeProvider';
 
-/** §6.35. */
+/** §6.35, redesign v2 (mockup `obiettivi`): one card with a row for each open goal, then the closed ones. */
 export default function GoalsScreen() {
   const theme = useTheme();
   const router = useRouter();
+  const { back } = useLocalSearchParams<{ back?: string }>();
   const { views, accounts, loaded } = useGoalViews();
   const writes = useAccountWrites();
-  const text = useGoalText();
   const { t } = useTranslation();
   const closed = accounts.filter(
     (account) => account.type === 'pocket' && account.archivedAt !== null,
@@ -31,20 +31,11 @@ export default function GoalsScreen() {
 
   return (
     <Screen refreshable>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <BackButton />
-        <Text size="display" weight="semibold" tracking="tighter" style={{ flex: 1 }}>
-          {t('goals.title')}
-        </Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('goals.newGoal')}
-          hitSlop={10}
-          onPress={create}
-        >
-          <IconBox name="plus" colour={theme.palette.textMuted} small />
-        </Pressable>
-      </View>
+      {/* «‹ Profilo» from the menu (mockup); the plain disc from Home, which opens it too. */}
+      <BackButton label={back === 'profile' ? t('profile.title') : undefined} />
+      <Text size="display" weight="semibold" tracking="tighter">
+        {t('goals.title')}
+      </Text>
 
       {!loaded ? null : views.length === 0 ? (
         <EmptyState
@@ -55,30 +46,34 @@ export default function GoalsScreen() {
           action={{ label: t('goals.newGoal'), onPress: create }}
         />
       ) : (
-        views.map((view) => (
-          <GoalCard key={view.account.id} reached={view.progress.state === 'reached'}>
-            <FeaturedTarget
-              icon={view.account.icon as IconName}
-              colour={theme.categoryColor(view.account.colorIndex)}
-              name={view.account.name}
-              meta={text.meta(view, true)}
-              amount={view.progress.saved}
-              currency={text.currency}
-              locale={text.locale}
-              of={text.of(view)}
-              ratio={view.progress.ratio}
-              pace={text.pace(view)}
-              tone={text.tone(view)}
-              start={text.ends(view).start}
-              end={text.ends(view).end}
-              sentence={text.sentence(view)}
-              accessibilityLabel={text.label(view)}
-              onPress={() =>
-                router.push({ pathname: '/goal/[id]', params: { id: view.account.id } })
-              }
-            />
-          </GoalCard>
-        ))
+        // One list card (redesign v2, mockup `obiettivi`): the goals live in Conti, and the head leads there.
+        <Card>
+          <GroupHead
+            title={t('goals.title')}
+            trailing={
+              <HeadLink
+                label={t('goals.openInAccounts')}
+                trail="chevR"
+                onPress={() => router.navigate('/(tabs)/accounts')}
+                testID="goals-open-accounts"
+              />
+            }
+          />
+          <View style={{ marginTop: 6 }}>
+            {views.map((view) => (
+              <GoalRow
+                key={view.account.id}
+                view={view}
+                onPress={() =>
+                  router.push({ pathname: '/goal/[id]', params: { id: view.account.id } })
+                }
+              />
+            ))}
+          </View>
+          <Text size="footnote" color="textFaint" style={{ marginTop: 8 }}>
+            {t('goals.alsoInAccounts')}
+          </Text>
+        </Card>
       )}
 
       {closed.length === 0 ? null : (
