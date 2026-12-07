@@ -1,10 +1,17 @@
-import type { Account, AccountDetail, CurrencyCode, LocalDate, Transaction } from '@saldo/core';
+import type {
+  Account,
+  AccountDetail,
+  Category,
+  CurrencyCode,
+  LocalDate,
+  Transaction,
+} from '@saldo/core';
 import { formatDayMonthLong, formatLongDate } from '@saldo/i18n';
 import type { IconName } from '@saldo/ui';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { AmountText } from '../../components/AmountText';
-import { PrimaryButton, SecondaryButton } from '../../components/Button';
+import { PrimaryButton } from '../../components/Button';
 import { IconBox } from '../../components/ListRow';
 import { Screen } from '../../components/Screen';
 import { BackButton } from '../../components/ScreenHeader';
@@ -23,6 +30,7 @@ export function ArchivedAccountView({
   detail,
   archivedOn,
   accounts,
+  categories,
   recent,
   currency,
   onRestore,
@@ -31,6 +39,7 @@ export function ArchivedAccountView({
   detail: AccountDetail;
   archivedOn: LocalDate | null;
   accounts: readonly Account[];
+  categories: readonly Category[];
   recent: readonly Transaction[];
   currency: CurrencyCode;
   onRestore: () => void;
@@ -76,15 +85,20 @@ export function ArchivedAccountView({
           {notes.join(' ')}
         </Text>
       </View>
-      <View style={{ gap: 8 }}>
-        <PrimaryButton
-          testID="account-restore"
-          label={t('accounts.restoreAccount')}
-          onPress={onRestore}
-        />
-        <SecondaryButton label={t('home.allTransactions')} onPress={onSeeAll} />
-      </View>
-      <RecentRows account={account} accounts={accounts} rows={recent} currency={currency} />
+      <PrimaryButton
+        testID="account-restore"
+        label={t('accounts.restoreAccount')}
+        onPress={onRestore}
+      />
+      {/* «Tutte le transazioni ›» under the rows, as on a live account. */}
+      <RecentRows
+        account={account}
+        accounts={accounts}
+        categories={categories}
+        rows={recent}
+        currency={currency}
+        onSeeAll={onSeeAll}
+      />
     </Screen>
   );
 }

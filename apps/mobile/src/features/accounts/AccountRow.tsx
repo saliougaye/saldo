@@ -1,5 +1,5 @@
 import type { CurrencyCode, OverviewRow } from '@saldo/core';
-import { formatDayMonth } from '@saldo/i18n';
+import { formatDayMonth, formatMoneyWhole } from '@saldo/i18n';
 import type { IconName } from '@saldo/ui';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
@@ -34,7 +34,7 @@ export function AccountRow({
   const theme = useTheme();
   const { t } = useTranslation();
   const locale = useAppLocale();
-  const { format: money } = useHiddenMoney();
+  const { format: money, hidden } = useHiddenMoney();
   const { account, balance, charge } = row;
 
   let subtitle: string;
@@ -55,7 +55,12 @@ export function AccountRow({
   const owes = account.type === 'credit_card' && balance < 0;
   const subAmount = owes
     ? t('accounts.toRepay')
-    : t('accounts.periodDelta', { amount: money(row.periodNet, currency, locale, 'always') });
+    : t('accounts.periodDelta', {
+        // In whole units, as the mockup («+340 € nel mese»).
+        amount: hidden
+          ? money(row.periodNet, currency, locale, 'always')
+          : formatMoneyWhole(row.periodNet, currency, locale, 'always'),
+      });
   const label = `${account.name}, ${subtitle}, ${money(balance, currency, locale)}, ${subAmount}`;
 
   return (

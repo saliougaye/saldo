@@ -10,13 +10,13 @@ import { Card } from '../../src/components/Card';
 import { IconBox } from '../../src/components/ListRow';
 import { Screen } from '../../src/components/Screen';
 import { BackButton } from '../../src/components/ScreenHeader';
+import { SectionLabel } from '../../src/components/SectionLabel';
 import { SkeletonList } from '../../src/components/Skeleton';
 import { TargetRing } from '../../src/components/TargetRing';
 import { useDelayed } from '../../src/components/useDelayed';
 import { useSettings } from '../../src/db/hooks';
 import { backTo, useBackLabel } from '../../src/features/accounts/backTo';
 import { DetailHead } from '../../src/features/accounts/DetailHead';
-import { GroupHead } from '../../src/features/accounts/GroupHead';
 import { useArchiveData } from '../../src/features/accounts/useArchiveData';
 import { useHiddenMoney } from '../../src/features/hidden/hiddenAmounts';
 import { MASK } from '../../src/features/hidden/mask';
@@ -57,7 +57,7 @@ export default function ArchiveScreen() {
           minor={item.balance}
           currency={currency}
           locale={locale}
-          color="textMuted"
+          weight="medium"
         />
       ),
       label: `${item.account.name}, ${subtitle}, ${money(item.balance, currency, locale)}`,
@@ -111,25 +111,21 @@ export default function ArchiveScreen() {
       return slow ? <SkeletonList rows={3} label={t('common.loading')} /> : null;
     }
     if (list.count === 0) {
-      return (
-        <Card>
-          <Text color="textMuted">{t('accounts.archiveEmpty')}</Text>
-        </Card>
-      );
+      return <Text color="textMuted">{t('accounts.archiveEmpty')}</Text>;
     }
     return (
       <>
         {list.accounts.length === 0 ? null : (
-          <Card style={{ paddingBottom: 6 }}>
-            <GroupHead title={t('accounts.archived')} />
-            <View style={{ marginTop: 4 }}>{list.accounts.map(accountRow)}</View>
-          </Card>
+          <View style={{ gap: 4 }}>
+            <SectionLabel>{t('accounts.archived')}</SectionLabel>
+            <View>{list.accounts.map(accountRow)}</View>
+          </View>
         )}
         {list.goals.length === 0 ? null : (
-          <Card style={{ paddingBottom: 6 }}>
-            <GroupHead title={t('goals.closedSection')} />
-            <View style={{ marginTop: 4 }}>{list.goals.map(goalRow)}</View>
-          </Card>
+          <View style={{ gap: 4 }}>
+            <SectionLabel>{t('goals.closedSection')}</SectionLabel>
+            <View>{list.goals.map(goalRow)}</View>
+          </View>
         )}
       </>
     );
@@ -138,15 +134,18 @@ export default function ArchiveScreen() {
   return (
     <Screen refreshable>
       <BackButton label={backLabel} />
-      <DetailHead
-        icon={<IconBox name="archive" colour={theme.palette.textMuted} />}
-        name={t('accounts.archiveTitle')}
-        subtitle={list === null ? undefined : t('accounts.archiveCount', { count: list.count })}
-      />
-      <Text size="footnote" color="textMuted">
-        {`${t('accounts.archivedNote')} ${t('accounts.archivedRestoreNote')}`}
-      </Text>
-      {body()}
+      {/* One card: the head, the note, then the two groups under their labels (mockup `archPanel`). */}
+      <Card style={{ gap: 14, backgroundColor: theme.palette.card }}>
+        <DetailHead
+          icon={<IconBox name="archive" colour={theme.palette.textMuted} />}
+          name={t('accounts.archiveTitle')}
+          subtitle={list === null ? undefined : t('accounts.archiveCount', { count: list.count })}
+        />
+        <Text size="footnote" color="textMuted">
+          {`${t('accounts.archivedNote')} ${t('accounts.archivedRestoreNote')}`}
+        </Text>
+        {body()}
+      </Card>
     </Screen>
   );
 }
