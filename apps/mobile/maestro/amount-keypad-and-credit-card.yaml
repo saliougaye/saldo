@@ -74,7 +74,7 @@ name: Amount keypad keys, then a credit card with a debt
     id: "keypad-key-delete"
 - assertVisible: "123"
 
-# 3. The sign key, bottom left. It is hidden from the accessibility tree (the sign tile beside the
+# 3. The sign key, at the end of the bottom row («, 0 −»; redesign v2). It is hidden from the accessibility tree (the sign tile beside the
 #    digits is the switch that assistive technology uses), so Maestro cannot find it by id or by
 #    text. It is tapped by its place on the screen instead. The sign tile reads the state: it is
 #    «Negative», checked or not.
@@ -82,7 +82,7 @@ name: Amount keypad keys, then a credit card with a debt
     text: "Negative"
     checked: false
 - tapOn:
-    point: 14%, 92%
+    point: 64%, 92%
 - assertVisible:
     text: "Negative"
     checked: true
@@ -92,7 +92,7 @@ name: Amount keypad keys, then a credit card with a debt
     text: "Negative"
     checked: false
 - tapOn:
-    point: 14%, 92%
+    point: 64%, 92%
 - assertVisible:
     text: "Negative"
     checked: true

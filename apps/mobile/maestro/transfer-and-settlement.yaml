@@ -48,6 +48,22 @@ name: Transfer between accounts, then pay off a credit card
           notVisible:
             id: "intro-continue"
           timeout: 10000
+# The intro can open late, after the check above, and cover the tabs: tap it away until the tab bar shows.
+- repeat:
+    while:
+      notVisible:
+        id: "tab-index"
+    times: 10
+    commands:
+      - runFlow:
+          when:
+            visible:
+              id: "intro-continue"
+          commands:
+            - tapOn:
+                id: "intro-continue"
+      - waitForAnimationToEnd:
+          timeout: 3000
 - extendedWaitUntil:
     visible:
       id: "tab-index"

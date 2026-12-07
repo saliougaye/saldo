@@ -214,6 +214,10 @@ name: Budget from Home, delete and undo, then overspend it
 
 # ---- 3. A second expense: the budget goes over the limit -------------------------------------
 
+# The toast of the first expense sits over the add bar: wait until it has gone.
+- extendedWaitUntil:
+    notVisible: "Transaction added"
+    timeout: 15000
 - tapOn:
     id: "home-add-bar"
 - extendedWaitUntil:
