@@ -11,10 +11,33 @@ updates:
       minor-and-patch:
         update-types: [minor, patch]
     # Expo, React Native and Next.js move together. Update them by hand with the Expo SDK.
+    # The Expo SDK sets the versions of its modules, of React and of the native libraries. Run
+    # `npx expo install --check` in apps/mobile to see them.
     ignore:
       - dependency-name: expo
         update-types: [version-update:semver-major]
+      - dependency-name: expo-*
+        update-types: [version-update:semver-major]
+      - dependency-name: jest-expo
+        update-types: [version-update:semver-major]
       - dependency-name: react-native
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      # React Native needs an exact React version. Web and mobile share one copy of React and its types.
+      - dependency-name: react
+      - dependency-name: react-dom
+      - dependency-name: react-test-renderer
+      - dependency-name: '@types/react'
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      # The Expo SDK pins these versions exactly.
+      - dependency-name: react-native-reanimated
+      - dependency-name: react-native-worklets
+      - dependency-name: react-native-svg
+      # The Expo SDK allows patch updates of these (`~`).
+      - dependency-name: react-native-screens
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: react-native-safe-area-context
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: lottie-react-native
         update-types: [version-update:semver-major, version-update:semver-minor]
   - package-ecosystem: github-actions
     directory: /
