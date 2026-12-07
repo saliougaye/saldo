@@ -29,7 +29,7 @@ name: Budget from Home, delete and undo, then overspend it
 
 # ---- Onboarding: one account called «Maestro account», no permissions -------------------------
 
-# The welcome screen shows after the mascot's splash: wait for it, or the check below runs on the splash.
+# The welcome screen shows after the splash: wait for it, or the check below runs on the splash.
 - extendedWaitUntil:
     visible:
       id: "welcome-phone"

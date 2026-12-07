@@ -24,7 +24,7 @@ export const dynamic = 'force-dynamic';
 /**
  * §17.1.1: `/login` for a browser with no session. One already signed in has nothing to do here: it goes back to
  * an MCP authorization (§17.4.1), or to its return path (E5), or to `/home`. Redesign 3.7 (E3, E6): the split
- * frame, no Rocky, no email field; the version and the host are the line under the form.
+ * frame, no email field; the version and the host are the line under the form.
  */
 export default async function LoginPage({
   searchParams,

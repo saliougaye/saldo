@@ -1,4 +1,5 @@
 ---
+import Mark from '../components/Mark.astro';
 import { LOCALES } from '../content/index';
 import Base from '../layouts/Base.astro';
 
@@ -8,9 +9,9 @@ const content = LOCALES.en;
 
 <Base content={content} path="/og/" noindex>
   <div class="og" data-theme="dark">
-    <div class="og-brand"><span class="mark"><img src="/brand/rocky-mark.png" alt="" width="56" height="56" /></span>Saldo</div>
+    <div class="og-brand"><span class="mark"><Mark size={36} /></span>Saldo</div>
     <h1 class="display og-title">{content.hero.title}</h1>
     <p class="og-facts">{content.hero.facts.join(' · ')}</p>
-    <img class="og-rocky" src="/brand/rocky.png" alt="" width="300" height="300" />
+    <Mark class="og-mark" size={260} />
   </div>
 </Base>

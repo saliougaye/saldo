@@ -479,49 +479,6 @@ export const emptyState = {
   bodyMaxWidth: 280,
 } as const;
 
-/**
- * Rocky (§13 *Mascot*, D26). Sizes in pt. He peeks from a window clipped at an edge: `…Window`
- * is how much of him shows above it, and he rises `peekFromRatio` of his height to get there.
- */
-export const mascot = {
-  /**
-   * Transparent margin above the coin on his head, cut away. `success` catches him mid-hop, so its
-   * coin sits highest (2.3% of the kit's canvas); `idle` keeps a sliver more above it.
-   */
-  trimTop: 0.02,
-  /** Over the back of the ghost stack: from his coin to below his chin. */
-  emptySize: 95,
-  emptyWindow: 60,
-  /**
-   * How far the window runs into the stack's box. The tilt puts the ghosts' visible top edge well
-   * below the box's top, so this is measured on device, not derived.
-   */
-  emptyOverlap: 41,
-  /** Starts while the back ghosts settle; lands after the whole stack (`enterMs` + 2 staggers). */
-  emptyDelayMs: 240,
-  /** Over a reached goal's card, near its trailing corner. */
-  cardSize: 76,
-  cardWindow: 48,
-  cardInset: 18,
-  peekFromRatio: 0.62,
-  peekMs: 520,
-  /** Whole, in the close sheet of a reached goal. */
-  celebrateSize: 124,
-  celebrateMs: 560,
-  celebrateFromScale: 0.9,
-  celebrateFromY: 14,
-  /** Waving above the welcome's title (§6.29 step 0). */
-  welcomeSize: 120,
-  /** Asleep in place of the lock screen's icon (§6.32). */
-  lockSize: 136,
-  /** Waiting in place of the spinner of a long, labelled load. */
-  loadingSize: 104,
-  /** Above a failed import's or restore's message: small, the words carry it. */
-  errorSize: 64,
-  /** The app's only overshoot, kept for the one moment worth celebrating. */
-  overshootEasing: [0.34, 1.36, 0.64, 1] as const,
-} as const;
-
 export const gestures = {
   swipeActionThreshold: 70,
   swipeMaxTravel: 120,

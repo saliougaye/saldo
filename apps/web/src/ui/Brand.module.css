@@ -4,15 +4,16 @@
   gap: 10px;
 }
 
-/* The app icon's Rocky on transparent, over `raised`: it reads in both themes (D2). */
+/* The mark in the text colour, over `raised`: it reads in both themes. */
 .mark {
   flex: none;
+  display: grid;
+  place-items: center;
   width: 32px;
   height: 32px;
   border-radius: var(--radius-icon-box);
-  background:
-    url("/brand/rocky-mark.png") center / 100% 100% no-repeat,
-    var(--color-raised);
+  background: var(--color-raised);
+  color: var(--color-text);
 }
 
 .name {

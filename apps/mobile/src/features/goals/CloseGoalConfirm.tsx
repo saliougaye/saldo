@@ -1,9 +1,7 @@
 import type { GoalView } from '@saldo/core';
-import { mascot } from '@saldo/ui';
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
-import { MascotCelebrate } from '../../components/Mascot';
 import { Text } from '../../theme/Text';
 import { useTheme } from '../../theme/ThemeProvider';
 import { useGoalText } from './useGoalText';
@@ -12,8 +10,8 @@ type Choice = 'free' | 'spent';
 
 /**
  * «Chiudi obiettivo» (redesign 3.5, D6, §6.38): what happens to the money set aside. «Tornano liberi» returns it to
- * the account; «Li ho spesi» opens the expense form, filled in. An empty goal only confirms. A reached goal opens
- * with Rocky celebrating (§13). The confirm stays off until a choice.
+ * the account; «Li ho spesi» opens the expense form, filled in. An empty goal only confirms. The confirm stays off
+ * until a choice.
  */
 export function CloseGoalConfirm({
   visible,
@@ -98,11 +96,6 @@ export function CloseGoalConfirm({
       }}
       onCancel={onCancel}
     >
-      {view.progress.state === 'reached' ? (
-        <View style={{ alignItems: 'center' }}>
-          <MascotCelebrate size={mascot.celebrateSize} />
-        </View>
-      ) : null}
       <Text size="footnote" color="textMuted">
         {funded ? t('goals.closeQuestion', { amount }) : t('goals.closeEmpty')}
       </Text>

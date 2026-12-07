@@ -1,10 +1,9 @@
-import { mascot } from '@saldo/ui';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import { BrandMark } from '../../src/components/BrandMark';
 import { Card } from '../../src/components/Card';
 import { IconBox, ListRow } from '../../src/components/ListRow';
-import { Mascot } from '../../src/components/Mascot';
 import { Screen } from '../../src/components/Screen';
 import { CHUNK, StepChunk, StepHeader } from '../../src/features/onboarding/StepHeader';
 import { Text } from '../../src/theme/Text';
@@ -25,8 +24,7 @@ export default function Welcome() {
 
   return (
     <Screen>
-      {/* §13 *Mascot*: he greets once, then holds the wave. */}
-      <Mascot state="wave" size={mascot.welcomeSize} style={{ alignSelf: 'flex-start' }} />
+      <BrandMark size={48} />
       <StepHeader
         back={false}
         title={t('onboarding.welcomeTitle')}

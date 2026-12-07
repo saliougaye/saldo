@@ -307,16 +307,14 @@ img {
   letter-spacing: var(--tracking-tighter);
 }
 .brand .mark {
+  display: grid;
+  place-items: center;
   width: 28px;
   height: 28px;
   border-radius: var(--radius-icon-box);
   background: var(--color-raised);
-  overflow: hidden;
+  color: var(--color-text);
   flex: none;
-}
-.brand .mark img {
-  width: 100%;
-  height: 100%;
 }
 .nav-links {
   display: flex;
@@ -2121,11 +2119,12 @@ html[data-theme="dark"] .theme-toggle .t-dark {
   letter-spacing: var(--tracking-tighter);
 }
 .og-brand .mark {
+  display: grid;
+  place-items: center;
   width: 56px;
   height: 56px;
   border-radius: var(--radius-card);
   background: var(--color-raised);
-  overflow: hidden;
 }
 .og-title {
   max-width: 13ch;
@@ -2135,10 +2134,9 @@ html[data-theme="dark"] .theme-toggle .t-dark {
   font-size: var(--font-size-title);
   color: var(--color-text-muted);
 }
-.og-rocky {
+.og-mark {
   position: absolute;
-  right: 40px;
-  bottom: -40px;
-  width: 300px;
-  height: 300px;
+  right: 56px;
+  bottom: 56px;
+  color: var(--color-raised);
 }

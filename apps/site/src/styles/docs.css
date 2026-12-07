@@ -138,7 +138,7 @@ h1#_top {
   color: var(--color-text);
 }
 
-/* The site title: the Rocky mark and «Saldo», as in the nav of the landing page. */
+/* The site title: the mark and «Saldo», as in the nav of the landing page. */
 .docs-brand {
   display: flex;
   align-items: center;
@@ -148,8 +148,13 @@ h1#_top {
   font-weight: var(--font-weight-semibold);
   text-decoration: none;
 }
-.docs-brand img {
+.docs-mark {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
   border-radius: var(--radius-icon-box);
+  background: var(--color-raised);
 }
 
 /* Icons from `@saldo/ui` (Icon.astro). The landing page styles them in `global.css`. */

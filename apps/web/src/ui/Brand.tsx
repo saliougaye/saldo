@@ -1,12 +1,14 @@
 import styles from './Brand.module.css';
+import { BrandMark } from './BrandMark';
 
 /** The wordmark, and the instance's own name beside it (`WEBAUTHN_RP_NAME`) so a person with an
  * invite can see whose server they are on. */
 export function Brand({ instanceName }: { instanceName?: string }) {
   return (
     <div className={styles.brand}>
-      {/* Rocky, cut to his head (D2): a 64px PNG drawn at 32px. Decorative: «Saldo» follows. */}
-      <span className={styles.mark} aria-hidden="true" />
+      <span className={styles.mark}>
+        <BrandMark size={20} />
+      </span>
       <span className={styles.name}>Saldo</span>
       {instanceName === undefined ? null : (
         <span className={styles.instance}>· {instanceName}</span>

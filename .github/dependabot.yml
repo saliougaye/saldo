@@ -37,8 +37,6 @@ updates:
         update-types: [version-update:semver-major, version-update:semver-minor]
       - dependency-name: react-native-safe-area-context
         update-types: [version-update:semver-major, version-update:semver-minor]
-      - dependency-name: lottie-react-native
-        update-types: [version-update:semver-major, version-update:semver-minor]
   - package-ecosystem: github-actions
     directory: /
     schedule:
