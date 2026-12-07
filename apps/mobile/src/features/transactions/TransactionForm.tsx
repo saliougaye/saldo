@@ -836,7 +836,8 @@ export function TransactionForm({
             alignSelf: 'center',
             width: 36,
             height: 4,
-            marginTop: -4,
+            // Inside the scroll view: a negative margin put it above the content's top, where it was clipped.
+            marginBottom: -6,
             borderRadius: 2,
             backgroundColor: theme.palette.track,
           }}
