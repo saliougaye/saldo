@@ -96,7 +96,7 @@ name: Tags - create, rename, merge with undo, delete
 #    rename would change. The confirm stays off until a target is picked.
 - tapOn: "Regalo.*"
 - extendedWaitUntil:
-    visible: "The 3 transactions that carry it show the new name."
+    visible: "Used on 3 transactions, .*\\. Renaming it changes them all\\."
     timeout: 10000
 - tapOn:
     id: "tag-merge"

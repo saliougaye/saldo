@@ -30,7 +30,7 @@ export default function EditTag() {
   if (shown === undefined) return <NotFoundScreen />;
   return (
     <>
-      <TagSheet tag={shown.tag} uses={shown.uses} />
+      <TagSheet tag={shown.tag} uses={shown.uses} spent={shown.spent} />
       {/* A modal route is its own native window, which the root layout's cover cannot reach. */}
       <PrivacyOverlay />
     </>

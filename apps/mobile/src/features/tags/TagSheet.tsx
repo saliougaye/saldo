@@ -6,7 +6,7 @@ import { View } from 'react-native';
 import { SecondaryButton } from '../../components/Button';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { ErrorNote } from '../../components/ErrorNote';
-import { ChipGroup, LiveSummary, SheetRoute } from '../../components/form';
+import { ChipGroup, LiveSummary, RichLine, SheetRoute } from '../../components/form';
 import { TextField } from '../../components/TextField';
 import { useToast } from '../../components/Toast';
 import {
@@ -19,15 +19,19 @@ import {
 } from '../../db/adminService';
 import { db } from '../../db/client';
 import { useRepositories } from '../../db/DatabaseProvider';
-import { useTagsQuery } from '../../db/hooks';
+import { useSettings, useTagsQuery } from '../../db/hooks';
+import { useAppLocale } from '../../i18n/useAppLocale';
 import { useLeaveGone } from '../../navigation/leave';
 import { Text } from '../../theme/Text';
+import { useHiddenMoney } from '../hidden/hiddenAmounts';
 
 export interface TagSheetProps {
   /** Null for «Nuovo tag». */
   tag: Tag | null;
   /** The live transactions that carry the tag (core `tagListView`): the notes of the rename, merge and delete. */
   uses: number;
+  /** What those transactions spent (`useTagList`): the box of an edit says it beside the count. */
+  spent: number;
 }
 
 /**
@@ -35,13 +39,16 @@ export interface TagSheetProps {
  * edit also merges the tag into another one or deletes it, each behind a confirm and with «Annulla» in the toast
  * (D4). The writes rewrite the recurrence templates too (F11).
  */
-export function TagSheet({ tag, uses }: TagSheetProps) {
+export function TagSheet({ tag, uses, spent }: TagSheetProps) {
   const router = useRouter();
   const leaveGone = useLeaveGone();
   const { t } = useTranslation();
   const toast = useToast();
   const repos = useRepositories();
   const { rows: tags } = useTagsQuery();
+  const { format } = useHiddenMoney();
+  const locale = useAppLocale();
+  const currency = useSettings()?.currency ?? 'EUR';
   const [name, setName] = useState(tag?.name ?? '');
   const [confirm, setConfirm] = useState<'merge' | 'delete' | null>(null);
   const [targetId, setTargetId] = useState<string | null>(null);
@@ -144,7 +151,16 @@ export function TagSheet({ tag, uses }: TagSheetProps) {
       </View>
 
       {tag === null || uses === 0 ? null : (
-        <LiveSummary>{t('tags.renameNote', { count: uses })}</LiveSummary>
+        // How much the tag carries, and what a rename touches (mockup `f-tag`).
+        <LiveSummary>
+          <RichLine
+            message={{
+              key: 'tags.usageNote',
+              vars: { amount: format(spent, currency, locale) },
+              count: uses,
+            }}
+          />
+        </LiveSummary>
       )}
 
       {tag === null ? null : (
