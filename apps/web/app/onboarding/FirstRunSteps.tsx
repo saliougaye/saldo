@@ -278,6 +278,7 @@ export function AccountStep({
         <ChoiceTiles
           label={t('onboarding.accountType')}
           columns={2}
+          inline
           selected={accountType}
           onSelect={onType}
           tiles={FIRST_RUN_ACCOUNT_TYPES.map((type) => ({

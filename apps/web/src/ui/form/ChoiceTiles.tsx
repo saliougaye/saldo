@@ -17,7 +17,7 @@ export interface ChoiceTile<V extends string> {
 /**
  * Tiles that pick one value (mockup `.kind` and `.ptile`): the period kind in Preferenze and in the first run, the
  * account type of «Nuovo conto» and of the first run. `columns` is 2, 3 or 4 on the desktop; the phone uses at
- * most 2.
+ * most 2. `inline` puts the icon beside the title, one row high (mockup `.xtype`: the first-run account step).
  */
 export function ChoiceTiles<V extends string>({
   label,
@@ -25,12 +25,14 @@ export function ChoiceTiles<V extends string>({
   selected,
   onSelect,
   columns = 3,
+  inline = false,
 }: {
   label: string;
   tiles: readonly ChoiceTile<V>[];
   selected: V | null;
   onSelect: (value: V) => void;
   columns?: 2 | 3 | 4;
+  inline?: boolean;
 }) {
   return (
     <div
@@ -46,7 +48,7 @@ export function ChoiceTiles<V extends string>({
           type="button"
           role="radio"
           aria-checked={tile.value === selected}
-          className={styles.tile}
+          className={inline ? `${styles.tile} ${styles.tileInline}` : styles.tile}
           onClick={() => onSelect(tile.value)}
         >
           {tile.icon === undefined ? (

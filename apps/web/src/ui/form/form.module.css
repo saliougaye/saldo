@@ -504,6 +504,22 @@
   font-weight: var(--font-weight-semibold);
 }
 
+/* The icon beside the title, one row high (mockup `.xtype`). */
+.tileInline {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+}
+
+.tileInline .tileIcon {
+  margin-bottom: 0;
+}
+
+.tileInline .tileTitle {
+  font-weight: var(--font-weight-medium);
+}
+
 .tileNote {
   font-size: var(--font-size-choice-note);
   line-height: 1.35;
