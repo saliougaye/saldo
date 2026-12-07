@@ -94,4 +94,21 @@ describe('period router', () => {
       null,
     ]);
   });
+
+  it('lists the years with data, each with the spending of its months', async () => {
+    const a = await createTestSession(harness.db, 'Ada');
+    await seedOnboarded(harness.db, a.userId);
+    const asA = await callerFor(a.bearer);
+    await asA.profile.preferences.save({ key: 'periodKind', value: 'year' });
+    await asA.transactions.save(expense('2025-03-10', '10'));
+    await asA.transactions.save(expense('2026-09-28', '48.2'));
+
+    const page = await asA.period.picker({ year: 2026, month: 9 });
+    expect(page.periods.map((period) => [period.start, period.spent])).toEqual([
+      ['2025-01-01', 1000],
+      ['2026-01-01', 4820],
+    ]);
+    expect(page.periods[0]?.months?.[2]).toBe(1000);
+    expect(page.periods[1]?.months?.[8]).toBe(4820);
+  });
 });
