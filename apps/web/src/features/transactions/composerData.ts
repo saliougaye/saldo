@@ -28,7 +28,7 @@ export interface ComposerData {
     parentId: string | null;
   }[];
   tags: { id: string; name: string }[];
-  /** The account of the newest transaction, or the first live account. */
+  /** The account of the newest expense or income, or the first live account. */
   defaultAccountId: string | null;
   /** The quick chips of the bar: `recentPayees(data.transactions, today)`. */
   recent: PayeeSuggestion[];
@@ -87,8 +87,10 @@ export function composerData(scope: FinanceScope): ComposerData {
             parentId: parents.get(category.id) ?? null,
           }));
   const offered = new Set(accounts.map((account) => account.id));
+  // A transfer does not say where the user spends: a goal top-up or a move out of savings is often the
+  // newest row, and it would make a savings account the default of a new expense.
   const newest = [...data.transactions]
-    .filter((tx) => tx.date <= today && offered.has(tx.accountId))
+    .filter((tx) => tx.kind !== 'transfer' && tx.date <= today && offered.has(tx.accountId))
     .sort(newestFirst)[0];
   const from = addDays(today, -HISTORY_DAYS);
   return {

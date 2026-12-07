@@ -122,6 +122,36 @@ describe('transactions router', () => {
     expect(data.recent.map((payee) => payee.description)).toEqual(['Esselunga']);
   });
 
+  // Bug (visual review §5): a goal top-up or a transfer out of savings is the newest row, so the composer
+  // picked the savings account for a new expense. The default skips transfers.
+  it('the composer default account skips a newer transfer', async () => {
+    const session = await onboarded();
+    const caller = await callerFor(session.bearer);
+    const transfer = {
+      ...expense,
+      kind: 'transfer' as const,
+      buffer: '10',
+      categoryId: null,
+      description: '',
+    };
+    // Fund the savings account first, so the newest transfer does not overdraw it.
+    await caller.transactions.save({
+      ...transfer,
+      date: '2026-09-20',
+      accountId: 'acc-main',
+      toAccountId: 'acc-savings',
+    });
+    await caller.transactions.save(expense);
+    await caller.transactions.save({
+      ...transfer,
+      date: '2026-09-29',
+      accountId: 'acc-savings',
+      toAccountId: 'acc-main',
+    });
+    const data = await (await callerFor(session.bearer)).transactions.composer();
+    expect(data.defaultAccountId).toBe('acc-main');
+  });
+
   it('the facets name the accounts, the tags and the categories of the user', async () => {
     const session = await onboarded();
     const caller = await callerFor(session.bearer);
