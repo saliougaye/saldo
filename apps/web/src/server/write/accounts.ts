@@ -2,6 +2,7 @@ import {
   ACCOUNT_TYPES,
   type Account,
   accountBalances,
+  accountFormBalance,
   accountFormFrom,
   accountMissingForSave,
   accountTypeChangeAllowed,
@@ -100,7 +101,11 @@ export async function saveAccount(
           ? undefined
           : accountFormFrom(
               existing,
-              accountBalances(data.accounts, data.transactions, today).get(existing.id) ?? 0,
+              accountFormBalance(
+                data.accounts,
+                accountBalances(data.accounts, data.transactions, today),
+                existing.id,
+              ),
               minorDigits,
             ).buffer;
       if (input.buffer !== null && !signedBufferOk(input.buffer, minorDigits, stored)) {
@@ -127,6 +132,7 @@ export async function saveAccount(
             ? (existing?.openingBalance ?? 0)
             : openingBalanceFrom({ buffer: input.buffer }, minorDigits, {
                 accountId: existing?.id ?? null,
+                accounts: data.accounts,
                 txs: data.transactions,
                 today,
               }),

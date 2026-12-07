@@ -3,12 +3,12 @@ import {
   ACCOUNT_TREND_MONTHS,
   ACCOUNT_TYPES,
   type AccountFormValues,
-  type AccountRef,
   type AccountsOverview,
   type AccountType,
   type ArchiveList,
   accountBalances,
   accountDetailView,
+  accountFormBalance,
   accountFormFrom,
   accountsOverview,
   applyGoalPreset,
@@ -19,6 +19,7 @@ import {
   canArchiveAccount,
   emergencyFundTarget,
   emptyAccountForm,
+  type FormAccountRef,
   type GoalFormValues,
   type GoalPreset,
   type GoalProgress,
@@ -701,7 +702,7 @@ export interface FormSection {
     colorIndex: number;
   }[];
   /** `accountDraftTotals`. */
-  refs: AccountRef[];
+  refs: FormAccountRef[];
   balances: Record<string, number>;
   /** «Archivia conto» only when the account holds no open goal (§5.14). */
   canArchive: boolean;
@@ -729,7 +730,7 @@ export function formSection(scope: FinanceScope, id: string | null): FormSection
     initial:
       editing === undefined
         ? emptyAccountForm()
-        : accountFormFrom(editing, balances.get(editing.id) ?? 0, minorDigits),
+        : accountFormFrom(editing, accountFormBalance(data.accounts, balances, editing.id), minorDigits),
     accounts: data.accounts
       .filter((row) => !isPocket(row) && row.archivedAt === null)
       .map((row) => ({
@@ -748,6 +749,7 @@ export function formSection(scope: FinanceScope, id: string | null): FormSection
       archivedAt: row.archivedAt,
       creditCloseDay: row.creditCloseDay,
       creditChargeDay: row.creditChargeDay,
+      parentAccountId: row.parentAccountId ?? null,
     })),
     balances: Object.fromEntries(balances),
     canArchive: editing !== undefined && canArchiveAccount(data.accounts, editing.id),

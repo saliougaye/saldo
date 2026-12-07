@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { AccountRef } from '../accounts';
+import { type AccountRef, accountBalances } from '../accounts';
 import { accountSchema } from '../entities';
 import {
   accountDraftTotals,
+  accountFormBalance,
   accountFormForType,
   accountFormFrom,
   accountFormMissing,
@@ -11,6 +12,7 @@ import {
   bufferOfDebt,
   debtOfBuffer,
   emptyAccountForm,
+  openingBalanceForBank,
   openingBalanceFrom,
 } from './accountForm';
 
@@ -44,7 +46,12 @@ describe('a negative balance', () => {
 
   it('is stored below zero on a new account', () => {
     const values = { ...emptyAccountForm(), buffer: '-412.35' };
-    expect(openingBalanceFrom(values, 2, { accountId: null, txs: [], today: '2026-09-17' })).toBe(
+    expect(openingBalanceFrom(values, 2, {
+        accountId: null,
+        accounts: [],
+        txs: [],
+        today: '2026-09-17',
+      })).toBe(
       -41235,
     );
   });
@@ -70,8 +77,8 @@ describe('account form', () => {
       },
     ];
     // current 42.00 = opening + 5.00 income  ->  opening 37.00
-    expect(openingBalanceFrom(values, 2, { accountId: 'a1', txs, today: '2026-03-01' })).toBe(3700);
-    expect(openingBalanceFrom(values, 2, { accountId: null, txs, today: '2026-03-01' })).toBe(4200);
+    expect(openingBalanceFrom(values, 2, { accountId: 'a1', accounts: [], txs, today: '2026-03-01' })).toBe(3700);
+    expect(openingBalanceFrom(values, 2, { accountId: null, accounts: [], txs, today: '2026-03-01' })).toBe(4200);
   });
 });
 
@@ -196,5 +203,67 @@ describe('accountFormFrom of a card with no days (review 3.5, regression)', () =
       creditCloseDay: null,
       creditChargeDay: null,
     });
+  });
+});
+
+describe('«Saldo di oggi» of an account that holds goals (regression: the form left out the goal money)', () => {
+  const ref = (
+    id: string,
+    openingBalance: number,
+    patch: Partial<AccountRef & { parentAccountId: string | null }> = {},
+  ) => ({
+    id,
+    type: 'savings' as const,
+    openingBalance,
+    includeInSpendable: false,
+    archivedAt: null,
+    creditCloseDay: null,
+    creditChargeDay: null,
+    parentAccountId: null,
+    ...patch,
+  });
+  // «Risparmi» shows 6.000 € in the list: 3.300 € of its own and 2.700 € in two open goals.
+  const accounts = [
+    ref('sav', 330000),
+    ref('g1', 200000, { type: 'pocket', parentAccountId: 'sav' }),
+    ref('g2', 70000, { type: 'pocket', parentAccountId: 'sav' }),
+    ref('closed', 0, { type: 'pocket', parentAccountId: 'sav', archivedAt: '2026-05-01' }),
+    ref('main', 100000, { type: 'checking', includeInSpendable: true }),
+  ];
+  const balances = accountBalances(accounts, [], '2026-12-07');
+
+  it('shows the balance of the account list, goals included', () => {
+    expect(accountFormBalance(accounts, balances, 'sav')).toBe(600000);
+    expect(accountFormBalance(accounts, balances, 'main')).toBe(100000);
+  });
+
+  it('stores an unchanged balance as the same opening balance', () => {
+    const values = { buffer: '6000' };
+    expect(
+      openingBalanceFrom(values, 2, { accountId: 'sav', accounts, txs: [], today: '2026-12-07' }),
+    ).toBe(330000);
+  });
+
+  it('keeps the goal money when the user types a new bank balance', () => {
+    expect(
+      openingBalanceForBank({
+        accountId: 'sav',
+        accounts,
+        currentBalance: 650000,
+        txs: [],
+        today: '2026-12-07',
+      }),
+    ).toBe(380000);
+  });
+
+  it('counts the typed bank balance once in the live totals', () => {
+    const totals = accountDraftTotals({
+      accounts,
+      balances,
+      id: 'sav',
+      values: { buffer: '6500', includeInSpendable: false },
+      minorDigits: 2,
+    });
+    expect(totals.netWorth).toEqual({ before: 700000, after: 750000 });
   });
 });

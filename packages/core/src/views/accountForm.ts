@@ -1,6 +1,7 @@
-import { openingBalanceForCurrent } from '../accountSeries';
+import { type OpeningBalanceInput, openingBalanceForCurrent } from '../accountSeries';
 import {
   type AccountRef,
+  accountBalances,
   netWorth,
   paymentAccountCandidates,
   SAVINGS_TYPES,
@@ -13,6 +14,7 @@ import {
   type MinorUnits,
   minorToAmountBuffer,
 } from '../money';
+import { bankBalance } from '../pockets';
 
 /** A pocket is a goal (§5.14): made by the goal form, never picked as a type. */
 export const ACCOUNT_TYPES = accountTypeSchema.options.filter((type) => type !== 'pocket');
@@ -81,23 +83,64 @@ export function accountFormFrom(
   };
 }
 
+/** An account with what the form needs to find its goals (§5.14): pockets carry their `parentAccountId`. */
+export type FormAccountRef = AccountRef & { parentAccountId?: string | null };
+
+/**
+ * «Saldo di oggi» of «Modifica conto» (§5.14, §6.22): what the bank shows, the money set aside for the open goals
+ * included. It is the balance of the account list. `balances` are `accountBalances` of today. Regression: the form
+ * showed the account's own balance, without the goal money.
+ */
+export function accountFormBalance(
+  accounts: readonly FormAccountRef[],
+  balances: ReadonlyMap<string, MinorUnits>,
+  accountId: string,
+): MinorUnits {
+  return bankBalance(accounts, balances, accountId);
+}
+
+/** The money of the open goals inside `accountId`: the part of the bank balance that is not the account's own. */
+function goalMoneyIn(
+  accounts: readonly FormAccountRef[],
+  balances: ReadonlyMap<string, MinorUnits>,
+  accountId: string,
+): MinorUnits {
+  return bankBalance(accounts, balances, accountId) - (balances.get(accountId) ?? 0);
+}
+
+/**
+ * The `openingBalance` to store when the user types a new bank balance (`accountFormBalance`): the goals keep their
+ * money, and the account's own balance takes the rest.
+ */
+export function openingBalanceForBank(
+  input: OpeningBalanceInput & { accounts: readonly FormAccountRef[] },
+): MinorUnits {
+  const balances = accountBalances(input.accounts, input.txs, input.today);
+  return openingBalanceForCurrent({
+    ...input,
+    currentBalance: input.currentBalance - goalMoneyIn(input.accounts, balances, input.accountId),
+  });
+}
+
 /**
  * The opening balance to store for what the user typed (§6.22). In edit mode the amount is the
- * *current* balance, so it is turned back into an opening balance.
+ * *current* bank balance (`accountFormBalance`), so it is turned back into an opening balance.
  */
 export function openingBalanceFrom(
   values: Pick<AccountFormValues, 'buffer'>,
   minorDigits: MinorDigits,
   context: {
     accountId: string | null;
-    txs: Parameters<typeof openingBalanceForCurrent>[0]['txs'];
+    accounts: readonly FormAccountRef[];
+    txs: OpeningBalanceInput['txs'];
     today: string;
   },
 ): number {
   const current = amountBufferToMinor(values.buffer, minorDigits);
   if (context.accountId === null) return current;
-  return openingBalanceForCurrent({
+  return openingBalanceForBank({
     accountId: context.accountId,
+    accounts: context.accounts,
     currentBalance: current,
     txs: context.txs,
     today: context.today,
@@ -213,7 +256,7 @@ const DRAFT_ID = '__draft__';
  * the whole balance again on an edit; that is wrong). `balances` are `accountBalances` of today.
  */
 export function accountDraftTotals(input: {
-  accounts: readonly AccountRef[];
+  accounts: readonly FormAccountRef[];
   balances: ReadonlyMap<string, MinorUnits>;
   /** Null for a new account. */
   id: string | null;
@@ -233,7 +276,8 @@ export function accountDraftTotals(input: {
   };
   const withDraft = [...accounts.filter((account) => account.id !== id), draft];
   const after = new Map(balances);
-  after.set(id, amountBufferToMinor(values.buffer, input.minorDigits));
+  // The buffer is the bank balance (`accountFormBalance`): the goals inside the account keep their own money.
+  after.set(id, amountBufferToMinor(values.buffer, input.minorDigits) - goalMoneyIn(accounts, balances, id));
   return {
     included: values.includeInSpendable,
     spendable: {

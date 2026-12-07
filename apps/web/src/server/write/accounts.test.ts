@@ -73,6 +73,26 @@ describe('saveAccount — edit', () => {
     expect((await accounts()).find((a) => a.id === 'acc-main')?.openingBalance).toBe(51000);
   });
 
+  it('reads «Saldo di oggi» as the bank balance, goal money included (regression: the form left it out)', async () => {
+    await onboarded();
+    // acc-main: 1000.00, of which 200.00 go to a goal. The list and the form both show 1000.00.
+    const goal = await saveGoal(
+      harness.db,
+      userId,
+      { ...goalInput, savedBuffer: '200' },
+      FIXTURE_NOW,
+    );
+    expect(goal.ok).toBe(true);
+    const unchanged = await saveAccount(
+      harness.db,
+      userId,
+      { ...cash, id: 'acc-main', type: 'checking', name: 'Conto', buffer: '1000' },
+      FIXTURE_NOW,
+    );
+    expect(unchanged).toEqual({ ok: true, id: 'acc-main' });
+    expect((await accounts()).find((a) => a.id === 'acc-main')?.openingBalance).toBe(100000);
+  });
+
   it('never edits a pocket through the account form', async () => {
     await onboarded();
     const goal = await saveGoal(harness.db, userId, goalInput, FIXTURE_NOW);
