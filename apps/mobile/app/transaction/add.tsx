@@ -502,17 +502,31 @@ export default function AddTransaction() {
           {pick === 'date' ? (
             <PickCard>
               <View style={{ gap: 8, padding: 4 }}>
-                <ChipGroup
-                  options={dateChoices(today).map((choice) => ({
-                    value: choice.date,
-                    label: t(`txForm.${choice.key}`),
-                  }))}
-                  selected={[values.date]}
-                  onToggle={(date: LocalDate) => {
-                    set({ date });
-                    setPick(null);
-                  }}
-                />
+                {/* «Oggi / Ieri», and the current period beside them: under the calendar it fell behind the keypad
+                    once the chip row above stayed in view (round 2 R5). */}
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <ChipGroup
+                    options={dateChoices(today).map((choice) => ({
+                      value: choice.date,
+                      label: t(`txForm.${choice.key}`),
+                    }))}
+                    selected={[values.date]}
+                    onToggle={(date: LocalDate) => {
+                      set({ date });
+                      setPick(null);
+                    }}
+                  />
+                  <Text
+                    size="figureNote"
+                    color="textMuted"
+                    numberOfLines={2}
+                    style={{ flex: 1, textAlign: 'right' }}
+                  >
+                    {t('web.composer.currentPeriod', {
+                      range: formatCycleRange(periodContaining(def, today), locale, today),
+                    })}
+                  </Text>
+                </View>
                 <View style={{ height: 1, backgroundColor: theme.palette.border }} />
                 <Calendar
                   value={values.date}
@@ -524,12 +538,6 @@ export default function AddTransaction() {
                     setPick(null);
                   }}
                 />
-                <View style={{ height: 1, backgroundColor: theme.palette.border }} />
-                <Text size="figureNote" color="textMuted">
-                  {t('web.composer.currentPeriod', {
-                    range: formatCycleRange(periodContaining(def, today), locale, today),
-                  })}
-                </Text>
               </View>
             </PickCard>
           ) : null}
