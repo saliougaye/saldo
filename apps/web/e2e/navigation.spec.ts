@@ -71,7 +71,7 @@ test.describe('Navigation', () => {
     await expect(page).toHaveURL(/\/transactions$/);
     await expect(page.getByText(currentLabel, { exact: true }).first()).toBeVisible();
 
-    // A reload of a period link draws that period: the URL holds it, not the history.
+    // A new load of a period link draws that period: the URL holds it, not the history.
     await page.goto(`/transactions?p=${closed.start}`);
     await expect(page.getByText(closedLabel, { exact: true }).first()).toBeVisible();
     await member.context.close();

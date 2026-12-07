@@ -1,22 +1,23 @@
 'use client';
 
-import { periodContaining, shiftPeriod } from '@saldo/core';
+import { FORECAST_PERIODS, periodContaining, shiftPeriod } from '@saldo/core';
 import { formatPeriodRange } from '@saldo/i18n/format';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'next/navigation';
+import { useEffect } from 'react';
 import { useFrame } from '../../../src/client/frame';
 import { useTRPC } from '../../../src/client/trpc';
 import { PERIOD_PARAM, periodFromParam } from '../../../src/features/period/periodParams';
 import type { StatsMessages } from '../../../src/i18n/statsMessages';
 import { BrowserSections } from '../../../src/ui/AsyncSection';
 import { CATEGORY_PARAM, LEGACY_CATEGORY_PARAM } from './categoryParam';
-import { StatsView } from './StatsView';
+import { prefetchStats, StatsView } from './StatsView';
 
 /**
- * Until `stats.reach` answers, a `?p=` up to this many periods ahead is kept: a link to a forecast period must
- * not fall back to today while the query runs. The answer then narrows it (spec 2026-12-07 §03).
+ * Until `stats.reach` answers, a `?p=` up to the forecast's limit is kept: a link to a forecast period must not
+ * fall back to today while the query runs. The answer then narrows it (spec 2026-12-07 §03).
  */
-const UNKNOWN_REACH = 12;
+const UNKNOWN_REACH = FORECAST_PERIODS;
 
 /**
  * Statistics' frame, drawn in the browser (spec 2026-12-07). `?cat=` is the category filter (`?c=` of an old
@@ -41,6 +42,13 @@ export function StatsRoute({ messages }: { messages: StatsMessages }) {
   const forward = shiftPeriod(def, period.range, 1);
   const limit = shiftPeriod(def, periodContaining(def, today), reach);
   const next = forward.start <= limit.start ? forward : null;
+  const client = useQueryClient();
+  const start = period.range.start;
+  // The cards are nested under the figures: start all their queries at once, as the server prefetch did
+  // (spec 2026-12-07 §04). A query that a card has started already is not sent again.
+  useEffect(() => {
+    prefetchStats(trpc, client, start, today, category);
+  }, [trpc, client, start, today, category]);
   return (
     <BrowserSections>
       <StatsView

@@ -2,9 +2,12 @@
 
 import { shiftPeriod } from '@saldo/core';
 import { formatPeriodRange } from '@saldo/i18n/format';
+import { useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'next/navigation';
+import { useEffect } from 'react';
 import { useFrame } from '../../../src/client/frame';
 import { searchRecord } from '../../../src/client/searchRecord';
+import { useTRPC } from '../../../src/client/trpc';
 import {
   PERIOD_PARAM,
   periodFromParam,
@@ -44,6 +47,25 @@ export function TransactionsRoute({ messages }: { messages: TransactionsMessages
   const period = periodFromParam(def, today, params[PERIOD_PARAM]);
   const creating = params[NEW_PARAM] !== undefined;
   const steps = periodSteps(def, period.range, today, PATH);
+  const newPrefill = creating ? prefillOf(params) : null;
+  const openId = creating ? null : (params[SELECTION_PARAM] ?? null);
+  const trpc = useTRPC();
+  const client = useQueryClient();
+  const start = period.range.start;
+  // The list reads `byPeriod`, then `facets`, and a form opens inside it: start them all at once, as the server
+  // prefetch did (spec 2026-12-07 §04). A query that a section has started already is not sent again.
+  const prefill = newPrefill === null ? null : JSON.stringify(newPrefill);
+  useEffect(() => {
+    void client.prefetchQuery(trpc.transactions.byPeriod.queryOptions({ period: start }));
+    void client.prefetchQuery(trpc.transactions.facets.queryOptions());
+    void client.prefetchQuery(trpc.transactions.composer.queryOptions());
+    if (prefill !== null) {
+      const parsed = JSON.parse(prefill) as FormPrefill;
+      void client.prefetchQuery(trpc.transactions.form.queryOptions({ id: null, prefill: parsed }));
+    }
+    if (openId !== null)
+      void client.prefetchQuery(trpc.transactions.form.queryOptions({ id: openId }));
+  }, [trpc, client, start, prefill, openId]);
   return (
     <BrowserSections>
       <TransactionsView
@@ -68,8 +90,8 @@ export function TransactionsRoute({ messages }: { messages: TransactionsMessages
         minorDigits={minorDigits}
         messages={messages}
         initialFilters={filtersFromSearch(params)}
-        initialOpenId={creating ? null : (params[SELECTION_PARAM] ?? null)}
-        newPrefill={creating ? prefillOf(params) : null}
+        initialOpenId={openId}
+        newPrefill={newPrefill}
       />
     </BrowserSections>
   );

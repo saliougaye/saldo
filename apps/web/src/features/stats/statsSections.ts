@@ -128,15 +128,6 @@ function forecastAhead(input: { data: UserData; def: PeriodDef; today: LocalDate
   return ahead;
 }
 
-/** How many periods past the current one Statistics reaches: the forecast periods (§5.17). */
-export function navigatorReach(input: {
-  data: UserData;
-  def: PeriodDef;
-  today: LocalDate;
-}): number {
-  return forecastAhead(input).forecast?.length ?? 0;
-}
-
 /**
  * The scope of a Statistics procedure. `financeScope` cannot reach a forecast period: here `?p=` may go as
  * far past the current period as the forecast reaches, as the ‹ › of the page do.

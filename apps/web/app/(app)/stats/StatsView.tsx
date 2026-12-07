@@ -54,7 +54,7 @@ type Trpc = ReturnType<typeof useTRPC>;
  * The queries of a period, for a ‹ › or a column of «Periodi» under the pointer (tRPC spec §04). A period
  * that starts after today is a forecast period: it reads `forecast` instead of the charts of real rows.
  */
-function prefetchStats(
+export function prefetchStats(
   trpc: Trpc,
   client: QueryClient,
   start: LocalDate,

@@ -21,7 +21,14 @@ interface WorkerFixtures {
  * fails in strict mode. A load is done when no hidden segment is left.
  */
 async function waitForStreaming(page: Page): Promise<void> {
-  await page.waitForFunction(() => document.querySelector('[hidden][id^="S:"]') === null);
+  // A section that never arrives fails here, with this call in the error, and not later on an assertion.
+  await page.waitForFunction(
+    () => document.querySelector('[hidden][id^="S:"]') === null,
+    undefined,
+    {
+      timeout: 15_000,
+    },
+  );
 }
 
 let patched = false;

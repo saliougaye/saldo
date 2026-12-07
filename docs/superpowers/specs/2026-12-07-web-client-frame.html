@@ -350,8 +350,9 @@ figure { padding: 22px; }
       </table>
     </div>
     <div class="prose">
-      <p>A settings change on the phone shows on the web after the next full load. Before this spec, it showed after the next click. The figures do not change: the server calculates them with the settings of the request.</p>
-      <p>Statistics can go past the current period, up to the forecast periods. The page does not know how many forecast periods exist until <code>stats.reach</code> answers. Until then, › stays off on the current period, and a <code>?p=</code> ahead of today is kept.</p>
+      <p>A settings change on the phone shows on the web after the next full load. Before this spec, it showed after the next click. Until that load, the frame keeps the old period settings, but the server reads the new ones. The label of the period and the range of its data can then disagree.</p>
+      <p>«Today» comes from the clock of the browser, in the zone of the seed. Near midnight, or with a wrong clock, it can differ from the server's «today». React then draws the frame again in the browser after hydration. We accept this risk.</p>
+      <p>Statistics can go past the current period, up to the forecast periods. The page does not know how many forecast periods exist until <code>stats.reach</code> answers. Until then, › stays off on the current period, and a <code>?p=</code> up to <code>FORECAST_PERIODS</code> ahead of today is kept.</p>
     </div>
   </div>
 </section>
@@ -366,6 +367,7 @@ figure { padding: 22px; }
     </div>
     <div class="prose">
       <p>A page of this spec wraps its view in <code>&lt;BrowserSections&gt;</code>. Inside it, <code>AsyncSection</code> renders its skeleton on the server and during hydration. After hydration it renders its island, and the island starts its query.</p>
+      <p>Some sections are nested: a section mounts only when the section around it has its data. So each <code>…Route</code> starts all the queries of its page in one effect after hydration, as the server prefetch did before. TanStack Query sends a query only once, so a section that starts the same query waits for that request.</p>
       <p>Thus the server render never calls <code>/api/trpc</code> through the client link, which has no cookie there. A section that mounts after hydration (a later navigation) renders its island at once. Then the cache decides: data, or the skeleton.</p>
       <p>The first load costs one request more than before: the data starts after the JavaScript loads. A later navigation costs no request for the frame. The app has one first load for each visit and many navigations.</p>
     </div>
@@ -404,7 +406,7 @@ figure { padding: 22px; }
       <ul>
         <li><b>‹ ›</b> stay links with an <code>href</code>, so a person can open a period in a new tab. A plain click calls <code>pushUrl(href)</code> (<code>src/client/pushUrl.ts</code>), which calls <code>history.pushState</code>. Next.js updates <code>useSearchParams()</code>, and the page draws the new period. Back goes to the period before.</li>
         <li>A click with a modifier key (⌘, Ctrl, Shift, Alt) or with the middle button keeps the default of the browser.</li>
-        <li>The <b>← → keys</b> of Statistics and a bar of its periods chart also call <code>pushUrl</code>.</li>
+        <li>The <b>← → keys</b> of Statistics, a bar of its periods chart, and a period or «Oggi» in the period picker also call <code>pushUrl</code>.</li>
         <li>The hover prefetch of ‹ › stays: it starts the queries of the period before or after.</li>
         <li><b>NavLink</b> (top bar and tab bar) uses <code>prefetch={true}</code>. Next.js keeps a full prefetch for five minutes (<code>staleTimes.static</code>). The payload holds no data, so a write does not make it old.</li>
         <li>The state inside a page (filters, the open row, the open account) already uses <code>history.replaceState</code>. It does not change.</li>

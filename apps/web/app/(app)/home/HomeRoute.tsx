@@ -2,8 +2,11 @@
 
 import { shiftPeriod } from '@saldo/core';
 import { formatPeriodRange } from '@saldo/i18n/format';
+import { useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'next/navigation';
+import { useEffect } from 'react';
 import { useFrame } from '../../../src/client/frame';
+import { useTRPC } from '../../../src/client/trpc';
 import {
   PERIOD_PARAM,
   periodFromParam,
@@ -11,7 +14,7 @@ import {
 } from '../../../src/features/period/periodParams';
 import type { HomeMessages } from '../../../src/i18n/homeMessages';
 import { BrowserSections } from '../../../src/ui/AsyncSection';
-import { HomeView } from './HomeView';
+import { HomeView, prefetchPeriod } from './HomeView';
 
 /**
  * Home's frame, drawn in the browser (spec 2026-12-07): the seed of the layout and `?p=` give the period, so a
@@ -23,6 +26,16 @@ export function HomeRoute({ messages }: { messages: HomeMessages }) {
   const period = periodFromParam(def, today, search.get(PERIOD_PARAM) ?? undefined);
   const steps = periodSteps(def, period.range, today, '/home');
   const next = shiftPeriod(def, period.range, 1);
+  const trpc = useTRPC();
+  const client = useQueryClient();
+  const start = period.range.start;
+  // The sections are nested: each one starts its query when it mounts. Start them all at once, as the server
+  // prefetch did (spec 2026-12-07 §04). A query that a section has started already is not sent again.
+  useEffect(() => {
+    prefetchPeriod(trpc, client, start);
+    void client.prefetchQuery(trpc.home.gettingStarted.queryOptions());
+    void client.prefetchQuery(trpc.transactions.composer.queryOptions());
+  }, [trpc, client, start]);
   return (
     <BrowserSections>
       <HomeView
