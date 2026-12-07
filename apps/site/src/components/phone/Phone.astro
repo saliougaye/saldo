@@ -39,10 +39,7 @@ const tabs = [
     <slot />
     {tab && (
       <div class="tb">
-        {tabs.slice(0, 2).map((item) => <span class:list={{ on: item.key === tab }}><Icon name={item.icon} />{item.text}</span>)}
-        <span></span>
-        {tabs.slice(2).map((item) => <span class:list={{ on: item.key === tab }}><Icon name={item.icon} />{item.text}</span>)}
-        <span class="fab"><Icon name="plus" /></span>
+        {tabs.map((item) => <span class:list={{ on: item.key === tab }}><Icon name={item.icon} />{item.text}</span>)}
       </div>
     )}
   </div>

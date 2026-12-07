@@ -4,28 +4,25 @@ import {
   type FilterLookup,
   filtersFromParams,
   filterTransactions,
-  groupByDay,
-  splitUpcoming,
   type Transaction,
   type TransactionFilters,
   type TransactionRowDeps,
-  totalsOf,
   touchesClosedGoal,
   transactionFacets,
   transactionRow,
 } from '@saldo/core';
-import { formatCycleRange, formatMoney } from '@saldo/i18n';
+import { formatCycleRange, formatDayMonth, formatMoney } from '@saldo/i18n';
 import type { IconName } from '@saldo/ui';
 import { router as routerApi, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, TextInput, View } from 'react-native';
 import Animated from 'react-native-reanimated';
+import { AddBar, useAddBarScroll } from '../../src/components/AddBar';
 import { AmountText } from '../../src/components/AmountText';
 import { EmptyState } from '../../src/components/EmptyState';
 import { IconBox, ListRow } from '../../src/components/ListRow';
 import { Screen } from '../../src/components/Screen';
-import { SectionDivider } from '../../src/components/SectionDivider';
 import { useToast } from '../../src/components/Toast';
 import { useRepositories } from '../../src/db/DatabaseProvider';
 import {
@@ -36,6 +33,7 @@ import {
   useTagUsage,
   useTransactionsInRangeQuery,
 } from '../../src/db/hooks';
+import { addBarRecent } from '../../src/features/home/addBarRecent';
 import { PeriodHeader } from '../../src/features/period/PeriodHeader';
 import { usePeriod } from '../../src/features/period/PeriodProvider';
 import { RecurrencesCard } from '../../src/features/recurrences/RecurrencesCard';
@@ -45,6 +43,7 @@ import { activeFilterCount, FilterTokens } from '../../src/features/transactions
 import { OtherPeriods } from '../../src/features/transactions/OtherPeriods';
 import { SwipeRow } from '../../src/features/transactions/SwipeRow';
 import { TransactionsSkeleton } from '../../src/features/transactions/TransactionsSkeleton';
+import { transactionsList } from '../../src/features/transactions/transactionsList';
 import { UpcomingRow } from '../../src/features/transactions/UpcomingRow';
 import { useAppLocale } from '../../src/i18n/useAppLocale';
 import { Icon } from '../../src/theme/Icon';
@@ -139,13 +138,13 @@ export default function TransactionsTab() {
   );
   // §5.12: the list is what happened. What is still to come is folded behind one row, because a
   // list that opens on next week's rent reads as a list of things you already did.
-  const { upcoming, settled, upcomingNet } = useMemo(
-    () => splitUpcoming(filtered, today),
+  const { groups, totals, upcoming, upcomingNet, showCount } = useMemo(
+    () => transactionsList(filtered, today),
     [filtered, today],
   );
-  const groups = useMemo(() => groupByDay(settled), [settled]);
-  const totals = useMemo(() => totalsOf(settled), [settled]);
-  const upcomingGroups = useMemo(() => groupByDay(upcoming), [upcoming]);
+  // The add bar of Home, here too (mockup `transazioni.html`): it folds to the floating button on scroll.
+  const addBar = useAddBarScroll();
+  const recent = useMemo(() => addBarRecent(rows, categories, today), [rows, categories, today]);
 
   const categoryById = useMemo(
     () => new Map(categories.map((category) => [category.id, category])),
@@ -190,7 +189,63 @@ export default function TransactionsTab() {
   const filterCount = activeFilterCount(filters);
   const query = filters.query.trim();
 
-  /** One day of the list. Shared by the settled groups and the upcoming ones behind the fold. */
+  /**
+   * One row of the list. A row of «In arrivo» has its date first in the subtitle, since it sits in the box and not
+   * under a day (mockup: «21 nov · Formazione»).
+   */
+  const txRow = (tx: Transaction, withDate = false) => {
+    const row = transactionRow(tx, rowDeps);
+    const rowTags = tx.tagIds.flatMap((id) => {
+      const tag = tagById.get(id);
+      return tag === undefined ? [] : [`#${tag.name}`];
+    });
+    const subtitle = [
+      ...(withDate ? [formatDayMonth(tx.date, locale)] : []),
+      [row.subtitle, ...rowTags].join(' '),
+      ...(tx.excludeFromTotals ? [t('transactions.excludedMark')] : []),
+    ].join(' · ');
+    return (
+      <Animated.View key={tx.id} layout={reflowing} entering={appearing} exiting={leaving}>
+        <SwipeRow
+          testID={`transactions-row-${tx.id}`}
+          inCard={withDate}
+          editLabel={t('common.edit')}
+          deleteLabel={t('common.delete')}
+          onPress={() => openEdit(tx.id)}
+          onEdit={() => openEdit(tx.id)}
+          onDelete={() => remove(tx, row.title)}
+        >
+          <ListRow
+            title={row.title}
+            subtitle={subtitle}
+            leading={
+              <IconBox
+                name={row.icon as IconName}
+                colour={theme.categoryColor(row.colorIndex)}
+                badge={tx.recurrenceId === null ? undefined : 'repeat'}
+              />
+            }
+            // In the «In arrivo» box every row is to come: the box says it, not a rule on each row.
+            upcoming={tx.date > today && !withDate}
+            trailing={
+              <AmountText
+                plain
+                flat
+                align="end"
+                minor={row.amount.minor}
+                currency={currency}
+                locale={locale}
+                signDisplay={row.amount.signDisplay}
+                color={row.amount.muted || tx.excludeFromTotals ? 'textMuted' : undefined}
+              />
+            }
+          />
+        </SwipeRow>
+      </Animated.View>
+    );
+  };
+
+  /** One day of the list. */
   const dayGroup = (group: DayGroup<Transaction>) => (
     <DaySection
       key={group.date}
@@ -201,53 +256,7 @@ export default function TransactionsTab() {
       testID={`transactions-group-${group.date}`}
       hideable={false}
     >
-      {group.items.map((tx) => {
-        const row = transactionRow(tx, rowDeps);
-        const rowTags = tx.tagIds.flatMap((id) => {
-          const tag = tagById.get(id);
-          return tag === undefined ? [] : [`#${tag.name}`];
-        });
-        const subtitle = [
-          [row.subtitle, ...rowTags].join(' '),
-          ...(tx.excludeFromTotals ? [t('transactions.excludedMark')] : []),
-        ].join(' · ');
-        return (
-          <Animated.View key={tx.id} layout={reflowing} entering={appearing} exiting={leaving}>
-            <SwipeRow
-              testID={`transactions-row-${tx.id}`}
-              editLabel={t('common.edit')}
-              deleteLabel={t('common.delete')}
-              onPress={() => openEdit(tx.id)}
-              onEdit={() => openEdit(tx.id)}
-              onDelete={() => remove(tx, row.title)}
-            >
-              <ListRow
-                title={row.title}
-                subtitle={subtitle}
-                leading={
-                  <IconBox
-                    name={row.icon as IconName}
-                    colour={theme.categoryColor(row.colorIndex)}
-                    badge={tx.recurrenceId === null ? undefined : 'repeat'}
-                  />
-                }
-                upcoming={tx.date > today}
-                trailing={
-                  <AmountText
-                    plain
-                    align="end"
-                    minor={row.amount.minor}
-                    currency={currency}
-                    locale={locale}
-                    signDisplay={row.amount.signDisplay}
-                    color={row.amount.muted || tx.excludeFromTotals ? 'textMuted' : undefined}
-                  />
-                }
-              />
-            </SwipeRow>
-          </Animated.View>
-        );
-      })}
+      {group.items.map((tx) => txRow(tx))}
     </DaySection>
   );
 
@@ -258,7 +267,27 @@ export default function TransactionsTab() {
         scroll view under a fixed header, only a pull on the list did. The period, the search and
         the filters stay pinned (§6.2) as child 0.
       */}
-      <Screen underTabBar refreshable stickyHeaderIndices={[0]} keyboardDismissMode="on-drag">
+      <Screen
+        underTabBar
+        refreshable
+        stickyHeaderIndices={[0]}
+        keyboardDismissMode="on-drag"
+        onScroll={addBar.onScroll}
+        overlay={
+          loaded ? (
+            <AddBar
+              testID="transactions-add-bar"
+              collapsed={addBar.collapsed}
+              label={t('quickAdd.bar')}
+              recent={recent}
+              onPress={() => router.push('/transaction/add')}
+              onPressRecent={(where) =>
+                router.push({ pathname: '/transaction/add', params: { where } })
+              }
+            />
+          ) : null
+        }
+      >
         <View
           style={{
             backgroundColor: theme.palette.bg,
@@ -292,8 +321,8 @@ export default function TransactionsTab() {
               tags={tags}
             />
             {!loaded || empty ? null : (
-              <Text size="footnote" color="textMuted" testID="transactions-summary">
-                {t(
+              <SummaryLine
+                text={t(
                   totals.income > 0
                     ? 'transactions.filteredTotalMixed'
                     : 'transactions.filteredTotal',
@@ -303,7 +332,9 @@ export default function TransactionsTab() {
                     income: formatMoney(totals.income, currency, locale),
                   },
                 )}
-              </Text>
+                spent={formatMoney(totals.expense, currency, locale)}
+                income={totals.income > 0 ? formatMoney(totals.income, currency, locale) : null}
+              />
             )}
           </View>
         </View>
@@ -327,6 +358,11 @@ export default function TransactionsTab() {
               label: t('transactions.quickAddTitle'),
               onPress: () => router.push('/transaction/add'),
             }}
+            secondary={{
+              label: t('transactions.importCsv'),
+              onPress: () => router.push('/profile/import'),
+            }}
+            primary={{ secondary: { prompt: t('transactions.importCsvPrompt') } }}
           />
         ) : noResults ? (
           <>
@@ -367,22 +403,12 @@ export default function TransactionsTab() {
                   locale={locale}
                   open={upcomingOpen}
                   onToggle={() => setUpcomingOpen(!upcomingOpen)}
-                />
+                >
+                  {/* Inside the box, soonest first, each with its date (mockup «In arrivo»). */}
+                  {upcomingOpen ? upcoming.map((tx) => txRow(tx, true)) : null}
+                </UpcomingRow>
               </Animated.View>
             )}
-            {upcomingOpen ? (
-              <>
-                <SectionDivider label={t('transactions.upcomingSection')} />
-                {upcomingGroups.map(dayGroup)}
-              </>
-            ) : null}
-            {upcomingOpen && groups.length > 0 ? (
-              // The toggle row above has scrolled away by the time the future ends; this is what
-              // says the list has gone back to what already happened.
-              <Animated.View entering={appearing} exiting={leaving}>
-                <SectionDivider label={t('transactions.settledSection')} />
-              </Animated.View>
-            ) : null}
             {groups.length === 0 ? (
               // Every row of the period is after today: the fold above holds them all.
               <Text
@@ -397,6 +423,8 @@ export default function TransactionsTab() {
             )}
           </View>
         )}
+        {/* The add bar floats over the end of the list: the last row stays above it. */}
+        <View style={{ height: theme.layout.fabSize }} />
       </Screen>
 
       <FilterSheet
@@ -405,7 +433,7 @@ export default function TransactionsTab() {
         filters={filters}
         onChange={setFilters}
         facets={facets}
-        count={filtered.length}
+        count={showCount}
         currency={currency}
         accounts={accounts}
         categories={categories}
@@ -506,5 +534,47 @@ function FiltersButton({ count, onPress }: { count: number; onPress: () => void 
         </Animated.View>
       )}
     </Pressable>
+  );
+}
+
+/**
+ * «36 voci · 1566,99 € di uscite, 2310,00 € di entrate» (mockup `.sumline`): the amounts in ink and semibold, the
+ * income in green. The sentence comes whole from the catalog, so each amount is found in it and drawn on its own.
+ */
+function SummaryLine({
+  text,
+  spent,
+  income,
+}: {
+  text: string;
+  spent: string;
+  income: string | null;
+}) {
+  const marks = [
+    { value: spent, color: 'text' as const },
+    ...(income === null ? [] : [{ value: income, color: 'positive' as const }]),
+  ];
+  const parts: { text: string; color?: 'text' | 'positive' }[] = [];
+  let rest = text;
+  for (const mark of marks) {
+    const at = rest.indexOf(mark.value);
+    if (at < 0) continue;
+    parts.push({ text: rest.slice(0, at) }, { text: mark.value, color: mark.color });
+    rest = rest.slice(at + mark.value.length);
+  }
+  parts.push({ text: rest });
+  return (
+    <Text size="footnote" color="textMuted" testID="transactions-summary">
+      {parts.map((part, index) =>
+        part.color === undefined ? (
+          part.text
+        ) : (
+          // biome-ignore lint/suspicious/noArrayIndexKey: the parts of one sentence, in a fixed order
+          <Text key={index} size="footnote" weight="semibold" color={part.color} tabular>
+            {part.text}
+          </Text>
+        ),
+      )}
+    </Text>
   );
 }

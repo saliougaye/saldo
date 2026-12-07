@@ -20,10 +20,11 @@ const ICONS: Record<string, IconName> = {
 export interface TabBarProps {
   state: { index: number; routes: readonly { key: string; name: string }[] };
   navigation: { navigate: (name: string) => void };
-  onFabPress: () => void;
+  /** Without it the bar has only the tabs (redesign v2: the add bar of Home and Transactions adds). */
+  onFabPress?: () => void;
   /** Route name to visible label. The layout owns the i18n keys, so this stays decoupled. */
   label: (routeName: string) => string;
-  fabLabel: string;
+  fabLabel?: string;
 }
 
 /**
@@ -71,26 +72,28 @@ export function TabBar({ state, navigation, onFabPress, label, fabLabel }: TabBa
       }}
     >
       {state.routes.slice(0, half).map(renderTab)}
-      <View style={{ width: theme.layout.fabSize + 16, alignItems: 'center' }}>
-        <Pressable
-          testID="tab-fab"
-          accessibilityRole="button"
-          accessibilityLabel={fabLabel}
-          onPress={onFabPress}
-          style={{
-            position: 'absolute',
-            top: -theme.layout.fabLift,
-            width: theme.layout.fabSize,
-            height: theme.layout.fabSize,
-            borderRadius: theme.radii.fab,
-            backgroundColor: theme.palette.accent,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Icon name="plus" size={24} color={theme.palette.onAccent} />
-        </Pressable>
-      </View>
+      {onFabPress === undefined ? null : (
+        <View style={{ width: theme.layout.fabSize + 16, alignItems: 'center' }}>
+          <Pressable
+            testID="tab-fab"
+            accessibilityRole="button"
+            accessibilityLabel={fabLabel}
+            onPress={onFabPress}
+            style={{
+              position: 'absolute',
+              top: -theme.layout.fabLift,
+              width: theme.layout.fabSize,
+              height: theme.layout.fabSize,
+              borderRadius: theme.radii.fab,
+              backgroundColor: theme.palette.accent,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Icon name="plus" size={24} color={theme.palette.onAccent} />
+          </Pressable>
+        </View>
+      )}
       {state.routes.slice(half).map((route, index) => renderTab(route, index + half))}
     </View>
   );

@@ -1,4 +1,4 @@
-import { Tabs, useRouter } from 'expo-router';
+import { Tabs } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TabBar } from '../../src/components/TabBar';
@@ -11,7 +11,6 @@ import { useNotificationRoutes } from '../../src/navigation/useNotificationRoute
 
 export default function TabsLayout() {
   const { t } = useTranslation();
-  const router = useRouter();
   const [recapBusy, setRecapBusy] = useState(true);
   useAppLock();
   useLeaveWhenDataGone();
@@ -26,13 +25,10 @@ export default function TabsLayout() {
       <IntroGate blocked={recapBusy} />
       <Tabs
         screenOptions={{ headerShown: false }}
+        // Four tabs and no button (redesign v2, every phone mockup): Home and Transactions add through their
+        // add bar, and the add sheet's «Trasf.» opens the full form.
         tabBar={(props) => (
-          <TabBar
-            {...props}
-            label={(name) => t(`tabs.${name === 'index' ? 'home' : name}`)}
-            fabLabel={t('transactions.newTransaction')}
-            onFabPress={() => router.push('/transaction/new')}
-          />
+          <TabBar {...props} label={(name) => t(`tabs.${name === 'index' ? 'home' : name}`)} />
         )}
       >
         <Tabs.Screen name="index" options={{ title: t('tabs.home') }} />

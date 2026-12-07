@@ -29,7 +29,7 @@ name: Categories - create, reorder, archive with a move and undo
     id: "intro-continue"
 - extendedWaitUntil:
     visible:
-      id: "tab-fab"
+      id: "tab-index"
     timeout: 20000
 
 - tapOn: "Profile"

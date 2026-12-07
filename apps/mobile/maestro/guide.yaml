@@ -33,7 +33,7 @@ name: Guide, intro and info buttons
 # The tabs are under the intro now.
 - extendedWaitUntil:
     visible:
-      id: "tab-fab"
+      id: "tab-index"
     timeout: 20000
 - assertNotVisible:
     id: "intro-continue"

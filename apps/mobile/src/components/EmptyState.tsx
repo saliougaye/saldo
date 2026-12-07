@@ -1,6 +1,6 @@
 import { emptyState, type IconName, mascot } from '@saldo/ui';
 import { useEffect } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import Animated, {
   interpolate,
   type SharedValue,
@@ -9,6 +9,7 @@ import Animated, {
   withDelay,
   withTiming,
 } from 'react-native-reanimated';
+import { Icon } from '../theme/Icon';
 import { appearing, EASE, entering, useMotion } from '../theme/motion';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
@@ -31,6 +32,14 @@ interface Copy {
   action: EmptyStateAction;
   /** A second, quieter way forward under the first (Statistics: «Importa da CSV»). */
   secondary?: EmptyStateAction;
+  /**
+   * Redesign v2 empty states (mockups `transazioni.html`, `statistiche.html`): the action is the ink button with
+   * a «+», and the second way sits beside it as a ghost button (`beside`), or under it as a sentence that ends in a
+   * link (`prompt`: «Hai già i movimenti in un file? Importa da CSV»).
+   */
+  primary?: { secondary?: 'beside' | { prompt: string } };
+  /** Inside one card (Statistics, mockup `.empty-card`). */
+  card?: boolean;
 }
 
 /**
@@ -41,7 +50,7 @@ interface Copy {
  */
 export type EmptyStateProps =
   | (Copy & { kind: 'yet'; ghost: GhostKind })
-  | (Copy & { kind: 'noMatch'; icon: IconName })
+  | (Copy & { kind: 'noMatch'; icon?: IconName })
   | (Copy & { kind: 'notFound'; icon: IconName });
 
 export function EmptyState(props: EmptyStateProps) {
@@ -54,11 +63,22 @@ export function EmptyState(props: EmptyStateProps) {
   return (
     <Animated.View
       entering={props.kind === 'noMatch' ? appearing : undefined}
-      style={{
-        alignItems: 'center',
-        paddingVertical: emptyState.paddingY,
-        paddingHorizontal: emptyState.paddingX,
-      }}
+      style={[
+        {
+          alignItems: 'center',
+          paddingVertical: emptyState.paddingY,
+          paddingHorizontal: emptyState.paddingX,
+        },
+        props.card === true
+          ? {
+              paddingHorizontal: theme.layout.cardPadding,
+              borderRadius: theme.radii.card,
+              borderWidth: 1,
+              borderColor: theme.palette.border,
+              backgroundColor: theme.palette.card,
+            }
+          : null,
+      ]}
     >
       {props.kind === 'yet' ? (
         <View style={{ alignItems: 'center' }}>
@@ -72,7 +92,7 @@ export function EmptyState(props: EmptyStateProps) {
           />
           <GhostStack kind={props.ghost} pressed={pressed} />
         </View>
-      ) : (
+      ) : props.icon === undefined ? null : (
         <IconBox name={props.icon} colour={theme.palette.textMuted} />
       )}
       <Animated.View entering={beat(0)}>
@@ -95,30 +115,111 @@ export function EmptyState(props: EmptyStateProps) {
           {props.body}
         </Text>
       </Animated.View>
-      <Animated.View entering={beat(2)} style={{ marginTop: 18 }}>
-        <SecondaryButton
-          label={props.action.label}
-          onPress={props.action.onPress}
-          // The stack is what the button creates, so pressing it pushes the stack down.
-          onPressIn={
-            yet
-              ? () => pressed.set(withTiming(1, { duration: theme.motion.pressMs, easing: EASE }))
-              : undefined
-          }
-          onPressOut={
-            yet
-              ? () =>
-                  pressed.set(withTiming(0, { duration: theme.motion.snapBackMs, easing: EASE }))
-              : undefined
-          }
-        />
-      </Animated.View>
-      {props.secondary === undefined ? null : (
+      {props.primary !== undefined ? (
+        <Animated.View entering={beat(2)} style={{ marginTop: 18, alignItems: 'center', gap: 12 }}>
+          <View
+            style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 }}
+          >
+            <InkButton label={props.action.label} onPress={props.action.onPress} />
+            {props.secondary !== undefined && props.primary.secondary === 'beside' ? (
+              <GhostButton label={props.secondary.label} onPress={props.secondary.onPress} />
+            ) : null}
+          </View>
+          {props.secondary !== undefined &&
+          props.primary.secondary !== undefined &&
+          props.primary.secondary !== 'beside' ? (
+            <Text size="footnote" color="textMuted" style={{ textAlign: 'center' }}>
+              {`${props.primary.secondary.prompt} `}
+              <Text
+                size="footnote"
+                weight="medium"
+                accessibilityRole="link"
+                onPress={props.secondary.onPress}
+                style={{ textDecorationLine: 'underline' }}
+              >
+                {props.secondary.label}
+              </Text>
+            </Text>
+          ) : null}
+        </Animated.View>
+      ) : (
+        <Animated.View entering={beat(2)} style={{ marginTop: 18 }}>
+          <SecondaryButton
+            label={props.action.label}
+            onPress={props.action.onPress}
+            // The stack is what the button creates, so pressing it pushes the stack down.
+            onPressIn={
+              yet
+                ? () => pressed.set(withTiming(1, { duration: theme.motion.pressMs, easing: EASE }))
+                : undefined
+            }
+            onPressOut={
+              yet
+                ? () =>
+                    pressed.set(withTiming(0, { duration: theme.motion.snapBackMs, easing: EASE }))
+                : undefined
+            }
+          />
+        </Animated.View>
+      )}
+      {props.secondary === undefined || props.primary !== undefined ? null : (
         <Animated.View entering={beat(3)} style={{ marginTop: 10 }}>
           <SmallButton label={props.secondary.label} onPress={props.secondary.onPress} />
         </Animated.View>
       )}
     </Animated.View>
+  );
+}
+
+/** The ink button with a «+» of the redesign v2 empty states (mockup `.btn-ink`), as wide as its label. */
+function InkButton({ label, onPress }: EmptyStateAction) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+        minHeight: theme.layout.controlHeight,
+        paddingHorizontal: 16,
+        borderRadius: theme.radii.button,
+        backgroundColor: theme.palette.text,
+        transform: [{ scale: pressed ? 0.97 : 1 }],
+      })}
+    >
+      <Icon name="plus" size={16} color={theme.palette.onAccent} />
+      <Text weight="medium" color="onAccent">
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+/** The outlined button beside `InkButton` (mockup `.btn-ghost`). */
+function GhostButton({ label, onPress }: EmptyStateAction) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        minHeight: theme.layout.controlHeight,
+        paddingHorizontal: 16,
+        borderRadius: theme.radii.button,
+        borderWidth: 1,
+        borderColor: theme.palette.border,
+        backgroundColor: theme.palette.card,
+        transform: [{ scale: pressed ? 0.97 : 1 }],
+      })}
+    >
+      <Text weight="medium">{label}</Text>
+    </Pressable>
   );
 }
 

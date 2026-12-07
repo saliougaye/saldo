@@ -28,7 +28,7 @@ name: Tags - create, rename, merge with undo, delete
     id: "intro-continue"
 - extendedWaitUntil:
     visible:
-      id: "tab-fab"
+      id: "tab-index"
     timeout: 20000
 
 # The profile is the avatar at the left of Home's header. Tags is a row of its «Organise» group.

@@ -113,7 +113,7 @@ name: Budget from Home, delete and undo, then overspend it
     timeout: 10000
 - extendedWaitUntil:
     visible:
-      id: "tab-fab"
+      id: "tab-index"
     timeout: 20000
 
 # ---- 1. The budget, from the Home card -------------------------------------------------------
@@ -179,22 +179,24 @@ name: Budget from Home, delete and undo, then overspend it
 
 # ---- 2. A first expense, inside the limit ----------------------------------------------------
 
+# The add sheet of Home (redesign v2): its keypad is up, and «Add» on the keypad saves.
 - tapOn:
-    id: "tab-fab"
-- tapOn:
-    id: "txform-amount"
+    id: "home-add-bar"
+- extendedWaitUntil:
+    visible:
+      id: "quickadd-amount"
+    timeout: 10000
 - tapOn:
     id: "keypad-key-6"
 - tapOn:
     id: "keypad-key-0"
-# «Done» puts the keypad away, which frees the category grid below it.
-- tapOn:
-    id: "keypad-action"
 - tapOn: "Groceries"
-# The form does not pick an account for you.
+# The account chip opens the list of accounts; a row picks one and closes it.
+- tapOn:
+    id: "quickadd-account"
 - tapOn: "Maestro account"
 - tapOn:
-    id: "txform-submit"
+    id: "keypad-action"
 - extendedWaitUntil:
     visible: "Transaction added"
     timeout: 10000
@@ -207,19 +209,21 @@ name: Budget from Home, delete and undo, then overspend it
 # ---- 3. A second expense: the budget goes over the limit -------------------------------------
 
 - tapOn:
-    id: "tab-fab"
-- tapOn:
-    id: "txform-amount"
+    id: "home-add-bar"
+- extendedWaitUntil:
+    visible:
+      id: "quickadd-amount"
+    timeout: 10000
 - tapOn:
     id: "keypad-key-6"
 - tapOn:
     id: "keypad-key-0"
-- tapOn:
-    id: "keypad-action"
 - tapOn: "Groceries"
+- tapOn:
+    id: "quickadd-account"
 - tapOn: "Maestro account"
 - tapOn:
-    id: "txform-submit"
+    id: "keypad-action"
 - extendedWaitUntil:
     visible: "Transaction added"
     timeout: 10000

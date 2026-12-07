@@ -13,7 +13,7 @@ import type { IconName } from '@saldo/ui';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, View } from 'react-native';
-import { PrimaryButton, SmallButton } from '../../components/Button';
+import { PrimaryButton } from '../../components/Button';
 import { IconBox } from '../../components/ListRow';
 import { Sheet } from '../../components/Sheet';
 import { Toggle } from '../../components/Toggle';
@@ -94,7 +94,28 @@ export function FilterSheet({
   });
 
   return (
-    <Sheet visible={visible} onClose={onClose} title={t('transactions.filters')} tall>
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      title={t('transactions.filters')}
+      // «Azzera» is a text link at the end of the head (mockup `.fsheet-h`); the foot keeps one button.
+      titleAccessory={
+        <Pressable
+          testID="filter-reset"
+          accessibilityRole="button"
+          accessibilityState={{ disabled: !hasActiveFilters(filters) }}
+          disabled={!hasActiveFilters(filters)}
+          onPress={() => onChange(EMPTY_FILTERS)}
+          hitSlop={10}
+          style={{ marginLeft: 'auto', opacity: hasActiveFilters(filters) ? 1 : 0.4 }}
+        >
+          <Text size="control" color="textMuted">
+            {t('common.reset')}
+          </Text>
+        </Pressable>
+      }
+      tall
+    >
       <ScrollView
         testID="filter-sheet"
         style={{ flexShrink: 1, marginHorizontal: -8 }}
@@ -260,12 +281,6 @@ export function FilterSheet({
           borderTopColor: theme.palette.border,
         }}
       >
-        <SmallButton
-          testID="filter-reset"
-          label={t('common.reset')}
-          disabled={!hasActiveFilters(filters)}
-          onPress={() => onChange(EMPTY_FILTERS)}
-        />
         <View style={{ flex: 1 }}>
           <PrimaryButton
             testID="filter-apply"

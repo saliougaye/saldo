@@ -1,7 +1,7 @@
 import type { CurrencyCode } from '@saldo/core';
 import { type AppLocale, formatMoney } from '@saldo/i18n';
 import { motion } from '@saldo/ui';
-import { useEffect } from 'react';
+import { type ReactNode, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -26,6 +26,7 @@ export function UpcomingRow({
   locale,
   open,
   onToggle,
+  children,
 }: {
   count: number;
   /** Signed: income up, everything else down. */
@@ -34,6 +35,8 @@ export function UpcomingRow({
   locale: AppLocale;
   open: boolean;
   onToggle: () => void;
+  /** The rows after today, drawn inside the box under its head when it is open. */
+  children?: ReactNode;
 }) {
   const theme = useTheme();
   const { t } = useTranslation();
@@ -48,7 +51,8 @@ export function UpcomingRow({
   const chevron = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.value * 180}deg` }] }));
 
   return (
-    <Card padded={false}>
+    // A white box, as the mockup's `.upc` (the rows inside take the same colour).
+    <Card padded={false} style={{ backgroundColor: theme.palette.card }}>
       <Pressable
         testID="transactions-upcoming"
         accessibilityRole="button"
@@ -80,6 +84,11 @@ export function UpcomingRow({
           <Icon name="chevD" size={16} color={theme.palette.textFaint} />
         </Animated.View>
       </Pressable>
+      {children === undefined || children === null ? null : (
+        <View style={{ paddingHorizontal: theme.layout.cardPadding, paddingBottom: 8 }}>
+          {children}
+        </View>
+      )}
     </Card>
   );
 }

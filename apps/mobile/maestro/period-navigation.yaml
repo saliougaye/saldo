@@ -37,7 +37,7 @@ name: Period navigation - stops at the current period, custom range, sheets afte
     id: "intro-continue"
 - extendedWaitUntil:
     visible:
-      id: "tab-fab"
+      id: "tab-index"
     timeout: 20000
 
 # 1. The current period. There is nothing after it: the › arrow is off and a tap on it does nothing.
@@ -166,25 +166,25 @@ name: Period navigation - stops at the current period, custom range, sheets afte
     id: "period-next"
     enabled: false
 
-# The new transaction sheet takes taps too: the keypad is up with the amount field, and a key takes a tap.
+# The add sheet takes taps too: the keypad is up with the amount field, and a key takes a tap.
 - tapOn:
-    id: "tab-fab"
+    id: "home-add-bar"
 - extendedWaitUntil:
     visible:
-      id: "txform-amount"
+      id: "quickadd-amount"
     timeout: 10000
 - tapOn:
-    id: "txform-amount"
+    id: "quickadd-amount"
 - tapOn:
     id: "keypad-key-5"
 - tapOn:
-    id: "back-button"
+    id: "quickadd-cancel"
 
 # 5. Change the period kind. This opens a sheet over the period sheet. After it closes, the period sheet
 #    has to take taps, and its "Period type" row names the new kind.
 - extendedWaitUntil:
     visible:
-      id: "tab-fab"
+      id: "tab-index"
     timeout: 10000
 - tapOn:
     id: "period-picker"

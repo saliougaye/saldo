@@ -20,6 +20,8 @@ export interface SwipeRowProps {
   deleteLabel: string;
   /** On the element that carries the row's name and actions, for the end-to-end flows. */
   testID?: string;
+  /** Inside a card («In arrivo»), the row takes the card's colour, not the page's. */
+  inCard?: boolean;
 }
 
 /**
@@ -34,6 +36,7 @@ export function SwipeRow({
   editLabel,
   deleteLabel,
   testID,
+  inCard = false,
 }: SwipeRowProps) {
   const theme = useTheme();
   const { swipeActionThreshold, swipeMaxTravel, tapSlop } = theme.gestures;
@@ -121,7 +124,7 @@ export function SwipeRow({
             else onPress();
           }}
           // The colour of the screen: the rows sit on it, not on a card (docs/redesign.md 3.2).
-          style={[{ backgroundColor: theme.palette.bg }, rowStyle]}
+          style={[{ backgroundColor: inCard ? theme.palette.card : theme.palette.bg }, rowStyle]}
         >
           {children}
         </Animated.View>

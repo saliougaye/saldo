@@ -35,10 +35,26 @@ const net = (entries: readonly { amount: number; excluded?: boolean }[]) =>
 const spent = counted.filter((entry) => entry.amount < 0).reduce((total, entry) => total - entry.amount, 0);
 const income = counted.filter((entry) => entry.amount > 0).reduce((total, entry) => total + entry.amount, 0);
 const count = sample.days.reduce((total, day) => total + day.entries.length, 0);
+const spentText = moneyText(content, spent);
+const incomeText = moneyText(content, income);
 const summary = appCount(locale, income > 0 ? 'transactions.filteredTotalMixed' : 'transactions.filteredTotal', count, {
-  spent: moneyText(content, spent),
-  income: moneyText(content, income),
+  spent: spentText,
+  income: incomeText,
 });
+// The amounts of the summary line in ink, the income in green (mockup `.sumline`), as in the app.
+const marks = [
+  { value: spentText, tone: 'strong' },
+  ...(income > 0 ? [{ value: incomeText, tone: 'strong pos-text' }] : []),
+];
+const summaryParts: { text: string; tone?: string }[] = [];
+let rest = summary;
+for (const mark of marks) {
+  const at = rest.indexOf(mark.value);
+  if (at < 0) continue;
+  summaryParts.push({ text: rest.slice(0, at) }, { text: mark.value, tone: mark.tone });
+  rest = rest.slice(at + mark.value.length);
+}
+summaryParts.push({ text: rest });
 ---
 
 <div class="pc">
@@ -47,7 +63,7 @@ const summary = appCount(locale, income > 0 ? 'transactions.filteredTotalMixed' 
     <div class="inp" style="flex:1;gap:8px"><Icon name="search" />{appText(locale, 'transactions.searchPlaceholder')}</div>
     <span class="chp" style="height:42px;color:var(--color-text)">{appText(locale, 'transactions.filters')}</span>
   </div>
-  <div class="ml">{summary}</div>
+  <div class="ml">{summaryParts.map((part) => (part.tone === undefined ? part.text : <b class={part.tone}>{part.text}</b>))}</div>
   <div class="mc np">
     <Row title={appText(locale, 'transactions.upcoming')} subtitle={appCount(locale, 'transactions.upcomingCount', sample.upcoming.count)}>
       <Mib slot="leading" icon="clock" />

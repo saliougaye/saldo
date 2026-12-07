@@ -50,7 +50,7 @@ name: Transfer between accounts, then pay off a credit card
           timeout: 10000
 - extendedWaitUntil:
     visible:
-      id: "tab-fab"
+      id: "tab-index"
     timeout: 30000
 
 # 1. Read «Left to spend» on Home. The amount has no id, so the flow takes the first amount under
@@ -66,12 +66,14 @@ name: Transfer between accounts, then pay off a credit card
 - assertTrue: ${output.leftBefore.indexOf('€') == 0 && output.leftBefore.indexOf(' ') < 0}
 
 # 2. A transfer of the whole balance of the cash account to the bank account.
+# The add sheet's «Transfer» opens the full form on a transfer (redesign v2).
 - tapOn:
-    id: "tab-fab"
+    id: "home-add-bar"
+- tapOn:
+    id: "quickadd-kind-transfer"
 - extendedWaitUntil:
     visible:
       id: "txform-amount"
-- tapOn: "Transfer"
 # «Done» puts the keypad away. The account chips are under it otherwise.
 - tapOn:
     id: "keypad-action"

@@ -48,7 +48,7 @@ name: Statistics, the day list and the category filter
           timeout: 10000
 - extendedWaitUntil:
     visible:
-      id: "tab-fab"
+      id: "tab-index"
     timeout: 30000
 
 # 1. Open Statistics. The first figure card reads «Spent so far» on the current period.

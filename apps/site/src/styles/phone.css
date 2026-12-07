@@ -371,13 +371,13 @@
   letter-spacing: 0.02em;
   padding: 6px 0 0;
 }
-/* tab bar + FAB */
+/* tab bar: four tabs, no button (redesign v2) */
 .tb {
   flex: none;
   position: relative;
   height: 88px;
   display: grid;
-  grid-template-columns: 1fr 1fr 76px 1fr 1fr;
+  grid-template-columns: repeat(4, 1fr);
   border-top: 1px solid var(--color-border);
   background: var(--color-bg);
   padding-top: 9px;
@@ -395,23 +395,6 @@
 }
 .tb span.on {
   color: var(--color-text);
-}
-.fab {
-  position: absolute;
-  left: 50%;
-  top: -24px;
-  width: 56px;
-  height: 56px;
-  margin-left: -28px;
-  border-radius: var(--radius-fab);
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-  display: grid;
-  place-items: center;
-  box-shadow: 0 6px 16px color-mix(in srgb, var(--color-shadow) 60%, transparent);
-}
-.fab {
-  --ico: 24px;
 }
 /* chips, segmented, inputs */
 .chips {
