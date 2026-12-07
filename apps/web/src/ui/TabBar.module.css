@@ -20,36 +20,9 @@
   min-width: var(--layout-min-hit-target);
 }
 
-/* The mockup's `.fab`: the phone's, at the trailing edge, lifted above the tab bar. */
-.fab {
-  position: fixed;
-  inset-inline-end: var(--layout-screen-padding-x);
-  bottom: calc(var(--layout-tab-bar-height) + env(safe-area-inset-bottom) + var(--layout-fab-lift));
-  width: var(--layout-fab-size);
-  height: var(--layout-fab-size);
-  border-radius: var(--radius-fab);
-  background: var(--color-text);
-  color: var(--color-bg);
-  display: grid;
-  place-items: center;
-  box-shadow: 0 8px 24px var(--color-shadow);
-  z-index: 10;
-  transition: scale var(--motion-press) var(--motion-easing);
-}
-
-.fab:active {
-  scale: 0.96;
-}
-
-/* A page with its own add bar (the `AddSheet` of Home, docs/redesign.md 2.3): that bar is the FAB there. */
-:global(body):has(:global([data-add-bar])) .fab {
-  display: none;
-}
-
 /* `--layout-shell-breakpoint` (760): a media query cannot read a custom property. */
 @media (min-width: 760px) {
-  .bar,
-  .fab {
+  .bar {
     display: none;
   }
 }

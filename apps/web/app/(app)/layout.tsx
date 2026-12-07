@@ -70,11 +70,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
             <main className={styles.content} id="content">
               {children}
             </main>
-            <TabBar
-              items={items}
-              label={t('web.shell.sectionNav')}
-              newTransaction={t('web.shell.newTransaction')}
-            />
+            <TabBar items={items} label={t('web.shell.sectionNav')} />
             <Shortcuts />
           </div>
         </NavPendingProvider>
