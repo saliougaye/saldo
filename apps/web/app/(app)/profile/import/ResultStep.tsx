@@ -13,7 +13,10 @@ export interface ImportOutcome {
   errors: number;
 }
 
-/** The result (mockup «Importazione completata»): the count, the line of the phone, and two links. */
+/**
+ * The result (mockup `.ires`): the ✓ disc, «Importate 407», what was skipped and where the rows are, then
+ * «Vedi le transazioni ›». Left-aligned, in the card of the form.
+ */
 export function ResultStep({
   env,
   outcome,
@@ -28,22 +31,18 @@ export function ResultStep({
   return (
     <section className={styles.result} aria-labelledby={titleId}>
       <span className={styles.resultIcon} aria-hidden="true">
-        <Icon name="check" size={24} />
+        <Icon name="check" size={22} />
       </span>
       <h2 className={styles.resultTitle} id={titleId} ref={headingRef} tabIndex={-1}>
-        {t('csvImport.resultTitle')}
+        {count('csvImport.resultCount', outcome.imported)}
       </h2>
-      <p className={styles.resultBody}>{count('csvImport.resultBody', outcome.imported)}</p>
-      <p className={styles.note}>
-        {t('csvImport.done', {
-          imported: outcome.imported,
-          skipped: outcome.duplicates,
-          errors: outcome.errors,
-        })}
+      <p className={styles.resultBody}>
+        {t('csvImport.resultSkipped', { skipped: outcome.duplicates, errors: outcome.errors })}
       </p>
       <div className={styles.resultActions}>
         <AppLink className={styles.primaryLink} href="/transactions">
           {t('csvImport.seeTransactions')}
+          <Icon name="chevR" size={14} />
         </AppLink>
         <AppLink className={styles.secondaryLink} href="/profile/data">
           {t('common.close')}

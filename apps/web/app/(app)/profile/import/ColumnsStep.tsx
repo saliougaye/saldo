@@ -8,6 +8,7 @@ import {
 } from '../../../../src/features/import/importFile';
 import { Button } from '../../../../src/ui/Button';
 import { ChipGroup } from '../../../../src/ui/form/ChipGroup';
+import { Icon } from '../../../../src/ui/Icon';
 import { Select, type SelectOption } from '../../../../src/ui/Select';
 import { TextField } from '../../../../src/ui/TextField';
 import type { ImportEnv } from './ImportView';
@@ -16,8 +17,8 @@ import styles from './import.module.css';
 const REQUIRED: ReadonlySet<ImportField> = new Set(['date', 'amount']);
 
 /**
- * Colonne (mockup `.imr`): the file row with «Cambia file», one column picker for each field with two samples,
- * then the default account (E8).
+ * Colonne (mockup `.imr`): what the file was recognised as, the file row with «Cambia file», the mapping table (one
+ * column picker for each field with two samples), then the default account (E8).
  */
 export function ColumnsStep({
   env,
@@ -55,32 +56,41 @@ export function ColumnsStep({
 
   return (
     <>
+      <p className={styles.lead}>{t(`csvImport.recognised_${file.preset}`)}</p>
       <div className={styles.fileRow}>
         <span className={styles.fileName}>
           {count('csvImport.fileMeta', file.rowCount, { name: file.name })}
         </span>
-        <span className={styles.recognised}>{t(`csvImport.recognised_${file.preset}`)}</span>
         <Button variant="link" onClick={onChangeFile}>
           {t('csvImport.changeFile')}
         </Button>
       </div>
 
-      <h3 className={styles.sectionTitle}>{t('csvImport.columns')}</h3>
-      <div className={styles.mapping}>
+      {/* The mapping table (mockup `.imr`): the field, ‹, the column, two samples of it. */}
+      {/* biome-ignore lint/a11y/useSemanticElements: a block of labelled selects, not a fieldset of inputs. */}
+      <div className={styles.mapping} role="group" aria-label={t('csvImport.columns')}>
         {IMPORT_FIELDS.map((field) => {
           const column = mapping.columns[field];
           const required = REQUIRED.has(field);
           return (
             <div key={field} className={styles.mapRow}>
-              <Select
-                label={t(`csvImport.field_${field}`)}
-                value={column === null ? NO_COLUMN : String(column)}
-                options={options}
-                placeholder={t('csvImport.noColumn')}
-                invalid={required && column === null}
-                onChange={(value) => setColumn(field, value)}
-              />
-              <span className={styles.required}>{required ? t('csvImport.required') : ''}</span>
+              <span className={styles.mapLabel} aria-hidden="true">
+                {t(`csvImport.field_${field}`)}
+                {required ? (
+                  <span className={styles.required}>{t('csvImport.required')}</span>
+                ) : null}
+              </span>
+              <Icon name="chevL" size={14} className={styles.mapArrow} />
+              <div className={styles.mapSelect}>
+                <Select
+                  label={t(`csvImport.field_${field}`)}
+                  value={column === null ? NO_COLUMN : String(column)}
+                  options={options}
+                  placeholder={t('csvImport.noColumn')}
+                  invalid={required && column === null}
+                  onChange={(value) => setColumn(field, value)}
+                />
+              </div>
               <span className={styles.sample}>
                 {column === null ? '' : sampleValues(file, column).join(' · ')}
               </span>

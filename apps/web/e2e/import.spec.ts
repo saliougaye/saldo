@@ -30,8 +30,14 @@ test('import a CSV: columns, values, preview, result, and a second run that find
   const member = await createMember(browser, t, { name: 'Importa', email: 'import-csv@e2e.test' });
   const { page } = member;
   const file = spendeeFile();
-  const summary = (imported: number, skipped: number, errors: number) =>
-    t('csvImport.summary', { imported, skipped, errors });
+  const en = (key: string, count: number) =>
+    t(`${key}_${count === 1 ? 'one' : 'other'}`, { count });
+  /** Anteprima's three figures (mockup `.isum`). */
+  const expectSummary = async (imported: number, skipped: number, errors: number) => {
+    await expect(page.getByText(t('csvImport.statToImport', { count: imported }))).toBeVisible();
+    await expect(page.getByText(en('csvImport.statDuplicates', skipped))).toBeVisible();
+    await expect(page.getByText(en('csvImport.statErrors', errors))).toBeVisible();
+  };
 
   await page.goto('/profile/import');
   await page.waitForLoadState('networkidle');
@@ -46,14 +52,30 @@ test('import a CSV: columns, values, preview, result, and a second run that find
   await page.getByRole('button', { name: t('csvImport.seePreview') }).click();
 
   // «Anteprima»: three rows, then «Food & Drink» goes to the seed category «Ristoranti» (D15).
-  await expect(page.getByText(summary(3, 0, 0))).toBeVisible();
+  await expectSummary(3, 0, 0);
   await pickOption(page, 'Food & Drink', t('seed.restaurants'));
   await expect(page.getByRole('combobox', { name: 'Food & Drink', exact: true })).toContainText(
     t('seed.restaurants'),
   );
 
+  // Bug (visual review): after «Importa» the page stayed scrolled down and the result was above the window. Start
+  // from the bottom of the page, as a person who read the whole preview does.
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await page.getByRole('button', { name: t('csvImport.confirm', { count: 3 }) }).click();
-  await expect(page.getByRole('heading', { name: t('csvImport.resultTitle') })).toBeFocused();
+  const result = page.getByRole('heading', { name: en('csvImport.resultCount', 3) });
+  await expect(result).toBeFocused();
+  // The result heading is in the window, under the sticky top bar.
+  await expect(async () => {
+    const bar = await page.locator('header').first().boundingBox();
+    const heading = await result.boundingBox();
+    const viewport = page.viewportSize();
+    expect(bar).not.toBeNull();
+    expect(heading).not.toBeNull();
+    expect(viewport).not.toBeNull();
+    if (bar === null || heading === null || viewport === null) return;
+    expect(heading.y).toBeGreaterThanOrEqual(bar.y + bar.height);
+    expect(heading.y + heading.height).toBeLessThanOrEqual(viewport.height);
+  }).toPass();
 
   await page.getByRole('link', { name: t('csvImport.seeTransactions') }).click();
   await expect(page).toHaveURL(/\/transactions$/);
@@ -66,7 +88,7 @@ test('import a CSV: columns, values, preview, result, and a second run that find
   await page.waitForLoadState('networkidle');
   await page.locator('input[type=file]').setInputFiles(file);
   await page.getByRole('button', { name: t('csvImport.seePreview') }).click();
-  await expect(page.getByText(summary(0, 3, 0))).toBeVisible();
+  await expectSummary(0, 3, 0);
   await expect(
     page.getByRole('button', { name: t('csvImport.confirm', { count: 0 }) }),
   ).toBeDisabled();

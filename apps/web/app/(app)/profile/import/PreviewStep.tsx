@@ -11,6 +11,7 @@ import {
   targetOf,
 } from '../../../../src/features/import/importFile';
 import type { ImportPreview } from '../../../../src/server/write/import';
+import { Icon } from '../../../../src/ui/Icon';
 import { Select, type SelectOption } from '../../../../src/ui/Select';
 import type { ImportEnv } from './ImportView';
 import styles from './import.module.css';
@@ -35,8 +36,8 @@ function willCreate(env: ImportEnv, preview: ImportPreview): string | null {
 }
 
 /**
- * Anteprima (mockup `.isum`, `.itab`, `.ivals`): the summary, what the import creates, the first rows and errors,
- * and «Valori nel file» (D15). A change of a value runs the preview again (E14).
+ * Anteprima (mockup `.isum`, `.itab`, `.ivals`): three figures, what the import creates, the first rows with the
+ * error rows among them, the errors, and the file's categories and accounts (D15). A change of a value runs the preview again (E14).
  */
 export function PreviewStep({
   env,
@@ -57,6 +58,21 @@ export function PreviewStep({
   const { t, locale, currency } = env;
   const { summary } = preview;
   const what = willCreate(env, preview);
+  const errorLine = (row: ImportPreview['errors'][number]) =>
+    t('csvImport.errorRow', {
+      row: row.rowNumber,
+      reason: t(`csvImport.reason_${row.reason}`),
+      value: row.value,
+    });
+  // The error rows sit in the table among the good ones (mockup `.itab`), as far as the table reaches.
+  const allShown = preview.rows.length === summary.imported;
+  const lastShown = preview.rows.reduce((max, row) => Math.max(max, row.rowNumber), 0);
+  const lines = [
+    ...preview.rows.map((row) => ({ kind: 'row' as const, at: row.rowNumber, row })),
+    ...preview.errors
+      .filter((row) => allShown || row.rowNumber <= lastShown)
+      .map((error) => ({ kind: 'error' as const, at: error.rowNumber, error })),
+  ].sort((a, b) => a.at - b.at);
   const parentName = new Map(
     [...preview.candidates.categories.expense, ...preview.candidates.categories.income].map(
       (row) => [row.id, row.name],
@@ -111,23 +127,30 @@ export function PreviewStep({
 
   return (
     <>
-      <p className={styles.summary}>
-        {t('csvImport.summary', {
-          imported: summary.imported,
-          skipped: summary.duplicates,
-          errors: summary.errors,
-        })}
-      </p>
+      <ul className={styles.stats}>
+        <li className={`${styles.stat} ${styles.statGood}`}>
+          {t('csvImport.statToImport', { count: summary.imported })}
+        </li>
+        <li className={styles.stat}>
+          {plural(t, locale, 'csvImport.statDuplicates', summary.duplicates)}
+        </li>
+        <li className={`${styles.stat} ${summary.errors > 0 ? styles.statBad : ''}`}>
+          {plural(t, locale, 'csvImport.statErrors', summary.errors)}
+        </li>
+      </ul>
       {/* Two lines: `willCreate` is a sentence without a full stop. */}
       {what === null ? null : <p className={styles.note}>{t('csvImport.willCreate', { what })}</p>}
       <p className={styles.note}>{t('csvImport.nothingSaved')}</p>
 
-      {preview.rows.length === 0 ? null : (
+      {lines.length === 0 ? null : (
         <div className={styles.tableWrap}>
           <table className={styles.table}>
             <caption className={styles.visuallyHidden}>{t('csvImport.preview')}</caption>
             <thead>
               <tr>
+                <th scope="col" className={styles.statusCell}>
+                  <span className={styles.visuallyHidden}>{t('csvImport.rowState')}</span>
+                </th>
                 <th scope="col">{t('csvImport.field_date')}</th>
                 <th scope="col">{t('csvImport.field_description')}</th>
                 <th scope="col">{t('csvImport.field_category')}</th>
@@ -138,21 +161,39 @@ export function PreviewStep({
               </tr>
             </thead>
             <tbody>
-              {preview.rows.map((row) => (
-                <tr key={row.rowNumber}>
-                  <td>{formatDayMonth(row.date, locale)}</td>
-                  <td>{row.description === '' ? row.categoryName : row.description}</td>
-                  <td>{row.categoryName}</td>
-                  <td>{row.accountName}</td>
-                  <td className={styles.amount} data-kind={row.kind}>
-                    {formatMoney(
-                      row.kind === 'income' ? row.amount : -row.amount,
-                      currency,
-                      locale,
-                    )}
-                  </td>
-                </tr>
-              ))}
+              {lines.map((line) =>
+                line.kind === 'row' ? (
+                  <tr key={`r${line.row.rowNumber}`}>
+                    <td className={styles.statusCell}>
+                      <Icon name="check" size={13} className={styles.okMark} />
+                      <span className={styles.visuallyHidden}>{t('csvImport.rowOk')}</span>
+                    </td>
+                    <td>{formatDayMonth(line.row.date, locale)}</td>
+                    <td>
+                      {line.row.description === '' ? line.row.categoryName : line.row.description}
+                    </td>
+                    <td>{line.row.categoryName}</td>
+                    <td>{line.row.accountName}</td>
+                    <td className={styles.amount} data-kind={line.row.kind}>
+                      {formatMoney(
+                        line.row.kind === 'income' ? line.row.amount : -line.row.amount,
+                        currency,
+                        locale,
+                      )}
+                    </td>
+                  </tr>
+                ) : (
+                  <tr
+                    key={`e${line.error.rowNumber}-${line.error.reason}`}
+                    className={styles.errorRow}
+                  >
+                    <td className={styles.statusCell}>
+                      <Icon name="x" size={13} />
+                    </td>
+                    <td colSpan={5}>{errorLine(line.error)}</td>
+                  </tr>
+                ),
+              )}
             </tbody>
           </table>
         </div>
@@ -162,11 +203,8 @@ export function PreviewStep({
         <ul className={styles.errors}>
           {preview.errors.map((row) => (
             <li key={`${row.rowNumber}-${row.reason}`}>
-              {t('csvImport.errorRow', {
-                row: row.rowNumber,
-                reason: t(`csvImport.reason_${row.reason}`),
-                value: row.value,
-              })}
+              <Icon name="excl" size={13} />
+              {errorLine(row)}
             </li>
           ))}
         </ul>

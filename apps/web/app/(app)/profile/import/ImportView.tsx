@@ -5,7 +5,7 @@ import type { AppLocale } from '@saldo/i18n/format';
 import { makeTranslator, plural, type Translate } from '@saldo/i18n/translate';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { useFinanceInvalidation, useProfileInvalidation } from '../../../../src/client/invalidate';
 import { useTRPC } from '../../../../src/client/trpc';
 import {
@@ -48,8 +48,8 @@ export function errorText(t: Translate, reason: string | null): string {
 }
 
 /**
- * Profilo → Dati → Importa (redesign 3.6e). One island with four states (E6): File, Colonne, Anteprima, then the
- * result. The server plans the preview and the import (D19); this file holds only what the user picked.
+ * Profilo → Dati → Importa (redesign 3.6e). One island with four states (E6) in one card: File, Colonne,
+ * Anteprima, then the result. A done step of the list goes back to it. The server plans the preview and the import (D19); this file holds only what the user picked.
  */
 export function ImportView({
   locale,
@@ -102,11 +102,20 @@ function ImportFlow({ env }: { env: ImportEnv }) {
   // The answer of the last preview that succeeded. Not `preview.data`: a new `mutate` empties it while it runs.
   const [shown, setShown] = useState<ImportPreview | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const firstStep = useRef(true);
 
-  // The heading of each step takes the focus when the step opens (Lessons: focus on open).
+  // The heading of each step takes the focus when the step opens (Lessons: focus on open), and the card comes to
+  // the top of the window: after «Importa» the page was left scrolled down, with the result above the viewport
+  // (bug of the visual review). The card's `scroll-margin-top` keeps it clear of the sticky top bar.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the effect runs on each change of step.
   useEffect(() => {
-    headingRef.current?.focus();
+    headingRef.current?.focus({ preventScroll: true });
+    if (firstStep.current) {
+      firstStep.current = false;
+      return;
+    }
+    cardRef.current?.scrollIntoView({ block: 'start' });
   }, [step]);
 
   const strings = {
@@ -177,8 +186,14 @@ function ImportFlow({ env }: { env: ImportEnv }) {
     );
   };
 
+  const card = (body: ReactNode) => (
+    <div ref={cardRef} className={styles.card}>
+      {body}
+    </div>
+  );
+
   if (step === 'done' && outcome !== null) {
-    return <ResultStep env={env} outcome={outcome} headingRef={headingRef} />;
+    return card(<ResultStep env={env} outcome={outcome} headingRef={headingRef} />);
   }
 
   const errorLine =
@@ -189,19 +204,18 @@ function ImportFlow({ env }: { env: ImportEnv }) {
     );
 
   if (step === 'preview' && shown !== null) {
-    return (
+    return card(
       <FormFrame
         title={t('csvImport.title')}
         submitLabel={t('csvImport.confirm', { count: shown.summary.imported })}
         onSubmit={confirm}
         onCancel={cancel}
-        onBack={() => setStep('columns')}
         submitDisabled={shown.summary.imported === 0 || preview.isPending}
         busy={apply.isPending}
         strings={strings}
         headingRef={headingRef}
       >
-        <StepList env={env} current="preview" />
+        <StepList env={env} current="preview" onStep={setStep} />
         <PreviewStep
           env={env}
           preview={shown}
@@ -210,12 +224,12 @@ function ImportFlow({ env }: { env: ImportEnv }) {
           onChoose={choose}
         />
         {errorLine}
-      </FormFrame>
+      </FormFrame>,
     );
   }
 
   if (step === 'columns' && file !== null && mapping !== null) {
-    return (
+    return card(
       <FormFrame
         title={t('csvImport.title')}
         submitLabel={t('csvImport.seePreview')}
@@ -224,13 +238,12 @@ function ImportFlow({ env }: { env: ImportEnv }) {
           runPreview(NO_CHOICES);
         }}
         onCancel={cancel}
-        onBack={() => setStep('file')}
         submitDisabled={mapping.columns.date === null || mapping.columns.amount === null}
         busy={preview.isPending}
         strings={strings}
         headingRef={headingRef}
       >
-        <StepList env={env} current="columns" />
+        <StepList env={env} current="columns" onStep={setStep} />
         <ColumnsStep
           env={env}
           file={file}
@@ -240,11 +253,11 @@ function ImportFlow({ env }: { env: ImportEnv }) {
           onChangeFile={() => setStep('file')}
         />
         {errorLine}
-      </FormFrame>
+      </FormFrame>,
     );
   }
 
-  return (
+  return card(
     <FormFrame
       title={t('csvImport.title')}
       submitLabel={t('common.continue')}
@@ -262,6 +275,6 @@ function ImportFlow({ env }: { env: ImportEnv }) {
         onError={(reason) => setError(errorText(t, reason))}
       />
       {errorLine}
-    </FormFrame>
+    </FormFrame>,
   );
 }
