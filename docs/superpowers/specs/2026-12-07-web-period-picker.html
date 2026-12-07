@@ -1,0 +1,801 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saldo — The period picker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ── Tokens: @saldo/ui palettes (light / dark), Geist ─────────────────────── */
+:root {
+  --page: #E9E9E7; --bg: #FFFFFF; --surface: #FAFAF9; --raised: #F1F1EF;
+  --border: rgba(0,0,0,.08); --border-strong: rgba(0,0,0,.18);
+  --text: #171717; --text-muted: #6E6E6E; --text-faint: #9A9A9A;
+  --ok: #2E8A50; --bad: #B5584F;
+  --ok-soft: color-mix(in oklch, var(--ok) 11%, var(--bg));
+  --bad-soft: color-mix(in oklch, var(--bad) 11%, var(--bg));
+  --sans: Geist, "Inter Tight", -apple-system, BlinkMacSystemFont, sans-serif;
+  --mono: "Geist Mono", ui-monospace, Menlo, monospace;
+  --r-card: 14px; --r-sheet: 20px; --r-pill: 999px;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --shadow: 0 0 0 1px var(--border), 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.05);
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #050505; --bg: #0A0A0A; --surface: #121212; --raised: #1A1A1A;
+    --border: rgba(255,255,255,.07); --border-strong: rgba(255,255,255,.14);
+    --text: #EDEDED; --text-muted: #8C8C8C; --text-faint: #5C5C5C;
+    --ok: #5FBF7F; --bad: #D0806A;
+    --shadow: 0 0 0 1px var(--border), 0 8px 24px rgba(0,0,0,.5);
+  }
+}
+
+/* ── Base ─────────────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 24px; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 400 17px/1.6 var(--sans); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+h1, h2, h3, h4 { margin: 0; font-weight: 600; letter-spacing: -0.02em; text-wrap: balance; }
+p, li, figcaption, td { text-wrap: pretty; }
+p { margin: 0 0 14px; }
+a { color: inherit; }
+code { font-family: var(--mono); font-size: .86em; }
+:not(pre) > code { background: var(--raised); padding: 1px 6px; border-radius: 6px; white-space: nowrap; }
+:focus-visible { outline: 2px solid var(--text-muted); outline-offset: 2px; border-radius: 4px; }
+.num { font-variant-numeric: tabular-nums; }
+.skip { position: absolute; left: 12px; top: -60px; background: var(--text); color: var(--bg); padding: 8px 12px; border-radius: 8px; z-index: 10; }
+.skip:focus { top: 12px; }
+
+/* ── Shared components ────────────────────────────────────────────────────── */
+.meta { font: 500 12px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }
+.lead { color: var(--text-muted); font-size: 1.12em; max-width: 64ch; }
+.ch-num { font: 500 13px/1 var(--mono); color: var(--text-faint); letter-spacing: .04em; }
+figure { margin: 0 0 24px; background: var(--surface); border-radius: var(--r-sheet); box-shadow: var(--shadow); padding: 28px; }
+figure svg { width: 100%; height: auto; display: block; overflow: visible; }
+figcaption { font-size: 14px; color: var(--text-muted); margin-top: 16px; }
+figcaption b { color: var(--text); font-weight: 600; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 0 0 24px; }
+.card { background: var(--surface); border-radius: var(--r-card); box-shadow: var(--shadow); padding: 18px 20px; }
+.card h4 { font-size: 16px; margin-bottom: 4px; letter-spacing: -0.01em; }
+.card p { margin: 0; color: var(--text-muted); font-size: 15px; }
+.stat { font-size: 44px; font-weight: 600; letter-spacing: -0.03em; line-height: 1; margin-bottom: 10px; font-variant-numeric: tabular-nums; }
+.callout { background: var(--raised); border-radius: var(--r-card); padding: 16px 18px; margin: 0 0 18px; font-size: 16px; }
+.callout .meta { display: block; margin-bottom: 8px; }
+.callout.caution { background: var(--bad-soft); }
+.callout.caution .meta { color: var(--bad); }
+.callout p:last-child { margin: 0; }
+ol.steps { list-style: none; counter-reset: s; padding: 0; margin: 0 0 18px; }
+ol.steps li { counter-increment: s; position: relative; padding: 9px 0 9px 44px; border-bottom: 1px solid var(--border); }
+ol.steps li:last-child { border-bottom: 0; }
+ol.steps li::before { content: counter(s); position: absolute; left: 0; top: 8px; width: 28px; height: 28px; border-radius: 50%; background: var(--text); color: var(--bg); font: 600 13px/28px var(--sans); text-align: center; font-variant-numeric: tabular-nums; }
+.code { position: relative; margin: 0 0 18px; }
+.code pre { margin: 0; background: var(--raised); color: var(--text); border-radius: var(--r-card); padding: 16px 64px 16px 18px; overflow-x: auto; font: 14px/1.55 var(--mono); }
+.copy { position: absolute; top: 8px; right: 8px; width: 40px; height: 40px; border: 0; border-radius: 10px; background: var(--bg); color: var(--text-muted); box-shadow: 0 0 0 1px var(--border); cursor: pointer; display: grid; place-items: center; transition-property: scale, color; transition-duration: 160ms; transition-timing-function: ease-out; }
+.copy:active { scale: 0.96; }
+@media (hover: hover) and (pointer: fine) { .copy:hover { color: var(--text); } }
+.copy svg { grid-area: 1 / 1; width: 18px; height: 18px; transition-property: opacity, scale, filter; transition-duration: 200ms; transition-timing-function: cubic-bezier(0.2, 0, 0, 1); }
+.copy .i-check { opacity: 0; scale: .25; filter: blur(4px); color: var(--ok); }
+.copy.done .i-copy { opacity: 0; scale: .25; filter: blur(4px); }
+.copy.done .i-check { opacity: 1; scale: 1; filter: blur(0); }
+.tablewrap { overflow-x: auto; margin: 0 0 24px; border-radius: var(--r-card); box-shadow: var(--shadow); background: var(--surface); }
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th, td { text-align: left; padding: 11px 16px; vertical-align: top; border-bottom: 1px solid var(--border); }
+th { font: 500 12px/1.2 var(--mono); letter-spacing: .05em; text-transform: uppercase; color: var(--text-muted); background: var(--raised); }
+tr:last-child td { border-bottom: 0; }
+td:first-child { font-weight: 500; white-space: nowrap; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 12px; }
+.chip { font: 13px/1 var(--mono); padding: 7px 10px; border-radius: 8px; background: var(--raised); color: var(--text); }
+.split2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0 0 24px; }
+.split2 > .card { padding: 22px; }
+.json { margin: 0; font: 13.5px/1.6 var(--mono); white-space: pre; overflow-x: auto; color: var(--text); }
+.json .k { color: var(--text-muted); } .json .s { color: var(--ok); }
+
+/* Screen illustrations (shipped English strings, Saldo tokens) */
+.stage { background: var(--page); border-radius: var(--r-sheet); padding: 36px 20px; display: grid; place-items: center; margin: 0 0 24px; }
+.screen { width: 380px; max-width: 100%; background: var(--bg); border-radius: 28px; box-shadow: var(--shadow), 0 24px 60px rgba(0,0,0,.12); padding: 24px 20px; font-size: 14px; line-height: 1.45; }
+.screen .brandline { font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px; margin-bottom: 18px; }
+.screen .brandline i { width: 22px; height: 22px; border-radius: 7px; background: var(--text); display: inline-block; }
+.screen h5 { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; margin: 0 0 14px; }
+.screen .sub { color: var(--text-muted); font-size: 13px; }
+.screen .lbl { font-weight: 600; margin: 16px 0 6px; display: flex; justify-content: space-between; }
+.screen .lbl span { color: var(--text-faint); font-weight: 400; font-variant-numeric: tabular-nums; }
+.screen .field { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: var(--raised); border-radius: 10px; padding: 9px 10px; font: 12px var(--mono); margin: 8px 0 10px; overflow: hidden; white-space: nowrap; }
+.screen .field span { overflow: hidden; text-overflow: ellipsis; }
+.screen .field b { font: 600 12px var(--sans); }
+.screen .seg { display: flex; gap: 4px; background: var(--raised); padding: 3px; border-radius: 10px; font-size: 12px; margin-bottom: 8px; }
+.screen .seg span { flex: 1; text-align: center; padding: 6px 4px; border-radius: 8px; color: var(--text-muted); }
+.screen .seg span.on { background: var(--bg); color: var(--text); box-shadow: 0 0 0 1px var(--border); }
+.screen .row { display: flex; gap: 12px; align-items: center; padding: 11px 0; border-top: 1px solid var(--border); }
+.screen .row .grow { flex: 1; min-width: 0; }
+.screen .tile { width: 36px; height: 36px; border-radius: 10px; background: var(--raised); display: grid; place-items: center; font-weight: 600; flex: none; }
+.screen .pill { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: var(--r-pill); background: var(--raised); margin: 3px 4px 0 0; }
+.screen .muted { color: var(--text-muted); font-size: 12px; }
+.screen .clientcard { display: flex; gap: 12px; align-items: center; background: var(--surface); box-shadow: 0 0 0 1px var(--border); border-radius: 14px; padding: 12px; }
+.screen .fresh { background: var(--raised); border-radius: 10px; padding: 10px 12px; font-size: 12px; margin: 10px 0 4px; }
+.screen .fresh b { display: block; font-size: 12px; }
+.screen .scope { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid var(--border); }
+.screen .scope .bx { width: 18px; height: 18px; border-radius: 5px; background: var(--text); color: var(--bg); display: grid; place-items: center; font-size: 11px; flex: none; margin-top: 2px; }
+.screen .scope small { display: block; color: var(--text-muted); font-size: 12px; }
+.screen .btn { display: block; text-align: center; border-radius: 12px; padding: 11px; font-weight: 600; margin-top: 8px; background: var(--raised); }
+.screen .btn.p { background: var(--text); color: var(--bg); }
+.stage-cap { font-size: 13px; color: var(--text-muted); margin: 14px 0 0; text-align: center; }
+
+/* SVG vocabulary */
+svg text { font-family: var(--sans); fill: var(--text); }
+svg .tm { fill: var(--text-muted); } svg .tf { fill: var(--text-faint); } svg .ti { fill: var(--bg); }
+svg .tok { fill: var(--ok); } svg .tbad { fill: var(--bad); }
+svg .b { font-weight: 600; } svg .mono { font-family: var(--mono); }
+svg .bx { fill: var(--bg); stroke: var(--border-strong); stroke-width: 1.5; }
+svg .bx-r { fill: var(--raised); }
+svg .bx-ink { fill: var(--text); }
+svg .bx-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 1.5; }
+svg .bx-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 1.5; }
+svg .bx-dash { fill: none; stroke: var(--border-strong); stroke-width: 1.5; stroke-dasharray: 6 5; }
+svg .ln { stroke: var(--text-muted); stroke-width: 2; fill: none; }
+svg .ln-ink { stroke: var(--text); stroke-width: 2.5; fill: none; }
+svg .ln-ok { stroke: var(--ok); stroke-width: 2.5; fill: none; }
+svg .ln-bad { stroke: var(--bad); stroke-width: 2; fill: none; }
+svg .dash { stroke-dasharray: 6 5; }
+svg .lane { stroke: var(--border-strong); stroke-width: 1.5; stroke-dasharray: 3 6; }
+svg .ah { fill: var(--text-muted); } svg .ah-ink { fill: var(--text); } svg .ah-ok { fill: var(--ok); } svg .ah-bad { fill: var(--bad); }
+svg .ico { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Reveal: infrequent, once per figure, explanatory */
+.js .rv { opacity: 0; translate: 0 14px; transition-property: opacity, translate; transition-duration: 600ms; transition-timing-function: var(--ease-out); }
+.js .rv.in { opacity: 1; translate: 0 0; }
+.js .rv.now { transition: none; }
+@media (prefers-reduced-motion: reduce) { .js .rv { translate: none; transition-property: opacity; transition-duration: 200ms; } }
+
+/* ── Header & footer (shared bones) ───────────────────────────────────────── */
+.hero h1 { font-size: clamp(40px, 6vw, 64px); line-height: 1.02; letter-spacing: -0.035em; }
+.hero p { color: var(--text-muted); font-size: clamp(18px, 2vw, 21px); max-width: 52ch; margin: 18px 0 0; }
+.hero .meta { margin-bottom: 22px; display: block; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 28px; font-size: 14px; color: var(--text-muted); }
+.facts b { color: var(--text); font-weight: 500; }
+footer { color: var(--text-faint); font-size: 13px; padding: 48px 24px 120px; text-align: center; }
+
+/* ── Layout: sidebar contents, one reading column ─────────────────────── */
+body { font-size: 16px; }
+.shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); max-width: 1180px; margin: 0 auto; }
+.toc { display: block; position: sticky; top: 0; align-self: start; height: 100dvh; overflow-y: auto; padding: 32px 20px 32px 24px; border-right: 1px solid var(--border); }
+.toc .meta { margin-bottom: 16px; display: block; }
+.toc ol { list-style: none; margin: 0; padding: 0; }
+.toc a { display: flex; gap: 10px; align-items: baseline; padding: 7px 10px; margin: 0 -10px; border-radius: 8px; text-decoration: none; color: var(--text-muted); font-size: 14px; transition-property: background-color, color; transition-duration: 150ms; transition-timing-function: ease; }
+.toc a span { font: 12px var(--mono); color: var(--text-faint); min-width: 18px; }
+@media (hover: hover) and (pointer: fine) { .toc a:hover { color: var(--text); } }
+.toc a[aria-current="location"] { background: var(--raised); color: var(--text); }
+main { padding: 40px 48px 0; min-width: 0; max-width: 900px; }
+.hero { padding: 24px 0 40px; border-bottom: 1px solid var(--border); margin-bottom: 8px; }
+.hero h1 { font-size: clamp(36px, 4.6vw, 52px); }
+.ch { padding: 48px 0 24px; border-bottom: 1px solid var(--border); }
+.ch-head { display: grid; grid-template-columns: 44px 1fr; align-items: baseline; margin-bottom: 18px; }
+.ch-head h2 { font-size: 28px; }
+.ch-head .lead { grid-column: 2; margin-top: 8px; font-size: 17px; }
+.prose, .visual { padding-left: 44px; }
+figure { padding: 22px; }
+@media (max-width: 900px) {
+  .shell { display: block; }
+  .toc { position: sticky; top: 0; z-index: 3; height: auto; padding: 8px 16px; border-right: 0; border-bottom: 1px solid var(--border); background: color-mix(in oklch, var(--bg) 92%, transparent); backdrop-filter: blur(10px); overflow-x: auto; }
+  .toc .meta { display: none; }
+  .toc ol { display: flex; gap: 2px; width: max-content; }
+  .toc a { margin: 0; white-space: nowrap; }
+  main { padding: 24px 16px 0; }
+  .prose, .visual { padding-left: 0; }
+  .ch-head { grid-template-columns: 34px 1fr; }
+  html { scroll-padding-top: 64px; }
+}
+
+@media (max-width: 640px) {
+  figure { padding: 16px; }
+  .split2 { grid-template-columns: 1fr; }
+}
+
+
+/* ── Period picker illustrations (shipped English strings, Saldo tokens) ─── */
+.pp-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+.pp-head h5 { margin: 0; }
+.pp-pill { display: inline-flex; align-items: center; gap: 2px; background: var(--surface); box-shadow: 0 0 0 1px var(--border); border-radius: 10px; padding: 3px; font-size: 13px; }
+.pp-pill .st { width: 24px; text-align: center; color: var(--text-faint); }
+.pp-pill .nm { background: var(--raised); border-radius: 7px; padding: 4px 8px; font-weight: 500; white-space: nowrap; }
+.pp-pop { background: var(--bg); border-radius: var(--r-card); box-shadow: var(--shadow), 0 12px 32px rgba(0,0,0,.10); padding: 12px; margin-top: 8px; }
+.pp-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 13px; }
+.pp-bar b { font-weight: 600; }
+.pp-bar .ar { color: var(--text-faint); width: 16px; text-align: center; }
+.pp-bar .today { margin-left: auto; color: var(--text-faint); }
+.pp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.pp-cell { text-align: center; border-radius: 10px; padding: 8px 2px 7px; font-size: 13px; line-height: 1.3; }
+.pp-cell small { display: block; font-size: 10.5px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.pp-cell.off { color: var(--text-faint); }
+.pp-cell.off small { color: var(--text-faint); }
+.pp-cell.cur { background: var(--text); color: var(--bg); }
+.pp-cell.cur small { color: var(--bg); opacity: .7; }
+.pp-cell.shown { box-shadow: 0 0 0 1.5px var(--text); }
+.pp-note { font-size: 11px; color: var(--text-muted); border-top: 1px solid var(--border); margin-top: 10px; padding-top: 8px; }
+.pp-weeks { display: grid; grid-template-columns: repeat(7, 1fr) 72px; gap: 2px 0; font-size: 12.5px; text-align: center; align-items: center; }
+.pp-weeks .h { font-size: 10.5px; color: var(--text-muted); padding-bottom: 4px; }
+.pp-weeks .v { text-align: right; padding-right: 8px; white-space: nowrap; font-size: 10.5px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.pp-weeks .o { color: var(--text-faint); }
+.pp-wk { display: contents; }
+.pp-weeks span { padding: 6px 0; }
+.pp-weeks .row-cur { background: var(--text); color: var(--bg); }
+.pp-weeks .row-cur.first { border-radius: 9px 0 0 9px; }
+.pp-weeks .row-cur.last { border-radius: 0 9px 9px 0; color: var(--bg); }
+.pp-years { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.pp-year { border-radius: 12px; padding: 10px 12px; background: var(--surface); box-shadow: 0 0 0 1px var(--border); }
+.pp-year b { display: block; font-size: 17px; letter-spacing: -0.02em; }
+.pp-year small { display: block; font-size: 11px; color: var(--text-muted); margin-bottom: 8px; font-variant-numeric: tabular-nums; }
+.pp-year.cur { background: var(--text); color: var(--bg); box-shadow: none; }
+.pp-year.cur small { color: var(--bg); opacity: .7; }
+.pp-spark { display: flex; align-items: flex-end; gap: 2px; height: 22px; }
+.pp-spark i { flex: 1; background: currentColor; opacity: .45; border-radius: 1px; min-height: 2px; }
+.pp-phone { position: relative; overflow: hidden; padding: 0; }
+.pp-phone .behind { padding: 24px 20px 10px; opacity: .35; }
+.pp-sheet { background: var(--bg); border-radius: var(--r-sheet) var(--r-sheet) 0 0; box-shadow: 0 -1px 0 var(--border), 0 -12px 32px rgba(0,0,0,.12); padding: 0 16px 18px; }
+.pp-sheet::before { content: ""; display: block; width: 36px; height: 4px; border-radius: var(--r-pill); background: var(--border-strong); margin: 8px auto 12px; }
+@media (max-width: 640px) { .screen { padding: 20px 14px; } }
+</style>
+<script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+
+<!-- Shared SVG markers -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker>
+    <marker id="ah-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ink" d="M0,0 L10,5 L0,10 z"/></marker>
+    <marker id="ah-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ok" d="M0,0 L10,5 L0,10 z"/></marker>
+    <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0,0 L10,5 L0,10 z"/></marker>
+  </defs>
+</svg>
+
+<div class="shell">
+<nav class="toc" aria-label="Contents">
+  <span class="meta">Contents</span>
+  <ol>
+    <li><a href="#what"><span>01</span>What it is</a></li>
+    <li><a href="#months"><span>02</span>Months and cycles</a></li>
+    <li><a href="#weeks"><span>03</span>Weeks</a></li>
+    <li><a href="#years"><span>04</span>Years</a></li>
+    <li><a href="#offer"><span>05</span>Which periods</a></li>
+    <li><a href="#data"><span>06</span>Data flow</a></li>
+    <li><a href="#keys"><span>07</span>Keys and focus</a></li>
+    <li><a href="#phone"><span>08</span>Phone</a></li>
+    <li><a href="#tests"><span>09</span>Tests</a></li>
+    <li><a href="#decisions"><span>10</span>Decisions</a></li>
+  </ol>
+</nav>
+
+<main id="content">
+
+<header class="hero">
+  <div>
+    <span class="meta">Saldo · Web · Spec</span>
+    <h1>The period picker</h1>
+    <p>The name of the period between ‹ and › is a button. It opens a picker. You go to any period in two clicks.</p>
+  </div>
+  <div class="facts">
+    <span><b>Language</b> Simplified Technical English (ASD-STE100)</span>
+    <span><b>Pages</b> Home, Transactions, Statistics</span>
+    <span><b>Date</b> 2026-12-07</span>
+  </div>
+</header>
+
+<!-- 01 ────────────────────────────────────────────────────────────────────── -->
+<section class="ch" id="what" aria-labelledby="h-what">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">01</span>
+      <h2 id="h-what">What it is</h2>
+      <p class="lead">Before this change, ‹ and › moved one period at a time. To see December of last year, you clicked ‹ twelve times.</p>
+    </div>
+    <div class="prose">
+      <p>Now the name of the period is a button with a small ⌄. The button opens a popover. The popover shows many periods at one time.</p>
+      <p>Each period in the popover is a link, as ‹ and › are. Thus, the period stays in the URL (<code>?p=</code>). The page does not reload.</p>
+      <p>The ‹ and › buttons do not change. The picker is a second way to move, not a replacement.</p>
+      <p>The shape of the picker follows the period kind in the preferences of the user. Each user sees one shape only.</p>
+    </div>
+  </div>
+  <div class="visual">
+    <figure class="rv">
+      <svg viewBox="0 0 1040 330" role="img" aria-labelledby="f1t">
+        <title id="f1t">From December 2026 to December 2025: twelve clicks on the previous-period button, or two clicks with the picker.</title>
+        <text x="20" y="34" font-size="17" class="b">With ‹ only</text>
+        <g font-size="14" text-anchor="middle">
+          <rect class="bx-ink" x="20" y="54" width="66" height="44" rx="10"/><text x="53" y="81" class="ti b">Dec 25</text>
+          <rect class="bx" x="98" y="54" width="66" height="44" rx="10"/><text x="131" y="81">Jan</text>
+          <rect class="bx" x="176" y="54" width="66" height="44" rx="10"/><text x="209" y="81">Feb</text>
+          <rect class="bx" x="254" y="54" width="66" height="44" rx="10"/><text x="287" y="81">Mar</text>
+          <rect class="bx" x="332" y="54" width="66" height="44" rx="10"/><text x="365" y="81">Apr</text>
+          <rect class="bx" x="410" y="54" width="66" height="44" rx="10"/><text x="443" y="81">May</text>
+          <rect class="bx" x="488" y="54" width="66" height="44" rx="10"/><text x="521" y="81">Jun</text>
+          <rect class="bx" x="566" y="54" width="66" height="44" rx="10"/><text x="599" y="81">Jul</text>
+          <rect class="bx" x="644" y="54" width="66" height="44" rx="10"/><text x="677" y="81">Aug</text>
+          <rect class="bx" x="722" y="54" width="66" height="44" rx="10"/><text x="755" y="81">Sep</text>
+          <rect class="bx" x="800" y="54" width="66" height="44" rx="10"/><text x="833" y="81">Oct</text>
+          <rect class="bx" x="878" y="54" width="66" height="44" rx="10"/><text x="911" y="81">Nov</text>
+          <rect class="bx-r" x="956" y="54" width="66" height="44" rx="10"/><text x="989" y="81" class="b">Dec 26</text>
+        </g>
+        <path class="ln-bad" d="M989 104 C 989 150, 53 150, 53 104" marker-end="url(#ah-bad)"/>
+        <text x="520" y="162" text-anchor="middle" font-size="16" class="tbad b">12 clicks on ‹ · 12 page loads</text>
+        <text x="20" y="214" font-size="17" class="b">With the picker</text>
+        <g font-size="15">
+          <rect class="bx-ink" x="20" y="236" width="230" height="64" rx="14"/>
+          <text x="135" y="266" text-anchor="middle" class="ti b">1 · Click ‹ 2026</text>
+          <text x="135" y="287" text-anchor="middle" class="ti" opacity=".7" font-size="13">the grid shows 2025</text>
+          <line class="ln-ok" x1="256" y1="268" x2="330" y2="268" marker-end="url(#ah-ok)"/>
+          <rect class="bx-ink" x="336" y="236" width="230" height="64" rx="14"/>
+          <text x="451" y="266" text-anchor="middle" class="ti b">2 · Click Dec</text>
+          <text x="451" y="287" text-anchor="middle" class="ti" opacity=".7" font-size="13">a link to ?p=2025-12-01</text>
+          <line class="ln-ok" x1="572" y1="268" x2="646" y2="268" marker-end="url(#ah-ok)"/>
+          <rect class="bx-ok" x="652" y="236" width="370" height="64" rx="14"/>
+          <text x="837" y="274" text-anchor="middle" class="tok b">December 2025 · 1 page load</text>
+        </g>
+      </svg>
+      <figcaption><b>Figure 1.</b> The picker shows a full year. The year buttons in the picker load no page. Only the chosen period loads a page.</figcaption>
+    </figure>
+    <div class="cards">
+      <div class="card rv"><div class="stat">3</div><h4>Pages</h4><p>Home, Transactions and Statistics. Each page passes its own link builder.</p></div>
+      <div class="card rv"><div class="stat">3</div><h4>Shapes</h4><p>A grid of months or cycles, a calendar of weeks, a grid of years.</p></div>
+      <div class="card rv"><div class="stat">1</div><h4>New procedure</h4><p><code>period.picker</code>. It sends one page of periods with their spend.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 02 ────────────────────────────────────────────────────────────────────── -->
+<section class="ch" id="months" aria-labelledby="h-months">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">02</span>
+      <h2 id="h-months">Months and cycles</h2>
+      <p class="lead">For the kinds “Calendar month” and “Pay cycle”, the picker shows the twelve periods of one year in a grid of three columns.</p>
+    </div>
+    <div class="prose">
+      <p>Each cell shows the short name of the month and the spend of the period, in whole units. The current period shows “in progress” in place of the spend.</p>
+      <p>The ‹ and › buttons in the head of the picker change the year. They do not load a page. “Today” goes back to the current period.</p>
+      <p><b>The name of a cycle.</b> A cycle has the name of the month that it ends in. The cycle covers most of that month. The columns of Statistics use the same rule.</p>
+      <p>For a cycle, the picker shows a note under the grid: “Each cycle is named after the month it ends in.”</p>
+      <p>The cycle that contains the 1st of a month always ends in that month. Thus, <code>pickerMonths</code> needs no calculation of month lengths. A start day of 29, 30 or 31 also obeys this rule.</p>
+    </div>
+  </div>
+  <div class="visual">
+    <div class="stage rv">
+      <div>
+        <div class="screen" role="img" aria-label="Illustration of the period picker for calendar months: the pill with December 1 – 31, and a popover with the twelve months of 2026. January to May show a dash, December shows in progress.">
+          <div class="pp-head"><h5>Home</h5><span class="pp-pill"><span class="st">‹</span><span class="nm">December 1 – 31 ⌃</span><span class="st">›</span></span></div>
+          <div class="pp-pop">
+            <div class="pp-bar"><span class="ar">‹</span><b>2026</b><span class="ar" style="color:var(--text-faint)">›</span><span class="today">Today</span></div>
+            <div class="pp-grid">
+              <div class="pp-cell off">Jan<small>—</small></div><div class="pp-cell off">Feb<small>—</small></div><div class="pp-cell off">Mar<small>—</small></div>
+              <div class="pp-cell off">Apr<small>—</small></div><div class="pp-cell off">May<small>—</small></div><div class="pp-cell">Jun<small>€148</small></div>
+              <div class="pp-cell">Jul<small>€2,150</small></div><div class="pp-cell">Aug<small>€2,976</small></div><div class="pp-cell">Sep<small>€2,234</small></div>
+              <div class="pp-cell">Oct<small>€2,046</small></div><div class="pp-cell">Nov<small>€1,850</small></div><div class="pp-cell cur">Dec<small>in progress</small></div>
+            </div>
+          </div>
+        </div>
+        <p class="stage-cap">Illustration · the popover on Home, kind “Calendar month”. The first transaction is in June.</p>
+      </div>
+    </div>
+    <figure class="rv">
+      <svg viewBox="0 0 1040 222" role="img" aria-labelledby="f2t">
+        <title id="f2t">The cycle from November 27 to December 26 covers 4 days of November and 26 days of December. The picker puts it in the December cell.</title>
+        <rect class="bx-r" x="20" y="40" width="490" height="56" rx="12"/>
+        <text x="265" y="75" text-anchor="middle" font-size="18" class="b">November</text>
+        <rect class="bx-ok" x="530" y="40" width="490" height="56" rx="12"/>
+        <text x="775" y="75" text-anchor="middle" font-size="18" class="b tok">December · the cell “Dec”</text>
+        <rect class="bx-ink" x="436" y="124" width="510" height="52" rx="12"/>
+        <text x="691" y="156" text-anchor="middle" font-size="17" class="ti b">cycle Nov 27 – Dec 26</text>
+        <text x="473" y="206" text-anchor="middle" font-size="14" class="tm">4 days</text>
+        <text x="740" y="206" text-anchor="middle" font-size="14" class="tm">26 days</text>
+        <line class="ln-ok" x1="880" y1="122" x2="880" y2="102" marker-end="url(#ah-ok)"/>
+        <line class="lane" x1="520" y1="30" x2="520" y2="220"/>
+      </svg>
+      <figcaption><b>Figure 2.</b> A cycle goes in the cell of the month that it ends in. <code>pickerPageOf</code> also uses the end date to find the year page of a cycle.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 03 ────────────────────────────────────────────────────────────────────── -->
+<section class="ch" id="weeks" aria-labelledby="h-weeks">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">03</span>
+      <h2 id="h-weeks">Weeks</h2>
+      <p class="lead">For the kind “Week”, the picker shows one month as a calendar. Each row is one ISO week, Monday to Sunday.</p>
+    </div>
+    <div class="prose">
+      <p>The last column shows the spend of the week. The head of the column is “spent”. The current week shows “in progress”.</p>
+      <p>The ‹ and › buttons in the head change the month. The title of the month is a button. It opens the twelve months of the year. Select a month to go back to its weeks.</p>
+      <p><b>A week across two months.</b> A week goes in the month of its Thursday. This is the ISO rule. Thus, each week has one page only.</p>
+      <p>The calendar shows all weeks that touch the month: four to six rows. The days of the next or the previous month have a faint colour.</p>
+    </div>
+  </div>
+  <div class="visual">
+    <div class="stage rv">
+      <div>
+        <div class="screen" role="img" aria-label="Illustration of the week picker: December 2026 as a calendar with five rows. The row of December 7 to 13 shows in progress. The first row shows €1,141.">
+          <div class="pp-head"><h5>Home</h5><span class="pp-pill"><span class="st">‹</span><span class="nm">December 7 – 13 ⌃</span><span class="st">›</span></span></div>
+          <div class="pp-pop">
+            <div class="pp-bar"><span class="ar">‹</span><b>December 2026 ⌄</b><span class="ar" style="color:var(--text-faint)">›</span><span class="today">Today</span></div>
+            <div class="pp-weeks">
+              <span class="h">M</span><span class="h">T</span><span class="h">W</span><span class="h">T</span><span class="h">F</span><span class="h">S</span><span class="h">S</span><span class="h v">spent</span>
+              <span class="o">30</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span class="v">€1,141</span>
+              <span class="row-cur first">7</span><span class="row-cur">8</span><span class="row-cur">9</span><span class="row-cur">10</span><span class="row-cur">11</span><span class="row-cur">12</span><span class="row-cur">13</span><span class="row-cur last v">in progress</span>
+              <span class="o">14</span><span class="o">15</span><span class="o">16</span><span class="o">17</span><span class="o">18</span><span class="o">19</span><span class="o">20</span><span class="v">—</span>
+              <span class="o">21</span><span class="o">22</span><span class="o">23</span><span class="o">24</span><span class="o">25</span><span class="o">26</span><span class="o">27</span><span class="v">—</span>
+              <span class="o">28</span><span class="o">29</span><span class="o">30</span><span class="o">31</span><span class="o">1</span><span class="o">2</span><span class="o">3</span><span class="v">—</span>
+            </div>
+          </div>
+        </div>
+        <p class="stage-cap">Illustration · the popover on Home, kind “Week”. The weeks after today show a dash.</p>
+      </div>
+    </div>
+    <figure class="rv">
+      <svg viewBox="0 0 1040 260" role="img" aria-labelledby="f3t">
+        <title id="f3t">The week from December 29, 2025 to January 4, 2026. Its Thursday is January 1. The picker shows the week on the January page only.</title>
+        <g font-size="17" text-anchor="middle">
+          <rect class="bx" x="20" y="40" width="130" height="64" rx="12"/><text x="85" y="68" class="b">Mon</text><text x="85" y="92" class="tm" font-size="14">Dec 29</text>
+          <rect class="bx" x="164" y="40" width="130" height="64" rx="12"/><text x="229" y="68" class="b">Tue</text><text x="229" y="92" class="tm" font-size="14">Dec 30</text>
+          <rect class="bx" x="308" y="40" width="130" height="64" rx="12"/><text x="373" y="68" class="b">Wed</text><text x="373" y="92" class="tm" font-size="14">Dec 31</text>
+          <rect class="bx-ink" x="452" y="40" width="130" height="64" rx="12"/><text x="517" y="68" class="b ti">Thu</text><text x="517" y="92" class="ti" font-size="14" opacity=".75">Jan 1</text>
+          <rect class="bx" x="596" y="40" width="130" height="64" rx="12"/><text x="661" y="68" class="b">Fri</text><text x="661" y="92" class="tm" font-size="14">Jan 2</text>
+          <rect class="bx" x="740" y="40" width="130" height="64" rx="12"/><text x="805" y="68" class="b">Sat</text><text x="805" y="92" class="tm" font-size="14">Jan 3</text>
+          <rect class="bx" x="884" y="40" width="130" height="64" rx="12"/><text x="949" y="68" class="b">Sun</text><text x="949" y="92" class="tm" font-size="14">Jan 4</text>
+        </g>
+        <line class="lane" x1="445" y1="24" x2="445" y2="120"/>
+        <text x="225" y="20" text-anchor="middle" font-size="14" class="tf">December 2025</text>
+        <text x="730" y="20" text-anchor="middle" font-size="14" class="tf">January 2026</text>
+        <line class="ln-ink" x1="517" y1="110" x2="517" y2="160" marker-end="url(#ah-ink)"/>
+        <rect class="bx-ok" x="372" y="166" width="290" height="56" rx="14"/>
+        <text x="517" y="200" text-anchor="middle" font-size="17" class="tok b">page “January 2026”</text>
+        <rect class="bx-dash" x="20" y="166" width="300" height="56" rx="14"/>
+        <text x="170" y="200" text-anchor="middle" font-size="16" class="tm">not on “December 2025”</text>
+      </svg>
+      <figcaption><b>Figure 3.</b> <code>pickerPageOf</code> adds three days to the Monday and takes the month of that Thursday.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 04 ────────────────────────────────────────────────────────────────────── -->
+<section class="ch" id="years" aria-labelledby="h-years">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">04</span>
+      <h2 id="h-years">Years</h2>
+      <p class="lead">For the kind “Year”, the picker shows one page with all the years that have data. The head shows the title “Years”, without ‹ and ›.</p>
+    </div>
+    <div class="prose">
+      <p>The list starts at the year of the first transaction. It stops at the year of today. With no transaction, the list has the current year only.</p>
+      <p>Each year shows its spend and twelve small bars, one for each month. The bars show the shape of the year. The procedure sends the spend of each calendar month in <code>months</code>.</p>
+    </div>
+  </div>
+  <div class="visual">
+    <div class="stage rv">
+      <div>
+        <div class="screen" role="img" aria-label="Illustration of the year picker: the title Years, Today, and two years. 2025 shows its spend and bars. 2026 shows in progress.">
+          <div class="pp-head"><h5>Home</h5><span class="pp-pill"><span class="st">‹</span><span class="nm">Jan 1 – Dec 31 ⌃</span><span class="st">›</span></span></div>
+          <div class="pp-pop">
+            <div class="pp-bar"><b>Years</b><span class="today">Today</span></div>
+            <div class="pp-years">
+              <div class="pp-year"><b>2025</b><small>€24,310</small><div class="pp-spark"><i style="height:60%"></i><i style="height:45%"></i><i style="height:52%"></i><i style="height:70%"></i><i style="height:48%"></i><i style="height:55%"></i><i style="height:80%"></i><i style="height:95%"></i><i style="height:50%"></i><i style="height:58%"></i><i style="height:62%"></i><i style="height:100%"></i></div></div>
+              <div class="pp-year cur"><b>2026</b><small>in progress</small><div class="pp-spark"><i style="height:55%"></i><i style="height:40%"></i><i style="height:50%"></i><i style="height:62%"></i><i style="height:45%"></i><i style="height:60%"></i><i style="height:85%"></i><i style="height:90%"></i><i style="height:66%"></i><i style="height:58%"></i><i style="height:52%"></i><i style="height:30%"></i></div></div>
+            </div>
+          </div>
+        </div>
+        <p class="stage-cap">Illustration · the popover on Home, kind “Year”.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 05 ────────────────────────────────────────────────────────────────────── -->
+<section class="ch" id="offer" aria-labelledby="h-offer">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">05</span>
+      <h2 id="h-offer">Which periods</h2>
+      <p class="lead">The picker gives a link only to a period that has a page with data. Other cells are not links. They show a dash.</p>
+    </div>
+    <div class="prose">
+      <p><code>canPickPeriod</code> in <code>@saldo/core</code> makes this decision. It has two rules:</p>
+      <ol class="steps">
+        <li>A period after the current period is not available. The › button of the page stops at the same place (spec §6.15).</li>
+        <li>A period that ends before the first transaction is not available. Its page is empty.</li>
+      </ol>
+      <p>With no transaction, only the current period is available.</p>
+      <p>The ‹ and › buttons of the picker follow the same limits. ‹ stops at the page of the first transaction. › stops at the page of the current period.</p>
+      <div class="callout"><span class="meta">Before the data arrives</span><p>The picker draws the cells at once, from <code>@saldo/core</code>. Until the procedure answers, it uses rule 1 only. The ‹ button stays available.</p></div>
+    </div>
+  </div>
+  <div class="visual">
+    <figure class="rv">
+      <svg viewBox="0 0 1040 250" role="img" aria-labelledby="f4t">
+        <title id="f4t">A time line of periods. The periods that end before the first transaction are not available. The periods from the first transaction to the current period are links. The periods after the current period are not available.</title>
+        <line class="ln" x1="20" y1="120" x2="1020" y2="120" marker-end="url(#ah)"/>
+        <g font-size="14" text-anchor="middle">
+          <rect class="bx-dash" x="30" y="96" width="110" height="48" rx="10"/><text x="85" y="125" class="tf">—</text>
+          <rect class="bx-dash" x="150" y="96" width="110" height="48" rx="10"/><text x="205" y="125" class="tf">—</text>
+          <rect class="bx-ok" x="270" y="96" width="110" height="48" rx="10"/><text x="325" y="125" class="tok b">link</text>
+          <rect class="bx-ok" x="390" y="96" width="110" height="48" rx="10"/><text x="445" y="125" class="tok b">link</text>
+          <rect class="bx-ok" x="510" y="96" width="110" height="48" rx="10"/><text x="565" y="125" class="tok b">link</text>
+          <rect class="bx-ink" x="630" y="96" width="110" height="48" rx="10"/><text x="685" y="125" class="ti b">current</text>
+          <rect class="bx-dash" x="750" y="96" width="110" height="48" rx="10"/><text x="805" y="125" class="tf">—</text>
+          <rect class="bx-dash" x="870" y="96" width="110" height="48" rx="10"/><text x="925" y="125" class="tf">—</text>
+        </g>
+        <line class="ln-ink" x1="300" y1="40" x2="300" y2="90" marker-end="url(#ah-ink)"/>
+        <text x="300" y="30" text-anchor="middle" font-size="15" class="b">first transaction</text>
+        <line class="ln-ink" x1="685" y1="40" x2="685" y2="90" marker-end="url(#ah-ink)"/>
+        <text x="685" y="30" text-anchor="middle" font-size="15" class="b">today</text>
+        <text x="145" y="186" text-anchor="middle" font-size="15" class="tm">rule 2: ends before</text>
+        <text x="145" y="208" text-anchor="middle" font-size="15" class="tm">the first transaction</text>
+        <text x="505" y="186" text-anchor="middle" font-size="15" class="tok b">available</text>
+        <text x="865" y="186" text-anchor="middle" font-size="15" class="tm">rule 1: after the</text>
+        <text x="865" y="208" text-anchor="middle" font-size="15" class="tm">current period</text>
+      </svg>
+      <figcaption><b>Figure 4.</b> Green: a link. Dashed: a cell that is not a link. A period that touches the first transaction is available, also when it starts before it.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 06 ────────────────────────────────────────────────────────────────────── -->
+<section class="ch" id="data" aria-labelledby="h-data">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">06</span>
+      <h2 id="h-data">Data flow</h2>
+      <p class="lead">The shape of each page comes from pure functions in <code>@saldo/core</code>. The server adds the spend. The client draws the cells.</p>
+    </div>
+    <div class="prose">
+      <p>The client asks for the spend only when the picker is open. It asks for one page at a time: one year of months, or one month of weeks.</p>
+      <p>When you change the page, the client keeps the old amounts on screen until the new amounts arrive (<code>keepPreviousData</code>). Thus, the grid does not flash.</p>
+      <p>The spend of a period uses <code>summarizePeriod</code>, the same function as the totals of the pages. Thus, the amount in a cell is the amount on the page of that period.</p>
+      <p>The procedure reads the data of the signed-in user only, through <code>financeScope</code>. The input has a year and a month, and Zod checks both.</p>
+    </div>
+  </div>
+  <div class="visual">
+    <figure class="rv">
+      <svg viewBox="0 0 1040 470" role="img" aria-labelledby="f5t">
+        <title id="f5t">PeriodPill renders PeriodPicker in the browser. When it opens, it calls the tRPC procedure period.picker. The procedure calls the feature function periodPicker, which uses the picker functions and summarizePeriod of core. A chosen cell is a link to the page with the p parameter.</title>
+        <rect class="bx-dash" x="10" y="10" width="480" height="300" rx="20"/>
+        <text x="30" y="40" font-size="14" class="tm mono">browser · apps/web/src/ui</text>
+        <rect class="bx" x="34" y="60" width="432" height="70" rx="14"/>
+        <text x="56" y="92" font-size="18" class="b">PeriodPill</text>
+        <text x="56" y="116" font-size="14" class="tm">‹ name ›, and the prop picker</text>
+        <line class="ln-ink" x1="250" y1="130" x2="250" y2="160" marker-end="url(#ah-ink)"/>
+        <rect class="bx-ink" x="34" y="166" width="432" height="122" rx="14"/>
+        <text x="56" y="198" font-size="18" class="b ti">PeriodPicker</text>
+        <text x="56" y="224" font-size="14" class="ti" opacity=".75">Base UI Popover · pickerPageOf, pickerMonths,</text>
+        <text x="56" y="246" font-size="14" class="ti" opacity=".75">pickerWeeks, canPickPeriod from core</text>
+        <text x="56" y="272" font-size="13" class="ti mono" opacity=".6">useQuery · enabled: open</text>
+        <rect class="bx-dash" x="550" y="10" width="480" height="300" rx="20"/>
+        <text x="570" y="40" font-size="14" class="tm mono">server · apps/web/src</text>
+        <rect class="bx" x="574" y="60" width="432" height="70" rx="14"/>
+        <text x="596" y="92" font-size="18" class="b mono">period.picker</text>
+        <text x="596" y="116" font-size="14" class="tm">tRPC, userProcedure · { year, month }</text>
+        <line class="ln-ink" x1="790" y1="130" x2="790" y2="160" marker-end="url(#ah-ink)"/>
+        <rect class="bx" x="574" y="166" width="432" height="122" rx="14"/>
+        <text x="596" y="198" font-size="18" class="b">features/period/periodPicker</text>
+        <text x="596" y="224" font-size="14" class="tm">financeScope → data, def, today</text>
+        <text x="596" y="246" font-size="14" class="tm">earliest transaction · spend per period</text>
+        <text x="596" y="272" font-size="13" class="tf mono">months[] for a year</text>
+        <path class="ln-ink" d="M466 210 H 540 V 95 H 568" marker-end="url(#ah-ink)"/>
+        <text x="505" y="80" text-anchor="middle" font-size="14" class="b">page</text>
+        <path class="ln dash" d="M574 250 H 520 V 250 H 472" marker-end="url(#ah)"/>
+        <text x="521" y="240" text-anchor="middle" font-size="14" class="tm">spend</text>
+        <rect class="bx-ok" x="10" y="340" width="640" height="112" rx="18"/>
+        <text x="34" y="374" font-size="19" class="b tok">@saldo/core · periodPicker.ts</text>
+        <text x="34" y="402" font-size="15" class="mono">pickerPageOf · shiftPickerPage · pickerMonths</text>
+        <text x="34" y="428" font-size="15" class="mono">pickerWeeks · pickerYears · canPickPeriod</text>
+        <path class="ln" d="M250 288 V 334" marker-end="url(#ah)"/>
+        <path class="ln" d="M790 288 V 320 H 560 V 334" marker-end="url(#ah)"/>
+        <rect class="bx" x="680" y="340" width="350" height="112" rx="18"/>
+        <text x="700" y="374" font-size="19" class="b">A chosen cell</text>
+        <text x="700" y="402" font-size="15" class="mono">AppLink → /home?p=2025-12-01</text>
+        <text x="700" y="428" font-size="15" class="tm">the page renders the period</text>
+      </svg>
+      <figcaption><b>Figure 5.</b> Black is the component that the user sees. Green is the shared rules. The client and the server use the same functions, so the cells and the amounts agree.</figcaption>
+    </figure>
+    <div class="tablewrap rv">
+      <table>
+        <thead><tr><th scope="col">File</th><th scope="col">Job</th></tr></thead>
+        <tbody>
+          <tr><td><code>packages/core/src/periodPicker.ts</code></td><td>The pages, their order, and the periods that are available.</td></tr>
+          <tr><td><code>apps/web/src/features/period/periodPicker.ts</code></td><td>Finds the first transaction. Adds the spend of each period.</td></tr>
+          <tr><td><code>apps/web/src/server/trpc/routers/period.ts</code></td><td>The procedure <code>period.picker</code>. Checks the input.</td></tr>
+          <tr><td><code>apps/web/src/ui/PeriodPicker.tsx</code></td><td>The popover, the cells, the keys and the focus.</td></tr>
+          <tr><td><code>apps/web/src/ui/PeriodPill.tsx</code></td><td>Shows the picker when a page gives the prop <code>picker</code>.</td></tr>
+          <tr><td><code>packages/i18n/src/locales/*.ts</code></td><td>The keys <code>web.periodPicker.*</code>, in the 7 locales.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- 07 ────────────────────────────────────────────────────────────────────── -->
+<section class="ch" id="keys" aria-labelledby="h-keys">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">07</span>
+      <h2 id="h-keys">Keys and focus</h2>
+      <p class="lead">You can use the picker with the keyboard only. The cells use one roving tab stop.</p>
+    </div>
+    <div class="prose">
+      <p>When the picker opens, the focus goes to the period on screen. If that period is not on the page, the focus goes to the first available cell.</p>
+      <p>After a change of page with PageUp or PageDown, the focus stays in the same row and column. When you close the picker, the focus goes back to the name of the period.</p>
+      <p>Each cell has an accessible name: the period and its value, for example “Dec 2025: €2,146”. A cell that is not available says “no data”.</p>
+    </div>
+  </div>
+  <div class="visual">
+    <div class="tablewrap rv">
+      <table>
+        <thead><tr><th scope="col">Key</th><th scope="col">Result</th></tr></thead>
+        <tbody>
+          <tr><td>← →</td><td>Moves to the previous or the next available cell.</td></tr>
+          <tr><td>↑ ↓</td><td>Moves to the nearest cell in the row above or below.</td></tr>
+          <tr><td>PageUp, PageDown</td><td>Shows the previous or the next page: a year of months, or a month of weeks.</td></tr>
+          <tr><td>Enter</td><td>Opens the period of the cell and closes the picker.</td></tr>
+          <tr><td>Esc</td><td>Closes the picker. The focus goes back to the name.</td></tr>
+          <tr><td>Tab</td><td>Moves between the head buttons, the cells and “Today”.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- 08 ────────────────────────────────────────────────────────────────────── -->
+<section class="ch" id="phone" aria-labelledby="h-phone">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">08</span>
+      <h2 id="h-phone">Phone</h2>
+      <p class="lead">Below 760px, the popover is a sheet from the bottom, with a scrim, as the other sheets of the web app.</p>
+    </div>
+    <div class="prose">
+      <p>Base UI writes the position of the popover as inline styles. Only <code>!important</code> can replace this position. The CSS file explains each <code>biome-ignore</code>.</p>
+      <p>On the phone, the cells are taller. Each row of weeks has the minimum hit target of the app.</p>
+      <p>With “reduce motion”, the sheet fades. It does not slide.</p>
+    </div>
+  </div>
+  <div class="visual">
+    <div class="stage rv">
+      <div>
+        <div class="screen pp-phone" role="img" aria-label="Illustration of the phone: the page is faint behind a sheet. The sheet has a handle and the twelve cycles of 2026. Under the grid is the note about the names of cycles.">
+          <div class="behind">
+            <div class="pp-head"><h5>Home</h5><span class="pp-pill"><span class="st">‹</span><span class="nm">Nov 27 – Dec 26</span><span class="st">›</span></span></div>
+            <div class="sub">Left to spend</div>
+            <div style="font-size:34px;font-weight:600;letter-spacing:-.03em">€1,073</div>
+          </div>
+          <div class="pp-sheet">
+            <div class="pp-bar"><span class="ar">‹</span><b>2026</b><span class="ar">›</span><span class="today">Today</span></div>
+            <div class="pp-grid">
+              <div class="pp-cell off">Jan<small>—</small></div><div class="pp-cell off">Feb<small>—</small></div><div class="pp-cell off">Mar<small>—</small></div>
+              <div class="pp-cell off">Apr<small>—</small></div><div class="pp-cell off">May<small>—</small></div><div class="pp-cell off">Jun<small>—</small></div>
+              <div class="pp-cell">Jul<small>€2,184</small></div><div class="pp-cell">Aug<small>€2,892</small></div><div class="pp-cell">Sep<small>€2,366</small></div>
+              <div class="pp-cell">Oct<small>€1,997</small></div><div class="pp-cell">Nov<small>€1,830</small></div><div class="pp-cell cur">Dec<small>in progress</small></div>
+            </div>
+            <div class="pp-note">Each cycle is named after the month it ends in.</div>
+          </div>
+        </div>
+        <p class="stage-cap">Illustration · the sheet on a phone, kind “Pay cycle”.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 09 ────────────────────────────────────────────────────────────────────── -->
+<section class="ch" id="tests" aria-labelledby="h-tests">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">09</span>
+      <h2 id="h-tests">Tests</h2>
+      <p class="lead">The tests cover the date rules, the procedure with a real database, and the full flow in a browser.</p>
+    </div>
+    <div class="prose">
+      <p>The tests follow the rules in <code>AGENTS.md</code>. There is no test of the component with mocked data.</p>
+    </div>
+  </div>
+  <div class="visual">
+    <div class="tablewrap rv">
+      <table>
+        <thead><tr><th scope="col">Test</th><th scope="col">What it proves</th></tr></thead>
+        <tbody>
+          <tr><td><code>periodPicker.test.ts</code> (core)</td><td>The page of a cycle and of a week across two months. The twelve cycles for start days 1, 27 and 31. The rows of weeks. The years. The two rules of section 05.</td></tr>
+          <tr><td><code>period.test.ts</code> (web, PGlite)</td><td>A request without a session fails. The spend of each month is correct. The years show the spend of their months. A user does not see the data of another user.</td></tr>
+          <tr><td><code>period-picker.spec.ts</code> (Playwright)</td><td>On Home, the picker opens a closed month, also in the year before. The URL, the name and the amount change. The keys, Esc and “Today” work.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- 10 ────────────────────────────────────────────────────────────────────── -->
+<section class="ch" id="decisions" aria-labelledby="h-decisions">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">10</span>
+      <h2 id="h-decisions">Decisions</h2>
+      <p class="lead">The user selected each shape from an HTML mockup with variants, on 2026-12-07.</p>
+    </div>
+    <div class="prose">
+      <p>The mockup is in <code>docs/design/period-selector/</code>. That folder is not in the repository. This section records the choices.</p>
+    </div>
+  </div>
+  <div class="visual">
+    <div class="tablewrap rv">
+      <table>
+        <thead><tr><th scope="col">Topic</th><th scope="col">Chosen</th><th scope="col">Not chosen</th></tr></thead>
+        <tbody>
+          <tr><td>Month and cycle</td><td>Grid: 12 periods for each year, with the spend.</td><td>Strip: one bar for each period, in a band. Search: a text field that reads “Dec 2025”.</td></tr>
+          <tr><td>Week</td><td>Calendar: one month, one row for each week.</td><td>Months: the weeks of a month as a list. Map: a full year, one cell for each week.</td></tr>
+          <tr><td>Year</td><td>Grid of the years, with the spend and the bars of the months.</td><td>No other proposal.</td></tr>
+          <tr><td>‹ and ›</td><td>They stay. The picker is a second way to move.</td><td>—</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout"><span class="meta">Known issue, not from this change</span><p>With the kind “Week”, <code>/home</code> logs React error #418 (a hydration mismatch). The error also occurs without the picker. It is on <code>main</code> before this change.</p></div>
+  </div>
+</section>
+
+</main>
+</div>
+
+<footer>Saldo · the period picker of the web app · 2026-12-07</footer>
+
+<div class="sr" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>
+
+<script>
+(function () {
+  var reveals = Array.prototype.slice.call(document.querySelectorAll('.rv'));
+  var sections = Array.prototype.slice.call(document.querySelectorAll('section.ch'));
+  var links = {};
+  document.querySelectorAll('.toc a').forEach(function (a) { links[a.getAttribute('href').slice(1)] = a; });
+
+  function showAll() { reveals.forEach(function (el) { el.classList.add('now', 'in'); }); }
+
+  var ticking = false;
+  function onScroll() {
+    if (ticking) return; ticking = true;
+    requestAnimationFrame(function () {
+      ticking = false;
+      var line = innerHeight * 0.3, current = sections[0].id;
+      sections.forEach(function (s) { if (s.getBoundingClientRect().top <= line) current = s.id; });
+      Object.keys(links).forEach(function (id) {
+        if (id === current) links[id].setAttribute('aria-current', 'location'); else links[id].removeAttribute('aria-current');
+      });
+    });
+  }
+
+  // Reveal each figure once. Those on screen at load appear without motion.
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } });
+    }, { rootMargin: '0px 0px -8% 0px' });
+    reveals.forEach(function (el) {
+      if (el.getBoundingClientRect().top < innerHeight) el.classList.add('now', 'in');
+      else io.observe(el);
+    });
+  } else { showAll(); }
+
+  addEventListener('scroll', onScroll, { passive: true });
+  addEventListener('resize', onScroll);
+
+  var live = document.querySelector('.sr');
+  document.querySelectorAll('.copy').forEach(function (btn) {
+    var t;
+    btn.addEventListener('click', function () {
+      var done = function () {
+        btn.classList.add('done'); btn.setAttribute('aria-label', 'Copied'); live.textContent = 'Copied';
+        clearTimeout(t);
+        t = setTimeout(function () { btn.classList.remove('done'); btn.setAttribute('aria-label', 'Copy command'); live.textContent = ''; }, 1600);
+      };
+      if (navigator.clipboard) navigator.clipboard.writeText(btn.getAttribute('data-copy')).then(done, done); else done();
+    });
+  });
+
+  onScroll();
+})();
+</script>
+</body>
+</html>

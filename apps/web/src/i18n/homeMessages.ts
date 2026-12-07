@@ -10,7 +10,7 @@ export type HomeMessages = Pick<
   Messages,
   'home' | 'targets' | 'txForm' | 'transactions' | 'common' | 'tabs' | 'calendar' | 'recurrence'
 > & {
-  web: Pick<Messages['web'], 'status' | 'composer' | 'form' | 'shell'>;
+  web: Pick<Messages['web'], 'status' | 'composer' | 'form' | 'shell' | 'periodPicker'>;
   /** «Per iniziare» names the action of an account step that is not done. */
   accounts: Pick<Messages['accounts'], 'newAccount'>;
 };
@@ -30,6 +30,7 @@ export function homeMessages(catalog: Messages): HomeMessages {
       composer: catalog.web.composer,
       form: catalog.web.form,
       shell: catalog.web.shell,
+      periodPicker: catalog.web.periodPicker,
     },
     accounts: { newAccount: catalog.accounts.newAccount },
   };

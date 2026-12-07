@@ -5,7 +5,7 @@ import type { Messages } from '@saldo/i18n';
  * namespaces, not the seven catalogs, and builds its own `t` over them with `makeTranslator`.
  */
 export type StatsMessages = Pick<Messages, 'stats' | 'period' | 'common' | 'tabs'> & {
-  web: Pick<Messages['web'], 'status' | 'shell'>;
+  web: Pick<Messages['web'], 'status' | 'shell' | 'periodPicker'>;
   /** «Togli il filtro», «Importa da CSV». */
   transactions: Pick<Messages['transactions'], 'removeFilter' | 'importCsv'>;
   /** «Importo» in a tooltip of the money flow; «oggi» under «Giorno per giorno». */
@@ -22,7 +22,11 @@ export function statsMessages(catalog: Messages): StatsMessages {
     period: catalog.period,
     common: catalog.common,
     tabs: catalog.tabs,
-    web: { status: catalog.web.status, shell: catalog.web.shell },
+    web: {
+      status: catalog.web.status,
+      shell: catalog.web.shell,
+      periodPicker: catalog.web.periodPicker,
+    },
     transactions: {
       removeFilter: catalog.transactions.removeFilter,
       importCsv: catalog.transactions.importCsv,

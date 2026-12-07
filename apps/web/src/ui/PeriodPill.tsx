@@ -1,6 +1,7 @@
 // apps/web/src/ui/PeriodPill.tsx
 import { AppLink } from './AppLink';
 import { Icon } from './Icon';
+import { PeriodPicker, type PeriodPickerConfig } from './PeriodPicker';
 import styles from './PeriodPill.module.css';
 
 export interface PeriodPillProps {
@@ -14,6 +15,8 @@ export interface PeriodPillProps {
   /** `useIntentPrefetch` of the period before: a hover or a focus starts its queries (tRPC spec §04). */
   previousIntent?: IntentHandlers;
   nextIntent?: IntentHandlers;
+  /** When given, the name opens the period picker, to jump to any period. */
+  picker?: PeriodPickerConfig;
 }
 
 type IntentHandlers = { onPointerEnter: () => void; onFocus: () => void };
@@ -27,11 +30,16 @@ export function PeriodPill({
   nextLabel,
   previousIntent,
   nextIntent,
+  picker,
 }: PeriodPillProps) {
   return (
     <div className={styles.pill}>
       <Step href={previousHref} label={previousLabel} icon="chevL" intent={previousIntent} />
-      <span className={styles.label}>{label}</span>
+      {picker === undefined ? (
+        <span className={styles.label}>{label}</span>
+      ) : (
+        <PeriodPicker label={label} {...picker} />
+      )}
       <Step href={nextHref} label={nextLabel} icon="chevR" intent={nextIntent} />
     </div>
   );
