@@ -10,6 +10,8 @@
 
 .option {
   height: 32px;
+  padding: 0 14px;
+  white-space: nowrap;
   border-radius: var(--radius-input);
   color: var(--color-text-muted);
   font-size: var(--font-size-footnote);

@@ -3,7 +3,7 @@
 
 import { Popover } from '@base-ui/react';
 import { canCreateTag, type LocalDate, tagSuggestions } from '@saldo/core';
-import { type ReactNode, useState } from 'react';
+import { type CSSProperties, type ReactNode, useState } from 'react';
 import { CategoryGrid } from '../form/CategoryGrid';
 import { Icon } from '../Icon';
 import styles from './composer.module.css';
@@ -41,11 +41,12 @@ export function ComposerChips({
     set: boolean,
     popupClass: string | undefined,
     body: ReactNode,
+    caret = true,
   ) => (
     <Popover.Root open={open === key} onOpenChange={(next) => setOpen(next ? key : null)}>
       <Popover.Trigger className={`${styles.chip} ${set ? styles.chipSet : ''}`}>
         {label}
-        <Icon name="chevD" size={12} className={styles.chipCaret} />
+        {caret ? <Icon name="chevD" size={12} className={styles.chipCaret} /> : null}
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner className={styles.positioner} sideOffset={6} align="start">
@@ -74,7 +75,19 @@ export function ComposerChips({
     <>
       {chip(
         'category',
-        category?.name ?? strings.category,
+        category === undefined ? (
+          strings.category
+        ) : (
+          <>
+            <span
+              className={styles.chipCategoryIcon}
+              style={{ '--chip-colour': category.colour } as CSSProperties}
+            >
+              <Icon name={category.icon} size={13} />
+            </span>
+            {category.name}
+          </>
+        ),
         category !== undefined,
         styles.popupCategories,
         <CategoryGrid
@@ -91,7 +104,7 @@ export function ComposerChips({
       {chip(
         'account',
         <>
-          <Icon name="card" size={14} />
+          <Icon name={account?.icon ?? 'card'} size={14} />
           {account?.name ?? strings.account}
         </>,
         account !== undefined,
@@ -110,11 +123,12 @@ export function ComposerChips({
                 setOpen(null);
               }}
             >
+              <Icon name={item.icon} size={16} />
+              <span className={styles.itemName}>{item.name}</span>
+              <span className={styles.itemMeta}>{item.balanceLabel}</span>
               <span className={styles.check}>
                 {item.id === values.accountId ? <Icon name="check" size={14} /> : null}
               </span>
-              {item.name}
-              <span className={styles.itemMeta}>{item.balanceLabel}</span>
             </button>
           ))}
         </div>,
@@ -190,6 +204,7 @@ export function ComposerChips({
             />
           </div>
         </div>,
+        false,
       )}
       <button
         type="button"

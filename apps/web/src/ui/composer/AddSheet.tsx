@@ -11,6 +11,7 @@ import { Segmented } from '../Segmented';
 import { VisuallyHidden } from '../VisuallyHidden';
 import styles from './composer.module.css';
 import { DatePicker } from './DatePicker';
+import { RecentChips } from './RecentChips';
 import { type ComposerProps, categoriesFor } from './types';
 import { useComposer } from './useComposer';
 import { WhereField } from './WhereField';
@@ -36,6 +37,7 @@ export function AddSheet(props: ComposerProps) {
   const range = composerDateRange(props.def, props.today);
   const parts = formatMoneyParts(0, props.currency, props.locale);
   const account = props.accounts.find((item) => item.id === state.values.accountId);
+  const amountText = state.values.buffer.replace('.', parts.decimalSeparator);
 
   useEffect(() => {
     let last = window.scrollY;
@@ -73,21 +75,13 @@ export function AddSheet(props: ComposerProps) {
       <Dialog.Trigger
         className={`${styles.addBar} ${mini ? styles.addBarMini : ''}`}
         aria-label={strings.bar}
-        // The shell's FAB steps aside for this bar (`TabBar.module.css`).
-        data-add-bar=""
       >
         <span className={styles.addBarIcon}>
           <Icon name="plus" size={20} />
         </span>
         <span className={styles.addBarText} aria-hidden="true">
-          {strings.bar}
-          <span className={styles.recent}>
-            {props.recent.slice(0, 2).map((payee) => (
-              <span key={payee.description} className={styles.recentChip}>
-                {payee.description}
-              </span>
-            ))}
-          </span>
+          <span className={styles.barLabel}>{strings.bar}</span>
+          <RecentChips recent={props.recent.slice(0, 2)} categories={props.categories} />
         </span>
       </Dialog.Trigger>
       <Dialog.Portal>
@@ -96,6 +90,7 @@ export function AddSheet(props: ComposerProps) {
           <Dialog.Title>
             <VisuallyHidden>{strings.bar}</VisuallyHidden>
           </Dialog.Title>
+          <span className={styles.sheetHandle} aria-hidden="true" />
           <div className={styles.sheetHead}>
             <Dialog.Close className={styles.sheetCancel}>{strings.cancel}</Dialog.Close>
             <Segmented
@@ -114,10 +109,12 @@ export function AddSheet(props: ComposerProps) {
             <span className={styles.sheetSign}>{state.values.kind === 'income' ? '+' : '−'}</span>
             <input
               className={styles.sheetValue}
+              // As wide as what it holds, so «−», the amount and «€» stay together in the middle (mockup).
+              style={{ width: `${Math.max(1, amountText.length) + 0.5}ch` }}
               inputMode="decimal"
               placeholder="0"
               aria-label={strings.amount}
-              value={state.values.buffer.replace('.', parts.decimalSeparator)}
+              value={amountText}
               onChange={(event) => state.setAmountText(event.target.value)}
             />
             <span className={styles.currency}>{parts.symbol}</span>
@@ -139,21 +136,32 @@ export function AddSheet(props: ComposerProps) {
             />
           </div>
           <div className={`${styles.sheetSection} ${styles.scrollRow}`}>
-            {props.recent.map((payee) => (
-              <button
-                key={payee.description}
-                type="button"
-                className={styles.chip}
-                onClick={() =>
-                  state.choosePayee(
-                    payee,
-                    props.accounts.map((item) => item.id),
-                  )
-                }
-              >
-                {payee.description}
-              </button>
-            ))}
+            {props.recent.map((payee) => {
+              const colour = props.categories.find((item) => item.id === payee.categoryId)?.colour;
+              return (
+                <button
+                  key={payee.description}
+                  type="button"
+                  className={styles.chip}
+                  onClick={() =>
+                    state.choosePayee(
+                      payee,
+                      props.accounts.map((item) => item.id),
+                    )
+                  }
+                >
+                  {/* The mockup's `.chip .dot`: the colour of the category that the payee fills in. */}
+                  {colour === undefined ? null : (
+                    <span
+                      className={styles.payeeDot}
+                      style={{ '--chip-colour': colour } as CSSProperties}
+                      aria-hidden="true"
+                    />
+                  )}
+                  {payee.description}
+                </button>
+              );
+            })}
           </div>
           <div
             className={`${styles.sheetSection} ${styles.scrollRow}`}
@@ -186,7 +194,7 @@ export function AddSheet(props: ComposerProps) {
               aria-expanded={pick === 'account'}
               onClick={() => setPick(pick === 'account' ? null : 'account')}
             >
-              <Icon name="card" size={14} />
+              <Icon name={account?.icon ?? 'card'} size={14} />
               {account?.name ?? strings.account}
               <Icon name="chevD" size={12} className={styles.chipCaret} />
             </button>
@@ -216,8 +224,12 @@ export function AddSheet(props: ComposerProps) {
                     setPick(null);
                   }}
                 >
-                  {item.name}
+                  <Icon name={item.icon} size={16} />
+                  <span className={styles.itemName}>{item.name}</span>
                   <span className={styles.itemMeta}>{item.balanceLabel}</span>
+                  <span className={styles.check}>
+                    {item.id === state.values.accountId ? <Icon name="check" size={14} /> : null}
+                  </span>
                 </button>
               ))}
             </div>

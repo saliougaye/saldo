@@ -16,6 +16,7 @@ import { Icon } from '../Icon';
 import { ignoresShortcut } from '../isEditable';
 import { ComposerChips } from './ComposerChips';
 import styles from './composer.module.css';
+import { RecentChips } from './RecentChips';
 import type { ComposerProps } from './types';
 import { useComposer } from './useComposer';
 import { WhereField } from './WhereField';
@@ -39,6 +40,8 @@ export function Composer(props: ComposerProps) {
   );
   const [showNote, setShowNote] = useState(false);
   const [busy, setBusy] = useState(false);
+  // The mockup's `cmpHint`: «Inserisci un importo…» waits until the user types or tries to add.
+  const [tried, setTried] = useState(false);
   const amountRef = useRef<HTMLInputElement>(null);
   const firstKey = useRef<string | null>(null);
   const barRef = useRef<HTMLButtonElement>(null);
@@ -82,6 +85,7 @@ export function Composer(props: ComposerProps) {
   const close = () => {
     setOpen(false);
     setShowNote(false);
+    setTried(false);
   };
 
   const submit = async (event: FormEvent) => {
@@ -93,10 +97,13 @@ export function Composer(props: ComposerProps) {
     if (!saved) return;
     state.reset();
     setShowNote(false);
+    setTried(false);
     amountRef.current?.focus();
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLFormElement>) => {
+    // The disabled «Aggiungi» does not submit on Enter: the hint says what is missing.
+    if (event.key === 'Enter' && state.missing !== null) setTried(true);
     if (event.key !== 'Escape' || event.defaultPrevented) return;
     if (!(event.target instanceof Node) || !event.currentTarget.contains(event.target)) return;
     close();
@@ -108,20 +115,16 @@ export function Composer(props: ComposerProps) {
         <span className={styles.barIcon}>
           <Icon name="plus" size={18} />
         </span>
-        {strings.bar}
-        <span className={styles.recent}>
-          {props.recent.map((payee) => (
-            <span key={payee.description} className={styles.recentChip}>
-              {payee.description}
-            </span>
-          ))}
-          <kbd className={styles.kbd}>N</kbd>
-        </span>
+        <span className={styles.barLabel}>{strings.bar}</span>
+        <RecentChips recent={props.recent.slice(0, 3)} categories={props.categories} />
+        <kbd className={styles.kbd}>N</kbd>
       </button>
     );
   }
 
-  const missingText = state.missing === null ? null : missingLabel(state.missing, strings);
+  const started = tried || state.values.buffer !== '' || state.values.description.trim() !== '';
+  const missingText =
+    state.missing === null || !started ? null : missingLabel(state.missing, strings);
 
   return (
     <form className={styles.open} onSubmit={submit} onKeyDown={onKeyDown} noValidate>
@@ -178,11 +181,14 @@ export function Composer(props: ComposerProps) {
           showNote={showNote}
           onToggleNote={() => setShowNote((current) => !current)}
         />
-        {missingText === null ? null : <span className={styles.hint}>{missingText}</span>}
-        <span className={styles.submit}>
-          <Button type="submit" disabled={state.missing !== null} busy={busy}>
-            {strings.add} <span className={styles.kbd}>↵</span>
-          </Button>
+        {/* One group, so a narrow box moves the hint and «Aggiungi» to a line of their own together. */}
+        <span className={styles.actions}>
+          {missingText === null ? null : <span className={styles.hint}>{missingText}</span>}
+          <span className={styles.submit}>
+            <Button type="submit" disabled={state.missing !== null} busy={busy}>
+              {strings.add} <span className={styles.kbd}>↵</span>
+            </Button>
+          </span>
         </span>
       </div>
     </form>
