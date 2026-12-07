@@ -409,6 +409,7 @@ function EditorForm({ view }: { view: FormView & { note: string } }) {
                 rows={2}
                 maxLength={1000}
                 value={state.note}
+                placeholder={t('web.composer.notePlaceholder')}
                 onChange={(event) => state.setNote(event.target.value)}
               />
             )}

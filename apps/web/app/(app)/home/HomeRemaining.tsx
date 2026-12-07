@@ -44,7 +44,8 @@ export function HomeRemaining() {
       <div className={styles.sum}>
         <span className={styles.label}>{t('home.remaining')}</span>
         <div className={`${styles.figure} ${styles.figureFaint}`} data-testid="home-remaining">
-          <AmountText minor={0} currency={currency} locale={locale} size="heroCard" />
+          {/* Small cents and symbol, as every other state of the figure (mockup, home G12). */}
+          <AmountText minor={0} currency={currency} locale={locale} size="heroCard" faintCents />
         </div>
         <p className={styles.note}>{t('home.noMovementNote')}</p>
       </div>
