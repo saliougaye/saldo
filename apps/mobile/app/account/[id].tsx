@@ -129,13 +129,14 @@ export default function AccountScreen() {
             {owes ? t('accounts.toRepay') : t('accounts.balance')}
           </Text>
           <AnimatedAmount
-            minor={owes ? (detail.due ?? 0) : detail.balance}
+            // A card's debt reads as a debt, «−791,69 €» in the accent, as on the web (round 2 N1).
+            minor={owes ? -Math.abs(detail.due ?? 0) : detail.balance}
             currency={currency}
             locale={locale}
             size="amountLg"
             weight="semibold"
             tracking="tightest"
-            color={!owes && detail.balance < 0 ? 'accent' : 'text'}
+            color={owes || detail.balance < 0 ? 'accent' : 'text'}
           />
           {detail.goals.length === 0 ? null : (
             <GoalsSplit

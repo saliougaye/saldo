@@ -11,7 +11,7 @@ import {
   bufferOfDebt,
   debtOfBuffer,
   getCurrency,
-  paymentAccountCandidates,
+  paymentAccountChoices,
   pocketsOf,
   type Transaction,
 } from '@saldo/core';
@@ -123,7 +123,8 @@ export function AccountSheet({
   const [confirmArchive, setConfirmArchive] = useState(false);
   const set = (patch: Partial<AccountFormValues>) => setValues({ ...values, ...patch });
 
-  const candidates = paymentAccountCandidates(accounts, accountId);
+  // «Addebitata su»: the spending accounts only, as on the web; the card's stored paying account stays (nuovo G7).
+  const candidates = paymentAccountChoices(accounts, accountId, initial.creditPaymentAccountId);
   const missing = accountFormMissing(values, candidates.length);
   const balances = useMemo(() => accountBalances(accounts, rows, today), [accounts, rows, today]);
   const totals = accountDraftTotals({ accounts, balances, id: accountId, values, minorDigits });
@@ -231,6 +232,8 @@ export function AccountSheet({
             locale={locale}
             label={t('accounts.toRepayToday')}
             doneLabel={t('common.done')}
+            // A debt, as on the web: «− 791,69» (nuovo G5). Display only: the field holds the debt as a positive.
+            sign="−"
           />
         ) : (
           <AmountInput
@@ -294,7 +297,6 @@ export function AccountSheet({
                 options={candidates.map((candidate) => ({
                   value: candidate.id,
                   label: candidate.name,
-                  colour: theme.categoryColor(candidate.colorIndex),
                 }))}
                 selected={
                   values.creditPaymentAccountId === null ? [] : [values.creditPaymentAccountId]
