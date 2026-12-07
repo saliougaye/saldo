@@ -547,6 +547,7 @@ figure { padding: 22px; }
       <h3 style="font-size:17px;margin:0 0 6px">Later navigations</h3>
       <p>A click on a link renders the next page's server components again, and they start their prefetches again. The prefetches do not block the shell. When the client cache already holds the data, the section shows it at once and the new data replaces it when it arrives.</p>
       <p>Each section shows a skeleton with the real shape of its content only when the cache has no data for it.</p>
+      <div class="callout"><span class="meta">Changed on 2026-12-07</span><p><code>2026-12-07-web-client-frame.html</code> replaces this part for Home, Transactions, Statistics and Accounts. The browser draws the page frame, and a navigation sends no request for it.</p></div>
     </div>
   </div>
 </section>
