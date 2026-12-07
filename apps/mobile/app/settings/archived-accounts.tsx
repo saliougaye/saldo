@@ -58,6 +58,7 @@ export default function ArchiveScreen() {
           currency={currency}
           locale={locale}
           weight="medium"
+          flat
         />
       ),
       label: `${item.account.name}, ${subtitle}, ${money(item.balance, currency, locale)}`,

@@ -92,6 +92,8 @@ export function AccountRow({
           locale={locale}
           weight="medium"
           color={balance < 0 ? 'accent' : 'text'}
+          // A row's amount is one colour (mockup `.arow`; conti G7): the faint cents are for the heroes.
+          flat
         />
         <Text size="caption" color="textMuted" numberOfLines={1}>
           {subAmount}
