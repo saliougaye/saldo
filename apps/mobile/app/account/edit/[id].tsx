@@ -59,7 +59,11 @@ export default function EditAccount() {
     }
     // Read once, when the sheet opens: the sheet keeps the balance it showed as the one the user did not change. It is
     // the bank balance of the account list, the goal money included (regression: the form left it out).
-    const balance = accountFormBalance(accounts, accountBalances(accounts, rows, today), account.id);
+    const balance = accountFormBalance(
+      accounts,
+      accountBalances(accounts, rows, today),
+      account.id,
+    );
     return (
       <AccountSheet
         mode="edit"

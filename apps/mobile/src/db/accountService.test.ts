@@ -112,7 +112,12 @@ describe('saveAccount (redesign 3.5)', () => {
 
   it('reads «Saldo di oggi» as the bank balance, goal money included (regression: the phone form left it out)', () => {
     const { db, repos } = setup();
-    const savings = { ...emptyAccountForm(), name: 'Risparmi', type: 'savings' as const, buffer: '1000' };
+    const savings = {
+      ...emptyAccountForm(),
+      name: 'Risparmi',
+      type: 'savings' as const,
+      buffer: '1000',
+    };
     const account = saveAccount(db, repos, { ...base, id: null, values: savings });
     // 200.00 of the 1000.00 go to a goal: the list shows 1000.00, and so does the form.
     createGoal(db, repos, {
