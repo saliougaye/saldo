@@ -5,7 +5,7 @@ import { sharePercent } from '@saldo/core';
 import { formatDayMonth } from '@saldo/i18n/format';
 import { plural } from '@saldo/i18n/translate';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { useTRPC } from '../../../src/client/trpc';
 import { FigureAmount, FigureCard, type FigureTone } from '../../../src/ui/FigureCard';
 import { Rich } from '../../../src/ui/Rich';
@@ -104,22 +104,25 @@ export function FigureCards() {
       <span className={styles.mostly}>
         {t('stats.mostly')}{' '}
         {data.explains.map((row, index) => (
-          <span key={row.category.id} className={styles.mostlyItem}>
-            <button
-              type="button"
-              className={styles.inlineLink}
-              aria-label={`${row.category.name}, ${money(row.gap, 'always')}`}
-              onClick={(event) =>
-                toggleList({ kind: 'category', id: row.category.id }, event.currentTarget)
-              }
-            >
-              {row.category.name}
-            </button>{' '}
-            <span className={`${styles.gapAmount} ${gapClass(row.gap)}`} aria-hidden="true">
-              {money(row.gap, 'always')}
+          <Fragment key={row.category.id}>
+            <span className={styles.mostlyItem}>
+              <button
+                type="button"
+                className={styles.inlineLink}
+                aria-label={`${row.category.name}, ${money(row.gap, 'always')}`}
+                onClick={(event) =>
+                  toggleList({ kind: 'category', id: row.category.id }, event.currentTarget)
+                }
+              >
+                {row.category.name}
+              </button>{' '}
+              <span className={`${styles.gapAmount} ${gapClass(row.gap)}`} aria-hidden="true">
+                {money(row.gap, 'always')}
+              </span>
             </span>
+            {/* Outside the unbreakable item: the line may wrap between two categories (1024 px). */}
             {index < data.explains.length - 1 ? ', ' : null}
-          </span>
+          </Fragment>
         ))}
       </span>,
     );
