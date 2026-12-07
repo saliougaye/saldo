@@ -12,7 +12,8 @@
     "preview": "ASTRO_TELEMETRY_DISABLED=1 astro preview",
     "typecheck": "ASTRO_TELEMETRY_DISABLED=1 astro check",
     "og:install": "playwright install chromium",
-    "og": "ASTRO_TELEMETRY_DISABLED=1 node scripts/og.mjs"
+    "og": "ASTRO_TELEMETRY_DISABLED=1 node scripts/og.mjs",
+    "brand:assets": "node scripts/brand-assets.mjs"
   },
   "dependencies": {
     "@astrojs/markdown-satteri": "^0.4.10",

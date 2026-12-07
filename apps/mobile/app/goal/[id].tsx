@@ -17,7 +17,6 @@ import { useBackLabel } from '../../src/features/accounts/backTo';
 import { ClosedGoalView } from '../../src/features/accounts/ClosedGoalView';
 import { useAccountWrites } from '../../src/features/accounts/useAccountWrites';
 import { CloseGoalConfirm } from '../../src/features/goals/CloseGoalConfirm';
-import { GoalCard } from '../../src/features/goals/GoalCard';
 import { goalExpenseParams, goalTransferParams } from '../../src/features/goals/goalLinks';
 import { useGoalText } from '../../src/features/goals/useGoalText';
 import { useGoalViews } from '../../src/features/goals/useGoalViews';
@@ -76,7 +75,7 @@ export default function GoalDetail() {
           />
         }
       />
-      <GoalCard reached={view.progress.state === 'reached'}>
+      <Card>
         <FeaturedTarget
           icon={account.icon as IconName}
           colour={theme.categoryColor(account.colorIndex)}
@@ -94,7 +93,7 @@ export default function GoalDetail() {
           sentence={text.sentence(view)}
           accessibilityLabel={text.label(view)}
         />
-      </GoalCard>
+      </Card>
 
       {parent === undefined ? null : (
         <View style={{ flexDirection: 'row', gap: 8 }}>

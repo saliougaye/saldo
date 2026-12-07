@@ -37,7 +37,6 @@ const goals = sample.goals.map((goal) => {
   <TitleHead title={appText(locale, 'goals.title')} back add />
   {goals.map(({ goal, state, reached, meta, action, status }) => (
     <div class:list={['goal-m', { reached: reached !== undefined }]}>
-      {reached !== undefined && <span class="cheer"><img src="/brand/rocky.png" alt="" width="76" height="76" loading="lazy" /></span>}
       <div class="mc">
         <div class="goal-h"><Mib icon={goal.icon} color={goal.color} /><span class="grow">{goal.name}</span><span class="ml">{meta}</span></div>
         <div class="lg" style="margin-top:12px"><Amount class="ma" minor={goal.saved} currency={currency} locale={locale} /></div>

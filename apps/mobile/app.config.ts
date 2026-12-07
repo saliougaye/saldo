@@ -13,10 +13,9 @@ const config: ExpoConfig = {
   userInterfaceStyle: 'automatic',
   assetBundlePatterns: ['**/*'],
   /**
-   * Saldo's mark is Rocky, the raccoon mascot. Its asset kit is generated in
-   * github.com/saliougaye/mascots (`out/saldo/icons/`); the files here are
-   * copies of it, so change the mascot there and copy them back. This fallback covers web and
-   * anything that ignores the per-platform icons below.
+   * The «S pari» mark (spec 2026-12-07-brand-s-pari.html). `pnpm --filter site brand:assets` makes
+   * every icon from `packages/ui/src/brand.ts`; do not edit the PNGs by hand. This fallback covers
+   * web and anything that ignores the per-platform icons below.
    */
   icon: './assets/icon.png',
   ios: {
@@ -39,9 +38,9 @@ const config: ExpoConfig = {
     // SDK 57 is edge-to-edge by default, so there is no flag to set here.
     package: bundleId,
     /**
-     * The launcher crops the foreground to its own shape, so the mascot is drawn smaller and
+     * The launcher crops the foreground to its own shape, so the mark is drawn smaller and
      * centred here than in `icon.png`, inside the 66/108 safe zone. `monochromeImage` carries
-     * alpha only: Android tints it for themed icons, and the mask band, eyes and tail rings are holes.
+     * alpha only: Android tints it for themed icons.
      */
     adaptiveIcon: {
       foregroundImage: './assets/android-icon-foreground.png',
@@ -74,7 +73,7 @@ const config: ExpoConfig = {
       'expo-splash-screen',
       {
         /**
-         * The splash image carries alpha and no background of its own, so the colours below are
+         * Each splash image carries alpha and no background of its own, so the colours below are
          * the only thing painted behind it: `palettes.light.page` and `palettes.dark.page` from
          * `packages/ui/src/tokens.ts`, which is what the first screen shows underneath its cards.
          */
@@ -83,7 +82,7 @@ const config: ExpoConfig = {
         resizeMode: 'contain',
         backgroundColor: '#E9E9E7',
         dark: {
-          image: './assets/splash-icon.png',
+          image: './assets/splash-icon-dark.png',
           backgroundColor: '#050505',
         },
       },

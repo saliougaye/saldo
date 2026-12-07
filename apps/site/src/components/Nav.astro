@@ -2,6 +2,7 @@
 import type { SiteContent } from '../content/index';
 import { DOCS_URL, REPO_URL } from '../lib/links';
 import GithubMark from './GithubMark.astro';
+import Mark from './Mark.astro';
 import ThemeToggle from './ThemeToggle.astro';
 
 interface Props {
@@ -14,7 +15,7 @@ const nav = content.ui.nav;
 
 <header class="nav">
   <div class="wrap nav-in">
-    <a class="brand press" href="#top"><span class="mark"><img src="/brand/rocky-mark.png" alt="" width="28" height="28" /></span><span>Saldo</span></a>
+    <a class="brand press" href="#top"><span class="mark"><Mark size={18} /></span><span>Saldo</span></a>
     <nav class="nav-links" aria-label={content.ui.navLabel}>
       <a href="#features">{nav.features}</a><a href="#screens">{nav.screens}</a><a href="#selfhost">{nav.selfHost}</a><a href="#faq">{nav.faq}</a>
     </nav>

@@ -1,4 +1,5 @@
 import type { Translate } from '@saldo/i18n/translate';
+import { BrandMark } from '../BrandMark';
 import { Icon } from '../Icon';
 import kit from './authUi.module.css';
 
@@ -9,7 +10,9 @@ import kit from './authUi.module.css';
 export function AuthArt({ t }: { t: Translate }) {
   return (
     <div className={kit.art}>
-      <span className={kit.artMark} aria-hidden="true" />
+      <span className={kit.artMark}>
+        <BrandMark size={26} />
+      </span>
       <p className={kit.artName}>Saldo</p>
       <p className={kit.artBody}>{t('web.auth.artBody')}</p>
       <ul className={kit.artList}>
