@@ -163,6 +163,7 @@ function Body({ t }: { t: Translate }) {
                     />
                   }
                   title={goal.name}
+                  wrapTitle
                   subtitle={goal.line}
                   trailing={
                     <>

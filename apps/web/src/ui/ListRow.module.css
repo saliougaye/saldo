@@ -52,6 +52,11 @@ button.row:hover {
   white-space: nowrap;
 }
 
+.wrapTitle {
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
 .subtitle {
   font-size: var(--font-size-footnote);
   color: var(--color-text-muted);

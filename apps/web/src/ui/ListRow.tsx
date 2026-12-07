@@ -33,6 +33,8 @@ interface Props {
    * visible text is then hidden from it, so the row is not read twice.
    */
   label?: string;
+  /** The title wraps instead of ending in «…»: a goal's name beside a long state (profilo R4). */
+  wrapTitle?: boolean;
 }
 
 export function ListRow({
@@ -50,6 +52,7 @@ export function ListRow({
   open = false,
   selected = false,
   label,
+  wrapTitle = false,
 }: Props) {
   const hidden = label === undefined ? undefined : true;
   const body = (
@@ -61,7 +64,9 @@ export function ListRow({
         <VisuallyHidden>{badgeLabel}</VisuallyHidden>
       )}
       <span className={styles.text} aria-hidden={hidden}>
-        <span className={styles.title}>{title}</span>
+        <span className={wrapTitle ? `${styles.title} ${styles.wrapTitle}` : styles.title}>
+          {title}
+        </span>
         {subtitle === undefined ? null : <span className={styles.subtitle}>{subtitle}</span>}
       </span>
       {trailing === undefined ? null : (

@@ -18,6 +18,8 @@ import { WhoCard } from './WhoCard';
 /** The page that is the list of groups below 760 px (B3). */
 const INDEX_PATH = '/profile';
 const HOME_PATH = '/home';
+/** Admin's pages keep «‹ Profilo» and their title above an in-place crumb (mockup `profilo.html`, 390 px). */
+const ADMIN_PREFIX = '/admin/';
 
 /**
  * Profilo's frame (redesign 3.6), which Admin shares (D13): the title «Profilo», then the menu on the left and the
@@ -38,7 +40,11 @@ export function ProfileFrame({
   const index = path === INDEX_PATH;
   const pageTitle = titleOf(path, t);
   return (
-    <div className={styles.frame} data-index={index ? '' : undefined}>
+    <div
+      className={styles.frame}
+      data-index={index ? '' : undefined}
+      data-admin={path.startsWith(ADMIN_PREFIX) ? '' : undefined}
+    >
       {/* The head: «Profilo» above the menu and the page; below 760 px the page's own name under «‹ Profilo». */}
       <div className={styles.head}>
         <Link className={styles.home} href={HOME_PATH}>

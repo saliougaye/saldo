@@ -594,10 +594,17 @@
   font-weight: var(--font-weight-semibold);
 }
 
-/* 834 px: the tiles in two columns at most (mockup note of `profilo.html`, Preferenze). */
+/*
+ * 834 px: the tiles in two columns at most (mockup note of `profilo.html`, Preferenze). The foot's two buttons
+ * are narrower, so two danger actions stay on one line beside them (the tag form, profilo R5).
+ */
 @media (max-width: 959px) {
   .tiles {
     grid-template-columns: repeat(min(var(--tile-columns), 2), minmax(0, 1fr));
+  }
+
+  .frameFoot > button {
+    padding: 0 16px;
   }
 }
 
