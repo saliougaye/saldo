@@ -202,6 +202,11 @@ export default function AddTransaction() {
   // (mockup `composer-data`, the month from «Oggi / Ieri» to «Periodo in corso…»).
   const scroller = useRef<ScrollView>(null);
   const revealPick = useRef(false);
+  // The top of the «Conto / Data» row and the height of the scroller: a picker scrolls to its end, but never past
+  // its chips (round 2 R5: the chips scrolled under the sheet head).
+  const chipsTop = useRef(0);
+  const [cancelWidth, setCancelWidth] = useState(0);
+  const viewport = useRef(0);
   const togglePick = (which: 'account' | 'date') => {
     const next = pick === which ? null : which;
     revealPick.current = next !== null;
@@ -222,12 +227,14 @@ export default function AddTransaction() {
               backgroundColor: theme.palette.track,
             }}
           />
+          {/* «Annulla», the switch in the middle, an empty end of the same width (mockup `.sh-h`). */}
           <View
             style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
           >
             <Pressable
               testID="quickadd-cancel"
               onPress={() => router.back()}
+              onLayout={(event) => setCancelWidth(event.nativeEvent.layout.width)}
               accessibilityRole="button"
               hitSlop={8}
             >
@@ -263,6 +270,7 @@ export default function AddTransaction() {
                 setValues((current) => ({ ...changeKind(current, kind), categoryId: null }));
               }}
             />
+            <View style={{ width: cancelWidth, flexShrink: 1 }} />
           </View>
         </View>
 
@@ -278,10 +286,17 @@ export default function AddTransaction() {
           }}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
-          onContentSizeChange={() => {
+          onLayout={(event) => {
+            viewport.current = event.nativeEvent.layout.height;
+          }}
+          onContentSizeChange={(_width, height) => {
             if (!revealPick.current) return;
             revealPick.current = false;
-            scroller.current?.scrollToEnd({ animated: true });
+            const end = Math.max(0, height - viewport.current);
+            scroller.current?.scrollTo({
+              y: Math.min(end, Math.max(0, chipsTop.current - 8)),
+              animated: true,
+            });
           }}
         >
           <View style={{ paddingTop: 14, paddingBottom: 6 }}>
@@ -411,7 +426,12 @@ export default function AddTransaction() {
             })}
           </ScrollView>
 
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <View
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}
+            onLayout={(event) => {
+              chipsTop.current = event.nativeEvent.layout.y;
+            }}
+          >
             <PickChip
               testID="quickadd-account"
               icon="card"
