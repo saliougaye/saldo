@@ -1,6 +1,7 @@
 'use client';
 
-import { type TagListRow, tagNameTaken } from '@saldo/core';
+import { type CurrencyCode, type TagSpendRow, tagNameTaken } from '@saldo/core';
+import { formatMoney } from '@saldo/i18n/format';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useFinanceInvalidation, useProfileInvalidation } from '../../../../src/client/invalidate';
@@ -16,6 +17,7 @@ import { Field, TextInput } from '../../../../src/ui/form/Field';
 import { FormFrame } from '../../../../src/ui/form/FormFrame';
 import { Icon } from '../../../../src/ui/Icon';
 import profileStyles from '../../../../src/ui/profile/profile.module.css';
+import { Rich } from '../../../../src/ui/Rich';
 import { useToast } from '../../../../src/ui/ToastProvider';
 import styles from './tags.module.css';
 import { useTags } from './tagsContext';
@@ -37,7 +39,8 @@ export function TagFormCard({ state }: { state: FormState }) {
   const { t } = useTags();
   const trpc = useTRPC();
   const { data } = useSuspenseQuery(trpc.profile.tags.list.queryOptions());
-  if (state.kind === 'new') return <TagForm rows={data.rows} existing={null} />;
+  if (state.kind === 'new')
+    return <TagForm rows={data.rows} existing={null} currency={data.currency} />;
   const existing = data.rows.find((row) => row.tag.id === state.id);
   if (existing === undefined) {
     return (
@@ -47,13 +50,21 @@ export function TagFormCard({ state }: { state: FormState }) {
       </div>
     );
   }
-  return <TagForm rows={data.rows} existing={existing} />;
+  return <TagForm rows={data.rows} existing={existing} currency={data.currency} />;
 }
 
 type Confirm = 'merge' | 'delete' | null;
 
-function TagForm({ rows, existing }: { rows: readonly TagListRow[]; existing: TagListRow | null }) {
-  const { t, plural: count, close, takeFocus, messages } = useTags();
+function TagForm({
+  rows,
+  existing,
+  currency,
+}: {
+  rows: readonly TagSpendRow[];
+  existing: TagSpendRow | null;
+  currency: CurrencyCode;
+}) {
+  const { t, plural: count, close, takeFocus, messages, locale } = useTags();
   const trpc = useTRPC();
   const toast = useToast();
   const invalidate = useProfileInvalidation();
@@ -251,7 +262,14 @@ function TagForm({ rows, existing }: { rows: readonly TagListRow[]; existing: Ta
             <Alert body={t(problem === 'missing' ? 'tags.missing_name' : 'tags.missing_taken')} />
           )}
           {existing !== null && uses > 0 ? (
-            <p className={styles.usage}>{count('tags.renameNote', uses)}</p>
+            // How much the tag carries, and what a rename touches (mockup `f-tag`, profilo G19).
+            <p className={styles.usage}>
+              <Rich
+                text={count('tags.usageNote', uses, {
+                  amount: formatMoney(existing.spent, currency, locale),
+                })}
+              />
+            </p>
           ) : null}
           {error === null ? null : <Alert body={error} />}
         </FormFrame>

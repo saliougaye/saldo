@@ -8,6 +8,7 @@ import { useTRPC } from '../../../../src/client/trpc';
 import { useInPlaceUrl } from '../../../../src/features/categories/useInPlaceUrl';
 import { tagsUrl } from '../../../../src/features/tags/tagsUrl';
 import type { TagMessages } from '../../../../src/i18n/tagMessages';
+import { AmountText } from '../../../../src/ui/AmountText';
 import { AsyncSection } from '../../../../src/ui/AsyncSection';
 import { EmptyState } from '../../../../src/ui/EmptyState';
 import { Icon } from '../../../../src/ui/Icon';
@@ -65,7 +66,7 @@ export function TagsView({ locale, messages }: { locale: AppLocale; messages: Ta
 }
 
 function TagsList({ returnTo }: { returnTo: { current: string | null } }) {
-  const { t, plural: count, open } = useTags();
+  const { t, plural: count, open, locale } = useTags();
   const trpc = useTRPC();
   const { data, isFetching } = useSuspenseQuery(trpc.profile.tags.list.queryOptions());
   const list = useRef<HTMLDivElement>(null);
@@ -111,7 +112,18 @@ function TagsList({ returnTo }: { returnTo: { current: string | null } }) {
                 icon="tag"
                 title={row.tag.name}
                 subtitle={count('tags.uses', row.uses)}
-                trailing={<Icon name="chevR" size={15} className={styles.chevron} />}
+                trailing={
+                  <>
+                    {/* What the tag spent, over every date up to today (core `tagSpendListView`). */}
+                    <AmountText
+                      minor={row.spent}
+                      currency={data.currency}
+                      locale={locale}
+                      size="body"
+                    />
+                    <Icon name="chevR" size={15} className={styles.chevron} />
+                  </>
+                }
                 onPress={() => open({ kind: 'edit', id: row.tag.id })}
               />
             </div>

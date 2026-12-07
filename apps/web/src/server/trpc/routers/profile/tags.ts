@@ -1,4 +1,4 @@
-import { tagListView } from '@saldo/core';
+import { tagSpendListView } from '@saldo/core';
 import { z } from 'zod';
 import {
   deleteTagUndoSchema,
@@ -13,6 +13,7 @@ import {
   undoMergeTags,
 } from '../../../write/tags';
 import { router, userProcedure } from '../../init';
+import { financeScope } from '../../scope';
 import { signUndo, undoIsGenuine } from '../../undoToken';
 import { unwrapWrite } from '../../writeFailed';
 
@@ -21,10 +22,10 @@ const refused = { ok: false as const, error: 'conflict' as const };
 
 /** Profilo → Tag (§5.10, redesign 3.6): the list, create, rename, merge and delete with signed «Annulla» (D4). */
 export const profileTagsRouter = router({
-  /** The live tags, the most used first (D10: uses over all dates). */
+  /** The live tags, the most used first (D10: uses over all dates), with what each spent up to today (G18). */
   list: userProcedure.query(async ({ ctx }) => {
-    const data = await ctx.userData();
-    return { rows: tagListView(data.tags, data.transactions) };
+    const { data, today, currency } = await financeScope(ctx, undefined);
+    return { currency, rows: tagSpendListView(data.tags, data.transactions, today) };
   }),
   create: userProcedure
     .input(z.object({ name: z.string().trim().min(1).max(40) }))
