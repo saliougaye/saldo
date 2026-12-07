@@ -13,13 +13,14 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.13",
-    "turbo": "^2.10.12",
+    "turbo": "^2.11.13",
     "typescript": "^7.0.2"
   },
   "pnpm": {
     "overrides": {
       "@react-native/metro-config": "0.86.3",
-      "shell-quote": "^1.11.0"
+      "shell-quote": "^1.11.0",
+      "cross-spawn": "^7.1.2"
     },
     "onlyBuiltDependencies": [
       "better-sqlite3",
