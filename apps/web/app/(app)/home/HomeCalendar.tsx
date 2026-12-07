@@ -150,7 +150,14 @@ export function HomeCalendar() {
               >
                 <span className={styles.dayNumber}>{Number(date.slice(8))}</span>
                 {day.future ? (
-                  <span className={styles.dayAmount}>
+                  // The amount comes first and the line is drawn reversed: an icon without room wraps to a
+                  // hidden second line, so a long amount keeps its digits (mockup «🛡 90»).
+                  <span className={`${styles.dayAmount} ${styles.upAmount}`}>
+                    {day.upcoming > 0 ? (
+                      <span className={styles.desktopOnly}>
+                        {formatMajor(day.upcoming, currency, locale, 'never')}
+                      </span>
+                    ) : null}
                     {day.upcomingIcons.slice(0, 2).map((item, index) => (
                       <span
                         // biome-ignore lint/suspicious/noArrayIndexKey: two icons at most, in a fixed order
@@ -161,11 +168,6 @@ export function HomeCalendar() {
                         <Icon name={item.icon as IconName} size={12} />
                       </span>
                     ))}
-                    {day.upcoming > 0 ? (
-                      <span className={styles.desktopOnly}>
-                        {formatMajor(day.upcoming, currency, locale, 'never')}
-                      </span>
-                    ) : null}
                   </span>
                 ) : (
                   <span className={styles.dayAmount}>

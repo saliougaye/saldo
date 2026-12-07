@@ -1,0 +1,8 @@
+/*
+ * An icon keeps its size. The global `svg { max-width: 100% }` lets Chrome count an svg as 0 px wide in a
+ * flex row that has too little room, so a chip or a calendar cell shrank its icon to a dot or to nothing.
+ */
+.icon {
+  flex: none;
+  max-width: none;
+}

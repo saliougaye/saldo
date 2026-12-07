@@ -1,4 +1,5 @@
 import { type IconName, iconDefaults, iconNodeKey, iconNodes } from '@saldo/ui';
+import styles from './Icon.module.css';
 
 interface Props {
   name: IconName;
@@ -11,7 +12,7 @@ interface Props {
 export function Icon({ name, size = iconDefaults.size, className }: Props) {
   return (
     <svg
-      className={className}
+      className={className === undefined ? styles.icon : `${styles.icon} ${className}`}
       width={size}
       height={size}
       viewBox={iconDefaults.viewBox}

@@ -921,11 +921,19 @@ button.cell:active {
   display: none;
 }
 
-/* The 834 px layout: a cell of the 288 px card has room for the amount of a future day, not for its icons. */
-@media (min-width: 760px) and (max-width: 959px) {
-  .upIcon {
-    display: none;
-  }
+/* A future day: [icons][amount], and an icon without room wraps to the second line, which is hidden. */
+.upAmount {
+  flex-direction: row-reverse;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0 3px;
+  height: 1lh;
+}
+
+.upIcon {
+  display: grid;
+  place-items: center;
+  height: 1lh;
 }
 
 /* ── The phone (`--layout-shell-breakpoint`, 760; mockup `home`, line 1001) ─ */
