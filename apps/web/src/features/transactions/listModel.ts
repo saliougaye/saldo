@@ -25,7 +25,10 @@ export interface ListModel {
   /** The summary line: the count, the expenses and the income of the rows up to today. */
   totals: ListTotals;
   facets: TransactionFacets;
-  /** How many rows the filters keep, with the rows after today: «Mostra N voci» on the phone sheet. */
+  /**
+   * «Mostra N voci» on the phone sheet: the rows up to today that the filters keep, the same number as the
+   * summary line. The rows after today wait behind «In arrivo» and do not count (the mockup's `facetFoot`).
+   */
   count: number;
   /** True when the period has no row at all, before any filter: the empty state. */
   empty: boolean;
@@ -102,7 +105,7 @@ export function listModel(input: {
       accountIds: options.accounts.map((account) => account.id),
       tagIds: options.tags.map((tag) => tag.id),
     }),
-    count: kept.length,
+    count: split.settled.length,
     empty: rows.length === 0,
   };
 }
