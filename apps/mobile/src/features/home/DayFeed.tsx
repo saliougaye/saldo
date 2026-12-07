@@ -194,6 +194,7 @@ export function DayFeed({
                     trailing={
                       <AmountText
                         plain
+                        flat
                         align="end"
                         minor={row.amount.minor}
                         currency={currency}

@@ -220,10 +220,12 @@ export function HomeCalendar({
                     paddingVertical: 5,
                     paddingHorizontal: 6,
                     borderRadius: theme.radii.chipSmall,
-                    // A day to come has no heat: what it shows is scheduled, not spent.
-                    backgroundColor: day.future
-                      ? 'transparent'
-                      : palette.heatmap[level as 0 | 1 | 2 | 3 | 4],
+                    // A day to come has no heat: what it shows is scheduled, not spent. A day without spending is
+                    // a plain number, with no cell (mockup `primo-avvio`).
+                    backgroundColor:
+                      day.future || level === 0
+                        ? 'transparent'
+                        : palette.heatmap[level as 0 | 1 | 2 | 3 | 4],
                     transform: [{ scale: pressed ? 0.96 : 1 }],
                   })}
                 >

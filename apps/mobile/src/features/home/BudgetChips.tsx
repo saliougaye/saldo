@@ -152,7 +152,7 @@ export function BudgetChips({
             })}
           >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Icon name={view.budget.icon as IconName} size={13} color={colour} />
+              <Icon name={view.budget.icon as IconName} size={13} color={theme.palette.textMuted} />
               <Text size="figureNote" color="textMuted" numberOfLines={1} style={{ flexShrink: 1 }}>
                 {view.budget.name}
               </Text>
@@ -170,7 +170,9 @@ export function BudgetChips({
               ratio={view.ratio}
               // A budget over its limit, or a closed range, has no pace to keep.
               pace={view.open && !view.overLimit ? view.pace : undefined}
-              overPace={view.overPace || view.overLimit}
+              // The category's colour, as in the mockup; only a chip past its limit turns to the over colour.
+              fillColor={colour}
+              overPace={view.overLimit}
             />
           </Pressable>
         );

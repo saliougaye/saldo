@@ -18,6 +18,8 @@ export interface ProgressBarProps {
   thick?: boolean;
   /** A goal reached (§5.13): the fill turns `positive`. */
   done?: boolean;
+  /** The fill while on pace: a category's colour on Home's budget chips (mockup `.bchip`). */
+  fillColor?: string;
 }
 
 export function ProgressBar({
@@ -27,6 +29,7 @@ export function ProgressBar({
   hideable = true,
   thick = false,
   done = false,
+  fillColor,
 }: ProgressBarProps) {
   const theme = useTheme();
   const height = thick ? theme.layout.progressHeightThick : theme.layout.progressHeight;
@@ -67,7 +70,7 @@ export function ProgressBar({
               ? theme.palette.positive
               : overPace
                 ? theme.palette.accent
-                : theme.palette.barGrey,
+                : (fillColor ?? theme.palette.barGrey),
           },
           fillStyle,
         ]}

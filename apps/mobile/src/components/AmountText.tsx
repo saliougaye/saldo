@@ -1,5 +1,6 @@
 import type { CurrencyCode } from '@saldo/core';
 import { type AppLocale, formatMoneyParts, type SignDisplay } from '@saldo/i18n';
+import type { fontSize } from '@saldo/ui';
 import { useTranslation } from 'react-i18next';
 import { Text as RnText, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
 import Animated from 'react-native-reanimated';
@@ -33,7 +34,24 @@ export interface AmountTextProps extends Omit<TextProps, 'children' | 'tabular' 
    * figures hidden mode is for are the aggregates: balances, totals, budgets, charts.
    */
   plain?: boolean;
+  /** One colour for the whole figure, cents and symbol included: a list row (mockup «−18,50 €»). */
+  flat?: boolean;
 }
+
+/**
+ * The cents and the symbol of a hero figure at about half its size (redesign v2 `heroHTML`, «743,01 €»). Smaller
+ * sizes keep one size: a list row reads the amount as one word.
+ */
+type FontSize = keyof typeof fontSize;
+
+const SMALL_CENTS: Partial<Record<FontSize, FontSize>> = {
+  hero: 'amountKey',
+  display: 'headline',
+  amountXl: 'headline',
+  amountLg: 'headline',
+  figure: 'figureCents',
+  amountKey: 'footnote',
+};
 
 /**
  * Money split as the design renders it: the fraction and the symbol sit at 50% opacity (§5.1),
@@ -52,6 +70,7 @@ export function AmountText({
   align = 'start',
   stagger = 0,
   plain = false,
+  flat = false,
   style,
   size = 'body',
   ...rest
@@ -61,6 +80,7 @@ export function AmountText({
   const hidden = useHiddenAmounts().hidden && !plain;
   const parts = formatMoneyParts(minor, currency, locale, signDisplay);
   const roll = useRoll(hidden, theme.fontSize[size], stagger);
+  const centsSize = SMALL_CENTS[size];
   const tail =
     parts.fraction === ''
       ? ` ${parts.symbol}`
@@ -79,7 +99,13 @@ export function AmountText({
       >
         <Text {...rest} size={size} tabular>
           {`${parts.sign}${prefix}${parts.integer}`}
-          <RnText style={{ opacity: 0.5 }}>
+          <RnText
+            style={
+              centsSize === undefined
+                ? { opacity: flat ? 1 : 0.5 }
+                : { opacity: 0.5, fontSize: theme.fontSize[centsSize], letterSpacing: 0 }
+            }
+          >
             {parts.symbolPosition === 'prefix'
               ? parts.fraction === ''
                 ? ''
