@@ -110,8 +110,8 @@ test.describe('seeded account', () => {
     const ledger = await readLedger(member);
     const lang = appLocale(locale);
     const money = moneyFormatter(ledger, lang);
-    // The seed writes two one-off expenses dated ahead, inside this month: «In arrivo» stops at
-    // the end of the period.
+    // The seed writes two one-off expenses dated ahead, inside this month, and its series can add an
+    // occurrence ahead (the salary, an income): «In arrivo» stops at the end of the period.
     const { end } = monthOf(ledger.today);
     test.skip(ledger.today === end, 'nothing is dated ahead inside the period on its last day');
     const ahead = ledger.transactions.filter((tx) => tx.date > ledger.today && tx.date <= end);
@@ -128,7 +128,9 @@ test.describe('seeded account', () => {
     for (const tx of ahead) {
       const row = page.getByTestId(`tx-row-${tx.id}`);
       await expect(row).toBeVisible();
-      await expect(row).toContainText(money(-tx.amount));
+      await expect(row).toContainText(
+        tx.kind === 'income' ? money(tx.amount, 'always') : money(-tx.amount),
+      );
     }
 
     await fold.click();
