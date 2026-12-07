@@ -65,13 +65,34 @@ name: Categories - create, reorder, archive with a move and undo
 - tapOn: "None · it is a main category"
 - assertNotVisible: "A subcategory uses the icon and the colour of Sport."
 
-# «Icon» and «Colour» are in the sheet (redesign v2, mockup `catform`): the icon grid, then the swatches.
+# «Icon» and «Colour» are in the sheet (redesign v2, mockup `catform`): a short icon grid, then the swatches.
+# The sailboat is not in the short grid: «More icons» opens the whole library with a search. A pick closes the
+# library, and the picked icon joins the short grid, selected.
+- scrollUntilVisible:
+    element:
+      id: "category-more-icons"
+    timeout: 10000
+- assertNotVisible:
+    id: "category-icon-sailboat"
+- tapOn:
+    id: "category-more-icons"
+- extendedWaitUntil:
+    visible:
+      id: "category-icon-search"
+    timeout: 10000
+- tapOn:
+    id: "category-icon-search"
+- inputText: "sail"
+- tapOn:
+    id: "category-library-icon-sailboat"
+- extendedWaitUntil:
+    notVisible:
+      id: "category-icon-search"
+    timeout: 10000
 - scrollUntilVisible:
     element:
       id: "category-icon-sailboat"
     timeout: 10000
-- tapOn:
-    id: "category-icon-sailboat"
 - assertVisible:
     id: "category-icon-sailboat"
     selected: true
@@ -158,7 +179,7 @@ name: Categories - create, reorder, archive with a move and undo
     element: "Sport.*"
     centerElement: true
 - tapOn: "Sport.*"
-# The sheet holds the icon grid now, so «Archive» is below the fold: wait for the sheet, then scroll.
+# «Archive» is at the end of the sheet, under the budget: wait for the sheet, then scroll.
 - extendedWaitUntil:
     visible: "Edit category"
     timeout: 10000
