@@ -5,7 +5,7 @@ import {
   amountBufferToMinor,
   type LocalDate,
   type MinorDigits,
-  openingBalanceForCurrent,
+  openingBalanceForBank,
   paymentAccountCandidates,
 } from '@saldo/core';
 import type { Repositories } from './repositories';
@@ -13,8 +13,8 @@ import type { RepositoryDatabase } from './repositories/support';
 
 /**
  * «Crea» / «Salva» of the redesign v2 account sheet. The same rules as the web's `saveAccount`: the type does not
- * change (D10); the balance field is the current balance (§6.22), and a field that the user did not change keeps
- * the stored opening balance; a card's paying account is one of `paymentAccountCandidates`, or its own.
+ * change (D10); the balance field is the current bank balance, goal money included (§6.22, `accountFormBalance`),
+ * and a field that the user did not change keeps the stored opening balance; a card's paying account is one of `paymentAccountCandidates`, or its own.
  */
 export function saveAccount(
   db: RepositoryDatabase,
@@ -80,8 +80,9 @@ export function saveAccount(
     const openingBalance =
       values.buffer === input.initialBuffer
         ? existing.openingBalance
-        : openingBalanceForCurrent({
+        : openingBalanceForBank({
             accountId: existing.id,
+            accounts,
             currentBalance: typed,
             txs: repos.transactions.list(),
             today: input.today,

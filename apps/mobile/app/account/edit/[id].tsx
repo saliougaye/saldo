@@ -1,4 +1,4 @@
-import { accountBalances, accountFormFrom, getCurrency } from '@saldo/core';
+import { accountBalances, accountFormBalance, accountFormFrom, getCurrency } from '@saldo/core';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { PrimaryButton } from '../../../src/components/Button';
@@ -57,8 +57,9 @@ export default function EditAccount() {
         </Screen>
       );
     }
-    // Read once, when the sheet opens: the sheet keeps the balance it showed as the one the user did not change.
-    const balance = accountBalances(accounts, rows, today).get(account.id) ?? 0;
+    // Read once, when the sheet opens: the sheet keeps the balance it showed as the one the user did not change. It is
+    // the bank balance of the account list, the goal money included (regression: the form left it out).
+    const balance = accountFormBalance(accounts, accountBalances(accounts, rows, today), account.id);
     return (
       <AccountSheet
         mode="edit"

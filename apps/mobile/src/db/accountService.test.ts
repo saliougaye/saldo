@@ -1,5 +1,6 @@
 import { accountFormFrom, emptyAccountForm } from '@saldo/core';
 import { saveAccount } from './accountService';
+import { createGoal } from './goalService';
 import { createRepositories } from './repositories';
 import { createTestDatabase } from './testing';
 
@@ -107,5 +108,31 @@ describe('saveAccount (redesign 3.5)', () => {
     });
     expect(edited).toMatchObject({ name: 'Amex Gold', creditCloseDay: 28, creditChargeDay: 15 });
     expect(repos.accounts.byId(card.id)).toMatchObject({ creditCloseDay: 28, creditChargeDay: 15 });
+  });
+
+  it('reads «Saldo di oggi» as the bank balance, goal money included (regression: the phone form left it out)', () => {
+    const { db, repos } = setup();
+    const savings = { ...emptyAccountForm(), name: 'Risparmi', type: 'savings' as const, buffer: '1000' };
+    const account = saveAccount(db, repos, { ...base, id: null, values: savings });
+    // 200.00 of the 1000.00 go to a goal: the list shows 1000.00, and so does the form.
+    createGoal(db, repos, {
+      name: 'Viaggio',
+      icon: 'plane',
+      colorIndex: 3,
+      parentAccountId: account.id,
+      goalTarget: 50000,
+      goalDeadline: null,
+      alreadySaved: 20000,
+      today: TODAY,
+      sortOrder: 1,
+    });
+    const edited = saveAccount(db, repos, {
+      ...base,
+      id: account.id,
+      values: { ...savings, buffer: '1100' },
+      initialBuffer: '1000',
+    });
+    // The bank balance becomes 1100.00: the goal keeps its 200.00, the account's own part is 900.00.
+    expect(edited.openingBalance).toBe(110000);
   });
 });
