@@ -7,7 +7,7 @@ import type { IconName } from '@saldo/ui';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { TRPCClientError } from '@trpc/client';
 import type { inferRouterOutputs } from '@trpc/server';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { type CSSProperties, useLayoutEffect, useRef, useState } from 'react';
 import { useFinanceInvalidation } from '../../../../src/client/invalidate';
 import { useTRPC } from '../../../../src/client/trpc';
 import { budgetWriteErrors } from '../../../../src/features/budgets/writeErrors';
@@ -299,7 +299,17 @@ function BudgetFormBody({ data }: { data: BudgetFormData }) {
         </div>
 
         {ready ? (
-          <div className={formStyles.field}>
+          // The bar in the category's colour (mockup `nuovo.html`); over the pace or the limit, the accent.
+          <div
+            className={formStyles.field}
+            style={
+              tile === undefined
+                ? undefined
+                : ({
+                    '--bar-fill': `var(--category-${paletteIndex(tile.colorIndex)})`,
+                  } as CSSProperties)
+            }
+          >
             <ProgressBar
               ratio={view.ratio}
               pace={view.pace}
