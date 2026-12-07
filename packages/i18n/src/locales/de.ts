@@ -620,6 +620,7 @@ export const de: Messages = {
     spent: '{{amount}} ausgegeben',
     custom: 'Eigener Zeitraum',
     cycleStartDay: 'Starttag des Zyklus',
+    startDayValue: 'Tag {{day}}',
     previous: 'Vorheriger Zeitraum',
     next: 'Nächster Zeitraum',
   },
@@ -1294,6 +1295,9 @@ export const de: Messages = {
     allDates: 'Alle Daten, auch außerhalb des gewählten Zeitraums',
     renameNote_one: 'Die Buchung, die ihn trägt, zeigt den neuen Namen.',
     renameNote_other: 'Die {{count}} Buchungen, die ihn tragen, zeigen den neuen Namen.',
+    usageNote_one: 'Auf <b>{{count}} Buchung</b>, <b>{{amount}}</b>. Umbenennen ändert auch sie.',
+    usageNote_other:
+      'Auf <b>{{count}} Buchungen</b>, <b>{{amount}}</b>. Umbenennen ändert sie alle.',
     createdToast: 'Tag „{{name}}“ erstellt',
     deletedToast: 'Tag „{{name}}“ gelöscht',
     mergedToast: '„{{name}}“ mit „{{target}}“ zusammengeführt',
@@ -1309,6 +1313,7 @@ export const de: Messages = {
     title: 'Profil',
     systemFollows: '„System“ folgt den Einstellungen des Handys.',
     periodPreview: 'Die laufende Periode',
+    appearanceLanguage: 'Darstellung und Sprache',
     currency: 'Währung',
     language: 'Sprache',
     theme: 'Design',
@@ -1606,6 +1611,7 @@ export const de: Messages = {
     openInAccounts: 'In Konten öffnen',
     livesInAccounts: 'Ziele leben in Konten: Hier findest du die abgeschlossenen.',
   },
+    alsoInAccounts: 'Ziele findest du auch unter Konten, im Konto, das sie hält.',
   recap: {
     title_month: '{{month}} ist vorbei',
     title_week: 'Die Woche ist vorbei',

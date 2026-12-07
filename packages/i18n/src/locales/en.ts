@@ -614,6 +614,7 @@ export const en: Messages = {
     spent: '{{amount}} spent',
     custom: 'Custom period',
     cycleStartDay: 'Cycle start day',
+    startDayValue: 'Day {{day}}',
     previous: 'Previous period',
     next: 'Next period',
   },
@@ -1279,6 +1280,10 @@ export const en: Messages = {
     allDates: 'All dates, outside the selected period',
     renameNote_one: 'The transaction that carries it shows the new name.',
     renameNote_other: 'The {{count}} transactions that carry it show the new name.',
+    usageNote_one:
+      'Used on <b>{{count}} transaction</b>, <b>{{amount}}</b>. Renaming it changes that one too.',
+    usageNote_other:
+      'Used on <b>{{count}} transactions</b>, <b>{{amount}}</b>. Renaming it changes them all.',
     createdToast: 'Tag “{{name}}” created',
     deletedToast: 'Tag “{{name}}” deleted',
     mergedToast: '“{{name}}” merged into “{{target}}”',
@@ -1294,6 +1299,7 @@ export const en: Messages = {
     title: 'Profile',
     systemFollows: '“System” follows the phone settings.',
     periodPreview: 'The current period',
+    appearanceLanguage: 'Appearance and language',
     currency: 'Currency',
     language: 'Language',
     theme: 'Theme',
@@ -1589,6 +1595,7 @@ export const en: Messages = {
     openInAccounts: 'Open in Accounts',
     livesInAccounts: 'Goals live in Accounts: here you find the closed ones.',
   },
+    alsoInAccounts: 'Goals also live in Accounts, inside the account that holds them.',
   recap: {
     title_month: '{{month}} is over',
     title_week: 'The week is over',

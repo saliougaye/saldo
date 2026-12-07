@@ -620,6 +620,7 @@ export const fr: Messages = {
     spent: '{{amount}} de dépenses',
     custom: 'Période personnalisée',
     cycleStartDay: 'Jour de début du cycle',
+    startDayValue: 'Jour {{day}}',
     previous: 'Période précédente',
     next: 'Période suivante',
   },
@@ -1297,6 +1298,10 @@ export const fr: Messages = {
     allDates: 'Toutes les dates, hors de la période choisie',
     renameNote_one: 'L’opération qui le porte affiche le nouveau nom.',
     renameNote_other: 'Les {{count}} opérations qui le portent affichent le nouveau nom.',
+    usageNote_one:
+      'Sur <b>{{count}} opération</b>, <b>{{amount}}</b>. Le renommer la modifie aussi.',
+    usageNote_other:
+      'Sur <b>{{count}} opérations</b>, <b>{{amount}}</b>. Le renommer les modifie toutes.',
     createdToast: 'Tag « {{name}} » créé',
     deletedToast: 'Tag « {{name}} » supprimé',
     mergedToast: '« {{name}} » fusionné avec « {{target}} »',
@@ -1312,6 +1317,7 @@ export const fr: Messages = {
     title: 'Profil',
     systemFollows: '« Système » suit les réglages du téléphone.',
     periodPreview: 'La période en cours',
+    appearanceLanguage: 'Apparence et langue',
     currency: 'Devise',
     language: 'Langue',
     theme: 'Thème',
@@ -1609,6 +1615,7 @@ export const fr: Messages = {
     openInAccounts: 'Ouvrir dans Comptes',
     livesInAccounts: 'Les objectifs vivent dans Comptes : ici, tu trouves ceux qui sont clos.',
   },
+    alsoInAccounts: 'Les objectifs sont aussi dans Comptes, dans le compte qui les contient.',
   recap: {
     title_month: '{{month}} est terminé',
     title_week: 'La semaine est terminée',

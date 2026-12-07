@@ -611,6 +611,7 @@ export const sv: Messages = {
     spent: '{{amount}} i utgifter',
     custom: 'Egen period',
     cycleStartDay: 'Cykelns startdag',
+    startDayValue: 'Dag {{day}}',
     previous: 'Föregående period',
     next: 'Nästa period',
   },
@@ -1281,6 +1282,10 @@ export const sv: Messages = {
     allDates: 'Alla datum, även utanför vald period',
     renameNote_one: 'Transaktionen som har den visar det nya namnet.',
     renameNote_other: 'De {{count}} transaktionerna som har den visar det nya namnet.',
+    usageNote_one:
+      'På <b>{{count}} transaktion</b>, <b>{{amount}}</b>. Ett nytt namn ändrar den också.',
+    usageNote_other:
+      'På <b>{{count}} transaktioner</b>, <b>{{amount}}</b>. Ett nytt namn ändrar alla.',
     createdToast: 'Taggen ”{{name}}” skapad',
     deletedToast: 'Taggen ”{{name}}” raderad',
     mergedToast: '”{{name}}” sammanslagen med ”{{target}}”',
@@ -1296,6 +1301,7 @@ export const sv: Messages = {
     title: 'Profil',
     systemFollows: '”System” följer telefonens inställningar.',
     periodPreview: 'Pågående period',
+    appearanceLanguage: 'Utseende och språk',
     currency: 'Valuta',
     language: 'Språk',
     theme: 'Tema',
@@ -1591,6 +1597,7 @@ export const sv: Messages = {
     openInAccounts: 'Öppna i Konton',
     livesInAccounts: 'Mål finns under Konton: här hittar du de avslutade.',
   },
+    alsoInAccounts: 'Mål finns också under Konton, i kontot som håller dem.',
   recap: {
     title_month: '{{month}} är slut',
     title_week: 'Veckan är slut',

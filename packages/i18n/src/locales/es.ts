@@ -614,6 +614,7 @@ export const es: Messages = {
     spent: '{{amount}} en gastos',
     custom: 'Periodo personalizado',
     cycleStartDay: 'Día de inicio del ciclo',
+    startDayValue: 'Día {{day}}',
     previous: 'Periodo anterior',
     next: 'Periodo siguiente',
   },
@@ -1286,6 +1287,10 @@ export const es: Messages = {
     allDates: 'Todas las fechas, fuera del periodo elegido',
     renameNote_one: 'El movimiento que la lleva muestra el nuevo nombre.',
     renameNote_other: 'Los {{count}} movimientos que la llevan muestran el nuevo nombre.',
+    usageNote_one:
+      'En <b>{{count}} movimiento</b>, <b>{{amount}}</b>. Renombrarla también lo cambia.',
+    usageNote_other:
+      'En <b>{{count}} movimientos</b>, <b>{{amount}}</b>. Renombrarla los cambia todos.',
     createdToast: 'Etiqueta «{{name}}» creada',
     deletedToast: 'Etiqueta «{{name}}» eliminada',
     mergedToast: '«{{name}}» unida a «{{target}}»',
@@ -1301,6 +1306,7 @@ export const es: Messages = {
     title: 'Perfil',
     systemFollows: '«Sistema» sigue los ajustes del teléfono.',
     periodPreview: 'El periodo en curso',
+    appearanceLanguage: 'Aspecto e idioma',
     currency: 'Moneda',
     language: 'Idioma',
     theme: 'Tema',
@@ -1595,6 +1601,7 @@ export const es: Messages = {
     openInAccounts: 'Abrir en Cuentas',
     livesInAccounts: 'Los objetivos viven en Cuentas: aquí encuentras los cerrados.',
   },
+    alsoInAccounts: 'Los objetivos también están en Cuentas, dentro de la cuenta que los guarda.',
   recap: {
     title_month: '{{month}} ha terminado',
     title_week: 'La semana ha terminado',

@@ -614,6 +614,7 @@ export const it = {
     spent: '{{amount}} di uscite',
     custom: 'Periodo personalizzato',
     cycleStartDay: 'Giorno di inizio ciclo',
+    startDayValue: 'Giorno {{day}}',
     previous: 'Periodo precedente',
     next: 'Periodo successivo',
   },
@@ -1286,6 +1287,10 @@ export const it = {
     allDates: 'Tutte le date, fuori dal periodo selezionato',
     renameNote_one: 'La transazione che lo porta mostra il nuovo nome.',
     renameNote_other: 'Le {{count}} transazioni che lo portano mostrano il nuovo nome.',
+    usageNote_one:
+      'Usato in <b>{{count}} transazione</b>, <b>{{amount}}</b>. Rinominarlo cambia anche quella.',
+    usageNote_other:
+      'Usato in <b>{{count}} transazioni</b>, <b>{{amount}}</b>. Rinominarlo le cambia tutte.',
     createdToast: 'Tag «{{name}}» creato',
     deletedToast: 'Tag «{{name}}» eliminato',
     mergedToast: '«{{name}}» unito a «{{target}}»',
@@ -1301,6 +1306,7 @@ export const it = {
     title: 'Profilo',
     systemFollows: '«Sistema» segue le impostazioni del telefono.',
     periodPreview: 'Il periodo in corso',
+    appearanceLanguage: 'Aspetto e lingua',
     currency: 'Valuta',
     language: 'Lingua',
     theme: 'Tema',
@@ -1597,6 +1603,7 @@ export const it = {
     openInAccounts: 'Apri in Conti',
     livesInAccounts: 'Gli obiettivi vivono in Conti: qui trovi quelli chiusi.',
   },
+    alsoInAccounts: 'Gli obiettivi vivono anche in Conti, dentro il conto che li tiene.',
   recap: {
     title_month: '{{month}} si è chiuso',
     title_week: 'La settimana si è chiusa',
