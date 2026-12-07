@@ -2,13 +2,14 @@
  * Dev seed: fills an onboarded account with a few months of believable data — accounts, tags,
  * transactions, budgets, goals, recurrences and two future one-off expenses — through the server's
  * own write functions, so every row passes the same rules and lands in the sync log like a form's.
+ * The recurrences start with the history, and their rows come from the materialiser (`pendingOccurrences`).
  *
  *   pnpm --filter web seed [userId] [--force]
  *
  * Without a userId it picks the only account in the database. Refuses when the account already has
  * transactions, unless --force.
  */
-import { addDays, newId } from '@saldo/core';
+import { addDays, newId, pendingOccurrences, type Recurrence, readSettings } from '@saldo/core';
 import { user } from '../src/server/db/authSchema';
 import { closeDb, getDb } from '../src/server/db/client';
 import { env } from '../src/server/env';
@@ -170,18 +171,14 @@ async function main(): Promise<void> {
   ];
   const shops = ['Zara', 'Decathlon', 'Amazon', 'IKEA', 'Feltrinelli'];
 
+  // Salary, rent, gym and the two subscriptions are recurrences (below): the materialiser writes their rows.
   for (let day = start; day <= today; day = addDays(day, 1)) {
     const dom = Number(day.slice(8, 10));
     const month = day.slice(0, 7);
     const weekday = new Date(`${day}T12:00:00Z`).getUTCDay();
     const august = month === '2026-08';
 
-    if (dom === 27) await tx(day, 'income', 2350, 'Stipendio', C.salary, { tagIds: [work] });
-    if (dom === 1) await tx(day, 'expense', 750, 'Affitto', C.rent);
     if (dom === 2) await tx(day, 'expense', 35, 'Abbonamento ATM', C.publicTransport);
-    if (dom === 3) await tx(day, 'expense', 45, 'Palestra', C.sport);
-    if (dom === 5) await tx(day, 'expense', 12.99, 'Netflix', C.subscriptions);
-    if (dom === 12) await tx(day, 'expense', 10.99, 'Spotify', C.subscriptions);
     if (dom === 10) await tx(day, 'expense', between(55, 95), 'Bolletta luce e gas', C.utilities);
     if (dom === 28) {
       await tx(day, 'transfer', 300, 'Risparmio mensile', null, { toAccountId: savings });
@@ -235,6 +232,81 @@ async function main(): Promise<void> {
   };
   await tx(ahead(11), 'expense', 420, 'Assicurazione auto', C.transport);
   await tx(ahead(16), 'expense', 120, 'Dentista', C.health);
+
+  // --- recurrences ----------------------------------------------------------------------
+  // Each series starts with the seeded history, and the materialiser writes its past and upcoming rows, linked to
+  // the series (`recurrenceId`), as the phone seed does. Statistiche then counts them as fixed spend, and the
+  // forecast does not add them twice.
+  const firstOn = (dom: number): string => {
+    let day = start;
+    while (Number(day.slice(8, 10)) !== dom) day = addDays(day, 1);
+    return day;
+  };
+  const at = now.toISOString();
+  const recurrence = (
+    dom: number,
+    kind: 'expense' | 'income',
+    amountMinor: number,
+    description: string,
+    categoryId: string,
+    tagIds: string[] = [],
+  ): Recurrence => ({
+    id: newId(),
+    createdAt: at,
+    updatedAt: at,
+    deletedAt: null,
+    frequency: 'monthly',
+    interval: 1,
+    startDate: firstOn(dom),
+    endDate: null,
+    template: {
+      kind,
+      amount: amountMinor,
+      accountId: main.id,
+      toAccountId: null,
+      categoryId,
+      description,
+      tagIds,
+      excludeFromTotals: false,
+    },
+  });
+  const series = [
+    recurrence(27, 'income', 235000, 'Stipendio', C.salary, [work]),
+    recurrence(1, 'expense', 75000, 'Affitto', C.rent),
+    recurrence(5, 'expense', 1299, 'Netflix', C.subscriptions),
+    recurrence(12, 'expense', 1099, 'Spotify', C.subscriptions),
+    recurrence(3, 'expense', 4500, 'Palestra', C.sport),
+  ];
+  const settings = readSettings(data.settings);
+  const occurrences = pendingOccurrences({
+    recurrences: series,
+    existingIds: new Set(),
+    def: { kind: settings.periodKind, startDay: settings.cycleStartDay },
+    today,
+  });
+  await writeChanges(
+    db,
+    target,
+    [
+      ...series.map(
+        ({ createdAt: _created, updatedAt: _updated, ...row }): EntityWrite => ({
+          entity: 'recurrence',
+          id: row.id,
+          data: { ...row, createdAt: at },
+        }),
+      ),
+      ...occurrences.map(
+        (row): EntityWrite => ({
+          entity: 'transaction',
+          id: row.id,
+          data: { ...row, createdAt: at, deletedAt: null },
+          basis: null,
+        }),
+      ),
+    ],
+    now,
+  );
+  written += occurrences.length;
 
   // The main account started at 0 at onboarding; give it a believable current balance (the form
   // keeps the history and moves the opening balance).
@@ -308,60 +380,6 @@ async function main(): Promise<void> {
   };
   await goal('Viaggio in Giappone', 'plane', '3500.00', '900.00', '2027-05-01');
   await goal('Fondo emergenza', 'target', '6000.00', '1800.00', null);
-
-  // --- recurrences (from the next occurrence on, so no past row is owed) --------------------
-  const recurrence = (
-    startDate: string,
-    kind: 'expense' | 'income',
-    amountMinor: number,
-    description: string,
-    categoryId: string,
-    tagIds: string[] = [],
-  ): EntityWrite => {
-    const id = newId();
-    return {
-      entity: 'recurrence',
-      id,
-      data: {
-        id,
-        createdAt: now.toISOString(),
-        deletedAt: null,
-        frequency: 'monthly',
-        interval: 1,
-        startDate,
-        endDate: null,
-        template: {
-          kind,
-          amount: amountMinor,
-          accountId: main.id,
-          toAccountId: null,
-          categoryId,
-          description,
-          tagIds,
-          excludeFromTotals: false,
-        },
-      },
-    };
-  };
-  const nextDay = (dom: number): string => {
-    const candidate = `${today.slice(0, 8)}${String(dom).padStart(2, '0')}`;
-    if (candidate > today) return candidate;
-    const [y, m] = [Number(today.slice(0, 4)), Number(today.slice(5, 7))];
-    const next = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`;
-    return `${next}-${String(dom).padStart(2, '0')}`;
-  };
-  await writeChanges(
-    db,
-    target,
-    [
-      recurrence(nextDay(27), 'income', 235000, 'Stipendio', C.salary, [work]),
-      recurrence(nextDay(1), 'expense', 75000, 'Affitto', C.rent),
-      recurrence(nextDay(5), 'expense', 1299, 'Netflix', C.subscriptions),
-      recurrence(nextDay(12), 'expense', 1099, 'Spotify', C.subscriptions),
-      recurrence(nextDay(3), 'expense', 4500, 'Palestra', C.sport),
-    ],
-    now,
-  );
 
   console.log(
     `Seeded ${target}: 2 accounts, 3 tags, ${written} transactions, 3 budgets, 2 goals, 5 recurrences.`,
