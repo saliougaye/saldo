@@ -68,7 +68,7 @@ name: Profile settings without a server
       id: "prefs-theme-system"
     timeout: 10000
 - assertVisible: "Preferences"
-- assertVisible: "Appearance"
+- assertVisible: "Appearance and language"
 - assertVisible: "The current period"
 
 # The theme applies at once: there is nothing to save. The screenshot between shows it dark.

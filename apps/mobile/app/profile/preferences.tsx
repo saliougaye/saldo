@@ -19,12 +19,11 @@ import { View } from 'react-native';
 import { Card } from '../../src/components/Card';
 import { ChoiceTiles } from '../../src/components/form/ChoiceTiles';
 import { DayStepper } from '../../src/components/form/DayStepper';
-import { FormField } from '../../src/components/form/FormField';
 import { ListRow } from '../../src/components/ListRow';
-import { SectionLabel } from '../../src/components/SectionLabel';
 import { Segmented } from '../../src/components/Segmented';
 import { useRepositories } from '../../src/db/DatabaseProvider';
 import { useSettings } from '../../src/db/hooks';
+import { GroupHead } from '../../src/features/accounts/GroupHead';
 import { InfoButton } from '../../src/features/guide/InfoButton';
 import { usePeriod } from '../../src/features/period/PeriodProvider';
 import { SettingScreen } from '../../src/features/profile/SettingScreen';
@@ -65,24 +64,28 @@ export default function PreferencesScreen() {
 
   return (
     <SettingScreen title={t('settings.preferences')} backLabel={t('profile.title')} card={false}>
-      <SectionLabel>{t('common.appearance')}</SectionLabel>
+      {/* Each card carries its title (redesign v2, mockup `preferenze`). */}
       <Card padded={false}>
         <View style={[rows, { gap: 8 }]}>
           <View style={{ paddingTop: 8 }}>
-            <Segmented
-              accessibilityLabel={t('profile.theme')}
-              value={settings?.theme ?? 'system'}
-              options={THEMES.map((value) => ({
-                value,
-                label: t(`profile.${value}`),
-                testID: `prefs-theme-${value}`,
-              }))}
-              onChange={(value) => repos.settings.update({ theme: value })}
-            />
+            <GroupHead title={t('profile.appearanceLanguage')} />
           </View>
-          <Text size="footnote" color="textMuted">
-            {t('profile.systemFollows')}
-          </Text>
+          <View style={{ gap: 2 }}>
+            <Text>{t('profile.theme')}</Text>
+            <Text size="footnote" color="textMuted">
+              {t('profile.systemFollows')}
+            </Text>
+          </View>
+          <Segmented
+            accessibilityLabel={t('profile.theme')}
+            value={settings?.theme ?? 'system'}
+            options={THEMES.map((value) => ({
+              value,
+              label: t(`profile.${value}`),
+              testID: `prefs-theme-${value}`,
+            }))}
+            onChange={(value) => repos.settings.update({ theme: value })}
+          />
           <ListRow
             title={t('profile.language')}
             subtitle={languageLabel}
@@ -93,11 +96,8 @@ export default function PreferencesScreen() {
         </View>
       </Card>
 
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-        <SectionLabel>{t('period.title')}</SectionLabel>
-        <InfoButton concept="period" />
-      </View>
       <Card style={{ gap: 14 }}>
+        <GroupHead title={t('period.title')} meta={<InfoButton concept="period" />} />
         <ChoiceTiles
           tiles={PERIOD_KINDS.map((value) => ({
             value,
@@ -113,11 +113,14 @@ export default function PreferencesScreen() {
           }}
         />
         {kind === 'cycle' ? (
-          <FormField label={t('period.cycleStartDay')}>
+          <View>
+            <Text>{t('period.cycleStartDay')}</Text>
             <DayStepper
+              inline
               value={startDay}
               min={1}
               max={CYCLE_START_DAY_MAX}
+              format={(day) => t('period.startDayValue', { day })}
               decreaseLabel={t('accounts.dayDecrease')}
               increaseLabel={t('accounts.dayIncrease')}
               onChange={(day) => {
@@ -125,12 +128,13 @@ export default function PreferencesScreen() {
                 resetToCurrent();
               }}
             />
-          </FormField>
+          </View>
         ) : null}
         <View
           style={{
-            gap: 4,
-            padding: theme.layout.cardPadding,
+            gap: 2,
+            paddingVertical: 10,
+            paddingHorizontal: 14,
             borderRadius: theme.radii.input,
             backgroundColor: theme.palette.raised,
           }}
@@ -138,13 +142,7 @@ export default function PreferencesScreen() {
           <Text size="footnote" color="textMuted">
             {t('profile.periodPreview')}
           </Text>
-          <Text
-            size="title"
-            weight="semibold"
-            tracking="tighter"
-            tabular
-            testID="prefs-period-preview"
-          >
+          <Text weight="semibold" tabular testID="prefs-period-preview">
             {formatCycleRange(preview, locale, today)}
           </Text>
         </View>
@@ -153,9 +151,11 @@ export default function PreferencesScreen() {
         </Text>
       </Card>
 
-      <SectionLabel>{t('profile.currencyZoneSection')}</SectionLabel>
       <Card padded={false}>
         <View style={rows}>
+          <View style={{ paddingTop: 8 }}>
+            <GroupHead title={t('profile.currencyZoneSection')} />
+          </View>
           <ListRow
             title={t('profile.currency')}
             subtitle={t('profile.currencyConfirmBody')}

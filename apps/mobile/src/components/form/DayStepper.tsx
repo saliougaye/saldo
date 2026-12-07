@@ -4,7 +4,10 @@ import { Icon } from '../../theme/Icon';
 import { Text } from '../../theme/Text';
 import { useTheme } from '../../theme/ThemeProvider';
 
-/** ‹ 30 › for a day of the month (mockup `.step2`). It wraps from `max` to `min` and back. */
+/**
+ * ‹ 30 › for a day of the month (mockup `.step2`). It wraps from `max` to `min` and back. `inline` is the bare
+ * «‹ Giorno 27 ›» of Preferenze (mockup `.daystep`): no frame, as wide as its text.
+ */
 export function DayStepper({
   value,
   onChange,
@@ -12,6 +15,8 @@ export function DayStepper({
   max = 31,
   decreaseLabel,
   increaseLabel,
+  inline = false,
+  format = String,
 }: {
   value: number;
   onChange: (value: number) => void;
@@ -19,6 +24,9 @@ export function DayStepper({
   max?: number;
   decreaseLabel: string;
   increaseLabel: string;
+  inline?: boolean;
+  /** The text between the arrows: «Giorno 27». */
+  format?: (value: number) => string;
 }) {
   const theme = useTheme();
   const step = (by: number) => {
@@ -40,20 +48,30 @@ export function DayStepper({
     <View
       accessibilityRole="adjustable"
       accessibilityValue={{ now: value, min, max }}
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        height: theme.layout.controlHeight,
-        paddingHorizontal: 4,
-        borderWidth: 1,
-        borderColor: theme.palette.border,
-        borderRadius: theme.radii.input,
-      }}
+      style={
+        inline
+          ? {
+              flexDirection: 'row',
+              alignItems: 'center',
+              alignSelf: 'flex-start',
+              gap: 8,
+              height: theme.layout.controlHeight,
+            }
+          : {
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              height: theme.layout.controlHeight,
+              paddingHorizontal: 4,
+              borderWidth: 1,
+              borderColor: theme.palette.border,
+              borderRadius: theme.radii.input,
+            }
+      }
     >
       {button(-1, 'chevL', decreaseLabel)}
       <Text size="control" weight="semibold" tabular style={{ minWidth: 28, textAlign: 'center' }}>
-        {String(value)}
+        {format(value)}
       </Text>
       {button(1, 'chevR', increaseLabel)}
     </View>

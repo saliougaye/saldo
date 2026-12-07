@@ -8,7 +8,7 @@ import { deleteAllAttachmentFiles } from '../src/attachments/localFiles';
 import { useServer } from '../src/auth/ServerProvider';
 import { Card } from '../src/components/Card';
 import { ConfirmDialog } from '../src/components/ConfirmDialog';
-import { IconBox, ListRow } from '../src/components/ListRow';
+import { ListRow } from '../src/components/ListRow';
 import { Screen } from '../src/components/Screen';
 import { BackButton } from '../src/components/ScreenHeader';
 import { SectionLabel } from '../src/components/SectionLabel';
@@ -24,12 +24,13 @@ import { usePeriod } from '../src/features/period/PeriodProvider';
 import { initialsFrom } from '../src/features/profile/initials';
 import { useProfileMenu } from '../src/features/profile/useProfileMenu';
 import { startOver } from '../src/navigation/history';
+import { Icon } from '../src/theme/Icon';
 import { Text } from '../src/theme/Text';
 import { useTheme } from '../src/theme/ThemeProvider';
 
 /**
- * §6.8, redesign 3.6 (F2): one grouped list, with a hint under an item and a count on the trailing
- * edge. Each item opens its own screen. The phone leaves out Passkey, Connettori and Admin (D7).
+ * §6.8, redesign 3.6 (F2): one grouped list in one card, with a hint under an item and a count on the
+ * trailing edge. Each item opens its own screen. The phone leaves out Passkey, Connettori and Admin (D7).
  */
 export default function ProfileScreen() {
   const { user, disconnect } = useServer();
@@ -46,16 +47,35 @@ export default function ProfileScreen() {
   const archived = accounts.filter((account) => account.archivedAt !== null).length;
   const menu = useProfileMenu();
 
-  // Every list elsewhere in the app leads with an icon box; the profile was the one screen of
-  // plain text rows, which is what made it read as a different app (§13).
-  const lead = (name: IconName) => <IconBox name={name} colour={theme.palette.textMuted} small />;
+  // A plain icon in a fixed column (redesign v2, mockup `menu`): the groups share one card, and the
+  // icons line up down it.
+  const lead = (name: IconName) => (
+    <View style={{ width: theme.layout.iconBoxSmall, alignItems: 'center' }}>
+      <Icon name={name} size={18} color={theme.palette.textMuted} />
+    </View>
+  );
   const count = (value: number) => (
     <Text color="textMuted" tabular>
       {String(value)}
     </Text>
   );
   const rows = { paddingHorizontal: theme.layout.cardPadding, paddingVertical: 8 };
-
+  /** A group of the one menu card: its label inside the card, and a rule above every group but the first. */
+  const group = (label: string | null, first = false) => (
+    <>
+      {first ? null : (
+        <View
+          style={{ height: 1, marginVertical: 6, backgroundColor: theme.palette.border }}
+          accessibilityElementsHidden
+        />
+      )}
+      {label === null ? null : (
+        <View style={{ paddingTop: 8, paddingBottom: 2 }}>
+          <SectionLabel>{label}</SectionLabel>
+        </View>
+      )}
+    </>
+  );
   return (
     <Screen refreshable>
       {/* Plain disc (F3): Home, Transazioni and Statistiche all open Profilo. */}
@@ -91,9 +111,10 @@ export default function ProfileScreen() {
         </Card>
       )}
 
-      <SectionLabel>{t('profile.groupAccount')}</SectionLabel>
+      {/* One card for every group (redesign v2, mockup `menu`), each label inside it. */}
       <Card padded={false}>
         <View style={rows}>
+          {group(t('profile.groupAccount'), true)}
           <ListRow
             title={t('profile.server')}
             subtitle={user?.displayName ?? t('sync.notConnected')}
@@ -132,12 +153,7 @@ export default function ProfileScreen() {
               />
             }
           />
-        </View>
-      </Card>
-
-      <SectionLabel>{t('profile.groupOrganise')}</SectionLabel>
-      <Card padded={false}>
-        <View style={rows}>
+          {group(t('profile.groupOrganise'))}
           <ListRow
             title={t('categories.title')}
             leading={lead('grip')}
@@ -158,7 +174,7 @@ export default function ProfileScreen() {
             title={t('budgets.title')}
             leading={lead('target')}
             trailing={count(menu.budgets)}
-            onPress={() => router.push('/budgets')}
+            onPress={() => router.push({ pathname: '/budgets', params: { back: 'profile' } })}
             testID="profile-budgets"
             chevron
           />
@@ -175,7 +191,7 @@ export default function ProfileScreen() {
             title={t('goals.title')}
             leading={lead('piggy')}
             trailing={count(menu.goals)}
-            onPress={() => router.push('/goals')}
+            onPress={() => router.push({ pathname: '/goals', params: { back: 'profile' } })}
             testID="profile-goals"
             chevron
           />
@@ -187,12 +203,7 @@ export default function ProfileScreen() {
             testID="profile-archived-accounts"
             chevron
           />
-        </View>
-      </Card>
-
-      <SectionLabel>{t('profile.groupConnections')}</SectionLabel>
-      <Card padded={false}>
-        <View style={rows}>
+          {group(t('profile.groupConnections'))}
           <ListRow
             title={t('profile.importCsv')}
             leading={lead('arrowDL')}
@@ -222,11 +233,7 @@ export default function ProfileScreen() {
             testID="profile-delete-data"
             chevron
           />
-        </View>
-      </Card>
-
-      <Card padded={false}>
-        <View style={rows}>
+          {group(null)}
           <ListRow
             title={t('guide.title')}
             leading={lead('info')}
