@@ -95,12 +95,25 @@ name: Transfer between accounts, then pay off a credit card
     id: "keypad-action"
 # The «From» and «To» rows use the same chip ids, by position: «From» is the first match and
 # «To» is the second one. The order is the one of the Accounts tab: 0 = Conto corrente, 3 = Contanti.
+# The row scrolls sideways and Contanti sits half past its edge, where a tap at its centre misses:
+# swipe the «From» row to its end first.
+- swipe:
+    from:
+      id: "txform-account-1"
+      index: 0
+    direction: LEFT
 - tapOn:
     id: "txform-account-3"
     index: 0
 # This chip only exists on a transfer, once the source is chosen. It types the source balance.
 - tapOn:
     id: "txform-fill-balance"
+# Swipe the «From» row back, so its first chip is on screen again and «To»'s is the second match.
+- swipe:
+    from:
+      id: "txform-account-3"
+      index: 0
+    direction: RIGHT
 - tapOn:
     id: "txform-account-0"
     index: 1
