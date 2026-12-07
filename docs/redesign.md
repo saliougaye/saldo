@@ -302,6 +302,7 @@ These small differences stay. None of them breaks a width or a theme.
   (§0.2: keep the palette).
 - Admin: the new invite code card has no orange warning callout.
 - Phone: the «Archivio» page of Conti is a pushed screen, so it has no tab bar.
-- Conti: the net worth change says «in 7 mesi» under «Ultimi 8 mesi». This needs a product decision.
+- Conti: the net worth change says «in 7 mesi» under «Ultimi 8 mesi». The chart has 8 month-end points, so the
+  change covers 7 months. The user decided on 2026-12-07 to keep it.
 
 The plans and the fix commits of 2026-12-06 and 2026-12-07 list the decisions that the user has not confirmed yet.
