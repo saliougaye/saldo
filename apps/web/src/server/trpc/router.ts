@@ -5,6 +5,7 @@ import { budgetsRouter } from './routers/budgets';
 import { consentRouter } from './routers/consent';
 import { homeRouter } from './routers/home';
 import { onboardingRouter } from './routers/onboarding';
+import { periodRouter } from './routers/period';
 import { profileRouter } from './routers/profile';
 import { searchRouter } from './routers/search';
 import { setupRouter } from './routers/setup';
@@ -19,6 +20,7 @@ export const appRouter = router({
   consent: consentRouter,
   home: homeRouter,
   onboarding: onboardingRouter,
+  period: periodRouter,
   profile: profileRouter,
   search: searchRouter,
   setup: setupRouter,
