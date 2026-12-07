@@ -1,9 +1,8 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
+import { pushUrl } from '../client/pushUrl';
 import { ignoresShortcut } from './isEditable';
-import { useNavTransition } from './NavPending';
 
 interface Props {
   /** The previous period's page, or null at the first one the page reaches. */
@@ -16,8 +15,6 @@ interface Props {
  * focus is in a field, and not while a dialog, a menu or a form owns the keys (`ignoresShortcut`).
  */
 export function PeriodKeys({ previousHref, nextHref }: Props) {
-  const router = useRouter();
-  const startNav = useNavTransition();
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
@@ -26,10 +23,10 @@ export function PeriodKeys({ previousHref, nextHref }: Props) {
       const href = event.key === 'ArrowLeft' ? previousHref : nextHref;
       if (href === null) return;
       event.preventDefault();
-      startNav(() => router.push(href, { scroll: false }));
+      pushUrl(href);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [router, startNav, previousHref, nextHref]);
+  }, [previousHref, nextHref]);
   return null;
 }
