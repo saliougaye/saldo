@@ -9,7 +9,10 @@ export interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> 
   loading?: boolean;
 }
 
-/** Filled action button. Disabled and loading both block presses (§13 accessibility). */
+/**
+ * Filled action button, in ink (mockup `.btn-ink`, the web's primary button): the text colour of the theme, not the
+ * softer `accent`. Disabled and loading both block presses (§13 accessibility).
+ */
 export function PrimaryButton({ label, loading = false, disabled, ...rest }: ButtonProps) {
   const theme = useTheme();
   const inactive = disabled === true || loading;
@@ -22,7 +25,7 @@ export function PrimaryButton({ label, loading = false, disabled, ...rest }: But
       style={({ pressed }) => ({
         minHeight: theme.layout.minHitTarget,
         borderRadius: theme.radii.button,
-        backgroundColor: theme.palette.accent,
+        backgroundColor: theme.palette.text,
         alignItems: 'center',
         justifyContent: 'center',
         paddingHorizontal: 20,
@@ -70,7 +73,7 @@ export function SmallButton({ label, tone = 'ghost', icon, disabled, ...rest }: 
         height: 30,
         paddingHorizontal: 11,
         borderRadius: theme.radii.chipSmall,
-        backgroundColor: ink ? theme.palette.accent : 'transparent',
+        backgroundColor: ink ? theme.palette.text : 'transparent',
         borderWidth: ink ? 0 : 1,
         borderColor: theme.palette.borderStrong,
         opacity: inactive ? 0.4 : 1,

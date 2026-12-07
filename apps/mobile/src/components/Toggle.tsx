@@ -47,7 +47,8 @@ export function Toggle({
     backgroundColor: interpolateColor(
       on.value,
       [0, 1],
-      [theme.palette.track, theme.palette.accent],
+      // On is green, as in the mockups (`.sw.on`): `positive` is the palette's one chromatic colour.
+      [theme.palette.track, theme.palette.positive],
     ),
   }));
   const knobStyle = useAnimatedStyle(() => ({
