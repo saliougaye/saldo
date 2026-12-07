@@ -28,10 +28,17 @@ import {
   weekdayLabels,
 } from '@saldo/i18n/format';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import {
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+import { isPlainClick, pushUrl } from '../client/pushUrl';
 import { useTRPC } from '../client/trpc';
 import type { PeriodPickerStrings } from '../i18n/periodPickerMessages';
-import { AppLink } from './AppLink';
 import { Icon } from './Icon';
 import styles from './PeriodPicker.module.css';
 
@@ -134,6 +141,13 @@ export function PeriodPicker(props: Props) {
     setOpen(next);
   };
   const close = () => setOpen(false);
+  /** Spec 2026-12-07 §05: a picked period changes the URL in the browser, as ‹ › do. The page draws it. */
+  const pick = (href: string) => (event: MouseEvent<HTMLAnchorElement>) => {
+    close();
+    if (!isPlainClick(event)) return;
+    event.preventDefault();
+    pushUrl(href);
+  };
 
   const canStep = (delta: number) => {
     if (zoom && page.kind === 'weeks') {
@@ -190,18 +204,17 @@ export function PeriodPicker(props: Props) {
       );
     }
     return (
-      <AppLink
+      <a
         key={target.start}
         className={classes}
         href={hrefFor(target)}
-        scroll={false}
         aria-current={target.start === range.start ? 'true' : undefined}
         tabIndex={target.start === focusKey ? 0 : -1}
-        onClick={close}
+        onClick={pick(hrefFor(target))}
         {...shared}
       >
         {children}
-      </AppLink>
+      </a>
     );
   };
 
@@ -371,9 +384,9 @@ export function PeriodPicker(props: Props) {
         {strings.today}
       </span>
     ) : (
-      <AppLink className={styles.today} href={hrefFor(current)} scroll={false} onClick={close}>
+      <a className={styles.today} href={hrefFor(current)} onClick={pick(hrefFor(current))}>
         {strings.today}
-      </AppLink>
+      </a>
     );
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
