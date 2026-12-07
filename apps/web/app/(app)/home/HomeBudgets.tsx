@@ -123,7 +123,8 @@ function BudgetChip({ item }: { item: HomeBudgetItem }) {
       </span>
       <span className={styles.bar} aria-hidden="true">
         <span
-          className={`${styles.barFill} ${item.overLimit || item.overPace ? styles.attention : ''}`}
+          // The mockup: the fill keeps the category colour; only a budget over its limit turns.
+          className={`${styles.barFill} ${item.overLimit ? styles.attention : ''}`}
           style={{ width: percent(item.ratio) }}
         />
         {item.pace === null || item.overLimit ? null : (
