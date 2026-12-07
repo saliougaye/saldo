@@ -688,10 +688,11 @@ export const fr: Messages = {
     ended: 'terminée le {{date}}',
     endedSection: 'Terminées',
     stop: 'Arrêter la répétition',
-    stopTitle: 'Arrêter de répéter « {{name}} » ?',
-    stopBodyNone: 'Les occurrences passées restent.',
-    stopBody_one: 'Les occurrences passées restent. Celle déjà prévue est supprimée.',
-    stopBody_other: 'Les occurrences passées restent. Les {{count}} déjà prévues sont supprimées.',
+    stopTitle: 'Interrompre « {{name}} » ?',
+    stopBodyNone: 'Les opérations déjà enregistrées restent.',
+    stopBody_one: 'Les opérations déjà enregistrées restent ; celle à venir disparaît.',
+    stopBody_other:
+      'Les opérations déjà enregistrées restent ; les {{count}} à venir disparaissent.',
     stopped: 'Répétition arrêtée',
     everyTwoMonths: 'Tous les 2 mois',
     groupMeta: '{{amount}} de dépenses par mois',
@@ -712,6 +713,7 @@ export const fr: Messages = {
     updatedToast: 'Récurrence mise à jour',
     missing_amount: 'Choisis un montant supérieur à zéro.',
     missing_endDate: 'Choisis le jour de la dernière fois.',
+    nameLabel: 'Nom',
   },
   dev: {
     replayRecap: 'Revoir le récapitulatif de la période',
@@ -1493,6 +1495,8 @@ export const fr: Messages = {
     allBudgets: 'Tous les budgets',
     itemLabel: '{{name}}, {{amount}} sur {{limit}}, {{status}}',
     leftDetail: 'restant · {{spent}} dépensés sur {{limit}}',
+    spentOf: '{{amount}} sur {{limit}}',
+    overPaceMeta: 'au-dessus du rythme',
   },
   goals: {
     title: 'Objectifs',

@@ -1,7 +1,12 @@
 'use client';
 
-import { type RecurrenceCadence, recurrencePresetOf, recurrenceTitle } from '@saldo/core';
-import { type AppLocale, formatDayMonth, formatMoney } from '@saldo/i18n/format';
+import {
+  parseLocalDate,
+  type RecurrenceCadence,
+  recurrencePresetOf,
+  recurrenceTitle,
+} from '@saldo/core';
+import { type AppLocale, formatDayMonth, formatMoney, formatWeekday } from '@saldo/i18n/format';
 import { makeTranslator, plural, type Translate } from '@saldo/i18n/translate';
 import type { IconName } from '@saldo/ui';
 import { useSuspenseQuery } from '@tanstack/react-query';
@@ -14,6 +19,7 @@ import type { RecurrenceMessages } from '../../../../src/i18n/recurrenceMessages
 import type { AppRouter } from '../../../../src/server/trpc/router';
 import { AsyncSection } from '../../../../src/ui/AsyncSection';
 import { EmptyState } from '../../../../src/ui/EmptyState';
+import { Icon } from '../../../../src/ui/Icon';
 import { ListRow } from '../../../../src/ui/ListRow';
 import { ProgressBar } from '../../../../src/ui/ProgressBar';
 import { SettingsCard } from '../../../../src/ui/profile/SettingsCard';
@@ -37,6 +43,20 @@ export function cadenceTitle(t: Translate, locale: AppLocale, cadence: Recurrenc
       return t('recurrence.everyYear');
     default:
       return plural(t, locale, `recurrence.every_${cadence.frequency}`, cadence.interval);
+  }
+}
+
+/** «il 27», «il venerdì», «il 12 marzo»: what the start date anchors the cadence to (§5.9). */
+function onLabel(t: Translate, locale: AppLocale, row: Pick<SeriesRow, 'frequency' | 'startDate'>) {
+  switch (row.frequency) {
+    case 'monthly':
+      return t('recurrence.onDayOfMonth', { day: parseLocalDate(row.startDate).day });
+    case 'weekly':
+      return t('recurrence.onWeekday', { weekday: formatWeekday(row.startDate, locale) });
+    case 'yearly':
+      return t('recurrence.onDate', { date: formatDayMonth(row.startDate, locale) });
+    case 'daily':
+      return '';
   }
 }
 
@@ -130,36 +150,42 @@ function RecurrencesList({ returnTo }: { returnTo: { current: string | null } })
   }, [returnTo, isFetching, summaryId]);
 
   const line = (row: SeriesRow, ended: boolean) => {
+    // «il 27 · prossima 27 nov · Conto principale» (mockup `rRow`): the day first, the category is the icon.
     const parts = [
-      row.categoryName,
       ended
         ? row.endDate === null
           ? null
           : t('recurrence.ended', { date: formatDayMonth(row.endDate, locale) })
-        : row.next === null
-          ? null
-          : t('recurrence.next', { date: formatDayMonth(row.next, locale) }),
+        : `${onLabel(t, locale, row)}${
+            row.next === null
+              ? ''
+              : ` · ${t('recurrence.next', { date: formatDayMonth(row.next, locale) })}`
+          }`,
       row.accountName,
-    ].filter((part): part is string => part !== null);
+    ].filter((part): part is string => part !== null && part !== '');
     const monthly = row.frequency === 'monthly' && row.interval === 1;
     const title = recurrenceTitle(row, row.categoryName, t('kinds.transfer'));
     return (
       <div key={row.id} data-row={row.id} data-name={title}>
         <ListRow
-          open
           icon={(row.icon ?? 'repeat') as IconName}
           {...(row.colorIndex === null ? {} : { colorIndex: row.colorIndex })}
           title={title === '' ? t('common.missing') : title}
           subtitle={parts.join(' · ')}
           trailing={
-            <span className={styles.amounts}>
-              <span className={styles.amount}>{signedMoney(row, data.currency, locale)}</span>
-              {monthly || ended ? null : (
-                <span className={styles.perMonth}>
-                  {t('recurrence.perMonth', { amount: money(row.perMonth) })}
+            <>
+              <span className={styles.amounts}>
+                <span className={`${styles.amount} ${row.kind === 'income' ? styles.income : ''}`}>
+                  {signedMoney(row, data.currency, locale)}
                 </span>
-              )}
-            </span>
+                {monthly || ended ? null : (
+                  <span className={styles.perMonth}>
+                    {t('recurrence.perMonth', { amount: money(row.perMonth) })}
+                  </span>
+                )}
+              </span>
+              <Icon name="chevR" size={15} className={styles.chevron} />
+            </>
           }
           onPress={() => open({ kind: 'edit', id: row.id })}
         />
@@ -180,28 +206,33 @@ function RecurrencesList({ returnTo }: { returnTo: { current: string | null } })
   const { summary } = data;
   return (
     <div ref={list} className={styles.page}>
-      <SettingsCard title={t('recurrence.monthlyAverage')} headingId={summaryId}>
-        <div className={styles.figures}>
-          <div className={styles.figure}>
-            <span className={styles.figureLabel}>{t('recurrence.fixedExpenses')}</span>
-            <span className={styles.figureValue}>{money(-summary.expense)}</span>
-          </div>
-          <div className={styles.figure}>
-            <span className={styles.figureLabel}>{t('recurrence.fixedIncome')}</span>
-            <span className={styles.figureValue}>
-              {formatMoney(summary.income, data.currency, locale, 'always')}
+      <section className={styles.summary} aria-labelledby={summaryId}>
+        <div className={styles.summaryFigures}>
+          <h2 id={summaryId} tabIndex={-1} className={styles.summaryLabel}>
+            {t('recurrence.monthlyAverage')}
+          </h2>
+          <div className={styles.figures}>
+            <span className={styles.figure}>
+              <span className={styles.figureValue}>{money(-summary.expense)}</span>
+              <span className={styles.figureLabel}>{t('recurrence.fixedExpenses')}</span>
+            </span>
+            <span className={styles.figure}>
+              <span className={`${styles.figureValue} ${styles.income}`}>
+                {formatMoney(summary.income, data.currency, locale, 'always')}
+              </span>
+              <span className={styles.figureLabel}>{t('recurrence.fixedIncome')}</span>
             </span>
           </div>
         </div>
         {summary.sharePercent === null ? null : (
-          <>
+          <div className={styles.summaryShare}>
             <ProgressBar ratio={summary.sharePercent / 100} />
             <p className={styles.note}>
               {t('recurrence.shareOfIncome', { percent: Math.round(summary.sharePercent) })}
             </p>
-          </>
+          </div>
         )}
-      </SettingsCard>
+      </section>
       {data.groups.map((group) => (
         <GroupCard
           key={`${group.frequency}:${group.interval}`}
@@ -221,7 +252,7 @@ function RecurrencesList({ returnTo }: { returnTo: { current: string | null } })
           {data.ended.map((row) => line(row, true))}
         </details>
       )}
-      <p className={styles.note}>{t('recurrence.createHint')}</p>
+      <p className={styles.footNote}>{t('recurrence.createHint')}</p>
     </div>
   );
 }
@@ -237,7 +268,11 @@ function GroupCard({
 }) {
   const headingId = useId();
   return (
-    <SettingsCard title={title} lead={meta} headingId={headingId}>
+    <SettingsCard
+      title={title}
+      headingId={headingId}
+      action={<span className={styles.groupMeta}>{meta}</span>}
+    >
       {children}
     </SettingsCard>
   );

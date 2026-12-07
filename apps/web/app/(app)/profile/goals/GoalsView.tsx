@@ -3,7 +3,7 @@
 import { makeTranslator, type Translate } from '@saldo/i18n/translate';
 import type { IconName } from '@saldo/ui';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { useFinanceInvalidation, useProfileInvalidation } from '../../../../src/client/invalidate';
 import { useTRPC } from '../../../../src/client/trpc';
 import { NEW_GOAL_HREF } from '../../../../src/features/accounts/goalLinks';
@@ -24,8 +24,8 @@ import { TargetRing } from '../../../../src/ui/TargetRing';
 import { useToast } from '../../../../src/ui/ToastProvider';
 import styles from './goals.module.css';
 
-/** The ring beside a row: the same 28px Home and Conti draw. */
-const ROW_RING = 28;
+/** The ring beside a row (mockup `gring(g, 36, 4)`). */
+const ROW_RING = 36;
 
 /**
  * Profilo → Obiettivi (§5.14, redesign 3.6, B13): the open goals with a ring each, the closed ones with
@@ -34,16 +34,12 @@ const ROW_RING = 28;
 export function GoalsView({ messages }: { messages: ProfileMessages }) {
   const t = useMemo(() => makeTranslator(messages), [messages]);
   return (
-    <>
-      <h1 className={profileCss.pageTitle}>{t('goals.title')}</h1>
-      <p className={profileCss.pageLead}>{t('goals.livesInAccounts')}</p>
-      <AsyncSection
-        skeleton={<div className={profileCss.pageSkeleton} aria-hidden="true" />}
-        strings={{ sectionError: t('web.status.sectionError'), retry: t('common.retry') }}
-      >
-        <Body t={t} />
-      </AsyncSection>
-    </>
+    <AsyncSection
+      skeleton={<div className={profileCss.pageSkeleton} aria-hidden="true" />}
+      strings={{ sectionError: t('web.status.sectionError'), retry: t('common.retry') }}
+    >
+      <Body t={t} />
+    </AsyncSection>
   );
 }
 
@@ -57,6 +53,7 @@ function Body({ t }: { t: Translate }) {
   const undoRestore = useMutation(trpc.accounts.undoGoalRestore.mutationOptions());
   const [restoring, setRestoring] = useState<string | null>(null);
   const [error, setError] = useState<{ id: string; text: string } | null>(null);
+  const headingId = useId();
   const errors = useMemo(
     () =>
       accountWriteErrors({
@@ -112,8 +109,10 @@ function Body({ t }: { t: Translate }) {
   return (
     <>
       <SettingsCard
+        title={t('goals.title')}
+        headingId={headingId}
         action={
-          <Link className={profileCss.action} href="/accounts">
+          <Link className={profileCss.link} href="/accounts">
             {t('goals.openInAccounts')}
             <Icon name="chevR" size={14} />
           </Link>
@@ -151,8 +150,8 @@ function Body({ t }: { t: Translate }) {
               {data.open.map((goal) => (
                 <ListRow
                   key={goal.id}
-                  open
                   href={goal.href}
+                  label={goal.label}
                   leading={
                     <TargetRing
                       size={ROW_RING}
@@ -164,17 +163,28 @@ function Body({ t }: { t: Translate }) {
                     />
                   }
                   title={goal.name}
-                  subtitle={goal.parentName ?? undefined}
+                  subtitle={goal.line}
                   trailing={
-                    <span className={styles.rowAmount}>
-                      <span className={styles.rowSaved}>{goal.saved}</span>
-                      <span className={styles.rowOf}>{goal.of}</span>
-                    </span>
+                    <>
+                      <span
+                        className={`${styles.rowState} ${
+                          goal.state === 'behind' || goal.state === 'expired'
+                            ? styles.rowBehind
+                            : goal.state === 'reached'
+                              ? styles.rowReached
+                              : ''
+                        }`}
+                      >
+                        {goal.status}
+                      </span>
+                      <Icon name="chevR" size={15} className={styles.chevron} />
+                    </>
                   }
                 />
               ))}
             </div>
           )}
+          <p className={profileCss.cardNote}>{t('goals.livesInAccounts')}</p>
         </div>
       </SettingsCard>
 

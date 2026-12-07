@@ -682,11 +682,10 @@ export const it = {
     ended: 'finita il {{date}}',
     endedSection: 'Finite',
     stop: 'Smetti di ripetere',
-    stopTitle: 'Smettere di ripetere «{{name}}»?',
-    stopBodyNone: 'Le occorrenze passate restano.',
-    stopBody_one: 'Le occorrenze passate restano. Quella futura già programmata viene rimossa.',
-    stopBody_other:
-      'Le occorrenze passate restano. Le {{count}} future già programmate vengono rimosse.',
+    stopTitle: 'Interrompere «{{name}}»?',
+    stopBodyNone: 'Le voci già registrate restano.',
+    stopBody_one: 'Le voci già registrate restano; quella in arrivo sparisce.',
+    stopBody_other: 'Le voci già registrate restano; le {{count}} in arrivo spariscono.',
     stopped: 'Ripetizione interrotta',
     everyTwoMonths: 'Ogni 2 mesi',
     groupMeta: '{{amount}} al mese in uscita',
@@ -707,6 +706,7 @@ export const it = {
     updatedToast: 'Ricorrenza aggiornata',
     missing_amount: 'Scegli un importo più grande di zero.',
     missing_endDate: 'Scegli il giorno dell’ultima volta.',
+    nameLabel: 'Nome',
   },
   dev: {
     replayRecap: 'Rivedi il riepilogo del periodo',
@@ -1482,6 +1482,8 @@ export const it = {
     allBudgets: 'Tutti i budget',
     itemLabel: '{{name}}, {{amount}} di {{limit}}, {{status}}',
     leftDetail: 'rimasti · {{spent}} spesi di {{limit}}',
+    spentOf: '{{amount}} di {{limit}}',
+    overPaceMeta: 'sopra il ritmo',
   },
   goals: {
     title: 'Obiettivi',

@@ -19,26 +19,26 @@
   text-wrap: pretty;
 }
 
-/* A goal's saved figure over «di 1.000 €». */
-.rowAmount {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 3px;
-  text-align: end;
+/* The state at the end of a row: «120 € indietro», «nei tempi», «Raggiunto». */
+.rowState {
+  font-size: var(--font-size-footnote);
+  color: var(--color-text-muted);
+  white-space: nowrap;
 }
 
-.rowSaved {
+/* Behind: the palette's warning is the text, in medium weight (no orange in the palette). */
+.rowBehind {
+  color: var(--color-text);
   font-weight: var(--font-weight-medium);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
 
-.rowOf {
-  font-size: var(--font-size-caption);
+.rowReached {
+  color: var(--color-positive);
+}
+
+.chevron {
+  flex: none;
   color: var(--color-text-faint);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
 
 /* A closed goal's icon. */

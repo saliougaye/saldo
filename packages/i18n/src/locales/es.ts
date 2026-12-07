@@ -682,11 +682,10 @@ export const es: Messages = {
     ended: 'terminó el {{date}}',
     endedSection: 'Terminadas',
     stop: 'Dejar de repetir',
-    stopTitle: '¿Dejar de repetir «{{name}}»?',
-    stopBodyNone: 'Las repeticiones pasadas se quedan.',
-    stopBody_one: 'Las repeticiones pasadas se quedan. Se elimina la futura ya programada.',
-    stopBody_other:
-      'Las repeticiones pasadas se quedan. Se eliminan las {{count}} futuras ya programadas.',
+    stopTitle: '¿Interrumpir «{{name}}»?',
+    stopBodyNone: 'Las entradas ya registradas se quedan.',
+    stopBody_one: 'Las entradas ya registradas se quedan; la próxima desaparece.',
+    stopBody_other: 'Las entradas ya registradas se quedan; las {{count}} próximas desaparecen.',
     stopped: 'Repetición detenida',
     everyTwoMonths: 'Cada 2 meses',
     groupMeta: '{{amount}} al mes en gastos',
@@ -707,6 +706,7 @@ export const es: Messages = {
     updatedToast: 'Repetición actualizada',
     missing_amount: 'Elige un importe mayor que cero.',
     missing_endDate: 'Elige el día de la última vez.',
+    nameLabel: 'Nombre',
   },
   dev: {
     replayRecap: 'Ver otra vez el resumen del periodo',
@@ -1480,6 +1480,8 @@ export const es: Messages = {
     allBudgets: 'Todos los presupuestos',
     itemLabel: '{{name}}, {{amount}} de {{limit}}, {{status}}',
     leftDetail: 'restante · {{spent}} gastados de {{limit}}',
+    spentOf: '{{amount}} de {{limit}}',
+    overPaceMeta: 'por encima del ritmo',
   },
   goals: {
     title: 'Objetivos',

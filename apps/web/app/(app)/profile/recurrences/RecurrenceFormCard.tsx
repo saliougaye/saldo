@@ -16,6 +16,7 @@ import {
   recurrenceTitle,
 } from '@saldo/core';
 import { formatDayMonth, formatMoneyParts } from '@saldo/i18n/format';
+import type { IconName } from '@saldo/ui';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import type { inferRouterOutputs } from '@trpc/server';
 import { type RefObject, useLayoutEffect, useRef, useState } from 'react';
@@ -31,7 +32,9 @@ import { EmptyState } from '../../../../src/ui/EmptyState';
 import { ChipGroup } from '../../../../src/ui/form/ChipGroup';
 import { Field, TextInput } from '../../../../src/ui/form/Field';
 import { FormFrame } from '../../../../src/ui/form/FormFrame';
+import formStyles from '../../../../src/ui/form/form.module.css';
 import { Icon } from '../../../../src/ui/Icon';
+import { IconBox } from '../../../../src/ui/IconBox';
 import profileStyles from '../../../../src/ui/profile/profile.module.css';
 import { Select } from '../../../../src/ui/Select';
 import { useToast } from '../../../../src/ui/ToastProvider';
@@ -82,7 +85,7 @@ export function RecurrenceFormCard({ id }: { id: string }) {
             {recurrenceTitle(data, data.categoryName, t('kinds.transfer')) || t('common.missing')}
           </h2>
           <p className={styles.note}>{t('recurrence.endedNote')}</p>
-          <button type="button" className={styles.action} onClick={() => close(data.id)}>
+          <button type="button" className={profileStyles.action} onClick={() => close(data.id)}>
             {t('common.close')}
           </button>
         </section>
@@ -268,9 +271,18 @@ function RecurrenceForm({
             </button>
           }
         >
-          <p className={styles.preview}>
-            {[data.categoryName, data.accountName].filter((part) => part !== null).join(' · ')}
-          </p>
+          <div className={styles.preview} aria-hidden="true">
+            <IconBox
+              name={(data.icon ?? 'repeat') as IconName}
+              {...(data.colorIndex === null ? {} : { colorIndex: data.colorIndex })}
+            />
+            <span className={styles.previewText}>
+              <span className={styles.previewName}>{name.trim() === '' ? title : name.trim()}</span>
+              <span className={styles.previewMeta}>
+                {[data.categoryName, data.accountName].filter((part) => part !== null).join(' · ')}
+              </span>
+            </span>
+          </div>
           <AmountField
             label={t('txForm.amount')}
             buffer={buffer}
@@ -279,7 +291,6 @@ function RecurrenceForm({
               setMissingAmount(false);
             }}
             sign={sign}
-            size="body"
             minorDigits={minorDigits}
             decimalSeparator={parts.decimalSeparator}
             symbol={parts.symbol}
@@ -290,7 +301,7 @@ function RecurrenceForm({
             invalid={missingAmount}
           />
           {missingAmount ? <Alert body={t('recurrence.missing_amount')} /> : null}
-          <Field label={t('txForm.description')}>
+          <Field label={t('recurrence.nameLabel')}>
             {(fieldId) => (
               <TextInput
                 id={fieldId}
@@ -301,12 +312,18 @@ function RecurrenceForm({
               />
             )}
           </Field>
-          <ChipGroup
-            label={t('recurrence.repeats')}
-            options={cadenceOptions}
-            selected={[cadence]}
-            onToggle={(value) => setCadence(value)}
-          />
+          <div className={formStyles.field}>
+            {/* The visible label; the group is named by the same words. */}
+            <span className={formStyles.label} aria-hidden="true">
+              {t('recurrence.repeats')}
+            </span>
+            <ChipGroup
+              label={t('recurrence.repeats')}
+              options={cadenceOptions}
+              selected={[cadence]}
+              onToggle={(value) => setCadence(value)}
+            />
+          </div>
           {cadence === 'custom' ? (
             <div className={styles.custom}>
               <Field label={t('recurrence.every')}>
@@ -340,16 +357,21 @@ function RecurrenceForm({
               })}
             </p>
           )}
-          <ChipGroup
-            label={t('recurrence.end')}
-            options={[
-              { value: 'never', label: t('recurrence.endNever') },
-              { value: 'date', label: t('recurrence.endOnDate') },
-              { value: 'count', label: t('recurrence.endAfterCount') },
-            ]}
-            selected={[endKind]}
-            onToggle={(value) => setEndKind(value as EndKind)}
-          />
+          <div className={formStyles.field}>
+            <span className={formStyles.label} aria-hidden="true">
+              {t('recurrence.end')}
+            </span>
+            <ChipGroup
+              label={t('recurrence.end')}
+              options={[
+                { value: 'never', label: t('recurrence.endNever') },
+                { value: 'date', label: t('recurrence.endOnDate') },
+                { value: 'count', label: t('recurrence.endAfterCount') },
+              ]}
+              selected={[endKind]}
+              onToggle={(value) => setEndKind(value as EndKind)}
+            />
+          </div>
           {endKind === 'date' ? (
             <>
               <Field label={t('recurrence.lastOccurrence')}>

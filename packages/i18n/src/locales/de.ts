@@ -688,11 +688,10 @@ export const de: Messages = {
     ended: 'beendet am {{date}}',
     endedSection: 'Beendet',
     stop: 'Nicht mehr wiederholen',
-    stopTitle: '„{{name}}“ nicht mehr wiederholen?',
-    stopBodyNone: 'Vergangene Vorkommen bleiben.',
-    stopBody_one: 'Vergangene Vorkommen bleiben. Das bereits geplante wird entfernt.',
-    stopBody_other:
-      'Vergangene Vorkommen bleiben. Die {{count}} bereits geplanten werden entfernt.',
+    stopTitle: '„{{name}}“ beenden?',
+    stopBodyNone: 'Bereits erfasste Einträge bleiben.',
+    stopBody_one: 'Bereits erfasste Einträge bleiben; der anstehende verschwindet.',
+    stopBody_other: 'Bereits erfasste Einträge bleiben; die {{count}} anstehenden verschwinden.',
     stopped: 'Wiederholung beendet',
     everyTwoMonths: 'Alle 2 Monate',
     groupMeta: '{{amount}} Ausgaben pro Monat',
@@ -714,6 +713,7 @@ export const de: Messages = {
     updatedToast: 'Wiederholung aktualisiert',
     missing_amount: 'Wähle einen Betrag über null.',
     missing_endDate: 'Wähle den Tag der letzten Wiederholung.',
+    nameLabel: 'Name',
   },
   dev: {
     replayRecap: 'Periodenübersicht erneut zeigen',
@@ -1490,6 +1490,8 @@ export const de: Messages = {
     allBudgets: 'Alle Budgets',
     itemLabel: '{{name}}, {{amount}} von {{limit}}, {{status}}',
     leftDetail: 'übrig · {{spent}} von {{limit}} ausgegeben',
+    spentOf: '{{amount}} von {{limit}}',
+    overPaceMeta: 'über dem Tempo',
   },
   goals: {
     title: 'Ziele',

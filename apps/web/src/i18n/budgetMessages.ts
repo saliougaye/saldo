@@ -17,6 +17,8 @@ export type BudgetMessages = Pick<Messages, 'budgets' | 'common'> & {
     | 'overLimitMeta'
     | 'overPaceBy'
     | 'closedMeta'
+    | 'spentOf'
+    | 'overPaceMeta'
   >;
   /** «{n} transazioni nel periodo» of a suggestion; «Modifiche salvate». */
   transactions: Pick<
@@ -45,6 +47,8 @@ export function budgetMessages(catalog: Messages): BudgetMessages {
       overLimitMeta: catalog.targets.overLimitMeta,
       overPaceBy: catalog.targets.overPaceBy,
       closedMeta: catalog.targets.closedMeta,
+      spentOf: catalog.targets.spentOf,
+      overPaceMeta: catalog.targets.overPaceMeta,
     },
     transactions: {
       periodCount_one: catalog.transactions.periodCount_one,

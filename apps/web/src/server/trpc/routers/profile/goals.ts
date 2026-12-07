@@ -6,7 +6,7 @@ import {
   goalViews,
   pocketParentCandidates,
 } from '@saldo/core';
-import { formatMoney, goalOf } from '@saldo/i18n';
+import { formatMoney, goalLabel, goalMeta, goalStatus } from '@saldo/i18n';
 import { dayOfFor } from '../../../../features/accounts/accountsSections';
 import { goalAccountsHref, goalPresetHref } from '../../../../features/accounts/goalLinks';
 import { router, userProcedure } from '../../init';
@@ -37,7 +37,14 @@ export const goalsRouter = router({
               ? ('normal' as const)
               : ('done' as const),
         saved: money(item.progress.saved),
-        of: goalOf(item, goalDeps),
+        // «1.250 € di 3.500 € · entro 31 ago 2027» and the state at the end (mockup `pGoals`).
+        line: `${t('targets.spentOf', {
+          amount: money(item.progress.saved),
+          limit: money(item.progress.target),
+        })} · ${goalMeta(item, goalDeps)}`,
+        status: goalStatus(item, goalDeps),
+        state: item.progress.state,
+        label: goalLabel(item, goalDeps),
         href: goalAccountsHref(item.account.id),
       };
     });

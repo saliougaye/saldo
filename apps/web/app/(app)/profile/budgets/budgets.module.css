@@ -73,29 +73,74 @@
   }
 }
 
-/* A budget's row: the percentage over the state, then the ring (the same classes Home draws with). */
-.rowStatus {
+/* A budget's row (mockup `.brow`): the icon, the name, «309 € di 480 € · in linea», the bar, a chevron. */
+.rows {
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
-  gap: 3px;
-  text-align: end;
+  padding: 6px 0 10px;
 }
 
-.rowPercent {
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 8px;
+  border: 0;
+  border-radius: var(--radius-input);
+  background: none;
+  color: var(--color-text);
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.row:hover {
+  background: var(--color-surface);
+}
+
+.rowText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.rowName {
   font-size: var(--font-size-body);
+}
+
+.rowMeta {
+  font-size: var(--font-size-footnote);
+  color: var(--color-text-muted);
   font-variant-numeric: tabular-nums;
 }
 
-.rowStatusMeta {
-  font-size: var(--font-size-caption);
+/* Over the pace or the limit: the accent, the palette's warning (H12). */
+.rowAlert {
+  color: var(--color-text);
+  font-weight: var(--font-weight-medium);
+}
+
+.bar {
+  display: block;
+  block-size: var(--layout-progress-height);
+  margin-top: 2px;
+  border-radius: var(--radius-pill);
+  background: var(--color-track);
+  overflow: hidden;
+}
+
+.barFill {
+  display: block;
+  block-size: 100%;
+  border-radius: var(--radius-pill);
+}
+
+.chevron {
+  flex: none;
   color: var(--color-text-faint);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.rowOver .rowStatusMeta {
-  color: var(--color-accent);
 }
 
 /* ---- The form, in place of the list ---- */
