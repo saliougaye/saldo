@@ -130,7 +130,7 @@ export function GoalsGroup({
                       <Text weight="semibold" numberOfLines={1}>
                         {preset.label}
                       </Text>
-                      <Text size="footnote" color="textMuted" numberOfLines={2}>
+                      <Text size="footnote" color="textMuted" numberOfLines={3}>
                         {hint(preset.key, preset.amount)}
                       </Text>
                     </Pressable>
