@@ -37,9 +37,14 @@ xcrun simctl install "$udid" "$app"
 if [ "$seed" = "--seed" ]; then
   xcrun simctl launch "$udid" "$bundle" >/dev/null
   data="$(xcrun simctl get_app_container "$udid" "$bundle" data)"
-  # The app creates the database and runs its migrations on the first launch. Wait for the file.
-  for _ in $(seq 1 60); do
-    [ -s "$data/Documents/SQLite/saldo.db" ] && break
+  # The app creates the database and runs its migrations on the first launch. Wait until every
+  # migration is recorded, not only for the file: on a busy machine the file exists seconds before
+  # the migrations end, and the seed then fails with «no such table».
+  db="$data/Documents/SQLite/saldo.db"
+  migrations="$(grep -c '"idx"' "$here/../drizzle/meta/_journal.json")"
+  for _ in $(seq 1 90); do
+    applied="$(sqlite3 "$db" 'select count(*) from __drizzle_migrations' 2>/dev/null || true)"
+    [ "$applied" = "$migrations" ] && break
     sleep 1
   done
   sleep 2
