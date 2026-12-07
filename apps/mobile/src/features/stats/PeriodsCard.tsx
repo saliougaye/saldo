@@ -1,5 +1,5 @@
 import type { PeriodColumn, PeriodDef } from '@saldo/core';
-import { formatPeriodTick } from '@saldo/i18n';
+import { formatMoneyWhole, formatPeriodTick } from '@saldo/i18n';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import {
@@ -17,9 +17,6 @@ import { ChartCard } from './ChartCard';
 import type { StatsCategory, StatsData } from './useStatsData';
 
 export type PeriodsMode = 'spent' | 'left';
-
-/** The width of «Uscite / Restano» beside the title. */
-const MODE_WIDTH = 176;
 
 export interface PeriodsCardProps {
   data: StatsData;
@@ -51,7 +48,7 @@ export function PeriodsCard({
   const theme = useTheme();
   const { t } = useTranslation();
   const locale = useAppLocale();
-  const { format: money } = useHiddenMoney();
+  const { format: money, hidden } = useHiddenMoney();
   const { columns, usual } = data.periods;
   const mode: PeriodsMode = category === undefined ? chosenMode : 'spent';
   const colour = category === undefined ? undefined : theme.categoryColor(category.colorIndex);
@@ -87,8 +84,15 @@ export function PeriodsCard({
     toPeriod(column, mode, def, locale, category === undefined),
   );
   const hasForecast = columns.some((column) => column.kind === 'forecast');
+  // In whole units, as the mockup («il solito 1617 €»).
   const usualLabel =
-    usual === null ? null : t('stats.usualIs', { amount: money(usual, data.currency, locale) });
+    usual === null
+      ? null
+      : t('stats.usualIs', {
+          amount: hidden
+            ? money(usual, data.currency, locale)
+            : formatMoneyWhole(usual, data.currency, locale),
+        });
   const legend: PeriodsLegendItem[] =
     category !== undefined
       ? [
@@ -139,19 +143,20 @@ export function PeriodsCard({
     <ChartCard
       title={title}
       testID="stats-periods"
+      // «Uscite | Restano» right after the title (mockup `periodsCard`).
+      asideAfterTitle
       aside={
         category === undefined ? (
-          <View style={{ width: MODE_WIDTH }}>
-            <Segmented
-              accessibilityLabel={t('stats.showWhat')}
-              options={[
-                { value: 'spent', label: t('stats.expenses'), testID: 'stats-mode-spent' },
-                { value: 'left', label: t('stats.left'), testID: 'stats-mode-left' },
-              ]}
-              value={mode}
-              onChange={onMode}
-            />
-          </View>
+          <Segmented
+            fit
+            accessibilityLabel={t('stats.showWhat')}
+            options={[
+              { value: 'spent', label: t('stats.expenses'), testID: 'stats-mode-spent' },
+              { value: 'left', label: t('stats.left'), testID: 'stats-mode-left' },
+            ]}
+            value={mode}
+            onChange={onMode}
+          />
         ) : undefined
       }
     >
@@ -186,7 +191,11 @@ function toPeriod(
 ): PhonePeriod {
   const base = {
     key: column.range.start,
-    label: formatPeriodTick(column.range.start, def.kind, locale),
+    // A pay cycle is named by the month it mostly covers, the one it ends in (mockup: «set», «ott», «nov»).
+    label:
+      def.kind === 'cycle'
+        ? formatPeriodTick(column.range.end, 'month', locale)
+        : formatPeriodTick(column.range.start, def.kind, locale),
     current: column.kind === 'current',
   };
   if (mode === 'left') {

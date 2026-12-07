@@ -10,11 +10,14 @@ import { Text } from '../../theme/Text';
 export function ChartCard({
   title,
   aside,
+  asideAfterTitle = false,
   testID,
   children,
 }: {
   title: string;
   aside?: ReactNode;
+  /** The aside right after the title instead of at the end of the row («Periodi» + «Uscite | Restano»). */
+  asideAfterTitle?: boolean;
   testID?: string;
   children: ReactNode;
 }) {
@@ -39,7 +42,14 @@ export function ChartCard({
           {title}
         </Text>
         {aside === undefined ? null : (
-          <View style={{ marginStart: 'auto', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <View
+            style={{
+              marginStart: asideAfterTitle ? 4 : 'auto',
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 8,
+            }}
+          >
             {aside}
           </View>
         )}

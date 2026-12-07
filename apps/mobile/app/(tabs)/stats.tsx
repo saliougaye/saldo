@@ -71,7 +71,8 @@ export default function StatsTab() {
       return (
         <EmptyState
           kind="noMatch"
-          icon="cal"
+          card
+          primary={{ secondary: 'beside' }}
           title={t('stats.emptyPeriod', {
             period: upperFirst(formatPeriodName(period.range, locale, today), locale),
           })}

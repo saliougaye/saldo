@@ -170,26 +170,6 @@ export function PeriodsChart({
     });
 
   const amountOf = (period: PhonePeriod) => period.value ?? period.forecast?.value ?? null;
-  const selected = periods.find((period) => period.key === selectedKey);
-  const summary =
-    selected === undefined
-      ? ''
-      : mode === 'left'
-        ? [
-            selected.label,
-            ...(amountOf(selected) === null
-              ? []
-              : [`${strings.left ?? ''} ${money(amountOf(selected) ?? 0)}`.trim()]),
-          ].join(' · ')
-        : [
-            selected.label,
-            ...(selected.value === null ? [] : [`${strings.spent} ${money(selected.value)}`]),
-            ...(selected.tick === null ? [] : [`${strings.income} ${money(selected.tick)}`]),
-            ...(selected.forecast === null
-              ? []
-              : [`${strings.forecast} ${money(selected.forecast.value)}`]),
-          ].join(' · ');
-
   const navButton = (direction: 1 | -1, label: string, disabled: boolean) => (
     <Pressable
       accessibilityRole="button"
@@ -561,11 +541,6 @@ export function PeriodsChart({
         </ScrollView>
       </View>
 
-      {summary === '' ? null : (
-        <Text size="footnote" color="text" tabular>
-          {summary}
-        </Text>
-      )}
       {strings.hint === '' ? null : (
         <Text size="caption" color="textFaint">
           {strings.hint}

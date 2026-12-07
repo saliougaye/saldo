@@ -157,8 +157,11 @@ export function HeatCalendar({
                     height: CELL_HEIGHT,
                     borderRadius: theme.radii.input,
                     overflow: 'hidden',
-                    alignItems: 'center',
-                    justifyContent: 'center',
+                    // The number at the top left, the month beside it on the first day (mockup `.hcell`).
+                    alignItems: 'flex-start',
+                    justifyContent: 'flex-start',
+                    paddingTop: 5,
+                    paddingHorizontal: 6,
                     backgroundColor: future
                       ? 'transparent'
                       : palette.heatmap[level as 0 | 1 | 2 | 3 | 4],
@@ -171,16 +174,14 @@ export function HeatCalendar({
                   <Text
                     size="footnote"
                     tabular
+                    numberOfLines={1}
                     weight={date === today ? 'medium' : 'regular'}
                     color={hot ? 'onAccent' : future ? 'textFaint' : 'text'}
                   >
                     {day}
+                    {/* «1 nov», in the colour of the number: a faint grey on a mid heat could not be read. */}
+                    {showMonth ? ` ${strings.monthShort(date)}` : null}
                   </Text>
-                  {showMonth ? (
-                    <Text size="caption" color={hot ? 'onAccent' : 'textFaint'}>
-                      {strings.monthShort(date)}
-                    </Text>
-                  ) : null}
                   {total > 0 && !future ? (
                     <View
                       style={{

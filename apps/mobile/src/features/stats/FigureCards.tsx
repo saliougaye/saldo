@@ -1,5 +1,5 @@
 import { type CurrencyCode, type MinorUnits, sharePercent } from '@saldo/core';
-import { formatDayMonth } from '@saldo/i18n';
+import { formatDayMonth, formatMoneyWhole } from '@saldo/i18n';
 import type { ReactNode } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
@@ -161,7 +161,7 @@ export function FigureCards({ data, onOpenCategory }: FigureCardsProps) {
             <Text size="figureNote" color="textMuted">
               {t('stats.mostly')}
             </Text>
-            {gap.explains.map((row) => {
+            {gap.explains.map((row, index) => {
               // A parent the user deleted still counts, but has no list to open.
               const category = data.look(row.categoryId);
               const name = category?.name ?? t('common.missing');
@@ -197,6 +197,12 @@ export function FigureCards({ data, onOpenCategory }: FigureCardsProps) {
                   </Text>
                   <Text size="figureNote" weight="medium" color={gapColour(row.gap)} tabular>
                     {amount}
+                    {/* «Shopping +149 €, Ristoranti +47 €»: a comma between the items. */}
+                    {index < gap.explains.length - 1 ? (
+                      <Text size="figureNote" color="textMuted">
+                        ,
+                      </Text>
+                    ) : null}
                   </Text>
                 </Pressable>
               );
@@ -284,6 +290,8 @@ function FixedCard({
   const { t } = useTranslation();
   const locale = useAppLocale();
   const { hidden, format: money } = useHiddenMoney();
+  const whole = (minor: number) =>
+    hidden ? money(minor, currency, locale) : formatMoneyWhole(minor, currency, locale);
   return (
     <FigureCard
       icon="lock"
@@ -316,12 +324,15 @@ function FixedCard({
           style={{ flex: hidden ? 1 : Math.max(1, variable), backgroundColor: theme.palette.track }}
         />
       </View>
-      <Text size="figureNote" color="textMuted" tabular>
-        {`${t('stats.fixedAmount', { amount: money(fixed, currency, locale) })} · ${t(
-          'stats.variableAmount',
-          { amount: money(variable, currency, locale) },
-        )}`}
-      </Text>
+      {/* «Fisse 728 €» on the left, «Variabili 839 €» on the right, in whole units (mockup `.fixed`). */}
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+        <Text size="figureNote" color="textMuted" tabular>
+          {t('stats.fixedAmount', { amount: whole(fixed) })}
+        </Text>
+        <Text size="figureNote" color="textMuted" tabular>
+          {t('stats.variableAmount', { amount: whole(variable) })}
+        </Text>
+      </View>
     </FigureCard>
   );
 }
