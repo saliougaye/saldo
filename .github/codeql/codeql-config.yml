@@ -1,0 +1,4 @@
+# The mockups are throwaway design prototypes. The app and the site do not load them, so CodeQL
+# does not scan them.
+paths-ignore:
+  - docs/superpowers/mockups

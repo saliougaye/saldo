@@ -55,8 +55,9 @@ function withAndroidLocaleDefaults(config) {
     for (const [key, value] of defaults) {
       if (strings.some((item) => item.$.name === key)) continue;
       // An unescaped apostrophe is a syntax error in an Android string resource, and Italian is
-      // full of them. Nothing reads these values, but a malformed one would still fail the build.
-      strings.push({ $: { name: key }, _: String(value).replace(/(['"])/g, '\\$1') });
+      // full of them. A backslash is the escape character, so it is escaped too. Nothing reads these
+      // values, but a malformed one would still fail the build.
+      strings.push({ $: { name: key }, _: String(value).replace(/(['"\\])/g, '\\$1') });
     }
     stringsConfig.modResults.resources.string = strings;
 

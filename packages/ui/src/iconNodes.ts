@@ -7,7 +7,8 @@ export interface IconNode {
 }
 
 const ELEMENT_RE = /<(path|circle|rect)\b([^>]*?)\/>/g;
-const ATTRIBUTE_RE = /([a-zA-Z-]+)="([^"]*)"/g;
+// Each attribute starts after a space, so a long run of letters is read once, not from each of its letters.
+const ATTRIBUTE_RE = /\s([a-zA-Z-]+)="([^"]*)"/g;
 
 function toCamelCase(name: string): string {
   return name.replace(/-([a-z])/g, (_match, letter: string) => letter.toUpperCase());
