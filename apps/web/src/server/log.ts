@@ -10,8 +10,10 @@ const enabled: boolean = process.env.NODE_ENV !== 'test';
 
 export function log(scope: string, message: string, detail?: Record<string, unknown>): void {
   if (!enabled) return;
-  if (detail === undefined) console.log(`[saldo:${scope}] ${message}`);
-  else console.log(`[saldo:${scope}] ${message}`, detail);
+  // The line goes in as an argument, not as the format string: a `%s` in a message must not eat the detail.
+  const line = `[saldo:${scope}] ${message}`;
+  if (detail === undefined) console.log('%s', line);
+  else console.log('%s', line, detail);
 }
 
 /** Enough of an id to follow one account across lines, not enough to be worth writing down. */

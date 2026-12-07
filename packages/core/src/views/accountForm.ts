@@ -233,7 +233,7 @@ export function debtOfBuffer(buffer: string): string {
 
 /** The balance buffer of a typed debt: `120.5` → `-120.5`. Nothing or zero stays as it is. */
 export function bufferOfDebt(debt: string): string {
-  return /^0*\.?0*$/.test(debt) ? debt : `-${debt}`;
+  return /^0*(\.0*)?$/.test(debt) ? debt : `-${debt}`;
 }
 
 /**
