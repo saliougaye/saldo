@@ -46,6 +46,7 @@ import {
 import {
   deadlineLabel,
   formatDayMonth,
+  formatDayMonthYear,
   formatLongDate,
   formatMoney,
   formatMoneyParts,
@@ -661,7 +662,8 @@ export function archiveSection(scope: FinanceScope): ArchiveSection {
       icon: item.account.icon,
       colorIndex: item.account.colorIndex,
       type: t(`accountTypes.${item.account.type}`),
-      archivedOn: formatLongDate(item.archivedOn, locale),
+      // The short date of the mockup («3 mar 2026»): the long one does not fit a 390 px row (conti R3).
+      archivedOn: formatDayMonthYear(item.archivedOn, locale),
       balance: item.balance,
     })),
     goals: list.goals.map((item) => ({

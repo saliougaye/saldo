@@ -65,6 +65,7 @@
 }
 
 .newButton,
+.inkButton,
 .ghostButton {
   display: inline-flex;
   align-items: center;
@@ -84,7 +85,8 @@
     border-color var(--motion-press) var(--motion-easing);
 }
 
-.newButton {
+.newButton,
+.inkButton {
   border: 0;
   background: var(--color-text);
   color: var(--color-bg);
@@ -97,6 +99,7 @@
 }
 
 .newButton:active,
+.inkButton:active,
 .ghostButton:active {
   scale: 0.97;
 }
@@ -647,11 +650,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.creditDue {
-  font-size: var(--font-size-footnote);
-  font-weight: var(--font-weight-medium);
-}
-
 .paid {
   display: inline-flex;
   align-items: center;
@@ -880,7 +878,7 @@
 
 .closeChoice {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 10px;
   padding: 10px 12px;
   border: 1px solid var(--color-border);
@@ -893,12 +891,16 @@
   background: var(--color-raised);
 }
 
+/* The radio at the end of the choice, centred on it (mockup `nuovo.html`, nuovo G14). */
 .closeChoice input {
-  margin-top: 3px;
+  order: 1;
+  flex: none;
+  margin: 0 0 0 auto;
   accent-color: var(--color-text);
 }
 
 .closeChoiceText {
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -959,7 +961,8 @@
   font-weight: var(--font-weight-semibold);
 }
 
-.archive .archiveBack {
+.back.archiveBack,
+.archiveIntro {
   display: none;
 }
 
@@ -1059,9 +1062,29 @@
     background: var(--color-card);
   }
 
-  .archive .archiveBack {
+  /* The archive page has its own head (mockup `conti.html`, 390 px): no page title, no «+», no toggle row. */
+  .page[data-archive="true"] > :first-child,
+  .page[data-archive="true"] .archiveRow {
+    display: none;
+  }
+
+  .back.archiveBack {
     display: inline-flex;
-    margin: 8px 8px 0;
+  }
+
+  .archiveIntro {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px 12px 8px;
+  }
+
+  .archiveIntro .detailHead {
+    margin-bottom: 0;
+  }
+
+  .archiveIntro .lead {
+    padding: 0;
   }
 }
 

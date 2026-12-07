@@ -87,7 +87,7 @@ function GoalDetail({ goal }: { goal: GoalSection }) {
       </div>
       <div className={styles.actions}>
         {goal.links.setAside === null ? null : (
-          <Link className={styles.newButton} href={goal.links.setAside}>
+          <Link className={styles.inkButton} href={goal.links.setAside}>
             <Icon name="plus" size={15} />
             {t('goals.setAside')}
           </Link>

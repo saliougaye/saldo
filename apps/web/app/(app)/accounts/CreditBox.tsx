@@ -44,11 +44,6 @@ export function CreditBox({ card }: { card: CardBoxView }) {
                 .filter((part) => part !== null)
                 .join(' · ')}
             </span>
-            {card.due === null ? null : (
-              <span className={styles.creditDue}>
-                <AmountText minor={card.due.amount} currency={currency} locale={locale} />
-              </span>
-            )}
             {card.paid ? (
               <span className={styles.paid}>
                 <Icon name="check" size={14} />

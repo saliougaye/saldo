@@ -517,7 +517,7 @@ export function formatDayMonthLong(date: LocalDate, locale: AppLocale): string {
 }
 
 /** it `18 apr 2025`, en `Apr 18, 2025` */
-function formatDayMonthYear(date: LocalDate, locale: AppLocale): string {
+export function formatDayMonthYear(date: LocalDate, locale: AppLocale): string {
   const { year } = parseLocalDate(date);
   return CONVENTIONS[locale].dayMonthYear(formatDayMonth(date, locale), year);
 }

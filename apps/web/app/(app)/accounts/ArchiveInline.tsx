@@ -21,13 +21,13 @@ const CLOSED_RING = 36;
  * the archived accounts and the closed goals in place. `?archive` in the URL keeps it open.
  */
 export function ArchiveInline({ count }: { count: number }) {
-  const { t, url, sectionStrings } = useAccounts();
+  const { t, plural, url, sectionStrings } = useAccounts();
   const listId = useId();
   if (count === 0) return null;
   const open = url.archiveOpen;
   return (
-    <div className={styles.archive}>
-      {/* The phone width: «Archivio» is a page of its own, with the way back (mockup `conti.html`, 390 px). */}
+    <>
+      {/* The phone width: «Archivio» is a page of its own, «‹ Conti» above its card (mockup `conti.html`, 390 px). */}
       {open ? (
         <button
           type="button"
@@ -39,31 +39,48 @@ export function ArchiveInline({ count }: { count: number }) {
           <VisuallyHidden>{`, ${t('common.back')}`}</VisuallyHidden>
         </button>
       ) : null}
-      <button
-        type="button"
-        className={styles.archiveRow}
-        aria-expanded={open}
-        aria-controls={open ? listId : undefined}
-        onClick={() => url.setArchiveOpen(!open)}
-      >
-        <Icon name="archive" size={16} />
-        <span className={styles.archiveTitle}>{t('accounts.archiveTitle')}</span>
-        <span className={styles.archiveCount}>{count}</span>
-        <span className={`${styles.chevron} ${open ? styles.chevronOpen : ''}`}>
-          <Icon name="chevD" size={15} />
-        </span>
-      </button>
-      {open ? (
-        <div id={listId}>
-          <AsyncSection
-            skeleton={<span className={styles.sk} style={{ height: 120 }} />}
-            strings={sectionStrings}
-          >
-            <ArchiveLists />
-          </AsyncSection>
-        </div>
-      ) : null}
-    </div>
+      <div className={styles.archive}>
+        {/* The page's head and note, at the phone width only (the phone's «Archivio» page says the same). */}
+        {open ? (
+          <div className={styles.archiveIntro}>
+            <div className={styles.detailHead}>
+              <IconBox name="archive" />
+              <div className={styles.detailHeadText}>
+                <h2 className={styles.detailTitle}>{t('accounts.archiveTitle')}</h2>
+                <span className={styles.detailSub}>{plural('accounts.archiveCount', count)}</span>
+              </div>
+            </div>
+            <p className={styles.lead}>
+              {`${t('accounts.archivedNote')} ${t('accounts.archivedRestoreNote')}`}
+            </p>
+          </div>
+        ) : null}
+        <button
+          type="button"
+          className={styles.archiveRow}
+          aria-expanded={open}
+          aria-controls={open ? listId : undefined}
+          onClick={() => url.setArchiveOpen(!open)}
+        >
+          <Icon name="archive" size={16} />
+          <span className={styles.archiveTitle}>{t('accounts.archiveTitle')}</span>
+          <span className={styles.archiveCount}>{count}</span>
+          <span className={`${styles.chevron} ${open ? styles.chevronOpen : ''}`}>
+            <Icon name="chevD" size={15} />
+          </span>
+        </button>
+        {open ? (
+          <div id={listId}>
+            <AsyncSection
+              skeleton={<span className={styles.sk} style={{ height: 120 }} />}
+              strings={sectionStrings}
+            >
+              <ArchiveLists />
+            </AsyncSection>
+          </div>
+        ) : null}
+      </div>
+    </>
   );
 }
 
@@ -106,6 +123,9 @@ function ArchiveLists() {
                     <b>
                       <AmountText minor={row.balance} currency={currency} locale={locale} />
                     </b>
+                  </span>
+                  <span className={styles.rowChevron} aria-hidden="true">
+                    <Icon name="chevR" size={15} />
                   </span>
                 </button>
               </li>
@@ -153,6 +173,9 @@ function ArchiveLists() {
                     </span>
                     <span className={styles.rowAmount}>
                       <b>{t('targets.percent', { value: Math.round(goal.ratio * 100) })}</b>
+                    </span>
+                    <span className={styles.rowChevron} aria-hidden="true">
+                      <Icon name="chevR" size={15} />
                     </span>
                   </button>
                 </li>
