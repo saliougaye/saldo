@@ -221,8 +221,9 @@ export function AddBar({
                 {icon === undefined ? null : (
                   <Icon name={icon} size={13} color={theme.palette.textMuted} />
                 )}
+                {/* The first word, as the mockup («Trenord» for «Trenord biglietti»); VoiceOver reads it whole. */}
                 <Text size="figureNote" numberOfLines={1} style={{ flexShrink: 1 }}>
-                  {description}
+                  {description.split(' ')[0]}
                 </Text>
               </Pressable>
             );
