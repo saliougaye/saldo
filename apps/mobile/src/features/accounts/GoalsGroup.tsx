@@ -23,6 +23,9 @@ import { GroupHead } from './GroupHead';
 /** The ring of a goal row (mockup `gring`, 40). */
 const RING = 40;
 
+/** The gap between the preset tiles (mockup `.ptiles`, 10). */
+const TILE_GAP = 10;
+
 /**
  * «Obiettivi» of Conti (redesign 3.4, mockup `goalsBox`): the open goals with their progress, or, without one, the
  * three presets and «Qualcos’altro?».
@@ -96,36 +99,45 @@ export function GoalsGroup({
         </Text>
         {canAdd ? (
           <>
-            <View style={{ gap: 8, marginTop: 12 }}>
-              {presets.map((preset) => (
-                <Pressable
-                  key={preset.key}
-                  accessibilityRole="button"
-                  onPress={() =>
-                    router.push({ pathname: '/goal/new', params: goalPresetParams(preset) })
-                  }
-                  style={({ pressed }) => ({
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 12,
-                    padding: 12,
-                    borderRadius: theme.radii.input,
-                    borderWidth: 1,
-                    borderColor: theme.palette.border,
-                    backgroundColor: theme.palette.raised,
-                    opacity: pressed ? 0.6 : 1,
-                  })}
-                >
-                  <IconBox name={preset.icon} colour={theme.categoryColor(preset.colorIndex)} />
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text weight="medium" numberOfLines={1}>
-                      {preset.label}
-                    </Text>
-                    <Text size="footnote" color="textMuted" numberOfLines={1}>
-                      {hint(preset.key, preset.amount)}
-                    </Text>
-                  </View>
-                </Pressable>
+            <View style={{ gap: TILE_GAP, marginTop: 12 }}>
+              {pairs(presets).map((row) => (
+                <View key={row[0].key} style={{ flexDirection: 'row', gap: TILE_GAP }}>
+                  {row.map((preset) => (
+                    <Pressable
+                      key={preset.key}
+                      accessibilityRole="button"
+                      onPress={() =>
+                        router.push({ pathname: '/goal/new', params: goalPresetParams(preset) })
+                      }
+                      style={({ pressed }) => ({
+                        flex: 1,
+                        minWidth: 0,
+                        alignItems: 'flex-start',
+                        gap: 4,
+                        padding: 14,
+                        borderRadius: theme.radii.button,
+                        borderWidth: 1,
+                        borderColor: theme.palette.border,
+                        transform: [{ scale: pressed ? 0.96 : 1 }],
+                      })}
+                    >
+                      <View style={{ marginBottom: 6 }}>
+                        <IconBox
+                          name={preset.icon}
+                          colour={theme.categoryColor(preset.colorIndex)}
+                        />
+                      </View>
+                      <Text weight="semibold" numberOfLines={1}>
+                        {preset.label}
+                      </Text>
+                      <Text size="footnote" color="textMuted" numberOfLines={2}>
+                        {hint(preset.key, preset.amount)}
+                      </Text>
+                    </Pressable>
+                  ))}
+                  {/* An odd last tile keeps its column's width. */}
+                  {row.length === 1 ? <View style={{ flex: 1 }} /> : null}
+                </View>
               ))}
             </View>
             <Pressable
@@ -233,4 +245,15 @@ export function GoalsGroup({
       </View>
     </Card>
   );
+}
+
+/** The presets two by two: the phone grid of the mockup (`.is-phone .ptiles`, two columns). */
+function pairs<T>(items: readonly T[]): [T, ...T[]][] {
+  const rows: [T, ...T[]][] = [];
+  items.forEach((item, index) => {
+    const last = rows[rows.length - 1];
+    if (index % 2 === 1 && last !== undefined) last.push(item);
+    else rows.push([item]);
+  });
+  return rows;
 }
