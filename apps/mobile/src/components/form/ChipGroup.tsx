@@ -55,7 +55,8 @@ export function ChipGroup<V extends string>({
               transform: [{ scale: pressed ? 0.96 : 1 }],
             })}
           >
-            {option.colour === undefined ? null : (
+            {/* The colour shows as a dot only on a chip without an icon: one marker, not two (mockup `.xcats`). */}
+            {option.colour === undefined || option.icon !== undefined ? null : (
               <View
                 style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: option.colour }}
               />

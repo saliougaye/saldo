@@ -45,6 +45,7 @@ export default function StartStep() {
                 testID="onboarding-start-fresh"
                 title={t('onboarding.startFresh')}
                 subtitle={t('onboarding.startFreshHint')}
+                subtitleLines={2}
                 leading={lead('plus')}
                 onPress={() => {
                   setDraft({ path: 'fresh', importPlan: null });
