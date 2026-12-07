@@ -62,6 +62,15 @@ export function CloseGoalConfirm({
           borderColor: on ? theme.palette.text : theme.palette.border,
         }}
       >
+        {/* The radio at the end, as the account list of the forms (mockup `f-close`). */}
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text size="choice" weight="medium">
+            {title}
+          </Text>
+          <Text size="choiceNote" color="textMuted">
+            {hint}
+          </Text>
+        </View>
         <View
           style={{
             width: theme.layout.radioDot,
@@ -71,14 +80,6 @@ export function CloseGoalConfirm({
             borderColor: on ? theme.palette.text : theme.palette.borderStrong,
           }}
         />
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text size="choice" weight="medium">
-            {title}
-          </Text>
-          <Text size="choiceNote" color="textMuted">
-            {hint}
-          </Text>
-        </View>
       </Pressable>
     );
   };

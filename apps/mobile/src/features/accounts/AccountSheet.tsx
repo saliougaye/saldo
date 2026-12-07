@@ -156,26 +156,16 @@ export function AccountSheet({
 
   if (step === 'type') {
     return (
+      // The question is the header, with no «Crea»: a tile moves on to the form (mockup `f-type`).
       <SheetRoute
-        title={t('accounts.newAccount')}
+        title={t('accounts.whichType')}
+        titleAccessory={<InfoButton concept="accountTypes" />}
         cancelLabel={t('common.cancel')}
-        submitLabel={t('common.create')}
         onCancel={() => router.back()}
-        onSubmit={() => {}}
-        submitDisabled
-        submitTestID="account-save"
       >
-        <View style={{ gap: 6 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <Text size="headline" weight="semibold" tracking="tight">
-              {t('accounts.whichType')}
-            </Text>
-            <InfoButton concept="accountTypes" />
-          </View>
-          <Text size="footnote" color="textMuted">
-            {t('accounts.whichTypeBody')}
-          </Text>
-        </View>
+        <Text size="footnote" color="textMuted">
+          {t('accounts.whichTypeBody')}
+        </Text>
         <ChoiceTiles
           tiles={ACCOUNT_TYPES.map((type) => ({
             value: type,

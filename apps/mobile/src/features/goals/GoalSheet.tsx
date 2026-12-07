@@ -34,6 +34,7 @@ import {
   RichLine,
   SheetRoute,
 } from '../../components/form';
+import { TargetRing } from '../../components/TargetRing';
 import { TextField } from '../../components/TextField';
 import { useToast } from '../../components/Toast';
 import { db } from '../../db/client';
@@ -135,6 +136,10 @@ export function GoalSheet({
             txs: rows,
           },
   });
+  // What the ring fills with: the goal's money of an edit, or «Già messi da parte» of a new one.
+  const ringSaved =
+    view === null ? amountBufferToMinor(values.savedBuffer, minorDigits) : view.progress.saved;
+  const ringRatio = target > 0 ? ringSaved / target : 0;
   const live = goalDraftMessage(preview, { money, periodKind: def.kind, locale });
   const parentName = accounts.find((account) => account.id === values.parentAccountId)?.name ?? '';
 
@@ -181,7 +186,11 @@ export function GoalSheet({
       {mode === 'new' ? (
         <FormField label={t('goals.presetLabel')}>
           <ChipGroup
-            options={presets.map((option) => ({ value: option.key, label: option.label }))}
+            options={presets.map((option) => ({
+              value: option.key,
+              label: option.label,
+              icon: option.icon,
+            }))}
             selected={preset === null ? [] : [preset]}
             onToggle={(key) => {
               const chosen = presets.find((option) => option.key === key);
@@ -193,13 +202,27 @@ export function GoalSheet({
         </FormField>
       ) : null}
 
-      <TextField
-        testID="goal-name"
-        label={t('goals.name')}
-        placeholder={t('goals.namePlaceholder')}
-        value={values.name}
-        onChangeText={(name) => set({ name })}
-      />
+      {/* The goal's ring beside its name, live (mockup `f-goal`): the icon and colour, and what is aside of the target. */}
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12 }}>
+        <TargetRing
+          testID="goal-ring"
+          size={theme.layout.minHitTarget + 8}
+          ratio={ringRatio}
+          pace={null}
+          tone={ringRatio >= 1 ? 'done' : 'plain'}
+          icon={values.icon as IconName}
+          colour={theme.categoryColor(values.colorIndex)}
+        />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <TextField
+            testID="goal-name"
+            label={t('goals.name')}
+            placeholder={t('goals.namePlaceholder')}
+            value={values.name}
+            onChangeText={(name) => set({ name })}
+          />
+        </View>
+      </View>
 
       <FormField label={t('goals.targetLabel')}>
         <AmountInput

@@ -22,7 +22,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { AmountText } from '../../components/AmountText';
 import { PrimaryButton, SecondaryButton, SmallButton } from '../../components/Button';
 import { Card } from '../../components/Card';
@@ -187,22 +187,45 @@ export function ImportWizard({
       planned.candidates.categories.income.length > 0);
 
   const stepIndex = STEPS.findIndex((each) => each.step === step);
+  // Numbered discs (mockup `.isteps`): the current one in ink, a done one with a check, the next ones outlined.
+  const disc = theme.layout.iconBoxSmall - 4;
   const stepHeader = steps ? (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-      {STEPS.map((each, index) => (
-        <View key={each.step} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-          {index < stepIndex ? (
-            <Icon name="check" size={13} color={theme.palette.textMuted} />
-          ) : null}
-          <Text
-            size="footnote"
-            weight={index === stepIndex ? 'medium' : 'regular'}
-            color={index === stepIndex ? 'text' : 'textMuted'}
-          >
-            {t(each.label)}
-          </Text>
-        </View>
-      ))}
+    <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 14 }}>
+      {STEPS.map((each, index) => {
+        const current = index === stepIndex;
+        const done = index < stepIndex;
+        return (
+          <View key={each.step} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <View
+              style={{
+                width: disc,
+                height: disc,
+                borderRadius: disc / 2,
+                alignItems: 'center',
+                justifyContent: 'center',
+                borderWidth: current ? 0 : 1,
+                borderColor: theme.palette.borderStrong,
+                backgroundColor: current ? theme.palette.text : 'transparent',
+              }}
+            >
+              {done ? (
+                <Icon name="check" size={12} color={theme.palette.textMuted} />
+              ) : (
+                <Text size="caption" tabular color={current ? 'onAccent' : 'textMuted'}>
+                  {String(index + 1)}
+                </Text>
+              )}
+            </View>
+            <Text
+              size="footnote"
+              weight={current ? 'medium' : 'regular'}
+              color={current ? 'text' : 'textMuted'}
+            >
+              {t(each.label)}
+            </Text>
+          </View>
+        );
+      })}
     </View>
   ) : null;
 
@@ -240,16 +263,32 @@ export function ImportWizard({
     <>
       {stepHeader}
       {step === 'pick' ? (
-        <Card>
+        // The lead, then a dashed zone that opens the picker (mockup `import-1-file`): a phone has nothing to drop.
+        <>
           <Text color="textMuted">{t('csvImport.pickBody')}</Text>
-          <View style={{ marginTop: 12 }}>
-            <PrimaryButton
-              label={busy ? t('csvImport.reading') : t('csvImport.pick')}
-              disabled={busy}
-              onPress={pick}
-            />
-          </View>
-        </Card>
+          <Pressable
+            testID="import-pick"
+            accessibilityRole="button"
+            accessibilityLabel={t('csvImport.pick')}
+            accessibilityState={{ disabled: busy, busy }}
+            disabled={busy}
+            onPress={pick}
+            style={({ pressed }) => ({
+              alignItems: 'center',
+              gap: 8,
+              paddingVertical: 32,
+              paddingHorizontal: theme.layout.cardPadding,
+              borderRadius: theme.radii.card,
+              borderWidth: 1,
+              borderStyle: 'dashed',
+              borderColor: theme.palette.borderStrong,
+              opacity: busy ? 0.5 : pressed ? 0.7 : 1,
+            })}
+          >
+            <Icon name="arrowUR" size={20} color={theme.palette.textMuted} />
+            <Text weight="semibold">{busy ? t('csvImport.reading') : t('csvImport.pick')}</Text>
+          </Pressable>
+        </>
       ) : null}
 
       {step === 'map' && file !== null && mapping !== null ? (
