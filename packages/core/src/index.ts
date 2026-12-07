@@ -30,6 +30,7 @@ export * from './money';
 export * from './order';
 export * from './payees';
 export * from './period';
+export * from './periodPicker';
 export * from './permissions';
 export * from './pockets';
 export * from './recap';
