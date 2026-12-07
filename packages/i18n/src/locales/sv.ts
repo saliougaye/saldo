@@ -1595,9 +1595,9 @@ export const sv: Messages = {
     closedSpentToast: 'Målet stängt · utgift på {{amount}} registrerad',
     createdToast: 'Målet ”{{name}}” skapat',
     openInAccounts: 'Öppna i Konton',
+    alsoInAccounts: 'Mål finns också under Konton, i kontot som håller dem.',
     livesInAccounts: 'Mål finns under Konton: här hittar du de avslutade.',
   },
-    alsoInAccounts: 'Mål finns också under Konton, i kontot som håller dem.',
   recap: {
     title_month: '{{month}} är slut',
     title_week: 'Veckan är slut',

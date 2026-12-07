@@ -1609,9 +1609,9 @@ export const de: Messages = {
     closedSpentToast: 'Ziel geschlossen · Ausgabe von {{amount}} erfasst',
     createdToast: 'Ziel „{{name}}“ erstellt',
     openInAccounts: 'In Konten öffnen',
+    alsoInAccounts: 'Ziele findest du auch unter Konten, im Konto, das sie hält.',
     livesInAccounts: 'Ziele leben in Konten: Hier findest du die abgeschlossenen.',
   },
-    alsoInAccounts: 'Ziele findest du auch unter Konten, im Konto, das sie hält.',
   recap: {
     title_month: '{{month}} ist vorbei',
     title_week: 'Die Woche ist vorbei',

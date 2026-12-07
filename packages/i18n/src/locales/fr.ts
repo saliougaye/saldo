@@ -1613,9 +1613,9 @@ export const fr: Messages = {
     closedSpentToast: 'Objectif fermé · dépense de {{amount}} enregistrée',
     createdToast: 'Objectif « {{name}} » créé',
     openInAccounts: 'Ouvrir dans Comptes',
+    alsoInAccounts: 'Les objectifs sont aussi dans Comptes, dans le compte qui les contient.',
     livesInAccounts: 'Les objectifs vivent dans Comptes : ici, tu trouves ceux qui sont clos.',
   },
-    alsoInAccounts: 'Les objectifs sont aussi dans Comptes, dans le compte qui les contient.',
   recap: {
     title_month: '{{month}} est terminé',
     title_week: 'La semaine est terminée',

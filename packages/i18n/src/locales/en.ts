@@ -1593,9 +1593,9 @@ export const en: Messages = {
     closedSpentToast: 'Goal closed · expense of {{amount}} recorded',
     createdToast: 'Goal “{{name}}” created',
     openInAccounts: 'Open in Accounts',
+    alsoInAccounts: 'Goals also live in Accounts, inside the account that holds them.',
     livesInAccounts: 'Goals live in Accounts: here you find the closed ones.',
   },
-    alsoInAccounts: 'Goals also live in Accounts, inside the account that holds them.',
   recap: {
     title_month: '{{month}} is over',
     title_week: 'The week is over',

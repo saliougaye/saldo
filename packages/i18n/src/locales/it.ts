@@ -1601,9 +1601,9 @@ export const it = {
     closedSpentToast: 'Obiettivo chiuso · uscita di {{amount}} registrata',
     createdToast: 'Obiettivo «{{name}}» creato',
     openInAccounts: 'Apri in Conti',
+    alsoInAccounts: 'Gli obiettivi vivono anche in Conti, dentro il conto che li tiene.',
     livesInAccounts: 'Gli obiettivi vivono in Conti: qui trovi quelli chiusi.',
   },
-    alsoInAccounts: 'Gli obiettivi vivono anche in Conti, dentro il conto che li tiene.',
   recap: {
     title_month: '{{month}} si è chiuso',
     title_week: 'La settimana si è chiusa',
