@@ -1,0 +1,526 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saldo — The S pari mark</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ── Tokens: @saldo/ui palettes (light / dark), Geist ─────────────────────── */
+:root {
+  --page: #E9E9E7; --bg: #FFFFFF; --surface: #FAFAF9; --raised: #F1F1EF;
+  --border: rgba(0,0,0,.08); --border-strong: rgba(0,0,0,.18);
+  --text: #171717; --text-muted: #6E6E6E; --text-faint: #9A9A9A;
+  --ok: #2E8A50; --bad: #B5584F;
+  --ok-soft: color-mix(in oklch, var(--ok) 11%, var(--bg));
+  --bad-soft: color-mix(in oklch, var(--bad) 11%, var(--bg));
+  --sans: Geist, "Inter Tight", -apple-system, BlinkMacSystemFont, sans-serif;
+  --mono: "Geist Mono", ui-monospace, Menlo, monospace;
+  --r-card: 14px; --r-sheet: 20px; --r-pill: 999px;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --shadow: 0 0 0 1px var(--border), 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.05);
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #050505; --bg: #0A0A0A; --surface: #121212; --raised: #1A1A1A;
+    --border: rgba(255,255,255,.07); --border-strong: rgba(255,255,255,.14);
+    --text: #EDEDED; --text-muted: #8C8C8C; --text-faint: #5C5C5C;
+    --ok: #5FBF7F; --bad: #D0806A;
+    --shadow: 0 0 0 1px var(--border), 0 8px 24px rgba(0,0,0,.5);
+  }
+}
+
+/* ── Base ─────────────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 24px; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 400 17px/1.6 var(--sans); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+h1, h2, h3, h4 { margin: 0; font-weight: 600; letter-spacing: -0.02em; text-wrap: balance; }
+p, li, figcaption, td { text-wrap: pretty; }
+p { margin: 0 0 14px; }
+a { color: inherit; }
+code { font-family: var(--mono); font-size: .86em; }
+:not(pre) > code { background: var(--raised); padding: 1px 6px; border-radius: 6px; white-space: nowrap; }
+:focus-visible { outline: 2px solid var(--text-muted); outline-offset: 2px; border-radius: 4px; }
+.num { font-variant-numeric: tabular-nums; }
+.skip { position: absolute; left: 12px; top: -60px; background: var(--text); color: var(--bg); padding: 8px 12px; border-radius: 8px; z-index: 10; }
+.skip:focus { top: 12px; }
+
+/* ── Shared components ────────────────────────────────────────────────────── */
+.meta { font: 500 12px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }
+.lead { color: var(--text-muted); font-size: 1.12em; max-width: 64ch; }
+.ch-num { font: 500 13px/1 var(--mono); color: var(--text-faint); letter-spacing: .04em; }
+figure { margin: 0 0 24px; background: var(--surface); border-radius: var(--r-sheet); box-shadow: var(--shadow); padding: 28px; }
+figure svg { width: 100%; height: auto; display: block; overflow: visible; }
+figcaption { font-size: 14px; color: var(--text-muted); margin-top: 16px; }
+figcaption b { color: var(--text); font-weight: 600; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 0 0 24px; }
+.card { background: var(--surface); border-radius: var(--r-card); box-shadow: var(--shadow); padding: 18px 20px; }
+.card h4 { font-size: 16px; margin-bottom: 4px; letter-spacing: -0.01em; }
+.card p { margin: 0; color: var(--text-muted); font-size: 15px; }
+.stat { font-size: 44px; font-weight: 600; letter-spacing: -0.03em; line-height: 1; margin-bottom: 10px; font-variant-numeric: tabular-nums; }
+.callout { background: var(--raised); border-radius: var(--r-card); padding: 16px 18px; margin: 0 0 18px; font-size: 16px; }
+.callout .meta { display: block; margin-bottom: 8px; }
+.callout.caution { background: var(--bad-soft); }
+.callout.caution .meta { color: var(--bad); }
+.callout p:last-child { margin: 0; }
+ol.steps { list-style: none; counter-reset: s; padding: 0; margin: 0 0 18px; }
+ol.steps li { counter-increment: s; position: relative; padding: 9px 0 9px 44px; border-bottom: 1px solid var(--border); }
+ol.steps li:last-child { border-bottom: 0; }
+ol.steps li::before { content: counter(s); position: absolute; left: 0; top: 8px; width: 28px; height: 28px; border-radius: 50%; background: var(--text); color: var(--bg); font: 600 13px/28px var(--sans); text-align: center; font-variant-numeric: tabular-nums; }
+.code { position: relative; margin: 0 0 18px; }
+.code pre { margin: 0; background: var(--raised); color: var(--text); border-radius: var(--r-card); padding: 16px 64px 16px 18px; overflow-x: auto; font: 14px/1.55 var(--mono); }
+.copy { position: absolute; top: 8px; right: 8px; width: 40px; height: 40px; border: 0; border-radius: 10px; background: var(--bg); color: var(--text-muted); box-shadow: 0 0 0 1px var(--border); cursor: pointer; display: grid; place-items: center; transition-property: scale, color; transition-duration: 160ms; transition-timing-function: ease-out; }
+.copy:active { scale: 0.96; }
+@media (hover: hover) and (pointer: fine) { .copy:hover { color: var(--text); } }
+.copy svg { grid-area: 1 / 1; width: 18px; height: 18px; transition-property: opacity, scale, filter; transition-duration: 200ms; transition-timing-function: cubic-bezier(0.2, 0, 0, 1); }
+.copy .i-check { opacity: 0; scale: .25; filter: blur(4px); color: var(--ok); }
+.copy.done .i-copy { opacity: 0; scale: .25; filter: blur(4px); }
+.copy.done .i-check { opacity: 1; scale: 1; filter: blur(0); }
+.tablewrap { overflow-x: auto; margin: 0 0 24px; border-radius: var(--r-card); box-shadow: var(--shadow); background: var(--surface); }
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th, td { text-align: left; padding: 11px 16px; vertical-align: top; border-bottom: 1px solid var(--border); }
+th { font: 500 12px/1.2 var(--mono); letter-spacing: .05em; text-transform: uppercase; color: var(--text-muted); background: var(--raised); }
+tr:last-child td { border-bottom: 0; }
+td:first-child { font-weight: 500; white-space: nowrap; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 12px; }
+.chip { font: 13px/1 var(--mono); padding: 7px 10px; border-radius: 8px; background: var(--raised); color: var(--text); }
+.split2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0 0 24px; }
+.split2 > .card { padding: 22px; }
+.json { margin: 0; font: 13.5px/1.6 var(--mono); white-space: pre; overflow-x: auto; color: var(--text); }
+.json .k { color: var(--text-muted); } .json .s { color: var(--ok); }
+
+/* Screen illustrations (shipped English strings, Saldo tokens) */
+.stage { background: var(--page); border-radius: var(--r-sheet); padding: 36px 20px; display: grid; place-items: center; margin: 0 0 24px; }
+.screen { width: 380px; max-width: 100%; background: var(--bg); border-radius: 28px; box-shadow: var(--shadow), 0 24px 60px rgba(0,0,0,.12); padding: 24px 20px; font-size: 14px; line-height: 1.45; }
+.screen .brandline { font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px; margin-bottom: 18px; }
+.screen .brandline i { width: 22px; height: 22px; border-radius: 7px; background: var(--text); display: inline-block; }
+.screen h5 { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; margin: 0 0 14px; }
+.screen .sub { color: var(--text-muted); font-size: 13px; }
+.screen .lbl { font-weight: 600; margin: 16px 0 6px; display: flex; justify-content: space-between; }
+.screen .lbl span { color: var(--text-faint); font-weight: 400; font-variant-numeric: tabular-nums; }
+.screen .field { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: var(--raised); border-radius: 10px; padding: 9px 10px; font: 12px var(--mono); margin: 8px 0 10px; overflow: hidden; white-space: nowrap; }
+.screen .field span { overflow: hidden; text-overflow: ellipsis; }
+.screen .field b { font: 600 12px var(--sans); }
+.screen .seg { display: flex; gap: 4px; background: var(--raised); padding: 3px; border-radius: 10px; font-size: 12px; margin-bottom: 8px; }
+.screen .seg span { flex: 1; text-align: center; padding: 6px 4px; border-radius: 8px; color: var(--text-muted); }
+.screen .seg span.on { background: var(--bg); color: var(--text); box-shadow: 0 0 0 1px var(--border); }
+.screen .row { display: flex; gap: 12px; align-items: center; padding: 11px 0; border-top: 1px solid var(--border); }
+.screen .row .grow { flex: 1; min-width: 0; }
+.screen .tile { width: 36px; height: 36px; border-radius: 10px; background: var(--raised); display: grid; place-items: center; font-weight: 600; flex: none; }
+.screen .pill { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: var(--r-pill); background: var(--raised); margin: 3px 4px 0 0; }
+.screen .muted { color: var(--text-muted); font-size: 12px; }
+.screen .clientcard { display: flex; gap: 12px; align-items: center; background: var(--surface); box-shadow: 0 0 0 1px var(--border); border-radius: 14px; padding: 12px; }
+.screen .fresh { background: var(--raised); border-radius: 10px; padding: 10px 12px; font-size: 12px; margin: 10px 0 4px; }
+.screen .fresh b { display: block; font-size: 12px; }
+.screen .scope { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid var(--border); }
+.screen .scope .bx { width: 18px; height: 18px; border-radius: 5px; background: var(--text); color: var(--bg); display: grid; place-items: center; font-size: 11px; flex: none; margin-top: 2px; }
+.screen .scope small { display: block; color: var(--text-muted); font-size: 12px; }
+.screen .btn { display: block; text-align: center; border-radius: 12px; padding: 11px; font-weight: 600; margin-top: 8px; background: var(--raised); }
+.screen .btn.p { background: var(--text); color: var(--bg); }
+.stage-cap { font-size: 13px; color: var(--text-muted); margin: 14px 0 0; text-align: center; }
+
+/* SVG vocabulary */
+svg text { font-family: var(--sans); fill: var(--text); }
+svg .tm { fill: var(--text-muted); } svg .tf { fill: var(--text-faint); } svg .ti { fill: var(--bg); }
+svg .tok { fill: var(--ok); } svg .tbad { fill: var(--bad); }
+svg .b { font-weight: 600; } svg .mono { font-family: var(--mono); }
+svg .bx { fill: var(--bg); stroke: var(--border-strong); stroke-width: 1.5; }
+svg .bx-r { fill: var(--raised); }
+svg .bx-ink { fill: var(--text); }
+svg .bx-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 1.5; }
+svg .bx-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 1.5; }
+svg .bx-dash { fill: none; stroke: var(--border-strong); stroke-width: 1.5; stroke-dasharray: 6 5; }
+svg .ln { stroke: var(--text-muted); stroke-width: 2; fill: none; }
+svg .ln-ink { stroke: var(--text); stroke-width: 2.5; fill: none; }
+svg .ln-ok { stroke: var(--ok); stroke-width: 2.5; fill: none; }
+svg .ln-bad { stroke: var(--bad); stroke-width: 2; fill: none; }
+svg .dash { stroke-dasharray: 6 5; }
+svg .lane { stroke: var(--border-strong); stroke-width: 1.5; stroke-dasharray: 3 6; }
+svg .ah { fill: var(--text-muted); } svg .ah-ink { fill: var(--text); } svg .ah-ok { fill: var(--ok); } svg .ah-bad { fill: var(--bad); }
+svg .ico { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Reveal: infrequent, once per figure, explanatory */
+.js .rv { opacity: 0; translate: 0 14px; transition-property: opacity, translate; transition-duration: 600ms; transition-timing-function: var(--ease-out); }
+.js .rv.in { opacity: 1; translate: 0 0; }
+.js .rv.now { transition: none; }
+@media (prefers-reduced-motion: reduce) { .js .rv { translate: none; transition-property: opacity; transition-duration: 200ms; } }
+
+/* ── Header & footer (shared bones) ───────────────────────────────────────── */
+.hero h1 { font-size: clamp(40px, 6vw, 64px); line-height: 1.02; letter-spacing: -0.035em; }
+.hero p { color: var(--text-muted); font-size: clamp(18px, 2vw, 21px); max-width: 52ch; margin: 18px 0 0; }
+.hero .meta { margin-bottom: 22px; display: block; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 28px; font-size: 14px; color: var(--text-muted); }
+.facts b { color: var(--text); font-weight: 500; }
+footer { color: var(--text-faint); font-size: 13px; padding: 48px 24px 120px; text-align: center; }
+
+/* ── Layout: sidebar contents, one reading column ─────────────────────── */
+body { font-size: 16px; }
+.shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); max-width: 1180px; margin: 0 auto; }
+.toc { display: block; position: sticky; top: 0; align-self: start; height: 100dvh; overflow-y: auto; padding: 32px 20px 32px 24px; border-right: 1px solid var(--border); }
+.toc .meta { margin-bottom: 16px; display: block; }
+.toc ol { list-style: none; margin: 0; padding: 0; }
+.toc a { display: flex; gap: 10px; align-items: baseline; padding: 7px 10px; margin: 0 -10px; border-radius: 8px; text-decoration: none; color: var(--text-muted); font-size: 14px; transition-property: background-color, color; transition-duration: 150ms; transition-timing-function: ease; }
+.toc a span { font: 12px var(--mono); color: var(--text-faint); min-width: 18px; }
+@media (hover: hover) and (pointer: fine) { .toc a:hover { color: var(--text); } }
+.toc a[aria-current="location"] { background: var(--raised); color: var(--text); }
+main { padding: 40px 48px 0; min-width: 0; max-width: 900px; }
+.hero { padding: 24px 0 40px; border-bottom: 1px solid var(--border); margin-bottom: 8px; }
+.hero h1 { font-size: clamp(36px, 4.6vw, 52px); }
+.ch { padding: 48px 0 24px; border-bottom: 1px solid var(--border); }
+.ch-head { display: grid; grid-template-columns: 44px 1fr; align-items: baseline; margin-bottom: 18px; }
+.ch-head h2 { font-size: 28px; }
+.ch-head .lead { grid-column: 2; margin-top: 8px; font-size: 17px; }
+.prose, .visual { padding-left: 44px; }
+figure { padding: 22px; }
+@media (max-width: 900px) {
+  .shell { display: block; }
+  .toc { position: sticky; top: 0; z-index: 3; height: auto; padding: 8px 16px; border-right: 0; border-bottom: 1px solid var(--border); background: color-mix(in oklch, var(--bg) 92%, transparent); backdrop-filter: blur(10px); overflow-x: auto; }
+  .toc .meta { display: none; }
+  .toc ol { display: flex; gap: 2px; width: max-content; }
+  .toc a { margin: 0; white-space: nowrap; }
+  main { padding: 24px 16px 0; }
+  .prose, .visual { padding-left: 0; }
+  .ch-head { grid-template-columns: 34px 1fr; }
+  html { scroll-padding-top: 64px; }
+}
+
+@media (max-width: 640px) {
+  figure { padding: 16px; }
+  .split2 { grid-template-columns: 1fr; }
+}
+
+/* This spec: mark tiles and the before/after screens */
+.mk { fill: var(--text); }
+.tiles { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 20px 24px; }
+.tiles figure { margin: 0; display: grid; justify-items: center; gap: 8px; }
+.tiles figcaption { font: 12px var(--mono); color: var(--text-faint); }
+.tile { display: grid; place-items: center; border-radius: 22.37%; box-shadow: 0 0 0 1px var(--border); }
+.tiles .tile svg { width: 64% !important; height: 64% !important; max-width: none; }
+.t-light { background: #FAFAF9; } .t-light svg { fill: #171717; }
+.t-dark { background: #0A0A0A; box-shadow: none; } .t-dark svg { fill: #EDEDED; }
+.t-tint { background: #1C1C1E; box-shadow: none; } .t-tint svg { fill: #BDBDBD; }
+.screen .mark { width: 48px; height: 48px; fill: var(--text); margin-bottom: 16px; }
+.screen .lock { display: grid; justify-items: center; gap: 12px; padding: 40px 0 8px; text-align: center; }
+.screen .lock .mark { width: 72px; height: 72px; margin: 0; }
+.screen .btn { display: inline-block; background: var(--text); color: var(--bg); border-radius: var(--r-pill); padding: 10px 22px; font-weight: 600; margin-top: 12px; }
+.screen .door { background: var(--surface); box-shadow: 0 0 0 1px var(--border); border-radius: 14px; padding: 4px 12px; margin-top: 16px; }
+.screen .door .row:first-child { border-top: 0; }
+</style>
+<script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+
+<!-- The two cuts of the mark, used by every figure below -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="m-reg" viewBox="0 0 64 64"><path d="M41.49 7.5A16 14 0 1 0 29 30.25H51V25.25H29A6.5 7.5 0 1 1 34.56 13.86ZM22.51 56.5A16 14 0 1 0 35 33.75H13V38.75H35A6.5 7.5 0 1 1 29.44 50.14Z"/></symbol>
+    <symbol id="m-small" viewBox="0 0 64 64"><path d="M39.91 7.16A16 12.5 0 1 0 28 28H52V23.5H28A7 6.25 0 1 1 33.51 13.39ZM24.09 56.84A16 12.5 0 1 0 36 36H12V40.5H36A7 6.25 0 1 1 30.49 50.61Z"/></symbol>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker>
+  </defs>
+</svg>
+
+<div class="shell">
+<nav class="toc" aria-label="Contents">
+  <span class="meta">Contents</span>
+  <ol>
+    <li><a href="#mark"><span>01</span>The mark</a></li>
+    <li><a href="#cuts"><span>02</span>Two cuts</a></li>
+    <li><a href="#colour"><span>03</span>Colour</a></li>
+    <li><a href="#assets"><span>04</span>Assets</a></li>
+    <li><a href="#rocky"><span>05</span>Rocky leaves</a></li>
+    <li><a href="#code"><span>06</span>Code</a></li>
+  </ol>
+</nav>
+
+<main id="content">
+
+<header class="hero">
+  <div>
+    <span class="meta">Saldo · Brand · Spec</span>
+    <h1>The S pari mark</h1>
+    <p>Saldo gets a new mark: an S made of two equal hooks that meet in an equals sign. Rocky the raccoon leaves the brand and the app.</p>
+  </div>
+  <div class="facts">
+    <span><b>Language</b> Simplified Technical English (ASD-STE100)</span>
+    <span><b>Replaces</b> POC spec D26, §13 <i>Mascot</i>, the Rocky icons</span>
+    <span><b>Date</b> 2026-12-07</span>
+  </div>
+</header>
+
+<!-- 01 ────────────────────────────────────────────────────────────────────── -->
+<section class="ch" id="mark" aria-labelledby="h-mark">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">01</span>
+      <h2 id="h-mark">The mark</h2>
+      <p class="lead">The mark is an S. Its two halves are the same shape, turned 180°.</p>
+    </div>
+    <div class="prose">
+      <p>The top hook is the money that comes in. The bottom hook is the money that goes out. Their two bars meet on the axis and make an equals sign. The sign is the balance: what comes in and what goes out, side by side.</p>
+      <p>The mark has one tone. The two bars have the same length and the same position on the axis, so the eye reads one S, not a «c» above a «ↄ».</p>
+      <div class="callout"><span class="meta">Source</span><p>The path data is in <code>packages/ui/src/brand.ts</code>. Every app and the site draw the mark from it. Do not copy the path into a component.</p></div>
+    </div>
+  </div>
+  <div class="visual">
+    <figure class="rv">
+      <svg viewBox="0 0 1040 420" role="img" aria-labelledby="f1t">
+        <title id="f1t">The S mark drawn large. A dashed line marks the axis. The top hook is labelled money in, the bottom hook money out, and the two bars on the axis are labelled the equals sign.</title>
+        <use href="#m-reg" x="70" y="30" width="360" height="360" class="mk"/>
+        <line class="ln dash" x1="40" y1="210" x2="470" y2="210"/>
+        <text x="40" y="198" font-size="14" class="tf mono">axis</text>
+        <line class="ln" x1="390" y1="110" x2="560" y2="110" marker-end="url(#ah)"/>
+        <text x="576" y="104" font-size="22" class="b">Top hook</text>
+        <text x="576" y="132" font-size="17" class="tm">Money in. The bar ends on the right.</text>
+        <line class="ln" x1="400" y1="210" x2="560" y2="210" marker-end="url(#ah)"/>
+        <text x="576" y="204" font-size="22" class="b">The «=»</text>
+        <text x="576" y="232" font-size="17" class="tm">Two bars, 13 → 51 of 64, gap 3.5. The balance.</text>
+        <line class="ln" x1="300" y1="330" x2="560" y2="330" marker-end="url(#ah)"/>
+        <text x="576" y="324" font-size="22" class="b">Bottom hook</text>
+        <text x="576" y="352" font-size="17" class="tm">Money out. The same shape, turned 180°.</text>
+      </svg>
+      <figcaption><b>Figure 1.</b> The regular cut of the mark on its 64 × 64 grid.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 02 ────────────────────────────────────────────────────────────────────── -->
+<section class="ch" id="cuts" aria-labelledby="h-cuts">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">02</span>
+      <h2 id="h-cuts">Two cuts</h2>
+      <p class="lead">The mark has a regular cut and a small cut. The size decides which cut to use.</p>
+    </div>
+    <div class="prose">
+      <p>At 16 px the gap of the regular cut closes, and the equals sign becomes a grey line. The small cut has a wider gap and thinner bowls, so the sign stays open.</p>
+      <div class="tablewrap rv"><table>
+        <thead><tr><th>Cut</th><th>Size</th><th>Where</th></tr></thead>
+        <tbody>
+          <tr><td>Regular</td><td>32 px and larger</td><td>App icons, splash, welcome, lock screen, headers, the OG image</td></tr>
+          <tr><td>Small</td><td>Smaller than 32 px</td><td>Favicons, the browser tab, the docs title at 28 px, the Android notification icon</td></tr>
+        </tbody>
+      </table></div>
+      <p><code>brandMark.cutFor(size)</code> returns the cut for a size in px or pt.</p>
+    </div>
+  </div>
+  <div class="visual">
+    <figure class="rv">
+      <div class="tiles">
+        <figure><svg viewBox="0 0 64 64" class="mk" style="width:128px;height:128px;flex:none"><use href="#m-reg"/></svg><figcaption>regular 128</figcaption></figure>
+        <figure><svg viewBox="0 0 64 64" class="mk" style="width:64px;height:64px;flex:none"><use href="#m-reg"/></svg><figcaption>regular 64</figcaption></figure>
+        <figure><svg viewBox="0 0 64 64" class="mk" style="width:32px;height:32px;flex:none"><use href="#m-reg"/></svg><figcaption>regular 32</figcaption></figure>
+        <figure><svg viewBox="0 0 64 64" class="mk" style="width:24px;height:24px;flex:none"><use href="#m-small"/></svg><figcaption>small 24</figcaption></figure>
+        <figure><svg viewBox="0 0 64 64" class="mk" style="width:16px;height:16px;flex:none"><use href="#m-small"/></svg><figcaption>small 16</figcaption></figure>
+        <figure><svg viewBox="0 0 64 64" class="mk" style="width:16px;height:16px;flex:none"><use href="#m-reg"/></svg><figcaption>regular 16 ✕</figcaption></figure>
+      </div>
+      <figcaption><b>Figure 2.</b> The two cuts at their sizes. The last one shows why the small cut exists: at 16 px the regular gap closes.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 03 ────────────────────────────────────────────────────────────────────── -->
+<section class="ch" id="colour" aria-labelledby="h-colour">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">03</span>
+      <h2 id="h-colour">Colour</h2>
+      <p class="lead">The mark uses the text colour of the theme. It has no brand colour.</p>
+    </div>
+    <div class="prose">
+      <p>Saldo's accent is neutral, and <code>positive</code> green is the only chromatic signal in the app. The mark does not use green, so green keeps one meaning: «positive».</p>
+      <p>In code, the mark uses <code>currentColor</code> on the web and <code>palette.text</code> on the phone. The app icons use fixed colours, because the launcher does not know the theme.</p>
+      <div class="tablewrap rv"><table>
+        <thead><tr><th>Icon</th><th>Mark</th><th>Background</th></tr></thead>
+        <tbody>
+          <tr><td>Light (default)</td><td><code>#171717</code></td><td><code>#FAFAF9</code></td></tr>
+          <tr><td>iOS dark</td><td><code>#EDEDED</code></td><td>Transparent: iOS draws its dark background</td></tr>
+          <tr><td>iOS tinted, Android monochrome</td><td>White on transparent</td><td>The system draws it</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+  <div class="visual">
+    <figure class="rv">
+      <div class="tiles">
+        <figure><span class="tile t-light" style="width:120px;height:120px"><svg viewBox="0 0 64 64"><use href="#m-reg"/></svg></span><figcaption>light</figcaption></figure>
+        <figure><span class="tile t-dark" style="width:120px;height:120px"><svg viewBox="0 0 64 64"><use href="#m-reg"/></svg></span><figcaption>dark</figcaption></figure>
+        <figure><span class="tile t-tint" style="width:120px;height:120px"><svg viewBox="0 0 64 64"><use href="#m-reg"/></svg></span><figcaption>tinted</figcaption></figure>
+        <figure><span class="tile t-light" style="width:60px;height:60px"><svg viewBox="0 0 64 64"><use href="#m-reg"/></svg></span><figcaption>60</figcaption></figure>
+        <figure><span class="tile t-dark" style="width:40px;height:40px"><svg viewBox="0 0 64 64"><use href="#m-reg"/></svg></span><figcaption>40</figcaption></figure>
+      </div>
+      <figcaption><b>Figure 3.</b> The app icon. The mark box fills 58% of the tile, inside the 680 / 1024 safe circle.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 04 ────────────────────────────────────────────────────────────────────── -->
+<section class="ch" id="assets" aria-labelledby="h-assets">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">04</span>
+      <h2 id="h-assets">Assets</h2>
+      <p class="lead">A script makes every PNG from <code>brand.ts</code>. Nobody edits a PNG by hand.</p>
+    </div>
+    <div class="prose">
+      <p>Run <code>pnpm --filter site brand:assets</code>. The script is <code>apps/site/scripts/brand-assets.mjs</code>. It draws the SVGs in headless Chromium and writes the PNGs below. Commit the PNGs: the builds do not run the script.</p><p>A PNG with a background has no alpha channel, because iOS rejects alpha in the light app icon. A favicon always takes the small cut, because the browser shrinks it to 16 px.</p>
+      <div class="tablewrap rv"><table>
+        <thead><tr><th>File</th><th>Size</th><th>Content</th></tr></thead>
+        <tbody>
+          <tr><td><code>apps/mobile/assets/icon.png</code></td><td>1024</td><td>Light icon, regular</td></tr>
+          <tr><td><code>apps/mobile/assets/ios-icon-dark.png</code></td><td>1024</td><td><code>#EDEDED</code> mark, transparent</td></tr>
+          <tr><td><code>apps/mobile/assets/ios-icon-tinted.png</code></td><td>1024</td><td>White mark, transparent</td></tr>
+          <tr><td><code>apps/mobile/assets/android-icon-foreground.png</code></td><td>1024</td><td>Mark at 44%, transparent</td></tr>
+          <tr><td><code>apps/mobile/assets/android-icon-background.png</code></td><td>1024</td><td><code>#FAFAF9</code> fill</td></tr>
+          <tr><td><code>apps/mobile/assets/android-icon-monochrome.png</code></td><td>1024</td><td>White mark at 44%, transparent</td></tr>
+          <tr><td><code>apps/mobile/assets/splash-icon.png</code>, <code>splash-icon-dark.png</code></td><td>1024</td><td><code>#171717</code> and <code>#EDEDED</code> mark, transparent</td></tr>
+          <tr><td><code>apps/mobile/assets/favicon.png</code></td><td>48</td><td>Light icon, small cut</td></tr>
+          <tr><td><code>apps/web/app/icon.png</code>, <code>apple-icon.png</code></td><td>96, 180</td><td>Light icon; the favicon takes the small cut</td></tr>
+          <tr><td><code>apps/web/public/icons/icon-192.png</code>, <code>icon-512.png</code></td><td>192, 512</td><td>Light icon</td></tr>
+          <tr><td><code>apps/web/public/icons/icon-maskable-512.png</code></td><td>512</td><td>Mark at 44%, full bleed</td></tr>
+          <tr><td><code>apps/site/public/favicon.png</code>, <code>apple-touch-icon.png</code></td><td>96, 180</td><td>Light icon; the favicon takes the small cut</td></tr>
+        </tbody>
+      </table></div>
+      <p>Delete <code>rocky-mark.png</code> and <code>rocky.png</code> from <code>apps/web/public/brand/</code> and <code>apps/site/public/brand/</code>. Delete <code>apps/mobile/assets/mascot/</code>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 05 ────────────────────────────────────────────────────────────────────── -->
+<section class="ch" id="rocky" aria-labelledby="h-rocky">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">05</span>
+      <h2 id="h-rocky">Rocky leaves</h2>
+      <p class="lead">This section replaces D26 and §13 <i>Mascot</i>. Saldo has no mascot.</p>
+    </div>
+    <div class="prose">
+      <p>A brand with one abstract mark and one cartoon character has two faces. Saldo keeps the mark only. Each place that showed Rocky changes as the table says.</p>
+      <div class="tablewrap rv"><table>
+        <thead><tr><th>Place</th><th>Before</th><th>After</th></tr></thead>
+        <tbody>
+          <tr><td>Welcome (§6.29)</td><td>Rocky waves</td><td>The regular mark, 48 pt, above the title</td></tr>
+          <tr><td>Lock screen (§6.32)</td><td>Rocky sleeps</td><td>The regular mark, 72 pt, still</td></tr>
+          <tr><td>Nothing yet</td><td>Rocky peeks over the ghosts</td><td>The ghost stack only</td></tr>
+          <tr><td>Reached goal card</td><td>Rocky peeks</td><td>Nothing. The bar and the sentence say it</td></tr>
+          <tr><td>Close goal sheet</td><td>Rocky celebrates</td><td>Nothing. The question opens the sheet</td></tr>
+          <tr><td>Long wait</td><td>Rocky waits</td><td>The spinner, with the label under it</td></tr>
+          <tr><td>Failed import or restore</td><td>Rocky, small</td><td>The message only</td></tr>
+          <tr><td>Site: nav, footer, docs, OG</td><td>Rocky head PNG</td><td>The mark, inline SVG</td></tr>
+          <tr><td>Site: Goals phone screen</td><td>Rocky cheers</td><td>Nothing, as in the app</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+  <div class="visual">
+    <figure class="rv">
+      <div class="stage">
+        <div class="split2" style="width:100%;max-width:780px;margin:0">
+          <div class="screen">
+            <svg class="mark" viewBox="0 0 64 64"><use href="#m-reg"/></svg>
+            <h5>Saldo</h5>
+            <p class="sub">Track spending period by period. Choose where your data lives: you can change your mind later.</p>
+            <div class="door">
+              <div class="row"><span class="tile">▢</span><div class="grow"><b>Only on this phone</b><div class="muted">No account, nothing to set up.</div></div></div>
+              <div class="row"><span class="tile">▤</span><div class="grow"><b>With your Saldo server</b><div class="muted">Syncs several devices. You need its address.</div></div></div>
+            </div>
+          </div>
+          <div class="screen">
+            <div class="lock">
+              <svg class="mark" viewBox="0 0 64 64"><use href="#m-reg"/></svg>
+              <h5 style="margin:0">Saldo is locked</h5>
+              <span class="btn">Unlock</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <figcaption><b>Figure 4.</b> The welcome and the lock screen with the mark in Rocky's place.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 06 ────────────────────────────────────────────────────────────────────── -->
+<section class="ch" id="code" aria-labelledby="h-code">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">06</span>
+      <h2 id="h-code">Code</h2>
+      <p class="lead">One source in <code>@saldo/ui</code>, one component in each app, and no mascot code.</p>
+    </div>
+    <div class="prose">
+      <ol class="steps">
+        <li><code>packages/ui/src/brand.ts</code> exports <code>brandMark</code>: the viewBox, the two paths and <code>cutFor(size)</code>. It also exports the icon colours of §03.</li>
+        <li>The phone draws <code>BrandMark</code> with <code>react-native-svg</code>. The dark splash uses <code>splash-icon-dark.png</code>. The web draws <code>BrandMark</code> as inline SVG. The site draws <code>Mark.astro</code>.</li>
+        <li>The web <code>Brand</code> and the sign-in frame use <code>BrandMark</code> in place of the PNG background.</li>
+        <li>Remove <code>Mascot.tsx</code>, <code>mascotPlayback.ts</code>, the <code>mascot</code> token, the Lottie mock in <code>jest.setup.js</code>, the Biome ignore and the <code>lottie-react-native</code> dependency.</li>
+        <li>Update the POC spec: D26, §6.29, §6.32, §6.35, §6.36, §6.38 and §13 point to this spec.</li>
+      </ol>
+      <div class="callout"><span class="meta">Not changed</span><p>No data, no sync schema, no i18n keys. The strings of the welcome and the lock screen stay the same.</p></div>
+    </div>
+  </div>
+</section>
+
+</main>
+</div>
+
+<footer>Saldo · The S pari mark · 2026-12-07 · replaces D26</footer>
+
+<div class="sr" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>
+
+<script>
+(function () {
+  var reveals = Array.prototype.slice.call(document.querySelectorAll('.rv'));
+  var sections = Array.prototype.slice.call(document.querySelectorAll('section.ch'));
+  var links = {};
+  document.querySelectorAll('.toc a').forEach(function (a) { links[a.getAttribute('href').slice(1)] = a; });
+
+  function showAll() { reveals.forEach(function (el) { el.classList.add('now', 'in'); }); }
+
+  var ticking = false;
+  function onScroll() {
+    if (ticking) return; ticking = true;
+    requestAnimationFrame(function () {
+      ticking = false;
+      var line = innerHeight * 0.3, current = sections[0].id;
+      sections.forEach(function (s) { if (s.getBoundingClientRect().top <= line) current = s.id; });
+      Object.keys(links).forEach(function (id) {
+        if (id === current) links[id].setAttribute('aria-current', 'location'); else links[id].removeAttribute('aria-current');
+      });
+    });
+  }
+
+  // Reveal each figure once. Those on screen at load appear without motion.
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } });
+    }, { rootMargin: '0px 0px -8% 0px' });
+    reveals.forEach(function (el) {
+      if (el.getBoundingClientRect().top < innerHeight) el.classList.add('now', 'in');
+      else io.observe(el);
+    });
+  } else { showAll(); }
+
+  addEventListener('scroll', onScroll, { passive: true });
+  addEventListener('resize', onScroll);
+
+  var live = document.querySelector('.sr');
+  document.querySelectorAll('.copy').forEach(function (btn) {
+    var t;
+    btn.addEventListener('click', function () {
+      var done = function () {
+        btn.classList.add('done'); btn.setAttribute('aria-label', 'Copied'); live.textContent = 'Copied';
+        clearTimeout(t);
+        t = setTimeout(function () { btn.classList.remove('done'); btn.setAttribute('aria-label', 'Copy command'); live.textContent = ''; }, 1600);
+      };
+      if (navigator.clipboard) navigator.clipboard.writeText(btn.getAttribute('data-copy')).then(done, done); else done();
+    });
+  });
+
+  onScroll();
+})();
+</script>
+</body>
+</html>
