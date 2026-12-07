@@ -7,6 +7,7 @@ import {
 } from '@saldo/core';
 import type { IconName } from '@saldo/ui';
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Card } from '../../components/Card';
 import { IconBox } from '../../components/ListRow';
@@ -48,6 +49,9 @@ export function GoalsGroup({
   const { hidden } = useHiddenAmounts();
   const { t } = text;
   const create = () => router.push('/goal/new');
+  // The width of the preset grid: each tile takes half of it, less the gap.
+  const [rowWidth, setRowWidth] = useState<number | null>(null);
+  const tileWidth = rowWidth === null ? null : (rowWidth - TILE_GAP) / 2;
 
   const meta = [
     status.behind === 0 ? null : { text: t('goals.behind', { count: status.behind }), late: true },
@@ -99,7 +103,10 @@ export function GoalsGroup({
         </Text>
         {canAdd ? (
           <>
-            <View style={{ gap: TILE_GAP, marginTop: 12 }}>
+            <View
+              style={{ gap: TILE_GAP, marginTop: 12 }}
+              onLayout={(event) => setRowWidth(event.nativeEvent.layout.width)}
+            >
               {pairs(presets).map((row) => (
                 <View key={row[0].key} style={{ flexDirection: 'row', gap: TILE_GAP }}>
                   {row.map((preset) => (
@@ -110,7 +117,9 @@ export function GoalsGroup({
                         router.push({ pathname: '/goal/new', params: goalPresetParams(preset) })
                       }
                       style={({ pressed }) => ({
-                        flex: 1,
+                        // Half the row each, measured: with `flex: 1` an odd last tile grew past its column
+                        // (round 2 R2).
+                        ...(tileWidth === null ? { flex: 1 } : { width: tileWidth }),
                         minWidth: 0,
                         alignItems: 'flex-start',
                         gap: 4,
@@ -136,7 +145,7 @@ export function GoalsGroup({
                     </Pressable>
                   ))}
                   {/* An odd last tile keeps its column's width. */}
-                  {row.length === 1 ? <View style={{ flex: 1 }} /> : null}
+                  {row.length === 1 && tileWidth === null ? <View style={{ flex: 1 }} /> : null}
                 </View>
               ))}
             </View>
