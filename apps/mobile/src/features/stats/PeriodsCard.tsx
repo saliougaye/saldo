@@ -132,7 +132,7 @@ export function PeriodsCard({
     income: t('stats.income'),
     usual: usualLabel ?? '',
     forecast: t('period.forecast'),
-    forecastLabel: (formatted) => `≈ ${formatted}`,
+    forecastLabel: (formatted) => t('stats.atEndLabel', { amount: formatted }),
     previous: t('budgets.previousPeriods'),
     next: t('stats.nextPeriods'),
     hint: category === undefined && mode === 'spent' ? t('stats.incomeTickHint') : '',
