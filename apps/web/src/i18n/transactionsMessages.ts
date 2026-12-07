@@ -9,7 +9,7 @@ export type TransactionsMessages = Pick<
   Messages,
   'transactions' | 'txForm' | 'kinds' | 'common' | 'calendar' | 'recurrence' | 'quickAdd'
 > & {
-  web: Pick<Messages['web'], 'status' | 'composer' | 'form' | 'shell'>;
+  web: Pick<Messages['web'], 'status' | 'composer' | 'form' | 'shell' | 'periodPicker'>;
   /** The composer's toast for a date in another period, and the meta of the page head. */
   home: Pick<Messages['home'], 'addedToPeriod' | 'barForDay' | 'dayOf' | 'closedCycle'>;
   /** «Conti» over the account facet; the full form marks an archived account. */
@@ -34,6 +34,7 @@ export function transactionsMessages(catalog: Messages): TransactionsMessages {
       composer: catalog.web.composer,
       form: catalog.web.form,
       shell: catalog.web.shell,
+      periodPicker: catalog.web.periodPicker,
     },
     home: {
       addedToPeriod: catalog.home.addedToPeriod,

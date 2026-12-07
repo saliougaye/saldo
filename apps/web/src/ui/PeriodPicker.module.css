@@ -1,0 +1,478 @@
+/* apps/web/src/ui/PeriodPicker.module.css */
+
+/* The name of the period inside the pill: a button now, with a caret that turns when the picker is open. */
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--layout-period-pill-button);
+  padding: 0 6px 0 8px;
+  border: 0;
+  border-radius: var(--radius-icon-box);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-period-pill);
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+  transition-property: scale, background-color;
+  transition-duration: var(--motion-press);
+}
+
+.trigger:active {
+  scale: 0.98;
+}
+
+.trigger[data-popup-open] {
+  background: var(--color-raised);
+}
+
+.caret {
+  color: var(--color-text-faint);
+  transition: rotate 180ms var(--motion-easing);
+}
+
+.trigger[data-popup-open] .caret {
+  rotate: 180deg;
+  color: var(--color-text-muted);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .trigger:hover {
+    background: var(--color-raised);
+  }
+
+  .trigger:hover .caret {
+    color: var(--color-text-muted);
+  }
+}
+
+/* Above the sticky day heads and the toast (30), as the other popovers of the web app. */
+.positioner {
+  z-index: 50;
+}
+
+.backdrop {
+  display: none;
+}
+
+.popup {
+  width: 296px;
+  max-width: calc(100vw - 32px);
+  padding: 8px;
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+  box-shadow:
+    0 1px 2px var(--color-shadow),
+    0 12px 32px var(--color-shadow);
+  transform-origin: var(--transform-origin);
+  transition-property: opacity, scale;
+  transition-duration: 160ms;
+  transition-timing-function: var(--motion-easing);
+}
+
+.popup[data-starting-style],
+.popup[data-ending-style] {
+  opacity: 0;
+  scale: 0.97;
+}
+
+.popupWeeks {
+  width: 320px;
+}
+
+.popupYears {
+  width: 336px;
+}
+
+/* ‹ title › … Oggi */
+.head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 2px 8px;
+}
+
+.step {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--layout-period-pill-button);
+  height: var(--layout-period-pill-button);
+  border: 0;
+  border-radius: var(--radius-icon-box);
+  background: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.step:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.title {
+  min-width: 52px;
+  padding: 0 4px;
+  text-align: center;
+  font-size: var(--font-size-control);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.titlePlain {
+  padding-left: 6px;
+  text-align: left;
+}
+
+.zoom {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: var(--layout-period-pill-button);
+  padding: 0 6px 0 8px;
+  border: 0;
+  border-radius: var(--radius-icon-box);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-control);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.today {
+  margin-left: auto;
+  padding: 4px 8px;
+  border-radius: var(--radius-icon-box);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-footnote);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+}
+
+.todayOff {
+  opacity: 0.4;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .step:hover:not(:disabled),
+  .zoom:hover,
+  a.today:hover {
+    background: var(--color-raised);
+    color: var(--color-text);
+  }
+}
+
+/* Twelve months or cycles, three a row. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+}
+
+.cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 9px 4px 8px;
+  border: 0;
+  border-radius: var(--radius-icon-box);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  transition: scale var(--motion-press);
+}
+
+.cellCompact {
+  padding: 12px 4px;
+}
+
+.cellName {
+  font-size: var(--font-size-control);
+  font-weight: var(--font-weight-medium);
+}
+
+.cellValue {
+  min-height: 14px;
+  color: var(--color-text-faint);
+  font-size: var(--font-size-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+.cell[aria-current],
+.week[aria-current],
+.year[aria-current] {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  box-shadow: none;
+}
+
+.cell[aria-current] .cellValue,
+.year[aria-current] .cellValue {
+  color: var(--color-on-accent);
+  opacity: 0.7;
+}
+
+/* The period that runs today: a dot in its corner. */
+.now::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  width: 5px;
+  height: 5px;
+  border-radius: var(--radius-pill);
+  background: currentColor;
+  opacity: 0.6;
+}
+
+.week.now::after {
+  display: none;
+}
+
+.cell[aria-disabled],
+.cell:disabled,
+.week[aria-disabled],
+.year[aria-disabled] {
+  color: var(--color-text-faint);
+  cursor: default;
+}
+
+.cell:active:not([aria-disabled]):not(:disabled),
+.year:active:not([aria-disabled]) {
+  scale: 0.96;
+}
+
+.week:active:not([aria-disabled]) {
+  scale: 0.98;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cell:hover:not([aria-disabled]):not(:disabled):not([aria-current]),
+  .week:hover:not([aria-disabled]):not([aria-current]),
+  .year:hover:not([aria-disabled]):not([aria-current]) {
+    background: var(--color-raised);
+  }
+}
+
+.note {
+  margin: 8px 0 0;
+  padding: 8px 6px 2px;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-faint);
+  font-size: var(--font-size-choice-note);
+}
+
+/* Weeks: a calendar of the month, one row a week, its spending at the end of the row. */
+.weekHead,
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, 32px) 1fr;
+  align-items: center;
+}
+
+.weekHead {
+  padding: 0 4px 4px;
+  color: var(--color-text-faint);
+  font-size: var(--font-size-caption);
+  text-align: center;
+}
+
+.weekHead span:last-child {
+  padding-right: 4px;
+  text-align: right;
+}
+
+.weeks {
+  display: grid;
+  gap: 1px;
+}
+
+.week {
+  position: relative;
+  height: 34px;
+  padding: 0 4px;
+  border-radius: var(--radius-icon-box);
+  color: var(--color-text);
+  text-align: center;
+  text-decoration: none;
+  transition: scale var(--motion-press);
+}
+
+.day {
+  height: 26px;
+  margin: 0 2px;
+  border-radius: var(--radius-icon-box);
+  font-size: var(--font-size-footnote);
+  font-variant-numeric: tabular-nums;
+  line-height: 26px;
+}
+
+.dayOut,
+.dayFuture {
+  color: var(--color-text-faint);
+}
+
+.dayToday {
+  box-shadow: inset 0 0 0 1.5px currentColor;
+  font-weight: var(--font-weight-semibold);
+}
+
+.weekValue {
+  padding-right: 4px;
+  color: var(--color-text-faint);
+  font-size: var(--font-size-caption);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.week[aria-current] .dayOut,
+.week[aria-current] .dayFuture,
+.week[aria-current] .weekValue {
+  color: var(--color-on-accent);
+  opacity: 0.65;
+}
+
+/* Years: the total and a bar for each month. */
+.years {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.year {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 12px 10px;
+  border-radius: var(--radius-icon-box);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+  color: var(--color-text);
+  text-decoration: none;
+  transition: scale var(--motion-press);
+}
+
+.yearName {
+  font-size: var(--font-size-headline);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 24px;
+  margin-top: 8px;
+}
+
+.bars i {
+  flex: 1;
+  border-radius: var(--radius-chart-mark);
+  background: var(--color-bar-grey);
+}
+
+.bars i.barEmpty {
+  background: var(--color-border-strong);
+}
+
+.year[aria-current] .bars i {
+  background: var(--color-on-accent);
+  opacity: 0.45;
+}
+
+.skeleton {
+  height: 88px;
+  border-radius: var(--radius-icon-box);
+  background: var(--color-raised);
+}
+
+/* The phone: a sheet from below over a scrim, as the other sheets of the app. */
+@media (max-width: 759px) {
+  .backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 49;
+    background: var(--color-scrim);
+    transition: opacity var(--motion-fade);
+  }
+
+  .backdrop[data-starting-style],
+  .backdrop[data-ending-style] {
+    opacity: 0;
+  }
+
+  /* Base UI writes the anchored position as inline styles: only `!important` turns it into a sheet. */
+  .positioner {
+    /* biome-ignore lint/complexity/noImportantStyles: Base UI writes the anchored position inline; the sheet replaces it */
+    position: fixed !important;
+    /* biome-ignore lint/complexity/noImportantStyles: Base UI writes the anchored position inline; the sheet replaces it */
+    inset: auto 0 0 !important;
+    /* biome-ignore lint/complexity/noImportantStyles: Base UI writes the anchored position inline; the sheet replaces it */
+    transform: none !important;
+  }
+
+  .popup,
+  .popupWeeks,
+  .popupYears {
+    width: auto;
+    max-width: none;
+    padding: 0 16px calc(16px + env(safe-area-inset-bottom));
+    border-radius: var(--radius-dialog) var(--radius-dialog) 0 0;
+    transition-property: translate;
+    transition-duration: var(--motion-sheet);
+  }
+
+  .popup[data-starting-style],
+  .popup[data-ending-style] {
+    opacity: 1;
+    scale: 1;
+    translate: 0 100%;
+  }
+
+  .popup::before {
+    content: "";
+    display: block;
+    width: var(--layout-sheet-handle-width);
+    height: var(--layout-sheet-handle-height);
+    margin: 8px auto;
+    border-radius: var(--radius-pill);
+    background: var(--color-border-strong);
+  }
+
+  .cell {
+    padding: 14px 4px 12px;
+  }
+
+  .weekHead,
+  .week {
+    grid-template-columns: repeat(7, 1fr) 72px;
+  }
+
+  .week {
+    height: var(--layout-min-hit-target);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .popup,
+  .backdrop {
+    transition-property: opacity;
+  }
+
+  .popup[data-starting-style],
+  .popup[data-ending-style] {
+    opacity: 0;
+    scale: 1;
+    translate: none;
+  }
+}

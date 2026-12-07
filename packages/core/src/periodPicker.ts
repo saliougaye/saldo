@@ -1,5 +1,12 @@
 import { type Cycle, cycleContaining, type DateRange } from './cycle';
-import { addDays, addMonths, type LocalDate, makeLocalDate, parseLocalDate, type YearMonth } from './dates';
+import {
+  addDays,
+  addMonths,
+  type LocalDate,
+  makeLocalDate,
+  parseLocalDate,
+  type YearMonth,
+} from './dates';
 import { isoWeekRange, monthRangeOf, type PeriodDef } from './period';
 
 /**

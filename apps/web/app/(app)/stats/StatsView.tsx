@@ -252,6 +252,15 @@ export function StatsView(props: StatsViewProps) {
               nextLabel={t('web.shell.nextPeriod')}
               previousIntent={previousIntent}
               nextIntent={nextIntent}
+              picker={{
+                range: { start: period.start, end: period.end },
+                def,
+                today,
+                locale,
+                currency,
+                hrefFor: statsHref,
+                strings: messages.web.periodPicker,
+              }}
             />
           }
           meta={

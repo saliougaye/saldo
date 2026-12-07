@@ -189,6 +189,15 @@ export function HomeView(props: HomeViewProps) {
               nextLabel={t('web.shell.nextPeriod')}
               previousIntent={previousIntent}
               nextIntent={nextIntent}
+              picker={{
+                range: { start: period.start, end: period.end },
+                def,
+                today,
+                locale,
+                currency,
+                hrefFor: (range) => periodHref('/home', range, def, today),
+                strings: messages.web.periodPicker,
+              }}
             />
           }
           meta={
