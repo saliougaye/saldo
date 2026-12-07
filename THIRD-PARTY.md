@@ -3,7 +3,7 @@
 ## Lucide icons
 
 Part of the icon set in `packages/ui/src/icons.ts` is copied from [Lucide](https://lucide.dev): `chevUD`
-and every icon in the block marked as Lucide 1.47.0 additions (`lucide-static` 1.47.0, with `line` and
+and every icon in the blocks marked as Lucide 1.47.0 (`lucide-static` 1.47.0, with `line` and
 `polyline` elements rewritten as `path`).
 
 ```
