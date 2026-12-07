@@ -1,5 +1,4 @@
 import {
-  type AmountKeypadKey,
   amountBufferToMinor,
   type CurrencyCode,
   getCurrency,
@@ -15,7 +14,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-na
 import { SWAP_EASE, useMotion } from '../theme/motion';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
-import { useAmountKeypad } from './keypad/AmountKeypadProvider';
+import { type KeypadPress, useAmountKeypad } from './keypad/AmountKeypadProvider';
 
 export interface AmountInputProps {
   /** Locale-agnostic buffer using `.` (§5.1). */
@@ -47,6 +46,15 @@ export interface AmountInputProps {
   keypadPinned?: boolean;
   keypadActionLabel?: string;
   onKeypadAction?: () => void;
+  /** The tall key is faint while the screen cannot act yet: the add sheet before it has an amount. */
+  keypadActionDisabled?: boolean;
+  /**
+   * The direction's sign in front of the digits (mockups `.sh-amt`, `.amt-field`): «−» for an expense, «+» for an
+   * income. Display only: the buffer carries no sign.
+   */
+  sign?: '−' | '+';
+  /** The add sheet's figure (mockup `.sh-amt`): centred, larger, with a smaller currency symbol. */
+  centred?: boolean;
   /** Identifier for the field itself, so an end-to-end flow can aim at it (`apps/mobile/maestro`). */
   testID?: string;
 }
@@ -76,6 +84,9 @@ export function AmountInput({
   keypadPinned = false,
   keypadActionLabel,
   onKeypadAction,
+  keypadActionDisabled = false,
+  sign,
+  centred = false,
   testID,
 }: AmountInputProps) {
   const theme = useTheme();
@@ -91,8 +102,20 @@ export function AmountInput({
 
   // The keypad holds one session per field. These refs keep it pointing at the current props
   // without rebuilding the session — and re-mounting the pad — on every keystroke.
-  const state = useRef({ buffer, onChange, onDone, onKeypadAction });
-  state.current = { buffer, onChange, onDone, onKeypadAction };
+  const state = useRef({
+    buffer,
+    onChange,
+    onDone,
+    onKeypadAction,
+    actionDisabled: keypadActionDisabled,
+  });
+  state.current = {
+    buffer,
+    onChange,
+    onDone,
+    onKeypadAction,
+    actionDisabled: keypadActionDisabled,
+  };
 
   const open = useCallback(() => {
     keypad.open({
@@ -102,8 +125,14 @@ export function AmountInput({
       actionLabel: keypadActionLabel ?? doneLabel,
       node: keypadRevealRef ?? field,
       negative: state.current.buffer.startsWith('-'),
-      onKey: (key: AmountKeypadKey) => {
-        const next = pressAmountKey(state.current.buffer, key, minorDigits, { allowNegative });
+      actionDisabled: state.current.actionDisabled,
+      onKey: (key: KeypadPress) => {
+        const press = (buffer: string, one: Exclude<KeypadPress, '00'>) =>
+          pressAmountKey(buffer, one, minorDigits, { allowNegative });
+        const next =
+          key === '00'
+            ? press(press(state.current.buffer, '0'), '0')
+            : press(state.current.buffer, key);
         state.current.onChange(next);
         keypad.setNegative(id, next.startsWith('-'));
       },
@@ -130,8 +159,18 @@ export function AmountInput({
 
   // Opening the pad changes the context, so neither the controller nor `open` can be a dependency
   // here: the cleanup would run on the very change the opening caused and close it again.
-  const latest = useRef({ open, close: keypad.close, setNegative: keypad.setNegative });
-  latest.current = { open, close: keypad.close, setNegative: keypad.setNegative };
+  const latest = useRef({
+    open,
+    close: keypad.close,
+    setNegative: keypad.setNegative,
+    setActionDisabled: keypad.setActionDisabled,
+  });
+  latest.current = {
+    open,
+    close: keypad.close,
+    setNegative: keypad.setNegative,
+    setActionDisabled: keypad.setActionDisabled,
+  };
   useEffect(() => {
     if (autoFocus) latest.current.open();
     return () => latest.current.close(id);
@@ -142,6 +181,10 @@ export function AmountInput({
   useEffect(() => {
     latest.current.setNegative(id, negative);
   }, [id, negative]);
+
+  useEffect(() => {
+    latest.current.setActionDisabled(id, keypadActionDisabled);
+  }, [id, keypadActionDisabled]);
 
   return (
     <Pressable
@@ -155,7 +198,19 @@ export function AmountInput({
         open();
       }}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'baseline',
+          gap: 8,
+          justifyContent: centred ? 'center' : undefined,
+        }}
+      >
+        {sign === undefined ? null : (
+          <Text size={centred ? 'amountLg' : 'amountXl'} color="textFaint" accessible={false}>
+            {sign}
+          </Text>
+        )}
         {allowNegative ? (
           <SignTile
             negative={negative}
@@ -164,7 +219,11 @@ export function AmountInput({
           />
         ) : null}
         {parts.symbolPosition === 'prefix' ? (
-          <Text size="amountXl" weight="semibold" color="textFaint">
+          <Text
+            size={centred || sign !== undefined ? 'amountKey' : 'amountXl'}
+            weight="semibold"
+            color="textFaint"
+          >
             {parts.symbol}
           </Text>
         ) : null}
@@ -199,17 +258,22 @@ export function AmountInput({
           placeholder="0"
           placeholderTextColor={theme.palette.textFaint}
           style={{
-            flex: 1,
-            minWidth: 80,
+            // Centred, the field is as wide as its digits, so the sign and the symbol sit beside them.
+            flex: centred ? undefined : 1,
+            minWidth: centred ? 28 : 80,
             paddingVertical: 0,
             color: theme.palette.text,
             fontFamily: 'Geist_600SemiBold',
-            fontSize: theme.fontSize.amountXl,
+            fontSize: centred ? theme.fontSize.hero : theme.fontSize.amountXl,
             fontVariant: ['tabular-nums'],
           }}
         />
         {parts.symbolPosition === 'suffix' ? (
-          <Text size="amountXl" weight="semibold" color="textFaint">
+          <Text
+            size={centred || sign !== undefined ? 'amountKey' : 'amountXl'}
+            weight="semibold"
+            color="textFaint"
+          >
             {parts.symbol}
           </Text>
         ) : null}

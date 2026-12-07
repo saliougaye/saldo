@@ -1,4 +1,3 @@
-import type { AmountKeypadKey } from '@saldo/core';
 import { motion } from '@saldo/ui';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -8,17 +7,23 @@ import { Icon } from '../../theme/Icon';
 import { EASE, useMotion } from '../../theme/motion';
 import { Text } from '../../theme/Text';
 import { useTheme } from '../../theme/ThemeProvider';
-import type { AmountKeypadSession } from './AmountKeypadProvider';
+import {
+  type AmountKeypadSession,
+  type KeypadPress,
+  useAmountKeypad,
+} from './AmountKeypadProvider';
 
 /**
- * `0` and the separator keep their place on every screen, so a field that cannot go negative
- * leaves the bottom-left cell empty rather than reshuffling the keys under the thumb.
+ * The separator and `0` keep their place on every screen (mockup `.keypad`: «, 0 00»). The last cell is «00»,
+ * or the `−` key on a field that can go negative.
  */
-const ROWS: readonly (readonly AmountKeypadKey[])[] = [
+type Cell = KeypadPress | 'last';
+
+const ROWS: readonly (readonly Cell[])[] = [
   ['1', '2', '3'],
   ['4', '5', '6'],
   ['7', '8', '9'],
-  ['sign', '0', 'separator'],
+  ['separator', '0', 'last'],
 ];
 
 /** How far the pad starts below its resting place; taller than any pad, so it is fully off-screen. */
@@ -48,9 +53,12 @@ export function AmountKeypad({ session, negative, onLayoutHeight }: AmountKeypad
 
   const slide = useAnimatedStyle(() => ({ transform: [{ translateY: offset.value }] }));
 
-  const renderKey = (name: AmountKeypadKey) => {
+  const { actionDisabled } = useAmountKeypad();
+
+  const renderKey = (cell: Cell) => {
+    // The last cell of the bottom row: `−` where the amount may go below zero, «00» elsewhere.
+    const name: KeypadPress = cell === 'last' ? (session.allowNegative ? 'sign' : '00') : cell;
     const sign = name === 'sign';
-    if (sign && !session.allowNegative) return <View key={name} style={{ flex: 1 }} />;
     if (name === 'separator' && session.separator === null) {
       return <View key={name} style={{ flex: 1 }} />;
     }
@@ -122,22 +130,30 @@ export function AmountKeypad({ session, negative, onLayoutHeight }: AmountKeypad
             alignItems: 'center',
             justifyContent: 'center',
             borderRadius: theme.radii.input,
+            borderWidth: 1,
+            borderColor: theme.palette.border,
+            backgroundColor: theme.palette.raised,
             transform: [{ scale: pressed ? 0.97 : 1 }],
           })}
         >
-          <Icon name="del" size={22} color={theme.palette.textMuted} />
+          <Icon name="del" size={22} color={theme.palette.text} />
         </Pressable>
         <Pressable
           testID="keypad-action"
           accessibilityRole="button"
+          accessibilityState={{ disabled: actionDisabled }}
+          // Faint until the screen can act (mockup `.save[aria-disabled]`); the press still reaches the screen,
+          // which says what is missing.
           onPress={session.onAction}
           style={({ pressed }) => ({
             flex: 1,
             alignItems: 'center',
             justifyContent: 'center',
             borderRadius: theme.radii.button,
-            backgroundColor: theme.palette.accent,
-            transform: [{ scale: pressed ? 0.97 : 1 }],
+            // Ink, as the primary button (mockup `.keypad .save`).
+            backgroundColor: theme.palette.text,
+            opacity: actionDisabled ? 0.4 : 1,
+            transform: [{ scale: pressed && !actionDisabled ? 0.97 : 1 }],
           })}
         >
           <Text size="headline" weight="medium" tracking="tight" color="onAccent">

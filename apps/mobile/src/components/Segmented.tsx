@@ -14,14 +14,23 @@ export interface SegmentedProps<T extends string> {
   value: T;
   onChange: (value: T) => void;
   accessibilityLabel?: string;
+  /**
+   * As wide as its labels (mockup `.seg`, `display: inline-flex`), instead of the full row: the add sheet's
+   * kind switch beside «Annulla», the «Periodi» switch beside its title.
+   */
+  fit?: boolean;
 }
 
-/** Segmented control used by the kind switch, period and alert pickers (§6.16, §6.18). */
+/**
+ * Segmented control used by the kind switch, period and alert pickers (§6.16, §6.18). The chosen item is a
+ * raised card chip on the track (redesign v2 mockups, `.seg button[aria-pressed=true]`).
+ */
 export function Segmented<T extends string>({
   options,
   value,
   onChange,
   accessibilityLabel,
+  fit = false,
 }: SegmentedProps<T>) {
   const theme = useTheme();
   return (
@@ -30,6 +39,7 @@ export function Segmented<T extends string>({
       accessibilityLabel={accessibilityLabel}
       style={{
         flexDirection: 'row',
+        alignSelf: fit ? 'flex-start' : undefined,
         backgroundColor: theme.palette.raised,
         borderRadius: theme.radii.input,
         padding: 3,
@@ -49,12 +59,19 @@ export function Segmented<T extends string>({
             hitSlop={{ top: 4, bottom: 4 }}
             onPress={() => onChange(option.value)}
             style={{
-              flex: 1,
-              minHeight: 36,
+              flex: fit ? undefined : 1,
+              minHeight: fit ? 30 : 36,
+              paddingHorizontal: fit ? 12 : 0,
               alignItems: 'center',
               justifyContent: 'center',
               borderRadius: theme.radii.chipSmall,
-              backgroundColor: selected ? theme.palette.accent : 'transparent',
+              borderWidth: 1,
+              borderColor: selected ? theme.palette.border : 'transparent',
+              backgroundColor: selected ? theme.palette.card : 'transparent',
+              shadowColor: theme.palette.shadow,
+              shadowOpacity: selected ? 0.08 : 0,
+              shadowRadius: 2,
+              shadowOffset: { width: 0, height: 1 },
             }}
           >
             {/*
@@ -66,11 +83,11 @@ export function Segmented<T extends string>({
             <Text
               size="footnote"
               weight="medium"
-              color={selected ? 'onAccent' : 'textMuted'}
+              color={selected ? 'text' : 'textMuted'}
               numberOfLines={1}
-              adjustsFontSizeToFit
+              adjustsFontSizeToFit={!fit}
               minimumFontScale={0.8}
-              style={{ alignSelf: 'stretch', textAlign: 'center' }}
+              style={fit ? undefined : { alignSelf: 'stretch', textAlign: 'center' }}
             >
               {option.label}
             </Text>

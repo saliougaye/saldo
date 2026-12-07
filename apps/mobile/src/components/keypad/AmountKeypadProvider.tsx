@@ -11,6 +11,9 @@ import {
 } from 'react';
 import type { View } from 'react-native';
 
+/** A press on the pad: a key of `@saldo/core`, or «00», which the field applies as two zeros. */
+export type KeypadPress = AmountKeypadKey | '00';
+
 /** What one amount field tells the keypad about itself while it owns it. */
 export interface AmountKeypadSession {
   /** Identity of the field, so a second field can take the pad over from the first. */
@@ -20,10 +23,12 @@ export interface AmountKeypadSession {
   separator: string | null;
   /** Label of the tall key: «Fatto» normally, «Continua» on an onboarding step. */
   actionLabel: string;
-  onKey: (key: AmountKeypadKey) => void;
+  onKey: (key: KeypadPress) => void;
   onAction: () => void;
   /** Whether the amount is negative as the pad opens; `setNegative` keeps it current after that. */
   negative: boolean;
+  /** Whether the tall key starts disabled; `setActionDisabled` keeps it current after that. */
+  actionDisabled?: boolean;
   /** The field's own view, so the screen can scroll it clear of the pad. */
   node: RefObject<View | null>;
 }
@@ -37,6 +42,10 @@ export interface AmountKeypadController {
   negative: boolean;
   /** From the field that owns the pad, on every change of its sign. */
   setNegative: (id: string, value: boolean) => void;
+  /** Whether the tall key is faint and does nothing: the add sheet before it has an amount. */
+  actionDisabled: boolean;
+  /** From the field that owns the pad, whenever its screen can or cannot act. */
+  setActionDisabled: (id: string, value: boolean) => void;
 }
 
 const noop = () => undefined;
@@ -47,6 +56,8 @@ const AmountKeypadContext = createContext<AmountKeypadController>({
   close: noop,
   negative: false,
   setNegative: noop,
+  actionDisabled: false,
+  setActionDisabled: noop,
 });
 
 export function useAmountKeypad(): AmountKeypadController {
@@ -60,11 +71,13 @@ export function useAmountKeypad(): AmountKeypadController {
 export function AmountKeypadProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<AmountKeypadSession | null>(null);
   const [negative, setNegativeState] = useState(false);
+  const [actionDisabled, setActionDisabledState] = useState(false);
   const owner = useRef<string | null>(null);
 
   const open = useCallback((next: AmountKeypadSession) => {
     owner.current = next.id;
     setNegativeState(next.negative);
+    setActionDisabledState(next.actionDisabled ?? false);
     setSession((current) => (current !== null && current.id === next.id ? current : next));
   }, []);
 
@@ -79,9 +92,14 @@ export function AmountKeypadProvider({ children }: { children: ReactNode }) {
     setNegativeState(value);
   }, []);
 
+  const setActionDisabled = useCallback((id: string, value: boolean) => {
+    if (owner.current !== id) return;
+    setActionDisabledState(value);
+  }, []);
+
   const value = useMemo(
-    () => ({ session, open, close, negative, setNegative }),
-    [session, open, close, negative, setNegative],
+    () => ({ session, open, close, negative, setNegative, actionDisabled, setActionDisabled }),
+    [session, open, close, negative, setNegative, actionDisabled, setActionDisabled],
   );
   return <AmountKeypadContext.Provider value={value}>{children}</AmountKeypadContext.Provider>;
 }

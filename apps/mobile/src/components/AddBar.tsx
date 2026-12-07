@@ -1,4 +1,5 @@
 // apps/mobile/src/components/AddBar.tsx
+import type { IconName } from '@saldo/ui';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 import Animated, {
   interpolate,
@@ -15,8 +16,16 @@ import { EASE, useMotion } from '../theme/motion';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 
+/** A recent payee of the bar: its name, and the icon of its category (mockup «🛒 Mercato»). */
+export interface AddBarRecent {
+  description: string;
+  icon?: IconName;
+}
+
 /** Pixels of scroll that count as a direction: a resting finger must not flip the bar back and forth. */
 const SLACK = 6;
+/** The widest a recent payee chip grows, in points. */
+const RECENT_CHIP_MAX = 112;
 /** Near the top the bar always shows in full. */
 const TOP = 40;
 
@@ -51,10 +60,13 @@ export function AddBar({
   recent,
   onPress,
   onPressRecent,
+  testID = 'home-add-bar',
 }: {
   collapsed: SharedValue<number>;
+  /** The tab's own id for the end-to-end flows: `home-add-bar`, `transactions-add-bar`. Chips add `-recent-N`. */
+  testID?: string;
   label: string;
-  recent: readonly string[];
+  recent: readonly AddBarRecent[];
   onPress: () => void;
   onPressRecent: (description: string) => void;
 }) {
@@ -109,7 +121,7 @@ export function AddBar({
       ]}
     >
       <Pressable
-        testID="home-add-bar"
+        testID={testID}
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={label}
@@ -138,22 +150,30 @@ export function AddBar({
             {label}
           </Text>
           <View style={{ flexDirection: 'row', gap: 6, marginLeft: 'auto' }}>
-            {recent.slice(0, 2).map((description, index) => (
+            {recent.slice(0, 2).map(({ description, icon }, index) => (
               <Pressable
                 key={description}
-                testID={`home-add-bar-recent-${index}`}
+                testID={`${testID}-recent-${index}`}
                 onPress={() => onPressRecent(description)}
                 accessibilityRole="button"
+                accessibilityLabel={description}
                 hitSlop={4}
                 style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 5,
+                  // A long payee is cut, so «Aggiungi una spesa…» keeps its room (mockup «Mercato», «Bar»).
+                  maxWidth: RECENT_CHIP_MAX,
                   height: 28,
                   paddingHorizontal: 10,
                   borderRadius: theme.radii.pill,
                   backgroundColor: theme.palette.raised,
-                  justifyContent: 'center',
                 }}
               >
-                <Text size="figureNote" numberOfLines={1}>
+                {icon === undefined ? null : (
+                  <Icon name={icon} size={13} color={theme.palette.textMuted} />
+                )}
+                <Text size="figureNote" numberOfLines={1} style={{ flexShrink: 1 }}>
                   {description}
                 </Text>
               </Pressable>

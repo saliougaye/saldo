@@ -21,13 +21,13 @@ import {
   periodDays,
   previousPeriodClose,
   previousPeriods,
-  recentPayees,
   splitUpcoming,
   summarizePeriod,
   type Transaction,
   usualToDate,
 } from '@saldo/core';
 import { useCallback, useMemo, useState } from 'react';
+import type { AddBarRecent } from '../../components/AddBar';
 import { useDatabase } from '../../db/DatabaseProvider';
 import {
   useAccountsQuery,
@@ -39,14 +39,13 @@ import {
 } from '../../db/hooks';
 import { useGoalViews } from '../goals/useGoalViews';
 import { usePeriod } from '../period/PeriodProvider';
+import { addBarRecent } from './addBarRecent';
 
 /** Device-local (never synced): the user hid «Per iniziare». Kept beside the other Home choices in the kv store. */
 export const START_HIDDEN_KEY = 'home.startHidden';
 
 /** How many periods `usualToDate` and the budget suggestions read before the one on screen. */
 const HISTORY_PERIODS = 6;
-/** The add bar shows two recent payees; the sheet takes the same list. */
-const RECENT_PAYEES = 2;
 /** «Nessun budget» offers two categories (mockup `budEmpty`). */
 const SUGGESTIONS = 2;
 
@@ -78,7 +77,7 @@ export interface HomeData {
   start: GettingStarted;
   hideStart: () => void;
   /** The payees of the add bar's chips. */
-  recent: string[];
+  recent: AddBarRecent[];
   goalViews: ReturnType<typeof useGoalViews>['views'];
 }
 
@@ -155,10 +154,7 @@ export function useHomeData(): HomeData {
     () => gettingStarted({ accounts, hasTransactions, hasBudgets: budgets.length > 0, hidden }),
     [accounts, hasTransactions, budgets.length, hidden],
   );
-  const recent = useMemo(
-    () => recentPayees(rows, today, RECENT_PAYEES).map((payee) => payee.description),
-    [rows, today],
-  );
+  const recent = useMemo(() => addBarRecent(rows, categories, today), [rows, categories, today]);
 
   return {
     loaded: rowsLoaded && budgetsLoaded && accountsLoaded && hasLoaded && goals.loaded,
