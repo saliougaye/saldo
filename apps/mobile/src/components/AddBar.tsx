@@ -1,10 +1,13 @@
 // apps/mobile/src/components/AddBar.tsx
 import type { IconName } from '@saldo/ui';
+import { useCallback, useState } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 import Animated, {
   interpolate,
   interpolateColor,
+  runOnJS,
   type SharedValue,
+  useAnimatedReaction,
   useAnimatedScrollHandler,
   useAnimatedStyle,
   useDerivedValue,
@@ -25,7 +28,7 @@ export interface AddBarRecent {
 /** Pixels of scroll that count as a direction: a resting finger must not flip the bar back and forth. */
 const SLACK = 6;
 /** The widest a recent payee chip grows, in points. */
-const RECENT_CHIP_MAX = 112;
+const RECENT_CHIP_MAX = 104;
 /** Near the top the bar always shows in full. */
 const TOP = 40;
 
@@ -51,8 +54,9 @@ export function useAddBarScroll(): {
 
 /**
  * «Aggiungi una spesa…» above the tab bar, with the recent payees as chips (mockup `.addbar`). Collapsed, it is
- * the 56 px ink floating button. One `Pressable`: the whole bar opens the add sheet; a recent chip opens it
- * filled with that payee.
+ * the 56 px ink floating button. The bar and each chip are separate buttons, side by side: a tap on the bar
+ * (its label, its «+», its centre) opens the empty add sheet; only a tap on a chip opens it filled with that
+ * payee. The label keeps its full width; a chip without room is left out (web `7a0bb21a`).
  */
 export function AddBar({
   collapsed,
@@ -79,6 +83,26 @@ export function AddBar({
   const progress = useDerivedValue(() =>
     withTiming(collapsed.get(), { duration: ms, easing: EASE }),
   );
+  // The floating button hides the chips: VoiceOver and taps must not reach them.
+  const [mini, setMini] = useState(false);
+  useAnimatedReaction(
+    () => collapsed.get() > 0.5,
+    (now, before) => {
+      if (now !== before) runOnJS(setMini)(now);
+    },
+  );
+  // A chip that wraps to a second line has no room on the first: it is clipped, and left out of taps and VoiceOver.
+  const [wrapped, setWrapped] = useState<ReadonlySet<number>>(new Set());
+  const onChipLayout = useCallback((index: number, y: number) => {
+    setWrapped((now) => {
+      const out = y > 0;
+      if (now.has(index) === out) return now;
+      const next = new Set(now);
+      if (out) next.add(index);
+      else next.delete(index);
+      return next;
+    });
+  }, []);
 
   const shell = useAnimatedStyle(() => ({
     width: interpolate(progress.get(), [0, 1], [full, fab]),
@@ -101,6 +125,7 @@ export function AddBar({
   }));
   const inkIcon = useAnimatedStyle(() => ({ opacity: 1 - progress.get() }));
   const lightIcon = useAnimatedStyle(() => ({ opacity: progress.get() }));
+  const chips = recent.slice(0, 2);
 
   return (
     <Animated.View
@@ -109,6 +134,8 @@ export function AddBar({
           position: 'absolute',
           right: 12,
           bottom: theme.layout.fabLift,
+          flexDirection: 'row',
+          alignItems: 'center',
           overflow: 'hidden',
           borderWidth: 1,
           shadowColor: theme.palette.shadow,
@@ -120,13 +147,16 @@ export function AddBar({
         shell,
       ]}
     >
+      {/* The bar: it never shrinks below «+» and its label; collapsed, the shell clips it to the «+». */}
       <Pressable
         testID={testID}
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={label}
         style={({ pressed }) => ({
-          flex: 1,
+          flexGrow: 1,
+          flexShrink: 0,
+          alignSelf: 'stretch',
           flexDirection: 'row',
           alignItems: 'center',
           transform: [{ scale: pressed ? 0.97 : 1 }],
@@ -140,29 +170,47 @@ export function AddBar({
             <Icon name="plus" size={20} color={theme.palette.bg} />
           </Animated.View>
         </View>
+        <Animated.View style={[{ paddingRight: 10 }, text]}>
+          <Text color="textFaint" numberOfLines={1}>
+            {label}
+          </Text>
+        </Animated.View>
+      </Pressable>
+      {chips.length === 0 || mini ? null : (
         <Animated.View
           style={[
-            { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingRight: 8 },
+            {
+              flexShrink: 1,
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              justifyContent: 'flex-end',
+              columnGap: 6,
+              rowGap: 6,
+              height: 28,
+              marginRight: 8,
+              overflow: 'hidden',
+            },
             text,
           ]}
         >
-          <Text color="textFaint" numberOfLines={1} style={{ flexShrink: 1 }}>
-            {label}
-          </Text>
-          <View style={{ flexDirection: 'row', gap: 6, marginLeft: 'auto' }}>
-            {recent.slice(0, 2).map(({ description, icon }, index) => (
+          {chips.map(({ description, icon }, index) => {
+            const out = wrapped.has(index);
+            return (
               <Pressable
                 key={description}
                 testID={`${testID}-recent-${index}`}
                 onPress={() => onPressRecent(description)}
+                onLayout={(event) => onChipLayout(index, event.nativeEvent.layout.y)}
+                disabled={out}
                 accessibilityRole="button"
                 accessibilityLabel={description}
-                hitSlop={4}
+                accessibilityElementsHidden={out}
+                importantForAccessibility={out ? 'no-hide-descendants' : 'auto'}
                 style={{
                   flexDirection: 'row',
                   alignItems: 'center',
                   gap: 5,
-                  // A long payee is cut, so «Aggiungi una spesa…» keeps its room (mockup «Mercato», «Bar»).
+                  // A long payee is cut (mockup «Mercato», «Bar»).
                   maxWidth: RECENT_CHIP_MAX,
                   height: 28,
                   paddingHorizontal: 10,
@@ -177,10 +225,10 @@ export function AddBar({
                   {description}
                 </Text>
               </Pressable>
-            ))}
-          </View>
+            );
+          })}
         </Animated.View>
-      </Pressable>
+      )}
     </Animated.View>
   );
 }
