@@ -14,7 +14,8 @@ export interface ChipOption<V extends string> {
 
 /**
  * Chips (mockup `.chip`): «Addebitata su», «Entro», the goal presets. `selected` holds the chosen values;
- * `multiple` lets more than one be chosen. A chosen chip is inverted ink, or tinted when it has a colour.
+ * `multiple` lets more than one be chosen. A chosen chip is inverted ink, or tinted when it has a colour
+ * (the colour also draws a dot, unless the chip has an icon).
  */
 export function ChipGroup<V extends string>({
   label,
@@ -44,7 +45,10 @@ export function ChipGroup<V extends string>({
           aria-pressed={selected.includes(option.value)}
           onClick={() => onToggle(option.value)}
         >
-          {option.colour === undefined ? null : <span className={styles.dot} />}
+          {/* One marker per chip, as on the phone: the icon when there is one, else the colour dot. */}
+          {option.colour === undefined || option.icon !== undefined ? null : (
+            <span className={styles.dot} />
+          )}
           {option.icon === undefined ? null : <Icon name={option.icon} size={14} />}
           {option.label}
         </button>

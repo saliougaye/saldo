@@ -410,9 +410,11 @@ export function CategoriesStep({
           value: category.nameKey,
           label: t(`seed.${category.nameKey}`),
           icon: category.icon as IconName,
+          // The tint of a chosen chip; a chip with an icon draws no dot (accesso R1).
+          colour: `var(--category-${paletteIndex(category.colorIndex)})`,
         }))}
       />
-      {/* Under the chips (mockup); the chips carry the icon only, no colour dot. */}
+      {/* Under the chips (mockup). */}
       <p className={own.count} aria-live="polite">
         {t('onboarding.categoriesSelected', { count: selected.length })}
       </p>
