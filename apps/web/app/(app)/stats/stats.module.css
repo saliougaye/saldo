@@ -625,3 +625,9 @@
     animation: none;
   }
 }
+
+/* The icons of the expense list sit in round tinted circles (mockup `drillBody`). */
+.drillHead > :first-child,
+.drillRow > :first-child {
+  border-radius: var(--radius-pill);
+}

@@ -791,6 +791,7 @@ export const it = {
     daySpike: '{{ratio}} volte la media del periodo ({{amount}} al giorno)',
     noExpenses: 'Nessuna spesa',
     usualIs: 'il solito {{amount}}',
+    atEndLabel: '{{amount}} a fine',
     periods: 'Periodi',
     categoryByPeriod: '{{name}} per periodo',
     showWhat: 'Cosa mostrare',

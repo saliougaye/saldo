@@ -798,6 +798,7 @@ export const de: Messages = {
     daySpike: '{{ratio}}-mal der Schnitt des Zeitraums ({{amount}} pro Tag)',
     noExpenses: 'Keine Ausgaben',
     usualIs: 'üblich {{amount}}',
+    atEndLabel: '{{amount}} am Ende',
     periods: 'Zeiträume',
     categoryByPeriod: '{{name}} pro Zeitraum',
     showWhat: 'Was anzeigen',

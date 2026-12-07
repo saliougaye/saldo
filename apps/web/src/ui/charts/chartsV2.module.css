@@ -267,6 +267,12 @@ button.row {
   line-height: 1.1;
 }
 
+/* Levels 3 and 4: the number in the colour that reads on the dark cell (light theme) or on the light one (dark
+   theme), as the phone's `HeatCalendar` does. */
+.calendarDay[data-hot="true"] {
+  color: var(--color-on-accent);
+}
+
 .calendarDay[data-future="true"] {
   border: 1px dashed var(--color-border);
   color: var(--color-text-faint);
@@ -478,4 +484,39 @@ button.row {
   .tagLink:hover {
     background: var(--color-raised);
   }
+}
+
+/* ── «Periodi» on the phone width: the legend and ‹ › on one row, the columns scroll (mockup, 390 px) ── */
+.chartTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.periodsNav {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+
+.periodsNavButton {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-card);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.periodsNavButton:disabled {
+  color: var(--color-text-faint);
+  cursor: default;
+}
+
+.scroll {
+  scrollbar-width: none;
 }

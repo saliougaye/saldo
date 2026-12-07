@@ -37,7 +37,7 @@ import {
   type UserData,
   usualGap,
 } from '@saldo/core';
-import { formatDayMonth, formatPeriodTick } from '@saldo/i18n/format';
+import { formatDayMonth, formatPeriodTick, formatWeekday } from '@saldo/i18n/format';
 import type { FinanceScope } from '../../server/trpc/scope';
 import { periodFromParam, type WebPeriodView } from '../period/periodParams';
 import { OTHERS_KEY } from './statsKeys';
@@ -334,7 +334,12 @@ export function statsPeriods(scope: StatsScope, categoryId?: string | null): Sta
   return {
     columns: columns.map((column) => ({
       ...column,
-      label: formatPeriodTick(column.range.start, def.kind, locale),
+      // A pay cycle is named by the month it mostly covers, the one it ends in (mockup: «set», «ott», «nov»), as on
+      // the phone.
+      label:
+        def.kind === 'cycle'
+          ? formatPeriodTick(column.range.end, 'month', locale)
+          : formatPeriodTick(column.range.start, def.kind, locale),
       selected: column.range.start === period.range.start,
       net:
         category !== null
@@ -625,7 +630,11 @@ export function statsExpenses(
     });
     const account = accounts.get(tx.accountId) ?? '';
     // A day list names the category, a category list the day (mockup `drillBody`).
-    const lead = day === undefined ? formatDayMonth(tx.date, locale) : row.subtitle;
+    // The day with its weekday («mercoledì 4 nov»), as the phone's list reads it.
+    const lead =
+      day === undefined
+        ? `${formatWeekday(tx.date, locale)} ${formatDayMonth(tx.date, locale)}`
+        : row.subtitle;
     return {
       id: tx.id,
       date: tx.date,

@@ -9,12 +9,15 @@ import styles from './stats.module.css';
 export function StatsCard({
   title,
   meta,
+  lead,
   aside,
   children,
 }: {
   title: string;
   /** «a oggi», «clicca per filtrare»: muted, after the title. */
   meta?: string;
+  /** A control right after the title («Uscite / Restano» of «Periodi», mockup `periodsCard`). */
+  lead?: ReactNode;
   /** At the right end of the head: a figure, a segmented control, a button. */
   aside?: ReactNode;
   children: ReactNode;
@@ -27,6 +30,7 @@ export function StatsCard({
           {title}
         </h2>
         {meta === undefined ? null : <span className={styles.cardMeta}>{meta}</span>}
+        {lead}
         {aside === undefined ? null : <div className={styles.cardAside}>{aside}</div>}
       </div>
       {children}

@@ -789,6 +789,7 @@ export const sv: Messages = {
     daySpike: '{{ratio}} gånger periodens snitt ({{amount}} om dagen)',
     noExpenses: 'Inga utgifter',
     usualIs: 'det vanliga {{amount}}',
+    atEndLabel: '{{amount}} vid slutet',
     periods: 'Perioder',
     categoryByPeriod: '{{name}} per period',
     showWhat: 'Vad ska visas',

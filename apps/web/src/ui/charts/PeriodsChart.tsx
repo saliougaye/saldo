@@ -2,7 +2,8 @@
 'use client';
 
 import { type PeriodBarInput, periodBarsGeometry, roundedTop } from '@saldo/ui';
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, type ReactNode, useEffect, useLayoutEffect, useState } from 'react';
+import { Icon } from '../Icon';
 import { ChartLegend, type LegendItem } from './ChartLegend';
 import { ChartTable } from './ChartTable';
 import { ChartTooltip, HitButton, HitRect, useChartHover, useChartWidth } from './ChartTooltip';
@@ -16,6 +17,10 @@ const LEFT = 64;
 const BAR_RATIO = 0.6;
 /** Room above and under the bars of «Restano», for their labels. */
 const SIGNED_HEADROOM = 1.2;
+/** The narrowest column that keeps its tick and its amount apart (mockup, 390 px): below it the chart scrolls. */
+const MIN_SLOT = 52;
+/** The half width of the caps of the min–max whisker (mockup `.whisk`). */
+const CAP = 4;
 
 export interface PeriodsChartPeriod extends PeriodBarInput {
   label: string;
@@ -44,6 +49,9 @@ export interface PeriodsChartStrings {
   estimate?: string;
   /** With `colour`: the name of the one series (a category). */
   series?: string;
+  /** ‹ and › when the columns do not fit and the chart scrolls (the phone width). */
+  previous?: string;
+  next?: string;
 }
 
 /**
@@ -81,8 +89,12 @@ export function PeriodsChart({
   colour?: string;
   hideLegend?: boolean;
 }) {
-  const [plotRef, W] = useChartWidth(MAX_W);
+  const [plotRef, fitW] = useChartWidth(MAX_W);
+  // Too many columns for the width (the phone): the chart keeps a usable column and scrolls (mockup, 390 px).
+  const W = Math.max(fitW, LEFT + periods.length * MIN_SLOT);
+  const scrolls = W > fitW;
   const INNER_W = W - LEFT;
+  const [edge, setEdge] = useState({ start: true, end: false });
   const { active, bind } = useChartHover();
   const y = (value: number) => PLOT_TOP + value;
   const slot = periods.length === 0 ? INNER_W : INNER_W / periods.length;
@@ -90,6 +102,29 @@ export function PeriodsChart({
   const banded = (period: PeriodsChartPeriod) =>
     selectedKey === undefined ? period.current : period.key === selectedKey;
   const nameOf = (period: PeriodsChartPeriod) => period.title ?? period.label;
+
+  // A scrolling chart opens on the period of the page, as the phone's does.
+  const focusIndex = periods.findIndex(banded);
+  useLayoutEffect(() => {
+    const scroller = plotRef.current;
+    if (scroller === null || !scrolls) return;
+    const centre = LEFT + slot * Math.max(0, focusIndex) + slot / 2;
+    scroller.scrollLeft = Math.max(0, centre - scroller.clientWidth / 2);
+  }, [plotRef, scrolls, slot, focusIndex]);
+  useEffect(() => {
+    const scroller = plotRef.current;
+    if (scroller === null || !scrolls) return;
+    const read = () =>
+      setEdge({
+        start: scroller.scrollLeft <= 1,
+        end: scroller.scrollLeft + scroller.clientWidth >= scroller.scrollWidth - 1,
+      });
+    read();
+    scroller.addEventListener('scroll', read, { passive: true });
+    return () => scroller.removeEventListener('scroll', read);
+  }, [plotRef, scrolls]);
+  const page = (direction: -1 | 1) =>
+    plotRef.current?.scrollBy({ left: direction * slot * 3, behavior: 'smooth' });
 
   const legend: LegendItem[] =
     colour !== undefined
@@ -185,24 +220,59 @@ export function PeriodsChart({
     <Fragment key={period.key}>{hit(period, index, body.anchors[index] ?? y(PLOT_H))}</Fragment>
   ));
 
+  const nav =
+    scrolls && strings.previous !== undefined && strings.next !== undefined ? (
+      <div className={styles.periodsNav}>
+        <button
+          type="button"
+          className={styles.periodsNavButton}
+          aria-label={strings.previous}
+          disabled={edge.start}
+          onClick={() => page(-1)}
+        >
+          <Icon name="chevL" size={15} />
+        </button>
+        <button
+          type="button"
+          className={styles.periodsNavButton}
+          aria-label={strings.next}
+          disabled={edge.end}
+          onClick={() => page(1)}
+        >
+          <Icon name="chevR" size={15} />
+        </button>
+      </div>
+    ) : null;
+
   return (
     <div className={styles.chart}>
-      {hideLegend ? null : <ChartLegend items={legend} />}
-      <div className={styles.plot} ref={plotRef}>
-        <svg className={styles.svg} viewBox={`0 0 ${W} ${H}`} aria-hidden={onSelect !== undefined}>
-          <title>{strings.title}</title>
-          <g transform={`translate(${LEFT} 0)`}>{body.marks}</g>
-          {body.axis}
-          {onSelect === undefined ? <g>{hits}</g> : null}
-        </svg>
-        {onSelect === undefined ? null : hits}
-        <ChartTooltip
-          target={active}
-          width={W}
-          height={H}
-          title={activePeriod === undefined ? '' : nameOf(activePeriod)}
-          rows={activePeriod === undefined ? [] : body.tooltip(activePeriod)}
-        />
+      {hideLegend && nav === null ? null : (
+        <div className={styles.chartTop}>
+          {hideLegend ? <span /> : <ChartLegend items={legend} />}
+          {nav}
+        </div>
+      )}
+      <div className={scrolls ? styles.scroll : undefined} ref={plotRef}>
+        <div className={styles.plot} style={scrolls ? { width: W } : undefined}>
+          <svg
+            className={styles.svg}
+            viewBox={`0 0 ${W} ${H}`}
+            aria-hidden={onSelect !== undefined}
+          >
+            <title>{strings.title}</title>
+            <g transform={`translate(${LEFT} 0)`}>{body.marks}</g>
+            {body.axis}
+            {onSelect === undefined ? <g>{hits}</g> : null}
+          </svg>
+          {onSelect === undefined ? null : hits}
+          <ChartTooltip
+            target={active}
+            width={W}
+            height={H}
+            title={activePeriod === undefined ? '' : nameOf(activePeriod)}
+            rows={activePeriod === undefined ? [] : body.tooltip(activePeriod)}
+          />
+        </div>
       </div>
       <ChartTable caption={strings.title} columns={body.table.columns} rows={body.table.rows} />
     </div>
@@ -266,6 +336,12 @@ function spentColumns({
   const estimateFill =
     colour === undefined ? 'var(--color-raised)' : `color-mix(in srgb, ${colour} 22%, transparent)`;
   const slot = periods.length === 0 ? width : width / periods.length;
+  // «il solito» stops at the current column: the forecast columns are estimates of their own (mockup).
+  const known = periods.reduce(
+    (last, period, index) => (period.forecast === null ? index : last),
+    -1,
+  );
+  const usualEnd = known < 0 ? width : Math.min(width, slot * (known + 1));
   const anchors = geometry.columns.map((column) =>
     y(Math.min(column.bar?.y ?? PLOT_H, column.forecast?.highY ?? PLOT_H, column.tickY ?? PLOT_H)),
   );
@@ -299,7 +375,7 @@ function spentColumns({
         <line
           className={styles.usual}
           x1={0}
-          x2={width}
+          x2={usualEnd}
           y1={y(geometry.usualY)}
           y2={y(geometry.usualY)}
         />
@@ -325,13 +401,17 @@ function spentColumns({
                   strokeDasharray="3 3"
                 />
                 {column.forecast.lowY === column.forecast.highY ? null : (
-                  <line
-                    x1={column.center}
-                    x2={column.center}
-                    y1={y(column.forecast.highY)}
-                    y2={y(column.forecast.lowY)}
+                  // The min–max range: an I-bar with its caps (mockup `.whisk`).
+                  <path
+                    d={[
+                      `M${column.center} ${y(column.forecast.highY)}V${y(column.forecast.lowY)}`,
+                      `M${column.center - CAP} ${y(column.forecast.highY)}h${CAP * 2}`,
+                      `M${column.center - CAP} ${y(column.forecast.lowY)}h${CAP * 2}`,
+                    ].join('')}
+                    fill="none"
                     stroke="var(--color-text-muted)"
                     strokeWidth={1.5}
+                    strokeLinecap="round"
                   />
                 )}
               </>

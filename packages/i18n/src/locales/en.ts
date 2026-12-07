@@ -789,6 +789,7 @@ export const en: Messages = {
     daySpike: '{{ratio}} times the period average ({{amount}} a day)',
     noExpenses: 'No expenses',
     usualIs: 'usual {{amount}}',
+    atEndLabel: '{{amount}} by the end',
     periods: 'Periods',
     categoryByPeriod: '{{name}} by period',
     showWhat: 'What to show',

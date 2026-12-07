@@ -72,7 +72,7 @@ export function PeriodsCard() {
   return (
     <StatsCard
       title={title}
-      aside={
+      lead={
         chosen === null ? (
           <div className={styles.segmented}>
             <Segmented<PeriodsMode>
@@ -112,12 +112,14 @@ export function PeriodsCard() {
                 ? t('stats.usual')
                 : t('stats.usualIs', { amount: short(data.usual) }),
             forecast: t('period.forecast'),
-            forecastLabel: (formatted) => `≈ ${formatted}`,
+            forecastLabel: (formatted) => t('stats.atEndLabel', { amount: formatted }),
             range: t('stats.spendRange'),
             left: t('stats.legendLeft'),
             short: t('stats.legendShort'),
             estimate: t('stats.legendEstimate'),
             series: chosen?.name,
+            previous: t('period.previous'),
+            next: t('period.next'),
           }}
         />
       </div>
