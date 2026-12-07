@@ -1,5 +1,6 @@
 // apps/mobile/src/components/form/CategoryGrid.tsx
 import type { IconName } from '@saldo/ui';
+import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Icon } from '../../theme/Icon';
 import { Text } from '../../theme/Text';
@@ -17,7 +18,14 @@ export interface CategoryOption {
   testID?: string;
 }
 
-/** Categories in three columns (mockup `.cats` on the phone). One is chosen. */
+/** The gap between two tiles, across and down. */
+const GAP = 6;
+const COLUMNS = 3;
+
+/**
+ * Categories in three equal columns (mockup `.cats.c3`). One is chosen. A tile is a third of the measured row: with
+ * `flexGrow` the last row stretched to two wide tiles (round 2, nuovo G11).
+ */
 export function CategoryGrid({
   categories,
   selected,
@@ -28,8 +36,13 @@ export function CategoryGrid({
   onSelect: (id: string) => void;
 }) {
   const theme = useTheme();
+  const [rowWidth, setRowWidth] = useState<number | null>(null);
+  const tileWidth = rowWidth === null ? null : (rowWidth - GAP * (COLUMNS - 1)) / COLUMNS;
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+    <View
+      style={{ flexDirection: 'row', flexWrap: 'wrap', gap: GAP }}
+      onLayout={(event) => setRowWidth(event.nativeEvent.layout.width)}
+    >
       {categories.map((category) => {
         const on = category.id === selected;
         return (
@@ -41,9 +54,7 @@ export function CategoryGrid({
             accessibilityRole="radio"
             accessibilityState={{ checked: on, disabled: category.disabled === true }}
             style={({ pressed }) => ({
-              // Three columns with two 6 px gaps between them.
-              width: '32%',
-              flexGrow: 1,
+              width: tileWidth ?? '31%',
               flexDirection: 'row',
               alignItems: 'center',
               gap: 8,

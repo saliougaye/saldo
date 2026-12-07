@@ -227,7 +227,8 @@ export function BudgetSheet({
               icon: category.icon as IconName,
               colour: theme.categoryColor(category.colorIndex),
               disabled: blocked,
-              ...(blocked ? { note: t('budgets.hasBudget') } : {}),
+              // The mockup names the taken categories once, under the grid, not on each tile: «Ha già un budget»
+              // cut the names (nuovo G11). The tile is faint and disabled.
               testID: `budget-category-${category.id}`,
             };
           })}
