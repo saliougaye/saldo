@@ -1224,6 +1224,7 @@ export const en: Messages = {
     missing_name: 'Enter a name to save.',
     icon: 'Icon',
     iconSearch: 'Search icons',
+    moreIcons: 'More icons',
     colour: 'Colour',
     noParent: 'None',
     archive: 'Archive',

@@ -1230,6 +1230,7 @@ export const es: Messages = {
     missing_name: 'Introduce un nombre para guardar.',
     icon: 'Icono',
     iconSearch: 'Buscar icono',
+    moreIcons: 'Más iconos',
     colour: 'Color',
     noParent: 'Ninguna',
     archive: 'Archivar',

@@ -1226,6 +1226,7 @@ export const sv: Messages = {
     missing_name: 'Ange ett namn för att spara.',
     icon: 'Ikon',
     iconSearch: 'Sök ikon',
+    moreIcons: 'Fler ikoner',
     colour: 'Färg',
     noParent: 'Ingen',
     archive: 'Arkivera',

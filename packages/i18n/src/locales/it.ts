@@ -1231,6 +1231,7 @@ export const it = {
     missing_name: 'Inserisci un nome per salvare.',
     icon: 'Icona',
     iconSearch: 'Cerca icona',
+    moreIcons: 'Altre icone',
     colour: 'Colore',
     noParent: 'Nessuna',
     archive: 'Archivia',

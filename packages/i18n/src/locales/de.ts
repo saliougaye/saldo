@@ -1237,6 +1237,7 @@ export const de: Messages = {
     missing_name: 'Gib einen Namen ein, um zu sichern.',
     icon: 'Symbol',
     iconSearch: 'Symbol suchen',
+    moreIcons: 'Weitere Symbole',
     colour: 'Farbe',
     noParent: 'Keine',
     archive: 'Archivieren',

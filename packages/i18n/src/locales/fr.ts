@@ -1239,6 +1239,7 @@ export const fr: Messages = {
     missing_name: 'Saisis un nom pour enregistrer.',
     icon: 'Icône',
     iconSearch: 'Rechercher une icône',
+    moreIcons: 'Plus d’icônes',
     colour: 'Couleur',
     noParent: 'Aucune',
     archive: 'Archiver',

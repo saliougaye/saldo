@@ -1227,6 +1227,7 @@ export const pt: Messages = {
     missing_name: 'Indica um nome para guardar.',
     icon: 'Ícone',
     iconSearch: 'Pesquisar ícone',
+    moreIcons: 'Mais ícones',
     colour: 'Cor',
     noParent: 'Nenhuma',
     archive: 'Arquivar',
