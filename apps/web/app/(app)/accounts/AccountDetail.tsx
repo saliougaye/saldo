@@ -116,14 +116,14 @@ function LiveDetail({ detail }: { detail: DetailSection }) {
 
       <div className={styles.figures}>
         <FigureCard
-          icon="arrowDL"
+          icon="arrowUR"
           tone="positive"
           label={t('home.income')}
           value={<FigureAmount minor={detail.flows.income} currency={currency} locale={locale} />}
           lines={[detail.flows.range]}
         />
         <FigureCard
-          icon="arrowUR"
+          icon="arrowDL"
           label={t('home.expenses')}
           value={<FigureAmount minor={detail.flows.expenses} currency={currency} locale={locale} />}
           lines={[detail.flows.range]}
