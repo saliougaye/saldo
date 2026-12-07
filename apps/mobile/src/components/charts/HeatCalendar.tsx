@@ -171,17 +171,28 @@ export function HeatCalendar({
                     transform: [{ scale: pressed ? 0.95 : 1 }],
                   })}
                 >
-                  <Text
-                    size="footnote"
-                    tabular
-                    numberOfLines={1}
-                    weight={date === today ? 'medium' : 'regular'}
-                    color={hot ? 'onAccent' : future ? 'textFaint' : 'text'}
-                  >
-                    {day}
-                    {/* «1 nov», in the colour of the number: a faint grey on a mid heat could not be read. */}
-                    {showMonth ? ` ${strings.monthShort(date)}` : null}
-                  </Text>
+                  {/* «1 nov», the month in the colour of the number: a faint grey on a mid heat could not be read.
+                      A month without room on the number's line («27 nov») goes under it, whole (round 2 R1). */}
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 3 }}>
+                    <Text
+                      size="footnote"
+                      tabular
+                      numberOfLines={1}
+                      weight={date === today ? 'medium' : 'regular'}
+                      color={hot ? 'onAccent' : future ? 'textFaint' : 'text'}
+                    >
+                      {day}
+                    </Text>
+                    {showMonth ? (
+                      <Text
+                        size="footnote"
+                        numberOfLines={1}
+                        color={hot ? 'onAccent' : future ? 'textFaint' : 'text'}
+                      >
+                        {strings.monthShort(date)}
+                      </Text>
+                    ) : null}
+                  </View>
                   {total > 0 && !future ? (
                     <View
                       style={{
