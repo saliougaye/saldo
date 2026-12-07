@@ -118,7 +118,7 @@ export default function ProfileScreen() {
           <ListRow
             title={t('profile.server')}
             subtitle={user?.displayName ?? t('sync.notConnected')}
-            leading={lead('wifi')}
+            leading={lead('user')}
             onPress={() => router.push('/profile/server')}
             testID="profile-server"
             chevron
@@ -126,7 +126,7 @@ export default function ProfileScreen() {
           <ListRow
             title={t('settings.preferences')}
             subtitle={menu.preferencesHint}
-            leading={lead('cal')}
+            leading={lead('sliders')}
             onPress={() => router.push('/profile/preferences')}
             testID="profile-preferences"
             chevron
@@ -156,7 +156,7 @@ export default function ProfileScreen() {
           {group(t('profile.groupOrganise'))}
           <ListRow
             title={t('categories.title')}
-            leading={lead('grip')}
+            leading={lead('grid')}
             trailing={count(menu.categories)}
             onPress={() => router.push('/settings/categories')}
             testID="profile-categories"
@@ -206,14 +206,14 @@ export default function ProfileScreen() {
           {group(t('profile.groupConnections'))}
           <ListRow
             title={t('profile.importCsv')}
-            leading={lead('arrowDL')}
+            leading={lead('upload')}
             onPress={() => router.push('/profile/import')}
             testID="profile-import"
             chevron
           />
           <ListRow
             title={t('profile.exportData')}
-            leading={lead('arrowUR')}
+            leading={lead('download')}
             onPress={() => router.push('/profile/export')}
             testID="profile-export"
             chevron
