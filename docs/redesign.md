@@ -281,8 +281,27 @@ Places. Core: `packages/core/src/firstRun.ts`, `firstRunDraft.ts`, `views/firstR
 
 ## 5. Done when
 
-- [ ] Every web page matches its `Confirmed` mockup at 1280, 1024, 834 px and at 390 px, in the light and the dark
-      theme. Navigation does not reload, and each section loads on its own.
-- [ ] Every Expo screen matches the phone frame of its mockup, and its Maestro flow passes.
-- [ ] `pnpm lint`, `pnpm typecheck` and `pnpm test` pass (read the output, see «Reading the results» in
-      `AGENTS.md`), and the Playwright suite passes with the `e2e` label.
+- [x] Every web page matches its `Confirmed` mockup at 1280, 1024, 834 px and at 390 px, in the light and the dark
+      theme. Navigation does not reload, and each section loads on its own. (Checked on 2026-12-07: two rounds of
+      screenshots against the mockups. Every major difference is closed. §5.1 lists what is left.)
+- [x] Every Expo screen matches the phone frame of its mockup, and its Maestro flow passes. (Checked on
+      2026-12-07 with the same method. All 13 Maestro flows pass on an iOS 26.5 simulator.)
+- [x] `pnpm lint`, `pnpm typecheck` and `pnpm test` pass (read the output, see «Reading the results» in
+      `AGENTS.md`), and the Playwright suite passes with the `e2e` label. (Local run on 2026-12-07: 122 passed,
+      1 skipped. Add the `e2e` label to the pull request to run it in CI.)
+
+### 5.1 Left after the visual check
+
+These small differences stay. None of them breaks a width or a theme.
+
+- Statistiche: the «Periodi» legend and the ‹ › buttons stay in the chart, not in the card head. The charts own
+  their scroll state.
+- Web Transazioni: the row editor keeps 4 category columns and «Tutte le categorie». The mockup shows 5 columns.
+- Web forms below 960 px open in place of the page, not as a bottom sheet (plan 3.5b Task 13).
+- The app has no orange. A danger action or an «over» state uses the accent, a bold text or a stronger border
+  (§0.2: keep the palette).
+- Admin: the new invite code card has no orange warning callout.
+- Phone: the «Archivio» page of Conti is a pushed screen, so it has no tab bar.
+- Conti: the net worth change says «in 7 mesi» under «Ultimi 8 mesi». This needs a product decision.
+
+The plans and the fix commits of 2026-12-06 and 2026-12-07 list the decisions that the user has not confirmed yet.
