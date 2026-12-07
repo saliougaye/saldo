@@ -1,5 +1,7 @@
 // apps/web/src/ui/PeriodPill.tsx
-import { AppLink } from './AppLink';
+'use client';
+
+import { isPlainClick, pushUrl } from '../client/pushUrl';
 import { Icon } from './Icon';
 import { PeriodPicker, type PeriodPickerConfig } from './PeriodPicker';
 import styles from './PeriodPill.module.css';
@@ -21,7 +23,10 @@ export interface PeriodPillProps {
 
 type IntentHandlers = { onPointerEnter: () => void; onFocus: () => void };
 
-/** The ‹ period › control of the page head (mockup `.pnav`). The period lives in the URL. */
+/**
+ * The ‹ period › control of the page head (mockup `.pnav`). The period lives in the URL. A step is a real link, so
+ * it opens in a new tab; a plain click changes the URL in the browser only (spec 2026-12-07 §05).
+ */
 export function PeriodPill({
   label,
   previousHref,
@@ -64,8 +69,18 @@ function Step({
     );
   }
   return (
-    <AppLink className={styles.step} href={href} aria-label={label} scroll={false} {...intent}>
+    <a
+      className={styles.step}
+      href={href}
+      aria-label={label}
+      onClick={(event) => {
+        if (!isPlainClick(event)) return;
+        event.preventDefault();
+        pushUrl(href);
+      }}
+      {...intent}
+    >
       <Icon name={icon} size={16} />
-    </AppLink>
+    </a>
   );
 }

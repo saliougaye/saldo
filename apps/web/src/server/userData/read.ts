@@ -3,6 +3,7 @@ import {
   emptyUserData,
   entitySchemas,
   readSettings,
+  type Settings,
   USER_DATA_COLLECTIONS,
   type UserData,
 } from '@saldo/core';
@@ -66,4 +67,24 @@ export async function readUserData(db: ServerDatabase, userId: string): Promise<
   if (skipped > 0)
     log('userData', `loaded with ${skipped} rows skipped`, { user: shortId(userId) });
   return data;
+}
+
+/**
+ * Only the settings row, read with defaults as `readUserData` reads it, or null when the account has none
+ * (never onboarded, or its data was deleted). For what needs the settings and nothing else: the language,
+ * the page frame (spec 2026-12-07). One indexed row in place of the whole projection.
+ */
+export async function readUserSettings(
+  db: ServerDatabase,
+  userId: string,
+): Promise<Settings | null> {
+  const rows = await db
+    .select({ data: syncRows.data })
+    .from(syncRows)
+    .where(
+      and(eq(syncRows.userId, userId), eq(syncRows.entity, 'settings'), isNull(syncRows.deletedAt)),
+    )
+    .limit(1);
+  const row = rows[0];
+  return row === undefined ? null : readSettings(row.data);
 }

@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saldo · The page frame in the browser</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ── Tokens: @saldo/ui palettes (light / dark), Geist ─────────────────────── */
+:root {
+  --page: #E9E9E7; --bg: #FFFFFF; --surface: #FAFAF9; --raised: #F1F1EF;
+  --border: rgba(0,0,0,.08); --border-strong: rgba(0,0,0,.18);
+  --text: #171717; --text-muted: #6E6E6E; --text-faint: #9A9A9A;
+  --ok: #2E8A50; --bad: #B5584F;
+  --ok-soft: color-mix(in oklch, var(--ok) 11%, var(--bg));
+  --bad-soft: color-mix(in oklch, var(--bad) 11%, var(--bg));
+  --sans: Geist, "Inter Tight", -apple-system, BlinkMacSystemFont, sans-serif;
+  --mono: "Geist Mono", ui-monospace, Menlo, monospace;
+  --r-card: 14px; --r-sheet: 20px; --r-pill: 999px;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --shadow: 0 0 0 1px var(--border), 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.05);
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #050505; --bg: #0A0A0A; --surface: #121212; --raised: #1A1A1A;
+    --border: rgba(255,255,255,.07); --border-strong: rgba(255,255,255,.14);
+    --text: #EDEDED; --text-muted: #8C8C8C; --text-faint: #5C5C5C;
+    --ok: #5FBF7F; --bad: #D0806A;
+    --shadow: 0 0 0 1px var(--border), 0 8px 24px rgba(0,0,0,.5);
+  }
+}
+
+/* ── Base ─────────────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 24px; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 400 17px/1.6 var(--sans); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+h1, h2, h3, h4 { margin: 0; font-weight: 600; letter-spacing: -0.02em; text-wrap: balance; }
+p, li, figcaption, td { text-wrap: pretty; }
+p { margin: 0 0 14px; }
+a { color: inherit; }
+code { font-family: var(--mono); font-size: .86em; }
+:not(pre) > code { background: var(--raised); padding: 1px 6px; border-radius: 6px; white-space: nowrap; }
+:focus-visible { outline: 2px solid var(--text-muted); outline-offset: 2px; border-radius: 4px; }
+.num { font-variant-numeric: tabular-nums; }
+.skip { position: absolute; left: 12px; top: -60px; background: var(--text); color: var(--bg); padding: 8px 12px; border-radius: 8px; z-index: 10; }
+.skip:focus { top: 12px; }
+
+/* ── Shared components ────────────────────────────────────────────────────── */
+.meta { font: 500 12px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }
+.lead { color: var(--text-muted); font-size: 1.12em; max-width: 64ch; }
+.ch-num { font: 500 13px/1 var(--mono); color: var(--text-faint); letter-spacing: .04em; }
+figure { margin: 0 0 24px; background: var(--surface); border-radius: var(--r-sheet); box-shadow: var(--shadow); padding: 28px; }
+figure svg { width: 100%; height: auto; display: block; overflow: visible; }
+figcaption { font-size: 14px; color: var(--text-muted); margin-top: 16px; }
+figcaption b { color: var(--text); font-weight: 600; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 0 0 24px; }
+.card { background: var(--surface); border-radius: var(--r-card); box-shadow: var(--shadow); padding: 18px 20px; }
+.card h4 { font-size: 16px; margin-bottom: 4px; letter-spacing: -0.01em; }
+.card p { margin: 0; color: var(--text-muted); font-size: 15px; }
+.stat { font-size: 44px; font-weight: 600; letter-spacing: -0.03em; line-height: 1; margin-bottom: 10px; font-variant-numeric: tabular-nums; }
+.callout { background: var(--raised); border-radius: var(--r-card); padding: 16px 18px; margin: 0 0 18px; font-size: 16px; }
+.callout .meta { display: block; margin-bottom: 8px; }
+.callout.caution { background: var(--bad-soft); }
+.callout.caution .meta { color: var(--bad); }
+.callout p:last-child { margin: 0; }
+ol.steps { list-style: none; counter-reset: s; padding: 0; margin: 0 0 18px; }
+ol.steps li { counter-increment: s; position: relative; padding: 9px 0 9px 44px; border-bottom: 1px solid var(--border); }
+ol.steps li:last-child { border-bottom: 0; }
+ol.steps li::before { content: counter(s); position: absolute; left: 0; top: 8px; width: 28px; height: 28px; border-radius: 50%; background: var(--text); color: var(--bg); font: 600 13px/28px var(--sans); text-align: center; font-variant-numeric: tabular-nums; }
+.code { position: relative; margin: 0 0 18px; }
+.code pre { margin: 0; background: var(--raised); color: var(--text); border-radius: var(--r-card); padding: 16px 64px 16px 18px; overflow-x: auto; font: 14px/1.55 var(--mono); }
+.copy { position: absolute; top: 8px; right: 8px; width: 40px; height: 40px; border: 0; border-radius: 10px; background: var(--bg); color: var(--text-muted); box-shadow: 0 0 0 1px var(--border); cursor: pointer; display: grid; place-items: center; transition-property: scale, color; transition-duration: 160ms; transition-timing-function: ease-out; }
+.copy:active { scale: 0.96; }
+@media (hover: hover) and (pointer: fine) { .copy:hover { color: var(--text); } }
+.copy svg { grid-area: 1 / 1; width: 18px; height: 18px; transition-property: opacity, scale, filter; transition-duration: 200ms; transition-timing-function: cubic-bezier(0.2, 0, 0, 1); }
+.copy .i-check { opacity: 0; scale: .25; filter: blur(4px); color: var(--ok); }
+.copy.done .i-copy { opacity: 0; scale: .25; filter: blur(4px); }
+.copy.done .i-check { opacity: 1; scale: 1; filter: blur(0); }
+.tablewrap { overflow-x: auto; margin: 0 0 24px; border-radius: var(--r-card); box-shadow: var(--shadow); background: var(--surface); }
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th, td { text-align: left; padding: 11px 16px; vertical-align: top; border-bottom: 1px solid var(--border); }
+th { font: 500 12px/1.2 var(--mono); letter-spacing: .05em; text-transform: uppercase; color: var(--text-muted); background: var(--raised); }
+tr:last-child td { border-bottom: 0; }
+td:first-child { font-weight: 500; white-space: nowrap; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 12px; }
+.chip { font: 13px/1 var(--mono); padding: 7px 10px; border-radius: 8px; background: var(--raised); color: var(--text); }
+.split2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0 0 24px; }
+.split2 > .card { padding: 22px; }
+.json { margin: 0; font: 13.5px/1.6 var(--mono); white-space: pre; overflow-x: auto; color: var(--text); }
+.json .k { color: var(--text-muted); } .json .s { color: var(--ok); }
+
+/* Screen illustrations (shipped English strings, Saldo tokens) */
+.stage { background: var(--page); border-radius: var(--r-sheet); padding: 36px 20px; display: grid; place-items: center; margin: 0 0 24px; }
+.screen { width: 380px; max-width: 100%; background: var(--bg); border-radius: 28px; box-shadow: var(--shadow), 0 24px 60px rgba(0,0,0,.12); padding: 24px 20px; font-size: 14px; line-height: 1.45; }
+.screen .brandline { font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px; margin-bottom: 18px; }
+.screen .brandline i { width: 22px; height: 22px; border-radius: 7px; background: var(--text); display: inline-block; }
+.screen h5 { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; margin: 0 0 14px; }
+.screen .sub { color: var(--text-muted); font-size: 13px; }
+.screen .lbl { font-weight: 600; margin: 16px 0 6px; display: flex; justify-content: space-between; }
+.screen .lbl span { color: var(--text-faint); font-weight: 400; font-variant-numeric: tabular-nums; }
+.screen .field { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: var(--raised); border-radius: 10px; padding: 9px 10px; font: 12px var(--mono); margin: 8px 0 10px; overflow: hidden; white-space: nowrap; }
+.screen .field span { overflow: hidden; text-overflow: ellipsis; }
+.screen .field b { font: 600 12px var(--sans); }
+.screen .seg { display: flex; gap: 4px; background: var(--raised); padding: 3px; border-radius: 10px; font-size: 12px; margin-bottom: 8px; }
+.screen .seg span { flex: 1; text-align: center; padding: 6px 4px; border-radius: 8px; color: var(--text-muted); }
+.screen .seg span.on { background: var(--bg); color: var(--text); box-shadow: 0 0 0 1px var(--border); }
+.screen .row { display: flex; gap: 12px; align-items: center; padding: 11px 0; border-top: 1px solid var(--border); }
+.screen .row .grow { flex: 1; min-width: 0; }
+.screen .tile { width: 36px; height: 36px; border-radius: 10px; background: var(--raised); display: grid; place-items: center; font-weight: 600; flex: none; }
+.screen .pill { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: var(--r-pill); background: var(--raised); margin: 3px 4px 0 0; }
+.screen .muted { color: var(--text-muted); font-size: 12px; }
+.screen .clientcard { display: flex; gap: 12px; align-items: center; background: var(--surface); box-shadow: 0 0 0 1px var(--border); border-radius: 14px; padding: 12px; }
+.screen .fresh { background: var(--raised); border-radius: 10px; padding: 10px 12px; font-size: 12px; margin: 10px 0 4px; }
+.screen .fresh b { display: block; font-size: 12px; }
+.screen .scope { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid var(--border); }
+.screen .scope .bx { width: 18px; height: 18px; border-radius: 5px; background: var(--text); color: var(--bg); display: grid; place-items: center; font-size: 11px; flex: none; margin-top: 2px; }
+.screen .scope small { display: block; color: var(--text-muted); font-size: 12px; }
+.screen .btn { display: block; text-align: center; border-radius: 12px; padding: 11px; font-weight: 600; margin-top: 8px; background: var(--raised); }
+.screen .btn.p { background: var(--text); color: var(--bg); }
+.stage-cap { font-size: 13px; color: var(--text-muted); margin: 14px 0 0; text-align: center; }
+
+/* SVG vocabulary */
+svg text { font-family: var(--sans); fill: var(--text); }
+svg .tm { fill: var(--text-muted); } svg .tf { fill: var(--text-faint); } svg .ti { fill: var(--bg); }
+svg .tok { fill: var(--ok); } svg .tbad { fill: var(--bad); }
+svg .b { font-weight: 600; } svg .mono { font-family: var(--mono); }
+svg .bx { fill: var(--bg); stroke: var(--border-strong); stroke-width: 1.5; }
+svg .bx-r { fill: var(--raised); }
+svg .bx-ink { fill: var(--text); }
+svg .bx-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 1.5; }
+svg .bx-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 1.5; }
+svg .bx-dash { fill: none; stroke: var(--border-strong); stroke-width: 1.5; stroke-dasharray: 6 5; }
+svg .ln { stroke: var(--text-muted); stroke-width: 2; fill: none; }
+svg .ln-ink { stroke: var(--text); stroke-width: 2.5; fill: none; }
+svg .ln-ok { stroke: var(--ok); stroke-width: 2.5; fill: none; }
+svg .ln-bad { stroke: var(--bad); stroke-width: 2; fill: none; }
+svg .dash { stroke-dasharray: 6 5; }
+svg .lane { stroke: var(--border-strong); stroke-width: 1.5; stroke-dasharray: 3 6; }
+svg .ah { fill: var(--text-muted); } svg .ah-ink { fill: var(--text); } svg .ah-ok { fill: var(--ok); } svg .ah-bad { fill: var(--bad); }
+svg .ico { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Reveal: infrequent, once per figure, explanatory */
+.js .rv { opacity: 0; translate: 0 14px; transition-property: opacity, translate; transition-duration: 600ms; transition-timing-function: var(--ease-out); }
+.js .rv.in { opacity: 1; translate: 0 0; }
+.js .rv.now { transition: none; }
+@media (prefers-reduced-motion: reduce) { .js .rv { translate: none; transition-property: opacity; transition-duration: 200ms; } }
+
+/* ── Header & footer (shared bones) ───────────────────────────────────────── */
+.hero h1 { font-size: clamp(40px, 6vw, 64px); line-height: 1.02; letter-spacing: -0.035em; }
+.hero p { color: var(--text-muted); font-size: clamp(18px, 2vw, 21px); max-width: 52ch; margin: 18px 0 0; }
+.hero .meta { margin-bottom: 22px; display: block; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 28px; font-size: 14px; color: var(--text-muted); }
+.facts b { color: var(--text); font-weight: 500; }
+footer { color: var(--text-faint); font-size: 13px; padding: 48px 24px 120px; text-align: center; }
+
+/* ── Layout: sidebar contents, one reading column ─────────────────────── */
+body { font-size: 16px; }
+.shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); max-width: 1180px; margin: 0 auto; }
+.toc { display: block; position: sticky; top: 0; align-self: start; height: 100dvh; overflow-y: auto; padding: 32px 20px 32px 24px; border-right: 1px solid var(--border); }
+.toc .meta { margin-bottom: 16px; display: block; }
+.toc ol { list-style: none; margin: 0; padding: 0; }
+.toc a { display: flex; gap: 10px; align-items: baseline; padding: 7px 10px; margin: 0 -10px; border-radius: 8px; text-decoration: none; color: var(--text-muted); font-size: 14px; transition-property: background-color, color; transition-duration: 150ms; transition-timing-function: ease; }
+.toc a span { font: 12px var(--mono); color: var(--text-faint); min-width: 18px; }
+@media (hover: hover) and (pointer: fine) { .toc a:hover { color: var(--text); } }
+.toc a[aria-current="location"] { background: var(--raised); color: var(--text); }
+main { padding: 40px 48px 0; min-width: 0; max-width: 900px; }
+.hero { padding: 24px 0 40px; border-bottom: 1px solid var(--border); margin-bottom: 8px; }
+.hero h1 { font-size: clamp(36px, 4.6vw, 52px); }
+.ch { padding: 48px 0 24px; border-bottom: 1px solid var(--border); }
+.ch-head { display: grid; grid-template-columns: 44px 1fr; align-items: baseline; margin-bottom: 18px; }
+.ch-head h2 { font-size: 28px; }
+.ch-head .lead { grid-column: 2; margin-top: 8px; font-size: 17px; }
+.prose, .visual { padding-left: 44px; }
+figure { padding: 22px; }
+@media (max-width: 900px) {
+  .shell { display: block; }
+  .toc { position: sticky; top: 0; z-index: 3; height: auto; padding: 8px 16px; border-right: 0; border-bottom: 1px solid var(--border); background: color-mix(in oklch, var(--bg) 92%, transparent); backdrop-filter: blur(10px); overflow-x: auto; }
+  .toc .meta { display: none; }
+  .toc ol { display: flex; gap: 2px; width: max-content; }
+  .toc a { margin: 0; white-space: nowrap; }
+  main { padding: 24px 16px 0; }
+  .prose, .visual { padding-left: 0; }
+  .ch-head { grid-template-columns: 34px 1fr; }
+  html { scroll-padding-top: 64px; }
+}
+
+@media (max-width: 640px) {
+  figure { padding: 16px; }
+  .split2 { grid-template-columns: 1fr; }
+}
+
+
+
+/* Screen illustration: Home while its sections stream */
+.screen.wide { width: 560px; }
+.screen .grid2 { display: grid; grid-template-columns: 180px 1fr; gap: 12px; }
+.screen .box { background: var(--surface); box-shadow: 0 0 0 1px var(--border); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+.screen .big { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.screen .sk { display: block; height: 10px; border-radius: 6px; background: var(--raised); margin: 8px 0; }
+.screen .sk.w60 { width: 60%; } .screen .sk.w40 { width: 40%; } .screen .sk.w80 { width: 80%; }
+.screen .sk.tall { height: 64px; }
+.screen .head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; }
+.screen .status { font-size: 12px; color: var(--text-muted); }
+.screen .txr { display: flex; justify-content: space-between; padding: 7px 0; border-top: 1px solid var(--border); font-size: 13px; }
+@media (max-width: 640px) { .screen .grid2 { grid-template-columns: 1fr; } td:first-child { white-space: normal; } td code { white-space: normal; overflow-wrap: anywhere; } th, td { padding: 10px 12px; } }
+.stage > div { min-width: 0; max-width: 100%; }
+.visual .prose { padding-left: 0; }
+</style>
+<script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+
+<!-- Shared SVG markers -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker>
+    <marker id="ah-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ink" d="M0,0 L10,5 L0,10 z"/></marker>
+    <marker id="ah-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ok" d="M0,0 L10,5 L0,10 z"/></marker>
+    <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0,0 L10,5 L0,10 z"/></marker>
+  </defs>
+</svg>
+
+<div class="shell">
+<nav class="toc" aria-label="Contents">
+  <span class="meta">Contents</span>
+  <ol>
+    <li><a href="#what"><span>01</span>What changes</a></li>
+    <li><a href="#nav"><span>02</span>A navigation</a></li>
+    <li><a href="#frame"><span>03</span>The frame in the browser</a></li>
+    <li><a href="#first"><span>04</span>The first load</a></li>
+    <li><a href="#links"><span>05</span>Period and links</a></li>
+    <li><a href="#tests"><span>06</span>Tests and measures</a></li>
+    <li><a href="#words"><span>07</span>Words</a></li>
+  </ol>
+</nav>
+
+<main id="content">
+
+<header class="hero">
+  <div>
+    <span class="meta">Saldo · Web app · Navigation · Spec</span>
+    <h1>The page frame in the browser</h1>
+    <p>A click on a tab or on ‹ › changes the screen at once. The browser draws the page frame. The server sends only the data, and a section shows a skeleton only when the cache has no data for it.</p>
+  </div>
+  <div class="facts">
+    <span><b>Language</b> Simplified Technical English (ASD-STE100)</span>
+    <span><b>Changes</b> <code>2026-11-19-web-client-trpc.html</code> §01 decision 2 and §04 «Later navigations»</span>
+    <span><b>Mockup</b> <code>docs/design/redesign-v2/navigazione.html</code>, variant «Cornice nel client»</span>
+    <span><b>Date</b> 2026-12-07</span>
+  </div>
+</header>
+
+<!-- 01 -->
+<section class="ch" id="what" aria-labelledby="h-what">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">01</span>
+      <h2 id="h-what">What changes</h2>
+      <p class="lead">Today each click waits for the server to draw the next page frame. After this spec, the browser draws it.</p>
+    </div>
+    <div class="prose">
+      <p>The tRPC spec moved the data to client islands. The page frame stayed on the server: the title, the period, «today» and the currency. Each page called <code>readFrame</code>, and <code>readFrame</code> read all the <code>sync_rows</code> of the user. Thus a click on a tab waited for one server round trip before the screen changed, also when the cache already held all the data.</p>
+      <p>This spec makes these decisions. On the topic of navigation, they replace the tRPC spec.</p>
+      <ol class="steps">
+        <li>The <b>app layout</b> reads the user's settings one time, on the first load. It gives them to the browser as the <b>frame seed</b>.</li>
+        <li>The browser calculates the <b>page frame</b> from the seed and the URL: the period, «today», the labels of ‹ ›. It uses the same pure functions as the server.</li>
+        <li>The <code>page.tsx</code> of Home, Transactions, Statistics and Accounts <b>does not wait for data</b>. It reads only the language, for the messages, and it sends an account without settings to <code>/onboarding</code>.</li>
+        <li>The <b>sections read their data in the browser only</b>. The server render draws their skeletons.</li>
+        <li>‹ › and the ← → keys change the period with <code>history.pushState</code>. The server does not draw the page again.</li>
+        <li>The links of the top bar and of the tab bar <b>prefetch the whole page</b> (<code>prefetch={true}</code>). The page is small now, so the prefetch is cheap.</li>
+      </ol>
+      <div class="callout"><span class="meta">Not in this spec</span><p>A browser store (local-first). The Profile and Admin pages: they keep <code>readFrame</code> and the server prefetch. <code>readFrame</code> reads only the settings row now.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 02 -->
+<section class="ch" id="nav" aria-labelledby="h-nav">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">02</span>
+      <h2 id="h-nav">A navigation</h2>
+      <p class="lead">A click on a tab changes the screen without a request to the server.</p>
+    </div>
+    <div class="prose">
+      <p>The page payload was prefetched when the link came into view. The browser shows the new page from that payload. The page draws its frame from the seed and the URL. Each section shows its data from the cache at once, or its skeleton while its query runs.</p>
+      <p>A section with old data shows the old data and refreshes behind it, as before (<code>staleTime</code> 30 seconds).</p>
+    </div>
+  </div>
+  <div class="visual">
+    <figure class="rv">
+      <svg viewBox="0 0 1040 520" role="img" aria-labelledby="f1t">
+        <title id="f1t">A click on Transactions, before and after. Before: the browser sends a request for the page, the server reads the session and all the rows of the user, draws the frame, and sends it back; only then the screen changes. After: the page was prefetched; the browser draws the frame at once and asks only for the data that the cache does not have.</title>
+        <text x="20" y="34" class="meta tm" font-size="14">BEFORE</text>
+        <rect class="bx-ink" x="20" y="54" width="170" height="44" rx="22"/><text x="105" y="82" text-anchor="middle" class="ti b" font-size="16">Click</text>
+        <line class="ln" x1="190" y1="76" x2="246" y2="76" marker-end="url(#ah)"/>
+        <rect class="bx" x="250" y="54" width="230" height="44" rx="12"/><text x="365" y="82" text-anchor="middle" class="mono" font-size="14">GET /transactions</text>
+        <line class="ln" x1="480" y1="76" x2="526" y2="76" marker-end="url(#ah)"/>
+        <rect class="bx-bad" x="530" y="40" width="250" height="72" rx="12"/><text x="655" y="70" text-anchor="middle" class="b" font-size="15">readFrame</text><text x="655" y="94" text-anchor="middle" class="tm" font-size="13">session · all sync_rows</text>
+        <line class="ln" x1="780" y1="76" x2="826" y2="76" marker-end="url(#ah)"/>
+        <rect class="bx" x="830" y="54" width="190" height="44" rx="12"/><text x="925" y="82" text-anchor="middle" class="b" font-size="15">Screen changes</text>
+        <text x="655" y="150" text-anchor="middle" class="tm" font-size="14">the old page stays on screen for a full round trip</text>
+
+        <line class="lane" x1="20" y1="200" x2="1020" y2="200"/>
+
+        <text x="20" y="250" class="meta tm" font-size="14">AFTER</text>
+        <rect class="bx-r" x="20" y="270" width="300" height="60" rx="12"/><text x="170" y="296" text-anchor="middle" class="b" font-size="15">Prefetched page</text><text x="170" y="318" text-anchor="middle" class="tm" font-size="13">when the link comes into view</text>
+        <rect class="bx-ink" x="20" y="370" width="170" height="44" rx="22"/><text x="105" y="398" text-anchor="middle" class="ti b" font-size="16">Click</text>
+        <line class="ln-ok" x1="190" y1="392" x2="246" y2="392" marker-end="url(#ah-ok)"/>
+        <rect class="bx-ok" x="250" y="362" width="260" height="60" rx="12"/><text x="380" y="388" text-anchor="middle" class="b" font-size="15">Frame in the browser</text><text x="380" y="410" text-anchor="middle" class="tm" font-size="13">seed + URL · no request</text>
+        <line class="ln-ok" x1="510" y1="392" x2="556" y2="392" marker-end="url(#ah-ok)"/>
+        <rect class="bx-ok" x="560" y="362" width="200" height="60" rx="12"/><text x="660" y="398" text-anchor="middle" class="b" font-size="15">Screen changes</text>
+        <path class="ln dash" d="M660,422 L660,470 L830,470" marker-end="url(#ah)"/>
+        <rect class="bx" x="834" y="440" width="186" height="60" rx="12"/><text x="927" y="466" text-anchor="middle" class="mono" font-size="13">/api/trpc</text><text x="927" y="488" text-anchor="middle" class="tm" font-size="13">only data not in cache</text>
+        <path class="ln dash" d="M170,330 L170,366" marker-end="url(#ah)"/>
+      </svg>
+      <figcaption><b>Figure 1.</b> Red: the wait that this spec removes. Green: what happens in the browser now.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 03 -->
+<section class="ch" id="frame" aria-labelledby="h-frame">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">03</span>
+      <h2 id="h-frame">The frame in the browser</h2>
+      <p class="lead">The seed holds the settings. The URL holds the period. «Today» comes from the clock of the browser, in the user's time zone.</p>
+    </div>
+    <div class="prose">
+      <p>The app layout (<code>app/(app)/layout.tsx</code>) reads the settings row with <code>loadSettings</code>. It does not read the other rows. It puts the seed in <code>FrameProvider</code> (<code>src/client/frame.tsx</code>). A layout does not render again on a navigation, so the server reads the settings one time for each visit.</p>
+      <p><code>useFrame()</code> gives the seed and «today». «Today» is <code>todayFor(timeZone, now)</code>, the function that the server uses (§17.1.5). Each page calculates its period with <code>periodFromParam</code> and the <code>p</code> parameter of <code>useSearchParams()</code>.</p>
+    </div>
+  </div>
+  <div class="visual">
+    <div class="tablewrap rv">
+      <table>
+        <thead><tr><th scope="col">Value</th><th scope="col">Source</th><th scope="col">Changes when</th></tr></thead>
+        <tbody>
+          <tr><td>Period definition, currency, time zone</td><td>Seed (settings row)</td><td>A save in Preferences: <code>router.refresh()</code> reads the layout again</td></tr>
+          <tr><td>Language</td><td>Seed, and each <code>page.tsx</code> for its messages</td><td>A save in Preferences: <code>router.refresh()</code>, as today</td></tr>
+          <tr><td>Today</td><td><code>todayFor</code> in the browser</td><td>Each render</td></tr>
+          <tr><td>Period</td><td><code>?p=</code> in the URL</td><td>‹ ›, the ← → keys, a bar of the periods chart</td></tr>
+          <tr><td>Forecast reach (Statistics)</td><td><code>stats.reach</code> query</td><td>Like any query: 30 seconds, focus, a finance write</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="prose">
+      <p>A settings change on the phone shows on the web after the next full load. Before this spec, it showed after the next click. Until that load, the frame keeps the old period settings, but the server reads the new ones. The label of the period and the range of its data can then disagree.</p>
+      <p>«Today» comes from the clock of the browser, in the zone of the seed. Near midnight, or with a wrong clock, it can differ from the server's «today». React then draws the frame again in the browser after hydration. We accept this risk.</p>
+      <p>Statistics can go past the current period, up to the forecast periods. The page does not know how many forecast periods exist until <code>stats.reach</code> answers. Until then, › stays off on the current period, and a <code>?p=</code> up to <code>FORECAST_PERIODS</code> ahead of today is kept.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 04 -->
+<section class="ch" id="first" aria-labelledby="h-first">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">04</span>
+      <h2 id="h-first">The first load</h2>
+      <p class="lead">The server draws the frame and the skeletons. The browser asks for the data after hydration.</p>
+    </div>
+    <div class="prose">
+      <p>A page of this spec wraps its view in <code>&lt;BrowserSections&gt;</code>. Inside it, <code>AsyncSection</code> renders its skeleton on the server and during hydration. After hydration it renders its island, and the island starts its query.</p>
+      <p>Some sections are nested: a section mounts only when the section around it has its data. So each <code>…Route</code> starts all the queries of its page in one effect after hydration, as the server prefetch did before. TanStack Query sends a query only once, so a section that starts the same query waits for that request.</p>
+      <p>Thus the server render never calls <code>/api/trpc</code> through the client link, which has no cookie there. A section that mounts after hydration (a later navigation) renders its island at once. Then the cache decides: data, or the skeleton.</p>
+      <p>The first load costs one request more than before: the data starts after the JavaScript loads. A later navigation costs no request for the frame. The app has one first load for each visit and many navigations.</p>
+    </div>
+  </div>
+  <div class="visual">
+    <div class="stage rv">
+      <div>
+        <div class="screen wide" role="img" aria-label="Illustration of Home on the first load. The title Home, the period and «day 7 of 31» show at once. The card Left to spend, the calendar and the list show skeletons.">
+          <div class="head"><h5 style="margin:0">Home <span class="status">· Dec 1 – Dec 31 · day 7 of 31</span></h5></div>
+          <div class="grid2">
+            <div>
+              <div class="box"><div class="muted">Left to spend</div><span class="sk w60 tall" style="height:28px"></span><span class="sk w80"></span></div>
+              <div class="box"><span class="sk w40"></span><span class="sk tall"></span></div>
+            </div>
+            <div>
+              <div class="box"><div class="txr" style="border-top:0"><span class="muted">Add an expense…</span></div><span class="sk w80"></span><span class="sk w60"></span><span class="sk w80"></span></div>
+              <div class="box"><div class="muted">Upcoming</div><span class="sk w40"></span></div>
+            </div>
+          </div>
+        </div>
+        <p class="stage-cap">The frame is real at once. Each section fills when its query answers.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 05 -->
+<section class="ch" id="links" aria-labelledby="h-links">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">05</span>
+      <h2 id="h-links">Period and links</h2>
+      <p class="lead">A change of period stays in the browser. A change of tab uses the prefetched page.</p>
+    </div>
+    <div class="prose">
+      <ul>
+        <li><b>‹ ›</b> stay links with an <code>href</code>, so a person can open a period in a new tab. A plain click calls <code>pushUrl(href)</code> (<code>src/client/pushUrl.ts</code>), which calls <code>history.pushState</code>. Next.js updates <code>useSearchParams()</code>, and the page draws the new period. Back goes to the period before.</li>
+        <li>A click with a modifier key (⌘, Ctrl, Shift, Alt) or with the middle button keeps the default of the browser.</li>
+        <li>The <b>← → keys</b> of Statistics, a bar of its periods chart, and a period or «Oggi» in the period picker also call <code>pushUrl</code>.</li>
+        <li>The hover prefetch of ‹ › stays: it starts the queries of the period before or after.</li>
+        <li><b>NavLink</b> (top bar and tab bar) uses <code>prefetch={true}</code>. Next.js keeps a full prefetch for five minutes (<code>staleTimes.static</code>). The payload holds no data, so a write does not make it old.</li>
+        <li>The state inside a page (filters, the open row, the open account) already uses <code>history.replaceState</code>. It does not change.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 06 -->
+<section class="ch" id="tests" aria-labelledby="h-tests">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">06</span>
+      <h2 id="h-tests">Tests and measures</h2>
+      <p class="lead">An end-to-end test guards the navigation. <code>measure:nav</code> gives the numbers before and after.</p>
+    </div>
+    <div class="prose">
+      <ul>
+        <li><b>End-to-end</b> (<code>e2e/navigation.spec.ts</code>): a click on a tab and a click on ‹ › send no request for a page payload; Back shows the period before; a reload of <code>?p=</code> shows the same period.</li>
+        <li><b>Unit</b>: <code>readPageLocale</code> sends an account without settings to <code>/onboarding</code> (a security guard of the first run). <code>loadSettings</code> reads the settings row only, against PGlite.</li>
+        <li><b>Measure</b>: run <code>pnpm --filter web measure:nav</code> against <code>next build &amp;&amp; next start</code>, before and after. The plan records the numbers.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 07 -->
+<section class="ch" id="words" aria-labelledby="h-words">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">07</span>
+      <h2 id="h-words">Words</h2>
+      <p class="lead">The meaning of the special words in this document.</p>
+    </div>
+  </div>
+  <div class="visual">
+    <div class="tablewrap rv">
+      <table>
+        <thead><tr><th scope="col">Word</th><th scope="col">Meaning</th></tr></thead>
+        <tbody>
+          <tr><td>Page frame</td><td>What a page shows before its data: the title, the period, ‹ ›, «day 7 of 31».</td></tr>
+          <tr><td>Frame seed</td><td>The settings that the browser needs to calculate the page frame: the period definition, the currency, the time zone and the language.</td></tr>
+          <tr><td>Page payload</td><td>The React Server Components data that Next.js sends for a page on a navigation.</td></tr>
+          <tr><td>Section</td><td>A part of a page that loads alone, with its own skeleton and its own error state (tRPC spec).</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+</main>
+</div>
+
+<footer>Saldo · spec · the page frame in the browser</footer>
+
+<script>
+(function () {
+  var reveals = Array.prototype.slice.call(document.querySelectorAll('.rv'));
+  var sections = Array.prototype.slice.call(document.querySelectorAll('section.ch'));
+  var links = {};
+  document.querySelectorAll('.toc a').forEach(function (a) { links[a.getAttribute('href').slice(1)] = a; });
+
+  function showAll() { reveals.forEach(function (el) { el.classList.add('now', 'in'); }); }
+
+  var ticking = false;
+  function onScroll() {
+    if (ticking) return; ticking = true;
+    requestAnimationFrame(function () {
+      ticking = false;
+      var line = innerHeight * 0.3, current = sections[0].id;
+      sections.forEach(function (s) { if (s.getBoundingClientRect().top <= line) current = s.id; });
+      Object.keys(links).forEach(function (id) {
+        if (id === current) links[id].setAttribute('aria-current', 'location'); else links[id].removeAttribute('aria-current');
+      });
+    });
+  }
+
+  // Reveal each figure once. Those on screen at load appear without motion.
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } });
+    }, { rootMargin: '0px 0px -8% 0px' });
+    reveals.forEach(function (el) {
+      if (el.getBoundingClientRect().top < innerHeight) el.classList.add('now', 'in');
+      else io.observe(el);
+    });
+  } else { showAll(); }
+
+  addEventListener('scroll', onScroll, { passive: true });
+  addEventListener('resize', onScroll);
+
+  onScroll();
+})();
+</script>
+</body>
+</html>

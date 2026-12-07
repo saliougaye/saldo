@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { syncRows } from '../db/schema';
 import { createTestDatabase, type TestDatabase } from '../test/harness';
 import { createTestSession } from '../test/session';
-import { readUserData } from './read';
+import { readUserData, readUserSettings } from './read';
 
 let harness: TestDatabase;
 let seq = 0;
@@ -74,5 +74,22 @@ describe('readUserData', () => {
       currency: 'EUR',
       timeZone: 'Europe/Rome',
     });
+  });
+});
+
+describe('readUserSettings', () => {
+  it('reads the settings row of this user only, and null once it is deleted', async () => {
+    const ada = await createTestSession(harness.db, 'Ada');
+    const bob = await createTestSession(harness.db, 'Bob');
+    await seedRow(ada.userId, 'settings', 'settings', settings);
+    await seedRow(ada.userId, 'tag', 'tag-ok', tag('tag-ok', 'Buono'));
+
+    expect(await readUserSettings(harness.db, ada.userId)).toMatchObject({ currency: 'EUR' });
+    expect(await readUserSettings(harness.db, bob.userId)).toBeNull();
+
+    await harness.reset();
+    const carla = await createTestSession(harness.db, 'Carla');
+    await seedRow(carla.userId, 'settings', 'settings', settings, new Date());
+    expect(await readUserSettings(harness.db, carla.userId)).toBeNull();
   });
 });

@@ -50,6 +50,13 @@ export const statsRouter = router({
   tags: userProcedure
     .input(periodInput)
     .query(async ({ ctx, input }) => statsTags(await statsScope(ctx, input.period))),
+  /**
+   * How many periods past the current one ‹ › may reach: the forecast periods. The page draws its frame in the
+   * browser and needs it for its period (spec 2026-12-07 §03).
+   */
+  reach: userProcedure.query(
+    async ({ ctx }) => (await statsScope(ctx, undefined)).forecast?.length ?? 0,
+  ),
   forecast: userProcedure
     .input(periodInput)
     .query(async ({ ctx, input }) => statsForecast(await statsScope(ctx, input.period))),

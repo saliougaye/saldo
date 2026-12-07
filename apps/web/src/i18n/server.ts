@@ -1,7 +1,7 @@
 import { readSettings } from '@saldo/core';
 import { type AppLocale, catalogs, makeTranslator, type Translate } from '@saldo/i18n';
 import { headers } from 'next/headers';
-import { loadUserData } from '../server/userData/load';
+import { loadSettings } from '../server/userData/load';
 import { webLocale } from './locale';
 
 export interface WebI18n {
@@ -23,10 +23,9 @@ export async function publicI18n(): Promise<WebI18n> {
 
 /**
  * A signed-in page: the synced `settings.language`, which is the same preference the phone reads,
- * and the browser's order while it is `system`. One `loadUserData` per request, shared by `cache()`.
+ * and the browser's order while it is `system`. One `loadSettings` per request, shared by `cache()`.
  */
 export async function userI18n(userId: string): Promise<WebI18n> {
-  const data = await loadUserData(userId);
-  const settings = readSettings(data.settings);
+  const settings = readSettings(await loadSettings(userId));
   return forLocale(webLocale(settings.language, (await headers()).get('accept-language')));
 }

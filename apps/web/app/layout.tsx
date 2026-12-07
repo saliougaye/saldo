@@ -7,7 +7,7 @@ import type { ReactNode } from 'react';
 import { publicI18n, userI18n } from '../src/i18n/server';
 import { RegisterServiceWorker } from '../src/pwa/RegisterServiceWorker';
 import { currentUser } from '../src/server/auth/currentUser';
-import { loadUserData } from '../src/server/userData/load';
+import { loadSettings } from '../src/server/userData/load';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -50,7 +50,7 @@ interface DocumentAttributes {
  * The locale belongs here because `lang` is the whole document's, and a page whose text is Italian
  * must not tell a screen reader it is English.
  *
- * `currentUser` and `loadUserData` are both `cache()`d, and `userI18n` reads the same load, so a
+ * `currentUser` and `loadSettings` are both `cache()`d, and `userI18n` reads the same settings, so a
  * signed-in request answers both of these without a query the `(app)` layout was not making anyway.
  * This decides the two attributes only: the pages and the `(app)` layout call `userI18n` for their
  * own strings, and share it through the same cache.
@@ -58,8 +58,8 @@ interface DocumentAttributes {
 async function documentAttributes(): Promise<DocumentAttributes> {
   const user = await currentUser();
   if (user === null) return { locale: (await publicI18n()).locale, theme: undefined };
-  const [{ locale }, data] = await Promise.all([userI18n(user.id), loadUserData(user.id)]);
-  const { theme } = readSettings(data.settings);
+  const [{ locale }, settings] = await Promise.all([userI18n(user.id), loadSettings(user.id)]);
+  const { theme } = readSettings(settings);
   return { locale, theme: theme === 'system' ? undefined : theme };
 }
 

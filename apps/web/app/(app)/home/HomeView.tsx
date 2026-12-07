@@ -49,7 +49,7 @@ const PHONE_QUERY = '(max-width: 759px)';
 type Trpc = ReturnType<typeof useTRPC>;
 
 /** The period queries of Home, for the period a ‹ › would show (tRPC spec §04). */
-function prefetchPeriod(trpc: Trpc, client: QueryClient, start: LocalDate | null): void {
+export function prefetchPeriod(trpc: Trpc, client: QueryClient, start: LocalDate | null): void {
   if (start === null) return;
   const input = { period: start };
   void client.prefetchQuery(trpc.home.remaining.queryOptions(input));

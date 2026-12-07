@@ -8,6 +8,19 @@ import { useTRPC } from '../../../../src/client/trpc';
 import { reasonOf } from '../../../../src/features/transactions/useTransactionForm';
 import type { SettingInput, SettingWriteError } from '../../../../src/server/write/settings';
 
+/**
+ * The settings that the layouts read: the root layout sets `lang` and `data-theme`, and the app layout gives the
+ * page frame its seed (spec 2026-12-07 §03). A save of one of them reads the layouts again.
+ */
+const LAYOUT_KEYS: ReadonlySet<SettingInput['key']> = new Set([
+  'language',
+  'theme',
+  'currency',
+  'periodKind',
+  'cycleStartDay',
+  'timeZone',
+]);
+
 /** `web.preferences.error_<error>` for every reason the save can give, and a failure without one. */
 export type SettingErrors = Record<SettingWriteError | 'unexpected', string>;
 
@@ -16,8 +29,7 @@ export const SettingErrorsContext = createContext<SettingErrors | null>(null);
 
 /**
  * Save on tap, as the phone (B7). The choice shows at once; the write follows. A refused save says why and the
- * control goes back to the stored value. Language and theme refresh the page after the save: the root layout sets
- * `lang` and `data-theme`.
+ * control goes back to the stored value. A setting that a layout reads refreshes the page after the save.
  */
 export function useSaveSetting<T>(value: T) {
   const errors = useContext(SettingErrorsContext);
@@ -39,7 +51,7 @@ export function useSaveSetting<T>(value: T) {
       onSuccess: async () => {
         onSaved?.();
         await invalidate.preferences();
-        if (input.key === 'language' || input.key === 'theme') router.refresh();
+        if (LAYOUT_KEYS.has(input.key)) router.refresh();
       },
       onError: (failure) => {
         setOverride(null);

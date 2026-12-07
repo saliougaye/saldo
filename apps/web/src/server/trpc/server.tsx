@@ -16,8 +16,8 @@ import { appRouter } from './router';
 
 /** One query client and one context for each server render: the prefetches of a page share them. */
 export const getQueryClient = cache(() => makeQueryClient());
-// The prefetches of a render read the user's data through the same `cache()`d load as the layout and
-// `readFrame`: one render, one read of `sync_rows`.
+// The prefetches of a render read the user's data through one `cache()`d load: one render, one read of
+// `sync_rows`.
 const getContext = cache(async () =>
   createContext({ headers: await headers(), load: (_db, userId) => loadUserData(userId) }),
 );

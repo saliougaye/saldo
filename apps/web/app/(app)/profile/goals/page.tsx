@@ -33,7 +33,6 @@ export default async function ProfileGoalsPage({
   }
   const goalParam = params.g;
   if (goalParam !== undefined && goalParam !== '') {
-    // The `cache()`d load that `readFrame` already made.
     const data = await loadUserData((await requireWebUser()).id);
     const open = goalViews(data.accounts, data.transactions, today, def).some(
       (item) => item.account.id === goalParam,

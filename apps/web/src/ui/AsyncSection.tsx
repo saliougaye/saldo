@@ -1,7 +1,14 @@
 'use client';
 
 import { QueryErrorResetBoundary } from '@tanstack/react-query';
-import { Component, type ReactNode, Suspense } from 'react';
+import {
+  Component,
+  createContext,
+  type ReactNode,
+  Suspense,
+  useContext,
+  useSyncExternalStore,
+} from 'react';
 import styles from './AsyncSection.module.css';
 
 interface BoundaryProps {
@@ -27,6 +34,31 @@ class SectionBoundary extends Component<BoundaryProps, { failed: boolean }> {
   }
 }
 
+/** Inside it, the sections read their data in the browser only (spec 2026-12-07 §04). */
+const BrowserOnlyContext = createContext(false);
+
+/**
+ * Wraps the view of a page that draws its frame in the browser. The page has no server prefetch, so a section
+ * must not run its query during the server render: the client link has no cookie there.
+ */
+export function BrowserSections({ children }: { children: ReactNode }) {
+  return <BrowserOnlyContext value={true}>{children}</BrowserOnlyContext>;
+}
+
+const noSubscription = () => () => {};
+
+/**
+ * `false` on the server and during hydration, `true` after. A section that mounts after hydration (a later
+ * navigation) reads `true` on its first render, so it shows the cached data at once.
+ */
+function useHydrated(): boolean {
+  return useSyncExternalStore(
+    noSubscription,
+    () => true,
+    () => false,
+  );
+}
+
 export interface AsyncSectionStrings {
   sectionError: string;
   retry: string;
@@ -47,6 +79,9 @@ export function AsyncSection({
   strings: AsyncSectionStrings;
   children: ReactNode;
 }) {
+  const browserOnly = useContext(BrowserOnlyContext);
+  const hydrated = useHydrated();
+  if (browserOnly && !hydrated) return skeleton;
   return (
     <QueryErrorResetBoundary>
       {({ reset }) => (

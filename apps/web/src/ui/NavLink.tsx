@@ -35,6 +35,8 @@ export function NavLink({
     <Link
       className={styles.link}
       href={href}
+      // Spec 2026-12-07 §05: the whole page, which holds no data, so a click waits for nothing.
+      prefetch={true}
       aria-current={current ? 'page' : undefined}
       aria-label={iconOnly ? label : undefined}
     >

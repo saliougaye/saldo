@@ -11,13 +11,12 @@ import {
 } from '@saldo/i18n/format';
 import { makeTranslator } from '@saldo/i18n/translate';
 import { type QueryClient, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
-import { useRouter } from 'next/navigation';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { pushUrl } from '../../../src/client/pushUrl';
 import { useTRPC } from '../../../src/client/trpc';
 import { periodHref } from '../../../src/features/period/periodParams';
 import type { StatsMessages } from '../../../src/i18n/statsMessages';
 import { AsyncSection } from '../../../src/ui/AsyncSection';
-import { useNavTransition } from '../../../src/ui/NavPending';
 import { PageTitleBar } from '../../../src/ui/PageTitleBar';
 import { PeriodKeys } from '../../../src/ui/PeriodKeys';
 import { PeriodPill } from '../../../src/ui/PeriodPill';
@@ -55,7 +54,7 @@ type Trpc = ReturnType<typeof useTRPC>;
  * The queries of a period, for a ‹ › or a column of «Periodi» under the pointer (tRPC spec §04). A period
  * that starts after today is a forecast period: it reads `forecast` instead of the charts of real rows.
  */
-function prefetchStats(
+export function prefetchStats(
   trpc: Trpc,
   client: QueryClient,
   start: LocalDate,
@@ -100,8 +99,6 @@ export function StatsView(props: StatsViewProps) {
   const { period, today, def, currency, locale, minorDigits, messages, neighbours } = props;
   const t = useMemo(() => makeTranslator(messages), [messages]);
   const trpc = useTRPC();
-  const router = useRouter();
-  const startNav = useNavTransition();
   const [category, setCategory] = useCategoryFilter(props.initialCategory);
   const [list, setList] = useState<OpenList | null>(null);
   const [mode, setMode] = useState<PeriodsMode>('spent');
@@ -158,10 +155,9 @@ export function StatsView(props: StatsViewProps) {
 
   const goTo = useCallback(
     (range: DateRange) => {
-      const href = statsHref(range);
-      startNav(() => router.push(href, { scroll: false }));
+      pushUrl(statsHref(range));
     },
-    [statsHref, startNav, router],
+    [statsHref],
   );
 
   const prefetchPrevious = useCallback(

@@ -29,7 +29,7 @@ export interface PageState {
  * invents its own «today» or its own period. Pure: the caller supplies the projection and the clock.
  */
 export function pageState(input: {
-  data: UserData;
+  data: Pick<UserData, 'settings'>;
   now: Date;
   fallbackTimeZone: string;
   params: Record<string, string | undefined>;

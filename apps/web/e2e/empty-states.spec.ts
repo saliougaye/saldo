@@ -188,9 +188,12 @@ test('Transactions: a search with no result in the period lists the periods that
   await page.goto(`/transactions?q=${encodeURIComponent(elsewhere ?? '')}`);
 
   // The link opens a period that holds the rows, and the search stays on.
+  const target = (await periods.first().getAttribute('href'))?.match(/[?&]p=([\d-]+)/)?.[1] ?? '';
   await periods.first().click();
+  await expect(page).toHaveURL(new RegExp(`[?&]p=${target}`));
   await expect(page).toHaveURL(/q=/);
-  await expect(main.getByText(literal(elsewhere ?? '')).first()).toBeVisible();
+  // The rows of that period, with the match: not the lead of «altri periodi», which says the query as typed.
+  await expect(page.locator('[data-tx-list]').getByText(pattern).first()).toBeVisible();
 
   await member.context.close();
 });

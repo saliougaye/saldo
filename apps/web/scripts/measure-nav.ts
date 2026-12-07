@@ -4,6 +4,7 @@
  *
  *   pnpm --filter web exec playwright install chromium   (once)
  *   pnpm --filter web measure:nav http://localhost:3100 [userId]
+ *   LATENCY_MS=150 pnpm --filter web measure:nav http://localhost:3100   (a server on the internet)
  *
  * Development only. Same guard as `measure-panel.ts`: it signs a person in by writing a session row,
  * so it runs against a local server AND a local database only, and it deletes the session when it
@@ -37,24 +38,21 @@ interface Input {
 
 const INPUTS: Input[] = [
   { label: 'tab Conti → Stats', from: '/accounts', act: 'nav a[href="/stats"]:visible' },
-  {
-    label: 'tab Home → Transazioni',
-    from: '/home',
-    act: 'nav a[href="/transactions"]:visible',
-  },
-  {
-    label: 'chip on Transazioni',
-    from: '/transactions',
-    act: 'main a[href*="direction=expense"]:visible',
-  },
+  { label: 'tab Home → Transazioni', from: '/home', act: 'nav a[href="/transactions"]:visible' },
+  { label: 'tab Transazioni → Home', from: '/transactions', act: 'nav a[href="/home"]:visible' },
   {
     label: 'period ‹ on Transazioni',
     from: '/transactions',
-    // A link with a label and a `p=` period in its href: the ‹ of the stepper (the › may be a
-    // span). The other links with a label in `main` do not carry `p=`.
+    // The ‹ of the period pill: a link with a label and a `p=` period in its href.
     act: 'main a[aria-label][href*="p="]:visible',
   },
 ];
+
+/**
+ * `LATENCY_MS=150` adds that round-trip latency to every request (Chrome's network emulation), as a server on
+ * the internet has. On localhost a round trip costs almost nothing and hides what a navigation waits for.
+ */
+const LATENCY_MS = Number(process.env.LATENCY_MS ?? '0');
 
 interface Marks {
   start: number | null;
@@ -107,6 +105,15 @@ async function run(
     await page.waitForTimeout(1500);
     const cdp = await context.newCDPSession(page);
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    if (LATENCY_MS > 0) {
+      await cdp.send('Network.enable');
+      await cdp.send('Network.emulateNetworkConditions', {
+        offline: false,
+        latency: LATENCY_MS,
+        downloadThroughput: -1,
+        uploadThroughput: -1,
+      });
+    }
     await page.evaluate(PROBE);
     await page.locator(input.act).first().click();
     // A function, not a string: the app's CSP forbids the `eval` that Playwright uses for a string.
