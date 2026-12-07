@@ -59,6 +59,7 @@
    show cut. The chips space themselves with a margin, which this item does not get. */
 .recent::before {
   content: "";
+  height: 28px;
 }
 
 .recentChip {
