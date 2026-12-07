@@ -456,12 +456,15 @@ test.describe('Statistiche', () => {
       .filter((entry) => entry.count > 0)
       .sort((a, b) => b.amount - a.amount);
     expect(used.length).toBeGreaterThanOrEqual(1);
-    expect(await rowNames(tags)).toEqual(
-      used.map(
-        (entry) =>
-          `#${entry.tag.name}, ${plural(t, lang, 'categories.uses', entry.count)}, ${whole(entry.amount)}`,
-      ),
-    );
+    // The card reads its data in the browser: read the rows again until they arrive.
+    await expect
+      .poll(() => rowNames(tags))
+      .toEqual(
+        used.map(
+          (entry) =>
+            `#${entry.tag.name}, ${plural(t, lang, 'categories.uses', entry.count)}, ${whole(entry.amount)}`,
+        ),
+      );
     const untagged = rows.filter((tx) => tx.kind === 'expense' && tx.tagIds.length === 0);
     await expect(tags).toContainText(
       plural(t, lang, 'stats.tagsUntagged', untagged.length, { amount: whole(sum(untagged)) }),
