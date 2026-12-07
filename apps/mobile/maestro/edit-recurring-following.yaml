@@ -36,7 +36,7 @@ name: Edit a recurring transaction, this one and the following ones
 ---
 - launchApp
 # The first-run intro (§6.40) covers the tabs once on a seeded install. Wait for it, then tap it away.
-# `tab-fab` is no good as the first wait: the tab bar is under the intro and the FAB still matches.
+# A tab is no good as the first wait: the tab bar is under the intro and the tab still matches.
 - extendedWaitUntil:
     visible:
       id: "intro-continue"
@@ -45,13 +45,19 @@ name: Edit a recurring transaction, this one and the following ones
     id: "intro-continue"
 - extendedWaitUntil:
     visible:
-      id: "tab-fab"
+      id: "tab-index"
     timeout: 20000
 
 # 1. A daily series, dated today. Saving with "Repeat" on turns the row into the first occurrence
 #    of a new recurrence and materialises the rest up to the end of the period after this one.
+# A series needs the full form (redesign v2): the add sheet's «Transfer» opens it, and «Expense» there
+# makes the row an expense again.
 - tapOn:
-    id: "tab-fab"
+    id: "home-add-bar"
+- tapOn:
+    id: "quickadd-kind-transfer"
+- tapOn:
+    id: "txform-kind-expense"
 - tapOn:
     id: "txform-amount"
 - tapOn:
@@ -129,11 +135,9 @@ name: Edit a recurring transaction, this one and the following ones
 - assertNotVisible:
     text: "Today"
     selected: true
-# The edit form has two pinned buttons, «Save» and «Delete». They cover the description card, so swipe
-# the form up first. A tap on the covered field would press «Delete», which deletes the row at once.
-- swipe:
-    start: 50%, 70%
-    end: 50%, 35%
+# The date stepper of the edit sheet reads «… · today» on today's row only: this row is tomorrow's.
+- assertNotVisible: ".* · today"
+# The edit sheet (redesign v2) has «Where» right under the amount, above the fold.
 - tapOn:
     id: "txform-description"
 - eraseText

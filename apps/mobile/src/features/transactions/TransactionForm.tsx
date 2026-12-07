@@ -1,5 +1,6 @@
 import {
   accountChoices,
+  addDays,
   amountBufferToMinor,
   type BalancePreview,
   canCreateTag,
@@ -86,6 +87,8 @@ export interface TransactionFormProps {
 }
 
 const KINDS = ['expense', 'income', 'transfer'] as const;
+/** The edit sheet's two columns: nine categories and «Altro» (mockup `.cats`). */
+const EDIT_CATEGORY_LIMIT = 9;
 /** Four tiles per row with an 8px gap, as in the design's grid. */
 const TILE_WIDTH = '22.5%';
 
@@ -223,6 +226,8 @@ export function TransactionForm({
   const ready = missing === null;
 
   const set = (patch: Partial<TransactionFormValues>) => onChange({ ...values, ...patch });
+  /** The edit sheet of redesign v2 (mockup `transazioni.html`, `editForm`): a lighter layout than the new form. */
+  const edit = mode === 'edit';
   // The rule the two named chips cannot show — the fourth chip wears its label instead of "Altro".
   const otherRule =
     values.recurrence !== null && !['monthly', 'weekly'].includes(presetOf(values.recurrence))
@@ -309,6 +314,7 @@ export function TransactionForm({
             // By position, as the category tiles: the end-to-end flows need *an* account.
             testID={`txform-account-${index}`}
             label={account.name}
+            icon={account.icon as IconName}
             active={account.id === selectedId}
             onPress={() => onSelect(account.id)}
           />
@@ -318,56 +324,544 @@ export function TransactionForm({
     </View>
   );
 
+  /** The amount and what belongs to it: the fill chips, the choice, the custom-amount line, the overpay warning. */
+  const amountBody = (
+    <>
+      {edit ? null : (
+        <Text size="footnote" color="textMuted">
+          {t('txForm.amount')}
+        </Text>
+      )}
+      <View style={{ marginTop: edit ? 0 : 6 }}>
+        <AmountInput
+          testID="txform-amount"
+          keypadRevealRef={amountCard}
+          buffer={values.buffer}
+          onChange={(buffer: string) => set({ buffer })}
+          currency={currency}
+          locale={locale}
+          autoFocus={mode === 'new'}
+          label={t('txForm.amount')}
+          doneLabel={t('common.done')}
+          sign={
+            !edit || values.kind === 'transfer' ? undefined : values.kind === 'income' ? '+' : '−'
+          }
+        />
+      </View>
+      {fills.length === 0 ? null : (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
+          {fills.map((fill) => (
+            <Chip
+              key={fill.key}
+              testID={`txform-fill-${fill.key}`}
+              label={t(fill.key === 'balance' ? 'txForm.fillBalance' : 'txForm.fillMissing', {
+                amount: spoken(fill.minor),
+              })}
+              active={typed === fill.minor}
+              onPress={() => set({ buffer: minorToAmountBuffer(fill.minor, minorDigits) })}
+            />
+          ))}
+        </View>
+      )}
+      {amountShortcuts.length === 0 ? null : (
+        <>
+          <AmountChoice
+            accessibilityLabel={t('txForm.amount')}
+            options={amountShortcuts.map((shortcut) => ({
+              ...shortcut,
+              amount: spoken(shortcut.minor),
+            }))}
+            value={amountShortcuts.find((shortcut) => shortcut.minor === typed)?.key ?? null}
+            onSelect={(option) => set({ buffer: minorToAmountBuffer(option.minor, minorDigits) })}
+          />
+          {amountShortcuts.some((shortcut) => shortcut.minor === typed) ? null : (
+            // The state a segmented control does not have: the field holds neither figure, and
+            // the thumb has faded away, so the line says what is on screen.
+            <Text size="footnote" color="textMuted" style={{ marginTop: 8 }}>
+              {t('txForm.customAmount')}
+            </Text>
+          )}
+        </>
+      )}
+      {overpays ? (
+        // Next to its cause rather than in the footer: it is about the amount, and it never
+        // blocks save.
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6, marginTop: 10 }}>
+          <View style={{ marginTop: 1 }}>
+            <Icon name="info" size={14} color={theme.palette.textMuted} />
+          </View>
+          <Text size="footnote" color="textMuted" style={{ flex: 1 }}>
+            {t('txForm.cardInCredit', { amount: spoken(transferPreview.to?.after ?? 0) })}
+          </Text>
+        </View>
+      ) : null}
+    </>
+  );
+
+  /** «Ripeti»: the preset chips, or the series of an occurrence with «Gestisci». */
+  const repeatBlock = (
+    <View style={{ gap: 6 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+        <Text size="footnote" color="textMuted">
+          {t('txForm.repeat')}
+        </Text>
+        <InfoButton concept="recurring" />
+      </View>
+      {occurrenceOf !== null ? (
+        <Pressable
+          testID="txform-recurrence-manage"
+          accessibilityRole="button"
+          accessibilityLabel={t('recurrence.manage')}
+          onPress={() =>
+            router.push({ pathname: '/recurrence/[id]', params: { id: occurrenceOf.id } })
+          }
+          style={({ pressed }) => ({
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 8,
+            minHeight: theme.layout.minHitTarget,
+            opacity: pressed ? 0.7 : 1,
+          })}
+        >
+          <Icon name="repeat" size={14} color={theme.palette.textMuted} />
+          <Text style={{ flex: 1 }} numberOfLines={1}>
+            {cadenceLabel(occurrenceOf, occurrenceOf.startDate, t, locale)} ·{' '}
+            {endLabel(occurrenceOf.endDate, t, locale)}
+          </Text>
+          <Text size="footnote" color="textMuted">
+            {t('recurrence.manage')}
+          </Text>
+          <Icon name="chevR" size={16} color={theme.palette.textFaint} />
+        </Pressable>
+      ) : (
+        <>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={{ flexGrow: 0, flexShrink: 0 }}
+            contentContainerStyle={{ gap: 6, paddingVertical: 2 }}
+          >
+            <Chip
+              testID="txform-repeat-never"
+              label={t('recurrence.never')}
+              active={values.recurrence === null}
+              onPress={() => set({ recurrence: null })}
+            />
+            <Chip
+              testID="txform-repeat-monthly"
+              label={t('recurrence.everyMonth')}
+              active={presetOf(values.recurrence) === 'monthly'}
+              onPress={() =>
+                set({
+                  recurrence: ruleForPreset('monthly', values.recurrence?.endDate ?? null),
+                })
+              }
+            />
+            <Chip
+              testID="txform-repeat-weekly"
+              label={t('recurrence.everyWeek')}
+              active={presetOf(values.recurrence) === 'weekly'}
+              onPress={() =>
+                set({
+                  recurrence: ruleForPreset('weekly', values.recurrence?.endDate ?? null),
+                })
+              }
+            />
+            <Chip
+              testID="txform-repeat-other"
+              label={
+                otherRule ? cadenceLabel(otherRule, values.date, t, locale) : t('recurrence.other')
+              }
+              icon="repeat"
+              chevron
+              active={otherRule !== null}
+              onPress={() => setRecurrenceSheetOpen(true)}
+            />
+          </ScrollView>
+          {values.recurrence === null ? null : (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('recurrence.change')}
+              onPress={() => setRecurrenceSheetOpen(true)}
+              hitSlop={6}
+              style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}
+            >
+              <Text size="caption" color="textFaint" numberOfLines={1} style={{ flexShrink: 1 }}>
+                {cadenceLabel(values.recurrence, values.date, t, locale)} ·{' '}
+                {endLabel(values.recurrence.endDate, t, locale)}
+              </Text>
+              <Text size="caption" color="textMuted" style={{ textDecorationLine: 'underline' }}>
+                {t('recurrence.change')}
+              </Text>
+            </Pressable>
+          )}
+        </>
+      )}
+    </View>
+  );
+
+  /** Tags, attachments and «Escludi dai totali». */
+  const detailsBlock = (
+    <View style={{ gap: 14, marginTop: edit ? 0 : 14 }}>
+      <View style={{ gap: 10 }}>
+        <TextField
+          label={t('transactions.tags')}
+          placeholder={t('txForm.tagsPlaceholder')}
+          value={tagQuery}
+          onChangeText={setTagQuery}
+        />
+        {/* One wrapping row: the chosen tags first, then the suggestions. Two rows put a
+            chip that was just picked on a line of its own, away from where it was tapped. */}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+          {values.tagIds.map((id) => {
+            const tag = tags.find((candidate) => candidate.id === id);
+            return (
+              <Chip
+                key={id}
+                label={tag?.name ?? id}
+                active
+                onPress={() => set({ tagIds: values.tagIds.filter((value) => value !== id) })}
+              />
+            );
+          })}
+          {suggestions.map((tag) => (
+            <Chip
+              key={tag.id}
+              label={tag.name}
+              onPress={() => {
+                set({ tagIds: [...values.tagIds, tag.id] });
+                setTagQuery('');
+              }}
+            />
+          ))}
+          {canCreateTag(tags, tagQuery) ? (
+            <Chip
+              label={t('txForm.createTag', { name: tagQuery.trim() })}
+              onPress={() => {
+                const created = repos.tags.create({ name: tagQuery.trim() });
+                set({ tagIds: [...values.tagIds, created.id] });
+                setTagQuery('');
+              }}
+            />
+          ) : null}
+        </View>
+      </View>
+
+      <AttachmentStrip transactionId={transactionId} />
+
+      <View>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+          }}
+        >
+          <Text>{t('txForm.exclude')}</Text>
+          <Toggle
+            value={values.excludeFromTotals}
+            onChange={(excludeFromTotals) => set({ excludeFromTotals })}
+            accessibilityLabel={t('txForm.exclude')}
+          />
+        </View>
+        <Text size="caption" color="textFaint" style={{ marginTop: 4 }}>
+          {t('txForm.excludeNote')}
+        </Text>
+      </View>
+    </View>
+  );
+
+  // The edit sheet offers more categories than the new form, in two columns (mockup `.cats`).
+  const editGrid = useMemo(
+    () => topCategories(categories, upToToday, values.kind, { today, limit: EDIT_CATEGORY_LIMIT }),
+    [categories, upToToday, values.kind, today],
+  );
+  const editTiles =
+    selectedOutsideGrid === null
+      ? editGrid
+      : [selectedOutsideGrid, ...editGrid.slice(0, EDIT_CATEGORY_LIMIT - 1)];
+  const shortcutDay = dateChoices(today).find((choice) => choice.date === values.date);
+  const shortDay =
+    values.date.slice(0, 4) === today.slice(0, 4)
+      ? formatDayMonth(values.date, locale)
+      : formatLongDate(values.date, locale);
+  const dayLabel =
+    shortcutDay === undefined
+      ? shortDay
+      : `${shortDay} · ${t(`txForm.${shortcutDay.key}`).toLocaleLowerCase(locale)}`;
+  const stepButton = (by: -1 | 1) => (
+    <Pressable
+      testID={by < 0 ? 'txform-day-before' : 'txform-day-after'}
+      accessibilityRole="button"
+      accessibilityLabel={by < 0 ? t('transactions.dayBefore') : t('transactions.dayAfter')}
+      onPress={() => set({ date: addDays(values.date, by) })}
+      hitSlop={6}
+      style={{ width: 32, height: 32, alignItems: 'center', justifyContent: 'center' }}
+    >
+      <Icon name={by < 0 ? 'chevL' : 'chevR'} size={14} color={theme.palette.textMuted} />
+    </Pressable>
+  );
+  const tileStyle = (pressed: boolean) => ({
+    flexBasis: '45%' as const,
+    flexGrow: 1,
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: 10,
+    height: theme.layout.minHitTarget,
+    paddingHorizontal: 8,
+    borderRadius: theme.radii.input,
+    transform: [{ scale: pressed ? 0.97 : 1 }],
+  });
+
+  /** The edit sheet below the amount (mockup `editForm`): Dove, categories, account, date, then the rest. */
+  const editBody = (
+    <>
+      <TextField
+        testID="txform-description"
+        label={
+          values.kind === 'income'
+            ? t('txForm.descriptionIncome')
+            : values.kind === 'transfer'
+              ? t('txForm.description')
+              : t('txForm.descriptionExpense')
+        }
+        value={values.description}
+        onChangeText={(description) => set({ description })}
+      />
+
+      {values.kind === 'transfer' ? (
+        <>
+          {accountRow(
+            t('txForm.from'),
+            values.accountId,
+            (id) => set({ accountId: id }),
+            transferPreview.from,
+          )}
+          {accountRow(
+            t('txForm.to'),
+            values.toAccountId,
+            (id) => set({ toAccountId: id }),
+            transferPreview.to,
+          )}
+        </>
+      ) : (
+        <>
+          <View style={{ gap: 8 }}>
+            <Text size="footnote" color="textMuted">
+              {t('txForm.category')}
+            </Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {editTiles.map((category, index) => {
+                const selected = category.id === values.categoryId;
+                const colour = theme.categoryColor(category.colorIndex);
+                return (
+                  <Pressable
+                    key={category.id}
+                    testID={`txform-category-${index}`}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    accessibilityLabel={category.name}
+                    onPress={() => set({ categoryId: category.id })}
+                    style={({ pressed }) => ({
+                      ...tileStyle(pressed),
+                      borderWidth: selected ? 2 : 1,
+                      borderColor: selected ? colour : theme.palette.border,
+                      backgroundColor: selected ? theme.tint(colour, 0.09) : theme.palette.card,
+                    })}
+                  >
+                    <View
+                      style={{
+                        width: 28,
+                        height: 28,
+                        borderRadius: 14,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        backgroundColor: theme.tint(colour, 0.15),
+                      }}
+                    >
+                      <Icon name={category.icon as IconName} size={14} color={colour} />
+                    </View>
+                    <Text size="control" numberOfLines={1} style={{ flexShrink: 1 }}>
+                      {category.name}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('txForm.otherCategory')}
+                onPress={() => setPickerOpen(true)}
+                style={({ pressed }) => ({
+                  ...tileStyle(pressed),
+                  borderWidth: 1,
+                  borderStyle: 'dashed',
+                  borderColor: theme.palette.border,
+                })}
+              >
+                <View style={{ width: 28, alignItems: 'center' }}>
+                  <Icon name="grip" size={14} color={theme.palette.textMuted} />
+                </View>
+                <Text size="control" color="textMuted" numberOfLines={1}>
+                  {t('txForm.otherCategory')}
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+          {accountRow(t('txForm.account'), values.accountId, (id) => set({ accountId: id }))}
+        </>
+      )}
+
+      <View style={{ gap: 6 }}>
+        <Text size="footnote" color="textMuted">
+          {t('txForm.date')}
+        </Text>
+        {/* ‹ 19 nov · oggi › (mockup `.dstep`); the label opens the calendar. */}
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            alignSelf: 'flex-start',
+            height: theme.layout.controlHeight,
+            paddingHorizontal: 4,
+            borderRadius: theme.radii.pill,
+            borderWidth: 1,
+            borderColor: theme.palette.border,
+          }}
+        >
+          {stepButton(-1)}
+          <Pressable
+            testID="txform-date"
+            accessibilityRole="button"
+            accessibilityLabel={formatLongDate(values.date, locale)}
+            onPress={() => setDatePickerOpen(true)}
+            hitSlop={4}
+            style={{ paddingHorizontal: 6 }}
+          >
+            <Text size="control">{dayLabel}</Text>
+          </Pressable>
+          {stepButton(1)}
+        </View>
+      </View>
+
+      {repeatBlock}
+
+      {detailsBlock}
+    </>
+  );
+
   return (
     <Screen
       // Presented as a sheet, so the top inset belongs to the card behind it, not to this screen.
       sheet
       footer={
-        <View style={{ gap: 8 }}>
-          {missing === null ? null : (
-            // Not an error — nothing is wrong yet — so it is a muted line, not a red one. It names
-            // the next thing to fix rather than listing everything that is unfinished.
-            //
-            // Shown from the first render, with no "has the user typed yet" gate: every form in the
-            // app follows the one rule that a disabled button is never silent, and an untouched form
-            // is exactly when the button is greyest and the reason least guessable.
-            <Text size="footnote" color="textMuted">
-              {t(`txForm.missing_${missing}`, {
-                available: spoken(transferPreview.from?.now ?? 0),
-              })}
-            </Text>
-          )}
-          {values.recurrence !== null && occurrenceOf === null ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Icon name="repeat" size={12} color={theme.palette.textMuted} />
-              <Text size="caption" color="textMuted">
-                {t('recurrence.createsUpcoming')}
+        edit ? (
+          // «Elimina» as a link on the left, «Salva» on the right (mockup `.ed-f`).
+          <View style={{ gap: 8 }}>
+            {missing === null ? null : (
+              <Text size="footnote" color="textMuted">
+                {t(`txForm.missing_${missing}`, {
+                  available: spoken(transferPreview.from?.now ?? 0),
+                })}
               </Text>
+            )}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              {onDelete === undefined ? null : (
+                <Pressable
+                  testID="txform-delete"
+                  accessibilityRole="button"
+                  accessibilityLabel={t('common.delete')}
+                  onPress={onDelete}
+                  hitSlop={10}
+                  style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+                >
+                  <Text weight="medium">{t('common.delete')}</Text>
+                </Pressable>
+              )}
+              <View style={{ flex: 1 }} />
+              <PrimaryButton
+                testID="txform-submit"
+                label={t('txForm.save')}
+                disabled={!ready}
+                loading={submitting}
+                onPress={onSubmit}
+              />
             </View>
-          ) : null}
-          <PrimaryButton
-            testID="txform-submit"
-            label={mode === 'new' ? t('txForm.create') : t('txForm.save')}
-            disabled={!ready}
-            loading={submitting}
-            onPress={onSubmit}
-          />
-          {onDelete === undefined ? null : (
-            <SecondaryButton label={t('common.delete')} onPress={onDelete} />
-          )}
-        </View>
+          </View>
+        ) : (
+          <View style={{ gap: 8 }}>
+            {missing === null ? null : (
+              // Not an error — nothing is wrong yet — so it is a muted line, not a red one. It names
+              // the next thing to fix rather than listing everything that is unfinished.
+              //
+              // Shown from the first render, with no "has the user typed yet" gate: every form in the
+              // app follows the one rule that a disabled button is never silent, and an untouched form
+              // is exactly when the button is greyest and the reason least guessable.
+              <Text size="footnote" color="textMuted">
+                {t(`txForm.missing_${missing}`, {
+                  available: spoken(transferPreview.from?.now ?? 0),
+                })}
+              </Text>
+            )}
+            {values.recurrence !== null && occurrenceOf === null ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Icon name="repeat" size={12} color={theme.palette.textMuted} />
+                <Text size="caption" color="textMuted">
+                  {t('recurrence.createsUpcoming')}
+                </Text>
+              </View>
+            ) : null}
+            <PrimaryButton
+              testID="txform-submit"
+              label={mode === 'new' ? t('txForm.create') : t('txForm.save')}
+              disabled={!ready}
+              loading={submitting}
+              onPress={onSubmit}
+            />
+            {onDelete === undefined ? null : (
+              <SecondaryButton label={t('common.delete')} onPress={onDelete} />
+            )}
+          </View>
+        )
       }
     >
       {/* Presented as a sheet (see `app/_layout.tsx`), so it closes rather than goes back. */}
-      <ScreenHeader
-        backIcon="x"
-        title={mode === 'new' ? t('txForm.newTitle') : t('txForm.editTitle')}
-      />
+      {edit ? (
+        // The edit sheet's head (mockup `.ed-h`): the title, and ✕ at its end.
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Text
+            size="formTitle"
+            weight="semibold"
+            tracking="tight"
+            accessibilityRole="header"
+            style={{ flex: 1 }}
+          >
+            {t('txForm.editTitle')}
+          </Text>
+          <Pressable
+            testID="txform-close"
+            accessibilityRole="button"
+            accessibilityLabel={t('common.close')}
+            onPress={() => router.back()}
+            hitSlop={10}
+            style={({ pressed }) => ({ padding: 4, opacity: pressed ? 0.6 : 1 })}
+          >
+            <Icon name="x" size={18} color={theme.palette.textMuted} />
+          </Pressable>
+        </View>
+      ) : (
+        <ScreenHeader backIcon="x" title={t('txForm.newTitle')} />
+      )}
 
-      {lockKind ? null : (
+      {lockKind || (edit && values.kind === 'transfer') ? null : (
         <Segmented
+          // On the edit sheet a row stays an expense or an income (mockup: «Uscita | Entrata»); a transfer shows none.
+          fit={edit}
           accessibilityLabel={t('txForm.amount')}
-          options={KINDS.map((kind) => ({ value: kind, label: t(`kinds.${kind}`) }))}
+          options={(edit ? (['expense', 'income'] as const) : KINDS).map((kind) => ({
+            value: kind,
+            label: t(`kinds.${kind}`),
+            testID: `txform-kind-${kind}`,
+          }))}
           value={values.kind}
           onChange={(kind) => onChange(changeKind(values, kind))}
         />
@@ -375,259 +869,147 @@ export function TransactionForm({
 
       {/* The keypad clears the whole card, not just the figure: the fill chips, the choice, the
           custom-amount line and the overpay warning under it are all about the amount being typed. */}
-      <Card ref={amountCard}>
-        <Text size="footnote" color="textMuted">
-          {t('txForm.amount')}
-        </Text>
-        <View style={{ marginTop: 6 }}>
-          <AmountInput
-            testID="txform-amount"
-            keypadRevealRef={amountCard}
-            buffer={values.buffer}
-            onChange={(buffer: string) => set({ buffer })}
-            currency={currency}
-            locale={locale}
-            autoFocus={mode === 'new'}
-            label={t('txForm.amount')}
-            doneLabel={t('common.done')}
-          />
+      {edit ? (
+        // A line with the sign, the digits and the symbol, over a rule (mockup `.amt-field`).
+        <View
+          ref={amountCard}
+          style={{
+            paddingBottom: 10,
+            borderBottomWidth: 1,
+            borderBottomColor: theme.palette.border,
+          }}
+        >
+          {amountBody}
         </View>
-        {fills.length === 0 ? null : (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
-            {fills.map((fill) => (
-              <Chip
-                key={fill.key}
-                testID={`txform-fill-${fill.key}`}
-                label={t(fill.key === 'balance' ? 'txForm.fillBalance' : 'txForm.fillMissing', {
-                  amount: spoken(fill.minor),
-                })}
-                active={typed === fill.minor}
-                onPress={() => set({ buffer: minorToAmountBuffer(fill.minor, minorDigits) })}
-              />
-            ))}
-          </View>
-        )}
-        {amountShortcuts.length === 0 ? null : (
-          <>
-            <AmountChoice
-              accessibilityLabel={t('txForm.amount')}
-              options={amountShortcuts.map((shortcut) => ({
-                ...shortcut,
-                amount: spoken(shortcut.minor),
-              }))}
-              value={amountShortcuts.find((shortcut) => shortcut.minor === typed)?.key ?? null}
-              onSelect={(option) => set({ buffer: minorToAmountBuffer(option.minor, minorDigits) })}
-            />
-            {amountShortcuts.some((shortcut) => shortcut.minor === typed) ? null : (
-              // The state a segmented control does not have: the field holds neither figure, and
-              // the thumb has faded away, so the line says what is on screen.
-              <Text size="footnote" color="textMuted" style={{ marginTop: 8 }}>
-                {t('txForm.customAmount')}
-              </Text>
-            )}
-          </>
-        )}
-        {overpays ? (
-          // Next to its cause rather than in the footer: it is about the amount, and it never
-          // blocks save.
-          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6, marginTop: 10 }}>
-            <View style={{ marginTop: 1 }}>
-              <Icon name="info" size={14} color={theme.palette.textMuted} />
-            </View>
-            <Text size="footnote" color="textMuted" style={{ flex: 1 }}>
-              {t('txForm.cardInCredit', { amount: spoken(transferPreview.to?.after ?? 0) })}
-            </Text>
-          </View>
-        ) : null}
-      </Card>
+      ) : (
+        <Card ref={amountCard}>{amountBody}</Card>
+      )}
 
-      <Card>
-        <View style={{ gap: 14 }}>
-          {values.kind === 'transfer' ? (
-            <>
-              {accountRow(
-                t('txForm.from'),
-                values.accountId,
-                (id) => set({ accountId: id }),
-                transferPreview.from,
+      {edit ? (
+        editBody
+      ) : (
+        <>
+          <Card>
+            <View style={{ gap: 14 }}>
+              {values.kind === 'transfer' ? (
+                <>
+                  {accountRow(
+                    t('txForm.from'),
+                    values.accountId,
+                    (id) => set({ accountId: id }),
+                    transferPreview.from,
+                  )}
+                  {accountRow(
+                    t('txForm.to'),
+                    values.toAccountId,
+                    (id) => set({ toAccountId: id }),
+                    transferPreview.to,
+                  )}
+                </>
+              ) : (
+                accountRow(t('txForm.account'), values.accountId, (id) => set({ accountId: id }))
               )}
-              {accountRow(
-                t('txForm.to'),
-                values.toAccountId,
-                (id) => set({ toAccountId: id }),
-                transferPreview.to,
-              )}
-            </>
-          ) : (
-            accountRow(t('txForm.account'), values.accountId, (id) => set({ accountId: id }))
-          )}
-          <View style={{ gap: 6 }}>
-            <Text size="footnote" color="textMuted">
-              {t('txForm.date')}
-            </Text>
-            <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
-              {dateChoices(today).map((choice) => (
-                <Chip
-                  key={choice.key}
-                  label={t(`txForm.${choice.key}`)}
-                  active={values.date === choice.date}
-                  onPress={() => set({ date: choice.date })}
-                />
-              ))}
-              <Chip
-                // Short next to the two shortcut chips, which is all the row has space for; the
-                // year appears only when it is not the current one, and the full date is what
-                // gets announced.
-                label={
-                  values.date.slice(0, 4) === today.slice(0, 4)
-                    ? formatDayMonth(values.date, locale)
-                    : formatLongDate(values.date, locale)
-                }
-                accessibilityLabel={formatLongDate(values.date, locale)}
-                icon="cal"
-                active={!dateChoices(today).some((choice) => choice.date === values.date)}
-                onPress={() => setDatePickerOpen(true)}
-                chevron
-              />
-            </View>
-          </View>
-
-          <View style={{ gap: 6 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <Text size="footnote" color="textMuted">
-                {t('txForm.repeat')}
-              </Text>
-              <InfoButton concept="recurring" />
-            </View>
-            {occurrenceOf !== null ? (
-              <Pressable
-                testID="txform-recurrence-manage"
-                accessibilityRole="button"
-                accessibilityLabel={t('recurrence.manage')}
-                onPress={() =>
-                  router.push({ pathname: '/recurrence/[id]', params: { id: occurrenceOf.id } })
-                }
-                style={({ pressed }) => ({
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 8,
-                  minHeight: theme.layout.minHitTarget,
-                  opacity: pressed ? 0.7 : 1,
-                })}
-              >
-                <Icon name="repeat" size={14} color={theme.palette.textMuted} />
-                <Text style={{ flex: 1 }} numberOfLines={1}>
-                  {cadenceLabel(occurrenceOf, occurrenceOf.startDate, t, locale)} ·{' '}
-                  {endLabel(occurrenceOf.endDate, t, locale)}
-                </Text>
+              <View style={{ gap: 6 }}>
                 <Text size="footnote" color="textMuted">
-                  {t('recurrence.manage')}
+                  {t('txForm.date')}
                 </Text>
-                <Icon name="chevR" size={16} color={theme.palette.textFaint} />
-              </Pressable>
-            ) : (
-              <>
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  style={{ flexGrow: 0, flexShrink: 0 }}
-                  contentContainerStyle={{ gap: 6, paddingVertical: 2 }}
-                >
+                <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
+                  {dateChoices(today).map((choice) => (
+                    <Chip
+                      key={choice.key}
+                      label={t(`txForm.${choice.key}`)}
+                      active={values.date === choice.date}
+                      onPress={() => set({ date: choice.date })}
+                    />
+                  ))}
                   <Chip
-                    testID="txform-repeat-never"
-                    label={t('recurrence.never')}
-                    active={values.recurrence === null}
-                    onPress={() => set({ recurrence: null })}
-                  />
-                  <Chip
-                    testID="txform-repeat-monthly"
-                    label={t('recurrence.everyMonth')}
-                    active={presetOf(values.recurrence) === 'monthly'}
-                    onPress={() =>
-                      set({
-                        recurrence: ruleForPreset('monthly', values.recurrence?.endDate ?? null),
-                      })
-                    }
-                  />
-                  <Chip
-                    testID="txform-repeat-weekly"
-                    label={t('recurrence.everyWeek')}
-                    active={presetOf(values.recurrence) === 'weekly'}
-                    onPress={() =>
-                      set({
-                        recurrence: ruleForPreset('weekly', values.recurrence?.endDate ?? null),
-                      })
-                    }
-                  />
-                  <Chip
-                    testID="txform-repeat-other"
+                    // Short next to the two shortcut chips, which is all the row has space for; the
+                    // year appears only when it is not the current one, and the full date is what
+                    // gets announced.
                     label={
-                      otherRule
-                        ? cadenceLabel(otherRule, values.date, t, locale)
-                        : t('recurrence.other')
+                      values.date.slice(0, 4) === today.slice(0, 4)
+                        ? formatDayMonth(values.date, locale)
+                        : formatLongDate(values.date, locale)
                     }
-                    icon="repeat"
+                    accessibilityLabel={formatLongDate(values.date, locale)}
+                    icon="cal"
+                    active={!dateChoices(today).some((choice) => choice.date === values.date)}
+                    onPress={() => setDatePickerOpen(true)}
                     chevron
-                    active={otherRule !== null}
-                    onPress={() => setRecurrenceSheetOpen(true)}
                   />
-                </ScrollView>
-                {values.recurrence === null ? null : (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={t('recurrence.change')}
-                    onPress={() => setRecurrenceSheetOpen(true)}
-                    hitSlop={6}
-                    style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}
-                  >
-                    <Text
-                      size="caption"
-                      color="textFaint"
-                      numberOfLines={1}
-                      style={{ flexShrink: 1 }}
-                    >
-                      {cadenceLabel(values.recurrence, values.date, t, locale)} ·{' '}
-                      {endLabel(values.recurrence.endDate, t, locale)}
-                    </Text>
-                    <Text
-                      size="caption"
-                      color="textMuted"
-                      style={{ textDecorationLine: 'underline' }}
-                    >
-                      {t('recurrence.change')}
-                    </Text>
-                  </Pressable>
-                )}
-              </>
-            )}
-          </View>
-        </View>
-      </Card>
+                </View>
+              </View>
 
-      {values.kind === 'transfer' ? null : (
-        <Card>
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-            <Text size="footnote" color="textMuted" style={{ flex: 1 }}>
-              {t('txForm.category')}
-            </Text>
-            <Text size="caption" color="textFaint">
-              {t('txForm.categoryMostUsed')}
-            </Text>
-          </View>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
-            {tiles.map((category, index) => {
-              const selected = category.id === values.categoryId;
-              const colour = theme.categoryColor(category.colorIndex);
-              return (
+              {repeatBlock}
+            </View>
+          </Card>
+
+          {values.kind === 'transfer' ? null : (
+            <Card>
+              <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+                <Text size="footnote" color="textMuted" style={{ flex: 1 }}>
+                  {t('txForm.category')}
+                </Text>
+                <Text size="caption" color="textFaint">
+                  {t('txForm.categoryMostUsed')}
+                </Text>
+              </View>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+                {tiles.map((category, index) => {
+                  const selected = category.id === values.categoryId;
+                  const colour = theme.categoryColor(category.colorIndex);
+                  return (
+                    <Pressable
+                      key={category.id}
+                      // By position, not by id: the ids are random, and the end-to-end flows in
+                      // `apps/mobile/maestro` need *a* category rather than a particular one.
+                      testID={`txform-category-${index}`}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected }}
+                      accessibilityLabel={category.name}
+                      onPress={() => set({ categoryId: category.id })}
+                      style={({ pressed }) => ({
+                        width: TILE_WIDTH,
+                        alignItems: 'center',
+                        gap: 5,
+                        transform: [{ scale: pressed ? 0.96 : 1 }],
+                      })}
+                    >
+                      <View
+                        style={{
+                          width: '100%',
+                          height: 52,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          borderRadius: theme.radii.input,
+                          borderWidth: 1,
+                          borderColor: selected ? theme.palette.borderStrong : theme.palette.border,
+                          backgroundColor: selected
+                            ? theme.tint(colour, 0.18)
+                            : theme.palette.raised,
+                        }}
+                      >
+                        <Icon
+                          name={category.icon as IconName}
+                          size={18}
+                          color={selected ? colour : theme.palette.textMuted}
+                        />
+                      </View>
+                      <Text
+                        size="caption"
+                        numberOfLines={1}
+                        color={selected ? 'text' : 'textMuted'}
+                        style={{ textAlign: 'center' }}
+                      >
+                        {category.name}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
                 <Pressable
-                  key={category.id}
-                  // By position, not by id: the ids are random, and the end-to-end flows in
-                  // `apps/mobile/maestro` need *a* category rather than a particular one.
-                  testID={`txform-category-${index}`}
                   accessibilityRole="button"
-                  accessibilityState={{ selected }}
-                  accessibilityLabel={category.name}
-                  onPress={() => set({ categoryId: category.id })}
+                  accessibilityLabel={t('txForm.otherCategory')}
+                  onPress={() => setPickerOpen(true)}
                   style={({ pressed }) => ({
                     width: TILE_WIDTH,
                     alignItems: 'center',
@@ -643,178 +1025,72 @@ export function TransactionForm({
                       justifyContent: 'center',
                       borderRadius: theme.radii.input,
                       borderWidth: 1,
-                      borderColor: selected ? theme.palette.borderStrong : theme.palette.border,
-                      backgroundColor: selected ? theme.tint(colour, 0.18) : theme.palette.raised,
+                      borderStyle: 'dashed',
+                      borderColor: theme.palette.border,
                     }}
                   >
-                    <Icon
-                      name={category.icon as IconName}
-                      size={18}
-                      color={selected ? colour : theme.palette.textMuted}
-                    />
+                    <Icon name="grip" size={18} color={theme.palette.textMuted} />
                   </View>
-                  <Text
-                    size="caption"
-                    numberOfLines={1}
-                    color={selected ? 'text' : 'textMuted'}
-                    style={{ textAlign: 'center' }}
-                  >
-                    {category.name}
+                  <Text size="caption" color="textMuted" numberOfLines={1}>
+                    {t('txForm.otherCategory')}
                   </Text>
                 </Pressable>
-              );
-            })}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('txForm.otherCategory')}
-              onPress={() => setPickerOpen(true)}
-              style={({ pressed }) => ({
-                width: TILE_WIDTH,
-                alignItems: 'center',
-                gap: 5,
-                transform: [{ scale: pressed ? 0.96 : 1 }],
-              })}
-            >
-              <View
-                style={{
-                  width: '100%',
-                  height: 52,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  borderRadius: theme.radii.input,
-                  borderWidth: 1,
-                  borderStyle: 'dashed',
-                  borderColor: theme.palette.border,
-                }}
-              >
-                <Icon name="grip" size={18} color={theme.palette.textMuted} />
               </View>
-              <Text size="caption" color="textMuted" numberOfLines={1}>
-                {t('txForm.otherCategory')}
-              </Text>
-            </Pressable>
-          </View>
-        </Card>
-      )}
+            </Card>
+          )}
 
-      <Card>
-        <TextField
-          testID="txform-description"
-          label={t('txForm.description')}
-          placeholder={
-            values.kind === 'income'
-              ? t('txForm.descriptionIncome')
-              : t('txForm.descriptionExpense')
-          }
-          value={values.description}
-          onChangeText={(description) => set({ description })}
-        />
-      </Card>
+          <Card>
+            <TextField
+              testID="txform-description"
+              label={t('txForm.description')}
+              placeholder={
+                values.kind === 'income'
+                  ? t('txForm.descriptionIncome')
+                  : t('txForm.descriptionExpense')
+              }
+              value={values.description}
+              onChangeText={(description) => set({ description })}
+            />
+          </Card>
 
-      {/*
+          {/*
         The four fields below are the ones that are rarely touched, and together they were ~340pt
         of form under the fold — on `new`, with the keypad up, everything from the category grid
         down was invisible at the moment the form opened. Collapsed, the frequent fields fit in one
         screen; the summary line is what keeps a collapsed field from becoming an invisible one.
       */}
-      <Card>
-        <Pressable
-          testID="txform-details"
-          accessibilityRole="button"
-          accessibilityState={{ expanded: detailsOpen }}
-          accessibilityLabel={t('txForm.details')}
-          accessibilityHint={summaryLabel}
-          onPress={() => setDetailsOpen(!detailsOpen)}
-          style={({ pressed }) => ({
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 10,
-            minHeight: theme.layout.minHitTarget,
-            opacity: pressed ? 0.7 : 1,
-          })}
-        >
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text>{t('txForm.details')}</Text>
-            <Text size="footnote" color="textMuted" numberOfLines={1}>
-              {summaryLabel}
-            </Text>
-          </View>
-          {/* One icon, rotated per state, rather than two assets. */}
-          <View style={{ transform: [{ rotate: detailsOpen ? '180deg' : '0deg' }] }}>
-            <Icon name="chevD" size={16} color={theme.palette.textFaint} />
-          </View>
-        </Pressable>
-
-        {detailsOpen ? (
-          <View style={{ gap: 14, marginTop: 14 }}>
-            <View style={{ gap: 10 }}>
-              <TextField
-                label={t('transactions.tags')}
-                placeholder={t('txForm.tagsPlaceholder')}
-                value={tagQuery}
-                onChangeText={setTagQuery}
-              />
-              {/* One wrapping row: the chosen tags first, then the suggestions. Two rows put a
-                  chip that was just picked on a line of its own, away from where it was tapped. */}
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                {values.tagIds.map((id) => {
-                  const tag = tags.find((candidate) => candidate.id === id);
-                  return (
-                    <Chip
-                      key={id}
-                      label={tag?.name ?? id}
-                      active
-                      onPress={() => set({ tagIds: values.tagIds.filter((value) => value !== id) })}
-                    />
-                  );
-                })}
-                {suggestions.map((tag) => (
-                  <Chip
-                    key={tag.id}
-                    label={tag.name}
-                    onPress={() => {
-                      set({ tagIds: [...values.tagIds, tag.id] });
-                      setTagQuery('');
-                    }}
-                  />
-                ))}
-                {canCreateTag(tags, tagQuery) ? (
-                  <Chip
-                    label={t('txForm.createTag', { name: tagQuery.trim() })}
-                    onPress={() => {
-                      const created = repos.tags.create({ name: tagQuery.trim() });
-                      set({ tagIds: [...values.tagIds, created.id] });
-                      setTagQuery('');
-                    }}
-                  />
-                ) : null}
+          <Card>
+            <Pressable
+              testID="txform-details"
+              accessibilityRole="button"
+              accessibilityState={{ expanded: detailsOpen }}
+              accessibilityLabel={t('txForm.details')}
+              accessibilityHint={summaryLabel}
+              onPress={() => setDetailsOpen(!detailsOpen)}
+              style={({ pressed }) => ({
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 10,
+                minHeight: theme.layout.minHitTarget,
+                opacity: pressed ? 0.7 : 1,
+              })}
+            >
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text>{t('txForm.details')}</Text>
+                <Text size="footnote" color="textMuted" numberOfLines={1}>
+                  {summaryLabel}
+                </Text>
               </View>
-            </View>
-
-            <AttachmentStrip transactionId={transactionId} />
-
-            <View>
-              <View
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                }}
-              >
-                <Text>{t('txForm.exclude')}</Text>
-                <Toggle
-                  value={values.excludeFromTotals}
-                  onChange={(excludeFromTotals) => set({ excludeFromTotals })}
-                  accessibilityLabel={t('txForm.exclude')}
-                />
+              {/* One icon, rotated per state, rather than two assets. */}
+              <View style={{ transform: [{ rotate: detailsOpen ? '180deg' : '0deg' }] }}>
+                <Icon name="chevD" size={16} color={theme.palette.textFaint} />
               </View>
-              <Text size="caption" color="textFaint" style={{ marginTop: 4 }}>
-                {t('txForm.excludeNote')}
-              </Text>
-            </View>
-          </View>
-        ) : null}
-      </Card>
+            </Pressable>
+
+            {detailsOpen ? detailsBlock : null}
+          </Card>
+        </>
+      )}
 
       <RecurrenceSheet
         visible={recurrenceSheetOpen}
