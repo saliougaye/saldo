@@ -18,11 +18,12 @@ export type ProfileMessages = Pick<
   | 'budgets'
   | 'recurrence'
   | 'sync'
+  | 'tabs'
 > & {
   accounts: Pick<Messages['accounts'], 'dayDecrease' | 'dayIncrease' | 'restore' | 'restored'>;
   /** «Modifiche salvate»: the toast after a write. */
   transactions: Pick<Messages['transactions'], 'changesSaved'>;
-  admin: Pick<Messages['admin'], 'roleAdmin' | 'noEmail' | 'nav' | 'mcp'>;
+  admin: Pick<Messages['admin'], 'title' | 'roleAdmin' | 'noEmail' | 'nav' | 'mcp'>;
   web: Pick<
     Messages['web'],
     'profile' | 'preferences' | 'passkeys' | 'connectors' | 'data' | 'account' | 'status' | 'form'
@@ -58,6 +59,7 @@ export function profileMessages(catalog: Messages): ProfileMessages {
     budgets: catalog.budgets,
     recurrence: catalog.recurrence,
     sync: catalog.sync,
+    tabs: catalog.tabs,
     accounts: {
       dayDecrease: catalog.accounts.dayDecrease,
       dayIncrease: catalog.accounts.dayIncrease,
@@ -66,6 +68,7 @@ export function profileMessages(catalog: Messages): ProfileMessages {
     },
     transactions: { changesSaved: catalog.transactions.changesSaved },
     admin: {
+      title: catalog.admin.title,
       roleAdmin: catalog.admin.roleAdmin,
       noEmail: catalog.admin.noEmail,
       nav: catalog.admin.nav,

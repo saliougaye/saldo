@@ -1941,12 +1941,13 @@ export const de: Messages = {
       error_notFound: 'Die Einstellungen existieren nicht mehr. Aktualisiere die Seite.',
       error_conflict: 'Sie wurden auf einem anderen Gerät geändert. Versuche es erneut.',
       error_unexpected: 'Etwas ist schiefgelaufen. Versuche es erneut.',
+      appearanceSection: 'Aussehen und Sprache',
     },
     passkeys: {
       recoveredTitle: 'Du hast dich als {{email}} mit einem Wiederherstellungslink angemeldet.',
       recoveredBody:
         'Füge jetzt einen Passkey hinzu: Ohne ihn brauchst du beim nächsten Mal wieder einen Link. Wenn das nicht dein Konto ist, melde dich ab, ohne etwas hinzuzufügen.',
-      title: 'Deine Passkeys',
+      title: 'Passkeys',
       body: 'Jedes Gerät, von dem du dich anmeldest, hat seinen eigenen. Der Server behält nur den öffentlichen Schlüssel.',
       add: 'Passkey hinzufügen',
       addedOn: 'Hinzugefügt am {{date}}',
@@ -2041,6 +2042,7 @@ export const de: Messages = {
         'Das Backup enthält die Angaben zu den Anhängen, nicht die Dateien. Das Backup mit Fotos und PDFs (ZIP), die Wiederherstellung und „{{deleteAll}}“ laufen über das Telefon.',
       csvImportHint: 'Aus Spendee, einem anderen Saldo oder von deiner Bank.',
       chooseFile: 'Datei wählen',
+      download: 'Herunterladen',
     },
     connectors: {
       title: 'Konnektoren',

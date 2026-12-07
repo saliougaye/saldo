@@ -2,7 +2,7 @@
 
 import { makeTranslator, type Translate } from '@saldo/i18n/translate';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
-import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { type FormEvent, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { authClient } from '../../../../src/client/authClient';
 import { useProfileInvalidation } from '../../../../src/client/invalidate';
 import { useTRPC } from '../../../../src/client/trpc';
@@ -40,8 +40,6 @@ export function PasskeysView({
   const t = useMemo(() => makeTranslator(messages), [messages]);
   return (
     <>
-      <h1 className={profileCss.pageTitle}>{t('web.passkeys.title')}</h1>
-      <p className={profileCss.pageLead}>{t('web.passkeys.body')}</p>
       {recoveredEmail === null ? null : (
         <Alert
           title={t('web.passkeys.recoveredTitle', { email: recoveredEmail })}
@@ -73,6 +71,7 @@ function List({ t }: { t: Translate }) {
   const [failure, setFailure] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const renameTrigger = useRef<HTMLButtonElement | null>(null);
+  const headingId = useId();
 
   const rows = passkeyRows(data, lastCredential);
   const deletable = canDeletePasskey(rows.length);
@@ -123,17 +122,20 @@ function List({ t }: { t: Translate }) {
 
   return (
     <SettingsCard
+      title={t('web.passkeys.title')}
+      headingId={headingId}
       lead={t('web.passkeys.lead')}
       action={
-        <Button
-          icon="plus"
-          variant="secondary"
-          busy={adding}
-          busyLabel={t('common.loading')}
+        <button
+          type="button"
+          className={profileCss.link}
+          disabled={adding}
+          aria-busy={adding}
           onClick={() => void addPasskey()}
         >
-          {t('web.passkeys.add')}
-        </Button>
+          <Icon name="plus" size={14} />
+          {adding ? t('common.loading') : t('web.passkeys.add')}
+        </button>
       }
     >
       {failure === null ? null : <Alert body={failure} />}

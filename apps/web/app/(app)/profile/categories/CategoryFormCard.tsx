@@ -28,7 +28,9 @@ import { AppearancePicker } from '../../../../src/ui/form/AppearancePicker';
 import { ChipGroup } from '../../../../src/ui/form/ChipGroup';
 import { Field, TextInput } from '../../../../src/ui/form/Field';
 import { FormFrame } from '../../../../src/ui/form/FormFrame';
+import formStyles from '../../../../src/ui/form/form.module.css';
 import { Icon } from '../../../../src/ui/Icon';
+import { IconBox } from '../../../../src/ui/IconBox';
 import profileStyles from '../../../../src/ui/profile/profile.module.css';
 import { Segmented } from '../../../../src/ui/Segmented';
 import { useToast } from '../../../../src/ui/ToastProvider';
@@ -269,6 +271,22 @@ function CategoryForm({
               }
             : {})}
         >
+          <div className={styles.preview} aria-hidden="true">
+            <IconBox
+              name={(parent?.icon ?? icon) as IconName}
+              colorIndex={parent?.colorIndex ?? colorIndex}
+            />
+            <span className={styles.previewText}>
+              <span className={styles.previewName}>
+                {name.trim() === '' ? t(`categories.namePlaceholder_${direction}`) : name.trim()}
+              </span>
+              <span className={styles.previewMeta}>
+                {parent === null
+                  ? t(`kinds.${direction}`)
+                  : t('categories.inParent', { name: parent.name })}
+              </span>
+            </span>
+          </div>
           {editing ? null : (
             <Segmented
               label={t('web.categories.directionLabel')}
@@ -300,19 +318,25 @@ function CategoryForm({
           </Field>
           {missingName ? <Alert body={t('categories.missing_name')} /> : null}
           {hasChildren ? null : (
-            <ChipGroup
-              label={t('categories.inside')}
-              options={[
-                { value: MAIN, label: t('categories.noParentMain') },
-                ...parents.map((each) => ({
-                  value: each.id,
-                  label: each.name,
-                  icon: each.icon as IconName,
-                })),
-              ]}
-              selected={[parentId ?? MAIN]}
-              onToggle={(value) => setParentId(value === MAIN ? null : value)}
-            />
+            <div className={formStyles.field}>
+              {/* The visible label; the group is named by the same words (`aria-label`). */}
+              <span className={formStyles.label} aria-hidden="true">
+                {t('categories.inside')}
+              </span>
+              <ChipGroup
+                label={t('categories.inside')}
+                options={[
+                  { value: MAIN, label: t('categories.noParentMain') },
+                  ...parents.map((each) => ({
+                    value: each.id,
+                    label: each.name,
+                    colour: swatch(each.colorIndex),
+                  })),
+                ]}
+                selected={[parentId ?? MAIN]}
+                onToggle={(value) => setParentId(value === MAIN ? null : value)}
+              />
+            </div>
           )}
           {parent === null ? (
             <AppearancePicker<string, IconName>

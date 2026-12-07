@@ -52,17 +52,16 @@ test('/profile opens on Preferenze, with its three cards, and Preferenze is curr
   // D16: `/profile` is Preferenze, and its menu item is the current one.
   await page.goto('/profile');
   await expect(page).toHaveURL(/\/profile$/);
-  await expect(
-    page.getByRole('heading', { level: 1, name: t('settings.preferences') }),
-  ).toBeVisible();
+  // G1: the frame's title is «Profilo»; the page is named by its menu item and its cards.
+  await expect(page.getByRole('heading', { level: 1, name: t('profile.title') })).toBeVisible();
   const menu = page.getByRole('navigation', { name: t('profile.title') });
   await expect(menu.getByRole('link', { name: t('settings.preferences') })).toHaveAttribute(
     'aria-current',
     'page',
   );
   for (const title of [
+    'web.preferences.appearanceSection',
     'period.title',
-    'common.appearance',
     'profile.currencyZoneSection',
   ] as const) {
     await expect(card(page, t(title))).toBeVisible();
@@ -125,7 +124,7 @@ test('the language re-renders the whole page in the chosen language and survives
   await page.getByRole('option', { name: LANGUAGE_NAMES.en }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(
-    page.getByRole('heading', { level: 1, name: en('settings.preferences') }),
+    page.getByRole('heading', { level: 2, name: en('web.preferences.appearanceSection') }),
   ).toBeVisible();
 
   await page.reload();
@@ -206,7 +205,7 @@ test('the currency opens in place and asks first: cancel keeps it, confirm saves
     .first()
     .click();
   await expect(page).toHaveURL(/edit=currency$/);
-  await expect(page.getByRole('heading', { level: 1, name: t('profile.currency') })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: t('profile.currency') })).toBeVisible();
   const list = page.getByRole('radiogroup', { name: t('profile.currency') });
   await expect(list.getByRole('radio', { name: /^EUR/ })).toBeChecked();
 
@@ -324,7 +323,7 @@ test('the time zone opens its list in place, with the hours of this browser', as
     .click();
   await expect(page).toHaveURL(/edit=timeZone$/);
   // The focus goes to the editor's heading (B8).
-  await expect(page.getByRole('heading', { level: 1, name: t('profile.timeZone') })).toBeFocused();
+  await expect(page.getByRole('heading', { level: 2, name: t('profile.timeZone') })).toBeFocused();
   const list = page.getByRole('radiogroup', { name: t('profile.timeZone') });
   const tokyo = list.getByRole('radio', {
     name: new RegExp(`^${timeZoneCity('Asia/Tokyo', 'it')}`),
@@ -351,8 +350,9 @@ test('the time zone opens its list in place, with the hours of this browser', as
     .click();
   await expect(page).toHaveURL(new RegExp(`${PREFERENCES}$`));
   await expect(list).toHaveCount(0);
+  // Back on the page, the focus goes to the card of the row that opened the editor.
   await expect(
-    page.getByRole('heading', { level: 1, name: t('settings.preferences') }),
+    page.getByRole('heading', { level: 2, name: t('profile.currencyZoneSection') }),
   ).toBeFocused();
   await member.context.close();
 });
@@ -395,7 +395,7 @@ test('the name is renamed in place, and the menu and the top bar show the new on
   await page.getByRole('link', { name: t('web.account.nameEdit') }).click();
   await expect(page).toHaveURL(/edit=name$/);
   await expect(
-    page.getByRole('heading', { level: 1, name: t('web.account.nameTitle') }),
+    page.getByRole('heading', { level: 2, name: t('web.account.nameTitle') }),
   ).toBeVisible();
   const field = page.getByRole('main').getByLabel(t('web.auth.nameLabel'), { exact: true });
   await expect(field).toHaveValue(member.name);
@@ -406,7 +406,7 @@ test('the name is renamed in place, and the menu and the top bar show the new on
     .click();
 
   await expect(page).toHaveURL(/\/profile\/account$/);
-  const nameRow = card(page, t('profile.groupAccount'));
+  const nameRow = card(page, t('profile.title'));
   await expect(nameRow).toContainText(renamed);
   // The who card above the menu.
   await expect(page.getByText(renamed, { exact: true }).locator('visible=true')).not.toHaveCount(0);
@@ -432,10 +432,8 @@ test('Dati: three files to save, and the CSV import opens /profile/import', asyn
     ['io.csvAll', '/api/export/csv?range=all'],
     ['io.csvPeriod', '/api/export/csv?range=period'],
   ] as const) {
-    await expect(exports.getByRole('link', { name: t(key), exact: true })).toHaveAttribute(
-      'href',
-      href,
-    );
+    const name = `${t('web.data.download')} ${t(key)}`;
+    await expect(exports.getByRole('link', { name, exact: true })).toHaveAttribute('href', href);
   }
   await expect(
     card(page, t('io.importSection')).getByRole('link', { name: t('web.data.chooseFile') }),
@@ -463,7 +461,11 @@ test('below 760 px Profile is a list of groups, and a page has a way back (B3)',
   ] as const) {
     await expect(menu.getByRole('heading', { name: t(group), exact: true })).toBeVisible();
   }
-  await expect(page.getByRole('heading', { level: 1 })).toBeHidden();
+  // G1: «‹ Home» and the title «Profilo» over the list; no «‹ Profilo».
+  await expect(page.getByRole('heading', { level: 1, name: t('profile.title') })).toBeVisible();
+  await expect(
+    page.getByRole('main').getByRole('link', { name: t('tabs.home'), exact: true }),
+  ).toBeVisible();
   const back = page.getByRole('link', { name: t('web.profile.backLabel') });
   await expect(back).toBeHidden();
 
@@ -488,7 +490,10 @@ test('at 834 px the menu and the page sit side by side', async ({ browser, t }) 
   await page.setViewportSize({ width: 834, height: 1112 });
   await page.goto(PREFERENCES);
   const menu = page.getByRole('navigation', { name: t('profile.title') });
-  const heading = page.getByRole('heading', { level: 1, name: t('settings.preferences') });
+  const heading = page.getByRole('heading', {
+    level: 2,
+    name: t('web.preferences.appearanceSection'),
+  });
   await expect(menu).toBeVisible();
   await expect(heading).toBeVisible();
   const menuBox = await menu.boundingBox();

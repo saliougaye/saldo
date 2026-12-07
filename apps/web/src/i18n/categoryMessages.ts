@@ -1,7 +1,7 @@
 import type { Messages } from '@saldo/i18n';
 
 /** What Profilo → Categorie reads (redesign 3.6): namespaces, not the catalog. */
-export type CategoryMessages = Pick<Messages, 'categories' | 'common' | 'colors'> & {
+export type CategoryMessages = Pick<Messages, 'categories' | 'common' | 'colors' | 'kinds'> & {
   web: Pick<Messages['web'], 'categories' | 'form' | 'status'>;
   /** «Modifiche salvate» after an edit; «{n} transazioni» in the archive confirm (3.6i U5). */
   transactions: Pick<
@@ -17,6 +17,7 @@ export function categoryMessages(catalog: Messages): CategoryMessages {
     categories: catalog.categories,
     common: catalog.common,
     colors: catalog.colors,
+    kinds: catalog.kinds,
     web: { categories: catalog.web.categories, form: catalog.web.form, status: catalog.web.status },
     transactions: {
       changesSaved: catalog.transactions.changesSaved,

@@ -26,6 +26,7 @@ import { AppLink as Link } from '../../../../src/ui/AppLink';
 import { AsyncSection } from '../../../../src/ui/AsyncSection';
 import { ChoiceTiles } from '../../../../src/ui/form/ChoiceTiles';
 import { DayStepper } from '../../../../src/ui/form/DayStepper';
+import { Icon } from '../../../../src/ui/Icon';
 import { Crumb } from '../../../../src/ui/profile/Crumb';
 import { profileCss } from '../../../../src/ui/profile/profileCss';
 import { SettingsCard, SettingsCardBody } from '../../../../src/ui/profile/SettingsCard';
@@ -53,7 +54,7 @@ type Shown = {
 };
 
 /**
- * Profilo → Preferenze (§6.8, redesign 3.6): Periodo, Aspetto, Valuta e fuso orario. Each choice saves on tap.
+ * Profilo → Preferenze (§6.8, redesign 3.6): Aspetto e lingua, Periodo, Valuta e fuso orario (mockup order). Each choice saves on tap.
  * Currency and time zone open their editor in place of the page. The lists that need the catalogs (the language
  * names, the currencies) come from the server page: a client component does not import the root of `@saldo/i18n`.
  */
@@ -107,8 +108,9 @@ function Body({
   const asked = editorOf(useSearchParams().get('edit'));
   const editor = asked === 'currency' && currencies === null ? null : asked;
   const heading = useRef<HTMLHeadingElement>(null);
+  const zoneHeading = useId();
   const opened = useRef(false);
-  // The focus goes to the heading of what opened: the editor, or the page when the editor closes. Not on the
+  // The focus goes to the heading of what opened: the editor, or the card of its row when the editor closes. Not on the
   // first render: a page that loads keeps the browser's focus.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the editor is the trigger, not a read.
   useEffect(() => {
@@ -123,9 +125,9 @@ function Body({
     return (
       <>
         <Crumb href={PREFERENCES_HREF} label={t('settings.preferences')} />
-        <h1 ref={heading} tabIndex={-1} className={profileCss.pageTitle}>
+        <h2 ref={heading} tabIndex={-1} className={profileCss.pageTitle}>
           {t('profile.currency')}
-        </h1>
+        </h2>
         <CurrencyPanel
           value={data.settings.currency}
           locale={locale}
@@ -151,9 +153,9 @@ function Body({
     return (
       <>
         <Crumb href={PREFERENCES_HREF} label={t('settings.preferences')} />
-        <h1 ref={heading} tabIndex={-1} className={profileCss.pageTitle}>
+        <h2 ref={heading} tabIndex={-1} className={profileCss.pageTitle}>
           {t('profile.timeZone')}
-        </h1>
+        </h2>
         <TimeZonePanel
           saved={data.settings.timeZone}
           locale={locale}
@@ -173,26 +175,35 @@ function Body({
   }
   return (
     <>
-      <h1 ref={heading} tabIndex={-1} className={profileCss.pageTitle}>
-        {t('settings.preferences')}
-      </h1>
-      <p className={profileCss.pageLead}>{t('settings.appliesToPhone')}</p>
-      <PeriodCard settings={data.settings} today={data.today} locale={locale} t={t} />
       <AppearanceCard settings={data.settings} languages={languages} t={t} />
-      <SettingsCard title={t('profile.currencyZoneSection')}>
-        <SettingsRow title={t('profile.currency')} value={data.settings.currency}>
+      <PeriodCard settings={data.settings} today={data.today} locale={locale} t={t} />
+      <SettingsCard
+        title={t('profile.currencyZoneSection')}
+        headingId={zoneHeading}
+        headingRef={heading}
+      >
+        <SettingsRow
+          title={t('profile.currency')}
+          hint={t('profile.currencyConfirmBody')}
+          value={data.settings.currency}
+        >
           <Link className={profileCss.action} href={`${PREFERENCES_HREF}?edit=currency`}>
             {t('common.edit')}
           </Link>
         </SettingsRow>
         <SettingsRow
           title={t('profile.timeZone')}
-          value={<ZoneValue zone={data.settings.timeZone} t={t} />}
+          hint={<ZoneHint zone={data.settings.timeZone} t={t} />}
+          value={data.settings.timeZone ?? t('profile.system')}
         >
           <Link className={profileCss.action} href={`${PREFERENCES_HREF}?edit=timeZone`}>
             {t('common.edit')}
           </Link>
         </SettingsRow>
+        <p className={profileCss.cardNote}>
+          <Icon name="phone" size={13} />
+          {t('settings.appliesToPhone')}
+        </p>
       </SettingsCard>
       {/* Renders nothing: it makes the time zone list in idle time, so its editor opens at once. */}
       <TimeZoneWarmup locale={locale} saved={data.settings.timeZone} />
@@ -291,9 +302,9 @@ function AppearanceCard({
     label: t(`profile.${value}`),
   }));
   return (
-    <SettingsCard title={t('common.appearance')}>
+    <SettingsCard title={t('web.preferences.appearanceSection')}>
       {error === null ? null : <Alert body={error} />}
-      <SettingsRow title={t('profile.theme')} value={t('web.preferences.systemFollows')}>
+      <SettingsRow title={t('profile.theme')} hint={t('web.preferences.systemFollows')}>
         <Segmented
           label={t('profile.theme')}
           value={theme.shown}
@@ -323,17 +334,16 @@ function AppearanceCard({
   );
 }
 
-function ZoneValue({ zone, t }: { zone: string | null; t: Translate }) {
+/** «Uguale a questo dispositivo», or the zone of this device: the line under «Fuso orario». */
+function ZoneHint({ zone, t }: { zone: string | null; t: Translate }) {
   // The device's zone is known only in the browser, after the first render.
   const [device, setDevice] = useState<string | null>(null);
   useEffect(() => {
     setDevice(Intl.DateTimeFormat().resolvedOptions().timeZone);
   }, []);
-  const shown = zone ?? t('profile.system');
-  if (device === null || zone === null) return <>{shown}</>;
+  if (device === null || zone === null) return null;
   return (
     <>
-      {shown} ·{' '}
       {device === zone
         ? t('profile.zoneSameAsDevice')
         : t('profile.zoneOtherThanDevice', { zone: device })}

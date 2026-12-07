@@ -38,3 +38,107 @@
 .verify > div {
   padding-bottom: 0;
 }
+
+/* The head of the card «Profilo» (mockup `.who2`): the large initials, the name, the address. */
+.who {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--layout-icon-box-large);
+  height: var(--layout-icon-box-large);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+}
+
+.whoText {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.whoName {
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+}
+
+.whoEmail {
+  overflow: hidden;
+  font-size: var(--font-size-footnote);
+  color: var(--color-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The address at the end of its row, with «✓ verificata». */
+.email {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px 8px;
+}
+
+.verified {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: var(--font-size-caption);
+  color: var(--color-positive);
+}
+
+/* «Esci da questo browser»: a card that is one row (mockup `.danger-row`). */
+.signOutCard {
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+  box-shadow: 0 0 0 1px var(--color-border) inset;
+}
+
+.signOut {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: var(--radius-card);
+  background: none;
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: var(--font-size-control);
+  font-weight: var(--font-weight-medium);
+  text-align: start;
+  cursor: pointer;
+}
+
+.signOut:hover {
+  background: var(--color-raised);
+}
+
+.signOut:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+@media (max-width: 759px) {
+  .email {
+    justify-content: flex-start;
+  }
+
+  .signOut {
+    padding: 0 14px;
+  }
+}

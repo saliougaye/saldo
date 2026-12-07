@@ -180,7 +180,7 @@ function RegistrationCard({
           // M8: the environment decides; the page shows the value, with no tiles to tap.
           <>
             <LockNote t={t} text={registration.locked} />
-            <SettingsRow title={current?.label ?? registration.value} value={current?.note} />
+            <SettingsRow title={current?.label ?? registration.value} hint={current?.note} />
           </>
         ) : (
           <ChoiceTiles

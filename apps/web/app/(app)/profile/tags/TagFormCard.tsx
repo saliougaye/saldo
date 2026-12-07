@@ -251,7 +251,7 @@ function TagForm({ rows, existing }: { rows: readonly TagListRow[]; existing: Ta
             <Alert body={t(problem === 'missing' ? 'tags.missing_name' : 'tags.missing_taken')} />
           )}
           {existing !== null && uses > 0 ? (
-            <p className={styles.hint}>{count('tags.renameNote', uses)}</p>
+            <p className={styles.usage}>{count('tags.renameNote', uses)}</p>
           ) : null}
           {error === null ? null : <Alert body={error} />}
         </FormFrame>

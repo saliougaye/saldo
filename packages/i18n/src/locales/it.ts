@@ -1925,12 +1925,13 @@ export const it = {
       error_notFound: 'Le impostazioni non esistono più. Aggiorna la pagina.',
       error_conflict: 'Sono state modificate da un altro dispositivo. Riprova.',
       error_unexpected: 'Qualcosa è andato storto. Riprova.',
+      appearanceSection: 'Aspetto e lingua',
     },
     passkeys: {
       recoveredTitle: 'Sei entrato come {{email}} con un link di recupero.',
       recoveredBody:
         'Aggiungi una passkey adesso: senza, la prossima volta servirà un altro link. Se questo non è il tuo account, esci senza aggiungere nulla.',
-      title: 'Le tue passkey',
+      title: 'Passkey',
       body: 'Ogni dispositivo da cui entri ha la sua. Il server conserva solo la chiave pubblica.',
       add: 'Aggiungi passkey',
       addedOn: 'Aggiunta il {{date}}',
@@ -2024,6 +2025,7 @@ export const it = {
         'Il backup contiene i dati degli allegati, non i file. Il backup con foto e PDF (ZIP), il ripristino e «{{deleteAll}}» si fanno dal telefono.',
       csvImportHint: 'Da Spendee, da un altro Saldo o dalla tua banca.',
       chooseFile: 'Scegli un file',
+      download: 'Scarica',
     },
     connectors: {
       title: 'Connettori',

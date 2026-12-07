@@ -25,22 +25,19 @@ const OFF_BODY = {
 } as const;
 
 /**
- * Profilo → Connettori (§17.4.3, redesign 3.6, B11): «Collega» on top — or, while MCP is off, the notice that
- * replaces it — then «Autorizzati», one row for each consent with its facts and «Revoca». The rows stay while MCP
- * is off, so revoking still works. The side panel and `?connector=` went.
+ * Profilo → Connettori (§17.4.3, redesign 3.6, B11): «Autorizzati» on top, one row for each consent with its
+ * facts and «Revoca», then «Collega» — or, while MCP is off, the notice that replaces it (mockup order). The rows
+ * stay while MCP is off, so revoking still works. The side panel and `?connector=` went.
  */
 export function ConnectorsView({ messages }: { messages: ProfileMessages }) {
   const t = useMemo(() => makeTranslator(messages), [messages]);
   return (
-    <>
-      <h1 className={profileCss.pageTitle}>{t('web.connectors.title')}</h1>
-      <AsyncSection
-        skeleton={<div className={profileCss.pageSkeleton} aria-hidden="true" />}
-        strings={{ sectionError: t('web.status.sectionError'), retry: t('common.retry') }}
-      >
-        <Body t={t} />
-      </AsyncSection>
-    </>
+    <AsyncSection
+      skeleton={<div className={profileCss.pageSkeleton} aria-hidden="true" />}
+      strings={{ sectionError: t('web.status.sectionError'), retry: t('common.retry') }}
+    >
+      <Body t={t} />
+    </AsyncSection>
   );
 }
 
@@ -56,41 +53,6 @@ function Body({ t }: { t: Translate }) {
 
   return (
     <>
-      <SettingsCard title={t('web.connectors.connectTitle')}>
-        <div className={styles.stack}>
-          {data.notice === null ? (
-            <ConnectPanel
-              endpoint={data.endpoint}
-              claudeCode={data.claudeCode}
-              mcpRemote={data.mcpRemote}
-              discoveryUrl={data.discoveryUrl}
-              strings={{
-                body: t('web.connectors.connectBody'),
-                copy: t('web.connectors.copy'),
-                copied: t('web.connectors.copied'),
-                clients: t('web.connectors.clientsLabel'),
-                tabClaudeCode: t('web.connectors.tabClaudeCode'),
-                tabClaude: t('web.connectors.tabClaude'),
-                tabOther: t('web.connectors.tabOther'),
-                claudeCodeHint: t('web.connectors.claudeCodeHint'),
-                claudeStep1: t('web.connectors.claudeStep1'),
-                claudeStep2: t('web.connectors.claudeStep2'),
-                otherBody: t('web.connectors.otherBody'),
-                otherTerminal: t('web.connectors.otherTerminal'),
-              }}
-            />
-          ) : (
-            <Alert quiet title={t('web.connectors.offTitle')} body={t(OFF_BODY[data.notice])}>
-              {data.notice === 'off' ? undefined : (
-                <Link className={styles.link} href={MCP_ADMIN_PATH}>
-                  {t('web.connectors.offAdminLink')}
-                </Link>
-              )}
-            </Alert>
-          )}
-        </div>
-      </SettingsCard>
-
       <SettingsCard
         title={t('web.connectors.authorizedTitle')}
         action={
@@ -138,6 +100,41 @@ function Body({ t }: { t: Translate }) {
             </ul>
           )}
           <p className={styles.hint}>{t('web.connectors.revokeNote')}</p>
+        </div>
+      </SettingsCard>
+
+      <SettingsCard title={t('web.connectors.connectTitle')}>
+        <div className={styles.stack}>
+          {data.notice === null ? (
+            <ConnectPanel
+              endpoint={data.endpoint}
+              claudeCode={data.claudeCode}
+              mcpRemote={data.mcpRemote}
+              discoveryUrl={data.discoveryUrl}
+              strings={{
+                body: t('web.connectors.connectBody'),
+                copy: t('web.connectors.copy'),
+                copied: t('web.connectors.copied'),
+                clients: t('web.connectors.clientsLabel'),
+                tabClaudeCode: t('web.connectors.tabClaudeCode'),
+                tabClaude: t('web.connectors.tabClaude'),
+                tabOther: t('web.connectors.tabOther'),
+                claudeCodeHint: t('web.connectors.claudeCodeHint'),
+                claudeStep1: t('web.connectors.claudeStep1'),
+                claudeStep2: t('web.connectors.claudeStep2'),
+                otherBody: t('web.connectors.otherBody'),
+                otherTerminal: t('web.connectors.otherTerminal'),
+              }}
+            />
+          ) : (
+            <Alert quiet title={t('web.connectors.offTitle')} body={t(OFF_BODY[data.notice])}>
+              {data.notice === 'off' ? undefined : (
+                <Link className={styles.link} href={MCP_ADMIN_PATH}>
+                  {t('web.connectors.offAdminLink')}
+                </Link>
+              )}
+            </Alert>
+          )}
         </div>
       </SettingsCard>
 

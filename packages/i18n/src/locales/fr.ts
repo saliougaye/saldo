@@ -1943,12 +1943,13 @@ export const fr: Messages = {
       error_notFound: 'Les réglages n’existent plus. Actualisez la page.',
       error_conflict: 'Ils ont été modifiés depuis un autre appareil. Réessayez.',
       error_unexpected: 'Un problème est survenu. Réessayez.',
+      appearanceSection: 'Apparence et langue',
     },
     passkeys: {
       recoveredTitle: 'Vous êtes connecté en tant que {{email}} avec un lien de récupération.',
       recoveredBody:
         'Ajoutez une passkey maintenant : sans elle, il faudra un autre lien la prochaine fois. Si ce n’est pas votre compte, déconnectez-vous sans rien ajouter.',
-      title: 'Tes passkeys',
+      title: 'Passkeys',
       body: 'Chaque appareil depuis lequel tu te connectes a la sienne. Le serveur ne garde que la clé publique.',
       add: 'Ajouter une passkey',
       addedOn: 'Ajoutée le {{date}}',
@@ -2043,6 +2044,7 @@ export const fr: Messages = {
         'La sauvegarde contient les informations des pièces jointes, pas les fichiers. La sauvegarde avec photos et PDF (ZIP), la restauration et « {{deleteAll}} » se font depuis le téléphone.',
       csvImportHint: 'Depuis Spendee, un autre Saldo ou ta banque.',
       chooseFile: 'Choisir un fichier',
+      download: 'Télécharger',
     },
     connectors: {
       title: 'Connecteurs',

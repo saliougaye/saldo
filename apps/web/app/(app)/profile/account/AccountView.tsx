@@ -3,11 +3,13 @@
 import { makeTranslator, type Translate } from '@saldo/i18n/translate';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useId, useMemo, useRef } from 'react';
 import { useTRPC } from '../../../../src/client/trpc';
 import type { ProfileMessages } from '../../../../src/i18n/profileMessages';
 import { AppLink as Link } from '../../../../src/ui/AppLink';
 import { AsyncSection } from '../../../../src/ui/AsyncSection';
+import { Icon } from '../../../../src/ui/Icon';
+import { initials } from '../../../../src/ui/initials';
 import { Crumb } from '../../../../src/ui/profile/Crumb';
 import { profileCss } from '../../../../src/ui/profile/profileCss';
 import { SettingsCard } from '../../../../src/ui/profile/SettingsCard';
@@ -26,8 +28,9 @@ const editorOf = (value: string | null): Editor | null =>
   value === 'name' || value === 'email' ? value : null;
 
 /**
- * Profilo → Account (§17.1.4, redesign 3.6): the name and the address, each with its editor in place, then
- * «Esci da questo browser». The role row went (B9): the who card of the menu shows «Admin».
+ * Profilo → Account (§17.1.4, redesign 3.6): the card «Profilo» with the who head, the name and the address, each
+ * with its editor in place, then the one-row card «Esci da questo browser». The role row went (B9): the who card of
+ * the menu shows «Admin».
  */
 export function AccountView({ messages }: { messages: ProfileMessages }) {
   const t = useMemo(() => makeTranslator(messages), [messages]);
@@ -48,6 +51,7 @@ function Body({ t }: { t: Translate }) {
   // The address has an editor only where a change can be proved.
   const editor = asked === 'email' && !data.canChangeEmail ? null : asked;
   const heading = useRef<HTMLHeadingElement>(null);
+  const cardHeading = useId();
   const opened = useRef(false);
   // biome-ignore lint/correctness/useExhaustiveDependencies: the editor is the trigger, not a read.
   useEffect(() => {
@@ -67,9 +71,9 @@ function Body({ t }: { t: Translate }) {
     return (
       <>
         <Crumb href={ACCOUNT_HREF} label={t('profile.title')} />
-        <h1 ref={heading} tabIndex={-1} className={profileCss.pageTitle}>
+        <h2 ref={heading} tabIndex={-1} className={profileCss.pageTitle}>
           {t('web.account.nameTitle')}
-        </h1>
+        </h2>
         <NameForm
           value={data.name}
           maxLength={data.maxNameLength}
@@ -92,9 +96,9 @@ function Body({ t }: { t: Translate }) {
     return (
       <>
         <Crumb href={ACCOUNT_HREF} label={t('profile.title')} />
-        <h1 ref={heading} tabIndex={-1} className={profileCss.pageTitle}>
+        <h2 ref={heading} tabIndex={-1} className={profileCss.pageTitle}>
           {t('web.account.changeEmail')}
-        </h1>
+        </h2>
         <p className={profileCss.pageLead}>{t('profile.emailChangeNote')}</p>
         <ChangeEmailForm
           strings={{
@@ -121,12 +125,23 @@ function Body({ t }: { t: Translate }) {
   }
 
   const { emailState } = data;
+  const stateLines = [
+    emailState === 'synthetic' || emailState === 'verified' ? null : t('web.account.unverified'),
+    pendingLine,
+    emailState === 'mailOff' ? t('web.account.mailOff') : null,
+  ].filter((line) => line !== null);
   return (
     <>
-      <h1 ref={heading} tabIndex={-1} className={profileCss.pageTitle}>
-        {t('profile.title')}
-      </h1>
-      <SettingsCard title={t('profile.groupAccount')}>
+      <SettingsCard title={t('profile.title')} headingId={cardHeading} headingRef={heading}>
+        <div className={styles.who}>
+          <span className={styles.avatar} aria-hidden="true">
+            {initials(data.name)}
+          </span>
+          <div className={styles.whoText}>
+            <span className={styles.whoName}>{data.name}</span>
+            {data.email === null ? null : <span className={styles.whoEmail}>{data.email}</span>}
+          </div>
+        </div>
         <SettingsRow title={t('web.auth.nameLabel')} value={data.name}>
           <Link className={profileCss.action} href={`${ACCOUNT_HREF}?edit=name`}>
             {t('web.account.nameEdit')}
@@ -134,16 +149,24 @@ function Body({ t }: { t: Translate }) {
         </SettingsRow>
         <SettingsRow
           title={t('web.auth.emailLabel')}
+          hint={
+            stateLines.length === 0 ? undefined : (
+              <span className={styles.value}>
+                {stateLines.map((line) => (
+                  <span key={line}>{line}</span>
+                ))}
+              </span>
+            )
+          }
           value={
-            <span className={styles.value}>
+            <span className={styles.email}>
               <span>{data.email ?? t('admin.noEmail')}</span>
-              {emailState === 'synthetic' ? null : (
-                <span>
-                  {t(emailState === 'verified' ? 'web.account.verified' : 'web.account.unverified')}
+              {emailState === 'verified' ? (
+                <span className={styles.verified}>
+                  <Icon name="check" size={12} />
+                  {t('web.account.verified')}
                 </span>
-              )}
-              {pendingLine === null ? null : <span>{pendingLine}</span>}
-              {emailState === 'mailOff' ? <span>{t('web.account.mailOff')}</span> : null}
+              ) : null}
             </span>
           }
         >
@@ -166,12 +189,19 @@ function Body({ t }: { t: Translate }) {
             />
           </div>
         ) : null}
+        {data.canChangeEmail ? (
+          <p className={profileCss.cardNote}>{t('profile.emailChangeNote')}</p>
+        ) : null}
       </SettingsCard>
-      <SettingsCard title={t('profile.signOutBrowser')} lead={t('profile.signOutBrowserNote')}>
-        <div className={styles.verify}>
-          <SignOutButton label={t('sync.signOut')} working={t('common.loading')} />
-        </div>
-      </SettingsCard>
+      <section className={styles.signOutCard} aria-label={t('profile.signOutBrowser')}>
+        <SignOutButton
+          variant="row"
+          icon="arrowUR"
+          className={styles.signOut}
+          label={t('profile.signOutBrowser')}
+          working={t('common.loading')}
+        />
+      </section>
     </>
   );
 }

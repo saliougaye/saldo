@@ -15,6 +15,7 @@ import { AsyncSection } from '../../../../src/ui/AsyncSection';
 import { EmptyState } from '../../../../src/ui/EmptyState';
 import { Icon } from '../../../../src/ui/Icon';
 import { ListRow } from '../../../../src/ui/ListRow';
+import { profileCss } from '../../../../src/ui/profile/profileCss';
 import { SettingsCard } from '../../../../src/ui/profile/SettingsCard';
 import { useToast } from '../../../../src/ui/ToastProvider';
 import { ArchivedCategories } from './ArchivedCategories';
@@ -186,17 +187,11 @@ function DirectionCard({
     </span>
   );
 
-  /** One row. A child shows its parent's look (D5). In reorder mode the row is static and has arrows. */
-  const line = (
-    row: CategoryListRow,
-    index: number,
-    size: number,
-    parent: CategoryListRow | null,
-  ) => {
-    const look = parent?.category ?? row.category;
+  /** A top-level row: its icon, its name and figures, and a chevron (or the arrows in reorder mode). */
+  const line = (row: CategoryListRow, index: number, size: number) => {
     const common = {
-      icon: look.icon as IconName,
-      colorIndex: look.colorIndex,
+      icon: row.category.icon as IconName,
+      colorIndex: row.category.colorIndex,
       title: row.category.name,
       subtitle: subtitle(row),
     };
@@ -205,37 +200,68 @@ function DirectionCard({
         {reordering ? (
           <ListRow {...common} trailing={arrows(row, index, size)} />
         ) : (
-          <ListRow {...common} open onPress={() => open({ kind: 'edit', id: row.category.id })} />
+          <ListRow
+            {...common}
+            trailing={<Icon name="chevR" size={15} className={styles.chevron} />}
+            onPress={() => open({ kind: 'edit', id: row.category.id })}
+          />
         )}
       </div>
     );
   };
 
+  /** A child: a compact tree row under its parent, the name only (mockup `.subl`); it shows the parent's look (D5). */
+  const childLine = (row: CategoryListRow, index: number, size: number) => (
+    <div key={row.category.id} data-row={row.category.id} data-name={row.category.name}>
+      {reordering ? (
+        <div className={styles.child}>
+          <span className={styles.tree} aria-hidden="true" />
+          <span className={styles.childName}>{row.category.name}</span>
+          {arrows(row, index, size)}
+        </div>
+      ) : (
+        <button
+          type="button"
+          className={`${styles.child} ${styles.childButton}`}
+          onClick={() => open({ kind: 'edit', id: row.category.id })}
+        >
+          <span className={styles.tree} aria-hidden="true" />
+          <span className={styles.childName}>{row.category.name}</span>
+          <Icon name="chevR" size={15} className={styles.chevron} />
+        </button>
+      )}
+    </div>
+  );
+
   const canReorder = rows.length > 1 || rows.some((row) => row.children.length > 1);
+  const total = rows.reduce((sum, row) => sum + 1 + row.children.length, 0);
   return (
     <SettingsCard
       title={t(direction === 'expense' ? 'categories.expenses' : 'categories.income')}
       headingId={headingId}
       action={
-        <span className={styles.actions}>
-          {canReorder ? (
+        <span className={styles.headTail}>
+          {total === 0 ? null : <span className={styles.meta}>{total}</span>}
+          <span className={styles.actions}>
+            {canReorder ? (
+              <button
+                type="button"
+                className={profileCss.link}
+                onClick={() => setReordering((value) => !value)}
+              >
+                {t(reordering ? 'common.done' : 'categories.reorder')}
+              </button>
+            ) : null}
             <button
               type="button"
-              className={styles.action}
-              onClick={() => setReordering((value) => !value)}
+              className={profileCss.link}
+              data-row={`new-${direction}`}
+              onClick={() => open({ kind: 'new', direction })}
             >
-              {t(reordering ? 'common.done' : 'categories.reorder')}
+              <Icon name="plus" size={14} />
+              {t('categories.newShort')}
             </button>
-          ) : null}
-          <button
-            type="button"
-            className={styles.action}
-            data-row={`new-${direction}`}
-            onClick={() => open({ kind: 'new', direction })}
-          >
-            <Icon name="plus" size={16} />
-            {t('categories.newShort')}
-          </button>
+          </span>
         </span>
       }
     >
@@ -244,7 +270,7 @@ function DirectionCard({
       ) : (
         rows.map((row, index) => (
           <div key={row.category.id}>
-            {line(row, index, rows.length, null)}
+            {line(row, index, rows.length)}
             {row.children.length === 0 ? null : (
               // biome-ignore lint/a11y/useSemanticElements: the rows of one parent, not a fieldset of inputs.
               <div
@@ -253,7 +279,7 @@ function DirectionCard({
                 className={styles.children}
               >
                 {row.children.map((child, childIndex) =>
-                  line(child, childIndex, row.children.length, row),
+                  childLine(child, childIndex, row.children.length),
                 )}
               </div>
             )}

@@ -31,8 +31,8 @@ interface Props {
 }
 
 /**
- * «Collega» (§17.4.3, variant C's top): the explanation, the endpoint with «Copia», and one tab per
- * kind of client with exactly what to type or click there.
+ * «Collega» (§17.4.3, variant C's top): the explanation, one tab per kind of client, the endpoint with «Copia»,
+ * and exactly what to type or click in the chosen client.
  */
 export function ConnectPanel({ endpoint, claudeCode, mcpRemote, discoveryUrl, strings }: Props) {
   const [tab, setTab] = useState<ClientTab>('claudeCode');
@@ -40,7 +40,6 @@ export function ConnectPanel({ endpoint, claudeCode, mcpRemote, discoveryUrl, st
   return (
     <>
       <p className={styles.body}>{strings.body}</p>
-      <CopyField value={endpoint} {...copy} />
       <Segmented
         label={strings.clients}
         value={tab}
@@ -51,6 +50,7 @@ export function ConnectPanel({ endpoint, claudeCode, mcpRemote, discoveryUrl, st
         ]}
         onChange={setTab}
       />
+      <CopyField value={endpoint} {...copy} />
       {tab === 'claudeCode' ? (
         <>
           <CopyField value={claudeCode} {...copy} />

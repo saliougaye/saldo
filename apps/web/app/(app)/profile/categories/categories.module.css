@@ -2,7 +2,7 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: var(--layout-section-gap-web);
+  gap: 16px;
 }
 
 .card,
@@ -28,9 +28,30 @@
   background: var(--color-raised);
 }
 
+/* The card head after the title: the count, then «Riordina» and «+ Nuova» at the end. */
+.headTail {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.meta {
+  font-size: var(--font-size-footnote);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
 .actions {
   display: inline-flex;
-  gap: 8px;
+  gap: 4px;
+  margin-inline-start: auto;
+}
+
+.chevron {
+  flex: none;
+  color: var(--color-text-faint);
 }
 
 .action,
@@ -67,9 +88,50 @@
   background: var(--color-border);
 }
 
-/* The children of a parent sit under it, indented (mockup `.subl`). */
+/* The children of a parent sit under it as compact tree rows (mockup `.subl`): «└ Carburante ›». */
 .children {
-  padding-inline-start: 24px;
+  padding-inline-start: 22px;
+}
+
+.child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--radius-input);
+  background: none;
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: var(--font-size-control);
+  text-align: start;
+}
+
+.childButton {
+  cursor: pointer;
+}
+
+.childButton:hover {
+  background: var(--color-surface);
+}
+
+.tree {
+  flex: none;
+  width: 10px;
+  height: 14px;
+  margin-top: -8px;
+  border-inline-start: 1px solid var(--color-border-strong);
+  border-bottom: 1px solid var(--color-border-strong);
+}
+
+.childName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .count {
@@ -107,4 +169,34 @@
 
 .up svg {
   transform: rotate(180deg);
+}
+
+/* The form's preview (mockup `.cfprev`): the icon, the name, «Uscita» or «in Spesa». */
+.preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-input);
+  background: var(--color-raised);
+}
+
+.previewText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.previewName {
+  overflow: hidden;
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.previewMeta {
+  font-size: var(--font-size-footnote);
+  color: var(--color-text-muted);
 }

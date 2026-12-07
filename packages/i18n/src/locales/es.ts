@@ -1925,12 +1925,13 @@ export const es: Messages = {
       error_notFound: 'Los ajustes ya no existen. Actualiza la página.',
       error_conflict: 'Se modificaron desde otro dispositivo. Inténtalo de nuevo.',
       error_unexpected: 'Algo salió mal. Inténtalo de nuevo.',
+      appearanceSection: 'Apariencia e idioma',
     },
     passkeys: {
       recoveredTitle: 'Has entrado como {{email}} con un enlace de recuperación.',
       recoveredBody:
         'Añade una passkey ahora: sin ella, la próxima vez necesitarás otro enlace. Si esta no es tu cuenta, cierra sesión sin añadir nada.',
-      title: 'Tus passkeys',
+      title: 'Passkeys',
       body: 'Cada dispositivo desde el que entras tiene la suya. El servidor solo guarda la clave pública.',
       add: 'Añadir passkey',
       addedOn: 'Añadida el {{date}}',
@@ -2022,6 +2023,7 @@ export const es: Messages = {
         'La copia contiene los datos de los adjuntos, no los archivos. La copia con fotos y PDF (ZIP), la restauración y «{{deleteAll}}» se hacen desde el teléfono.',
       csvImportHint: 'Desde Spendee, otro Saldo o tu banco.',
       chooseFile: 'Elegir un archivo',
+      download: 'Descargar',
     },
     connectors: {
       title: 'Conectores',

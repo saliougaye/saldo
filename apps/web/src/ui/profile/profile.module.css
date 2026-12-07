@@ -5,7 +5,28 @@
   gap: 16px;
 }
 
-/* «‹ Profilo»: only below 760 px, on a page. */
+/* The head: «Profilo» above the menu and the page (mockup `.phead`). */
+.head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--font-size-period-title);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--tracking-tighter);
+}
+
+/* The page's own name: only below 760 px, on a page. */
+.titleNarrow {
+  display: none;
+}
+
+/* «‹ Home» on the list and «‹ Profilo» on a page: only below 760 px. */
+.home,
 .back {
   display: none;
 }
@@ -189,13 +210,21 @@
 }
 
 .whoName {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 6px;
+  overflow: hidden;
   margin: 0;
   font-size: var(--font-size-body);
   font-weight: var(--font-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The address, then «Admin». */
+.whoLine {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
 }
 
 .whoEmail {
@@ -324,11 +353,21 @@
   font-weight: var(--font-weight-medium);
 }
 
-.rowValue {
+.rowHint {
   overflow-wrap: anywhere;
   font-size: var(--font-size-figure-note);
   line-height: 1.4;
   color: var(--color-text-muted);
+}
+
+/* The value at the end of the row, before its control: «Euro · EUR». */
+.rowValue {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--font-size-control);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
 }
 
 .rowControl {
@@ -340,24 +379,57 @@
   gap: 8px;
 }
 
-/* A quiet action of a row or a card head: «Cambia», «Scarica», «Apri in Conti». */
+/* A row's action (mockup `.btn-ghost`): «Cambia», «Scarica», «Modifica». A thin border, no fill. */
 .action {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  height: 32px;
-  padding: 0 12px;
-  border: 0;
+  gap: 6px;
+  height: 34px;
+  padding: 0 13px;
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-button);
-  background: var(--color-raised);
+  background: var(--color-card);
   color: var(--color-text);
   font-family: inherit;
-  font-size: var(--font-size-footnote);
+  font-size: var(--font-size-control);
   font-weight: var(--font-weight-medium);
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
   transition: scale var(--motion-press) var(--motion-easing);
+}
+
+.action:hover {
+  border-color: var(--color-border-strong);
+}
+
+/* A card head's link (mockup `.lnk`): «+ Aggiungi passkey», «Riordina», «Apri in Conti ›». */
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  margin-inline-start: auto;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--radius-icon-box);
+  background: none;
+  color: var(--color-text-muted);
+  font-family: inherit;
+  font-size: var(--font-size-footnote);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.link:hover {
+  background: var(--color-raised);
+  color: var(--color-text);
+}
+
+.link:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .action:active {
@@ -372,6 +444,18 @@
 /* The note under the cards of a page. */
 .note {
   margin: 0;
+  font-size: var(--font-size-figure-note);
+  line-height: 1.45;
+  color: var(--color-text-faint);
+  text-wrap: pretty;
+}
+
+/* A note at the foot of a card (mockup `.snote`), with an optional icon. */
+.cardNote {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 12px;
   font-size: var(--font-size-figure-note);
   line-height: 1.45;
   color: var(--color-text-faint);
@@ -414,15 +498,68 @@
     display: none;
   }
 
+  .frame[data-index] .home,
   .frame:not([data-index]) .back {
     display: inline-flex;
     align-items: center;
-    align-self: flex-start;
     gap: 6px;
     height: var(--layout-nav-item-height);
     color: var(--color-text-muted);
     font-size: var(--font-size-footnote);
     text-decoration: none;
+  }
+
+  .frame:not([data-index]) .titleWide {
+    display: none;
+  }
+
+  .frame:not([data-index]) .titleNarrow {
+    display: block;
+  }
+
+  /* An editor in place has its own crumb: it takes the place of the head (no two crumbs, G15). */
+  .frame:has(.page .crumb) .head {
+    display: none;
+  }
+
+  /* The list: the who card is its own card, then one card with the groups and «Esci» (mockup). */
+  .menuCard {
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .who {
+    margin-bottom: 16px;
+    padding: 14px;
+    border-radius: var(--radius-card);
+    background: var(--color-card);
+    box-shadow: 0 0 0 1px var(--color-border) inset;
+  }
+
+  .menu {
+    padding: 6px 10px 0;
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+    background: var(--color-card);
+    box-shadow:
+      1px 0 0 0 var(--color-border) inset,
+      -1px 0 0 0 var(--color-border) inset,
+      0 1px 0 0 var(--color-border) inset;
+  }
+
+  .group:first-child {
+    border-top: 0;
+  }
+
+  .signOut {
+    margin-top: 0;
+    padding: 0 20px;
+    border-radius: 0 0 var(--radius-card) var(--radius-card);
+    background: var(--color-card);
+    box-shadow:
+      1px 0 0 0 var(--color-border) inset,
+      -1px 0 0 0 var(--color-border) inset,
+      0 -1px 0 0 var(--color-border) inset;
   }
 
   .item {
@@ -452,5 +589,18 @@
   .row {
     flex-wrap: wrap;
     gap: 8px 12px;
+  }
+
+  .rowText {
+    flex-basis: 100%;
+  }
+
+  .rowValue {
+    flex: 1;
+    text-align: start;
+  }
+
+  .rowControl {
+    justify-content: flex-start;
   }
 }

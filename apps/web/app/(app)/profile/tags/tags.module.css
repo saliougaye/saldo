@@ -2,7 +2,7 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: var(--layout-section-gap-web);
+  gap: 16px;
 }
 
 .formCard {
@@ -24,16 +24,16 @@
   background: var(--color-raised);
 }
 
-.action,
+/* «Unisci a un altro tag», «Elimina tag» (mockup: outlined, not filled). */
 .dangerButton {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   height: 36px;
-  padding: 0 14px;
-  border: 0;
+  padding: 0 13px;
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-button);
-  background: var(--color-raised);
+  background: var(--color-card);
   color: var(--color-text);
   font-family: inherit;
   font-size: var(--font-size-footnote);
@@ -42,46 +42,32 @@
   cursor: pointer;
 }
 
-.dangerButton {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 36px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: var(--radius-button);
-  background: var(--color-raised);
-  color: var(--color-text);
-  font-family: inherit;
-  font-size: var(--font-size-footnote);
-  font-weight: var(--font-weight-medium);
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.action:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-.action:hover:not(:disabled),
 .dangerButton:hover {
-  background: var(--color-border);
+  border-color: var(--color-border-strong);
 }
 
-.hint {
+.dangerButton svg {
+  flex: none;
+}
+
+.chevron {
+  flex: none;
+  color: var(--color-text-faint);
+}
+
+/* How many transactions carry the tag, in a grey box (mockup). */
+.usage {
   margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-input);
+  background: var(--color-raised);
   color: var(--color-text-muted);
   font-size: var(--font-size-footnote);
+  line-height: 1.45;
 }
 
 .dangerGroup {
   display: inline-flex;
+  flex-wrap: wrap;
   gap: 8px;
-}
-
-.note {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-footnote);
 }

@@ -12,6 +12,7 @@ import { AsyncSection } from '../../../../src/ui/AsyncSection';
 import { EmptyState } from '../../../../src/ui/EmptyState';
 import { Icon } from '../../../../src/ui/Icon';
 import { ListRow } from '../../../../src/ui/ListRow';
+import { profileCss } from '../../../../src/ui/profile/profileCss';
 import { SettingsCard } from '../../../../src/ui/profile/SettingsCard';
 import { TagFormCard } from './TagFormCard';
 import styles from './tags.module.css';
@@ -92,11 +93,11 @@ function TagsList({ returnTo }: { returnTo: { current: string | null } }) {
         action={
           <button
             type="button"
-            className={styles.action}
+            className={profileCss.link}
             data-row={NEW_ROW}
             onClick={() => open({ kind: 'new' })}
           >
-            <Icon name="plus" size={16} />
+            <Icon name="plus" size={14} />
             {t('tags.newTag')}
           </button>
         }
@@ -107,17 +108,17 @@ function TagsList({ returnTo }: { returnTo: { current: string | null } }) {
           data.rows.map((row) => (
             <div key={row.tag.id} data-row={row.tag.id} data-name={row.tag.name}>
               <ListRow
-                open
                 icon="tag"
                 title={row.tag.name}
                 subtitle={count('tags.uses', row.uses)}
+                trailing={<Icon name="chevR" size={15} className={styles.chevron} />}
                 onPress={() => open({ kind: 'edit', id: row.tag.id })}
               />
             </div>
           ))
         )}
+        <p className={profileCss.cardNote}>{t('tags.footnote')}</p>
       </SettingsCard>
-      <p className={styles.note}>{t('tags.footnote')}</p>
     </div>
   );
 }

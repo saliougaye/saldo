@@ -1917,12 +1917,13 @@ export const en: Messages = {
       error_notFound: 'The settings no longer exist. Refresh the page.',
       error_conflict: 'They were changed on another device. Try again.',
       error_unexpected: 'Something went wrong. Try again.',
+      appearanceSection: 'Appearance and language',
     },
     passkeys: {
       recoveredTitle: 'You signed in as {{email}} with a recovery link.',
       recoveredBody:
         'Add a passkey now: without one, you will need another link next time. If this is not your account, sign out without adding anything.',
-      title: 'Your passkeys',
+      title: 'Passkeys',
       body: 'Every device you sign in from has its own. The server only keeps the public key.',
       add: 'Add a passkey',
       addedOn: 'Added on {{date}}',
@@ -2015,6 +2016,7 @@ export const en: Messages = {
         'The backup holds the data of the attachments, not the files. The backup with photos and PDFs (ZIP), the restore and “{{deleteAll}}” happen on the phone.',
       csvImportHint: 'From Spendee, from another Saldo or from your bank.',
       chooseFile: 'Choose a file',
+      download: 'Download',
     },
     connectors: {
       title: 'Connectors',

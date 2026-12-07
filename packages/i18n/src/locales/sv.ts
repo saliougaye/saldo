@@ -1920,12 +1920,13 @@ export const sv: Messages = {
       error_notFound: 'Inställningarna finns inte längre. Uppdatera sidan.',
       error_conflict: 'De ändrades på en annan enhet. Försök igen.',
       error_unexpected: 'Något gick fel. Försök igen.',
+      appearanceSection: 'Utseende och språk',
     },
     passkeys: {
       recoveredTitle: 'Du loggade in som {{email}} med en återställningslänk.',
       recoveredBody:
         'Lägg till en passkey nu: utan en behöver du en ny länk nästa gång. Om det här inte är ditt konto, logga ut utan att lägga till något.',
-      title: 'Dina passnycklar',
+      title: 'Passnycklar',
       body: 'Varje enhet du loggar in från har sin egen. Servern sparar bara den publika nyckeln.',
       add: 'Lägg till passnyckel',
       addedOn: 'Tillagd {{date}}',
@@ -2018,6 +2019,7 @@ export const sv: Messages = {
         'Säkerhetskopian innehåller uppgifterna om bilagorna, inte filerna. Säkerhetskopian med foton och PDF:er (ZIP), återställning och ”{{deleteAll}}” görs från telefonen.',
       csvImportHint: 'Från Spendee, ett annat Saldo eller din bank.',
       chooseFile: 'Välj en fil',
+      download: 'Ladda ner',
     },
     connectors: {
       title: 'Kopplingar',

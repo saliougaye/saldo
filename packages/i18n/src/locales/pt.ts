@@ -1921,12 +1921,13 @@ export const pt: Messages = {
       error_notFound: 'As definições já não existem. Atualiza a página.',
       error_conflict: 'Foram alteradas noutro dispositivo. Tenta novamente.',
       error_unexpected: 'Algo correu mal. Tenta novamente.',
+      appearanceSection: 'Aparência e idioma',
     },
     passkeys: {
       recoveredTitle: 'Entraste como {{email}} com um link de recuperação.',
       recoveredBody:
         'Adiciona uma passkey agora: sem ela, da próxima vez vais precisar de outro link. Se esta não é a tua conta, termina a sessão sem adicionar nada.',
-      title: 'As tuas passkeys',
+      title: 'Passkeys',
       body: 'Cada dispositivo de onde entras tem a sua. O servidor guarda apenas a chave pública.',
       add: 'Adicionar passkey',
       addedOn: 'Adicionada a {{date}}',
@@ -2019,6 +2020,7 @@ export const pt: Messages = {
         'A cópia contém os dados dos anexos, não os ficheiros. A cópia com fotos e PDF (ZIP), o restauro e «{{deleteAll}}» fazem-se no telemóvel.',
       csvImportHint: 'Do Spendee, de outro Saldo ou do teu banco.',
       chooseFile: 'Escolher um ficheiro',
+      download: 'Transferir',
     },
     connectors: {
       title: 'Conectores',

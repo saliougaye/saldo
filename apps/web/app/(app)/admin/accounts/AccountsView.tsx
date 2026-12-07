@@ -290,7 +290,7 @@ function AccountDetail({
             {data.actions.promote ? (
               <SettingsRow
                 title={t('admin.accounts.promote')}
-                value={t('admin.accounts.promoteNote')}
+                hint={t('admin.accounts.promoteNote')}
               >
                 <Button variant="secondary" onClick={() => openAsk('promote')}>
                   {t('admin.accounts.promote')}
@@ -300,7 +300,7 @@ function AccountDetail({
             {data.actions.revoke ? (
               <SettingsRow
                 title={t('admin.accounts.revoke')}
-                value={t('admin.accounts.revokeNote')}
+                hint={t('admin.accounts.revokeNote')}
               >
                 <Button variant="secondary" onClick={() => openAsk('revoke')}>
                   {t('admin.accounts.revokeConfirm')}
@@ -324,7 +324,7 @@ function AccountDetail({
             <SettingsCard title={t('admin.accounts.dangerZone')}>
               <SettingsRow
                 title={t('admin.accounts.delete')}
-                value={t('admin.accounts.deleteNote')}
+                hint={t('admin.accounts.deleteNote')}
               >
                 <Button variant="secondary" onClick={() => openAsk('delete')}>
                   {t('common.delete')}
