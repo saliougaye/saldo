@@ -4,9 +4,9 @@ import { Card } from '../../components/Card';
 import { Skeleton, SkeletonRow } from '../../components/Skeleton';
 import { useTheme } from '../../theme/ThemeProvider';
 
-const CARDS = 3;
+const ROWS = 3;
 
-/** The Budgets list while it loads: one card per budget, its row and its bar. */
+/** The Budgets list while it loads: the one card, with a row and a bar for each budget. */
 export function BudgetsSkeleton() {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -16,14 +16,16 @@ export function BudgetsSkeleton() {
       accessibilityRole="progressbar"
       accessibilityLabel={t('common.loading')}
     >
-      {Array.from({ length: CARDS }, (_, index) => `budget-${index + 1}`).map((key) => (
-        <Card key={key}>
-          <SkeletonRow />
-          <View style={{ marginTop: 8 }}>
-            <Skeleton width="100%" height={theme.layout.progressHeight * 2} />
+      <Card style={{ gap: 14 }}>
+        {Array.from({ length: ROWS }, (_, index) => `budget-${index + 1}`).map((key) => (
+          <View key={key}>
+            <SkeletonRow />
+            <View style={{ marginTop: 8 }}>
+              <Skeleton width="100%" height={theme.layout.progressHeight * 2} />
+            </View>
           </View>
-        </Card>
-      ))}
+        ))}
+      </Card>
     </View>
   );
 }

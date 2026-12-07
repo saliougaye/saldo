@@ -158,9 +158,9 @@ name: Categories - create, reorder, archive with a move and undo
     element: "Sport.*"
     centerElement: true
 - tapOn: "Sport.*"
+# The sheet holds the icon grid now, so «Archive» is below the fold: wait for the sheet, then scroll.
 - extendedWaitUntil:
-    visible:
-      id: "category-archive"
+    visible: "Edit category"
     timeout: 10000
 - scrollUntilVisible:
     element:

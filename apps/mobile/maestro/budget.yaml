@@ -29,6 +29,12 @@ name: Budget from Home, delete and undo, then overspend it
 
 # ---- Onboarding: one account called «Maestro account», no permissions -------------------------
 
+# The welcome screen shows after the mascot's splash: wait for it, or the check below runs on the splash.
+- extendedWaitUntil:
+    visible:
+      id: "welcome-phone"
+    timeout: 30000
+    optional: true
 - runFlow:
     when:
       visible:
@@ -170,7 +176,7 @@ name: Budget from Home, delete and undo, then overspend it
 - tapOn: "Undo"
 # The row label is «name, days left, spent, limit». The days left change every day.
 - extendedWaitUntil:
-    visible: "Groceries, .*€0\\.00, of €100\\.00"
+    visible: "Groceries, €0\\.00 of €100\\.00, .*"
     timeout: 10000
 
 # Back to Home. The budget card shows the budget again.

@@ -94,6 +94,8 @@ name: Guide, intro and info buttons
     element:
       id: "profile-preferences"
     direction: UP
+    # The menu is one card: without centring, the row can stop under the status bar, where a tap scrolls to top.
+    centerElement: true
 - tapOn:
     id: "profile-preferences"
 - extendedWaitUntil:

@@ -149,6 +149,9 @@ export function BudgetSheet({
     (category) => taken.has(category.id) && !categoryIds.includes(category.id),
   );
   const ready = categoryIds.length > 0 && limit > 0;
+  // The bar takes the colour of the budget's (first) category.
+  const first = categories.find((category) => category.id === categoryIds[0]);
+  const colour = first === undefined ? undefined : theme.categoryColor(first.colorIndex);
 
   const limitChips =
     usual === null
@@ -271,16 +274,20 @@ export function BudgetSheet({
         )}
       </FormField>
 
-      <View style={{ gap: 6 }}>
-        <ProgressBar
-          ratio={view.ratio}
-          pace={view.pace}
-          overPace={view.state === 'overPace' || view.state === 'overLimit'}
-        />
-        <Text size="figureNote" color="textMuted">
-          {budgetPaceCaption(view, t)}
-        </Text>
-      </View>
+      {/* Only with a category and a limit (mockup `f-bud`): before them the bar has nothing to measure. */}
+      {ready ? (
+        <View style={{ gap: 6 }}>
+          <ProgressBar
+            ratio={view.ratio}
+            pace={view.pace}
+            overPace={view.state === 'overPace' || view.state === 'overLimit'}
+            fillColor={colour}
+          />
+          <Text size="figureNote" color="textMuted">
+            {budgetPaceCaption(view, t)}
+          </Text>
+        </View>
+      ) : null}
 
       <LiveSummary>
         {live.map((message, index) => (
