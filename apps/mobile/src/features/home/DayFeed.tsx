@@ -179,7 +179,9 @@ export function DayFeed({
                   <ListRow
                     testID={`home-row-${tx.id}`}
                     title={row.title}
-                    subtitle={row.subtitle}
+                    // «Spesa · Contanti»: Home names the account (mockup home rows; home G13). Transazioni keeps
+                    // the category alone (3.2c Task 2).
+                    subtitle={row.subtitleWithAccount}
                     upcoming={tx.date > today}
                     leading={
                       <IconBox
