@@ -8,11 +8,12 @@ import { extensionFor, readBytes } from '../../src/attachments/localFiles';
 import { Card } from '../../src/components/Card';
 import { ListRow } from '../../src/components/ListRow';
 import { Screen } from '../../src/components/Screen';
-import { ScreenHeader } from '../../src/components/ScreenHeader';
+import { BackButton } from '../../src/components/ScreenHeader';
 import { SectionLabel } from '../../src/components/SectionLabel';
 import { useToast } from '../../src/components/Toast';
 import { useDatabase } from '../../src/db/DatabaseProvider';
 import { usePeriod } from '../../src/features/period/PeriodProvider';
+import { useProfileBackLabel } from '../../src/features/profile/profileBack';
 import {
   buildBackupFile,
   buildCsvFile,
@@ -30,6 +31,7 @@ import { useTheme } from '../../src/theme/ThemeProvider';
  */
 export default function ExportScreen() {
   const { t } = useTranslation();
+  const profileBack = useProfileBackLabel();
   const theme = useTheme();
   const toast = useToast();
   const { repos } = useDatabase();
@@ -82,7 +84,10 @@ export default function ExportScreen() {
 
   return (
     <Screen>
-      <ScreenHeader title={t('io.title')} />
+      <BackButton label={profileBack} />
+      <Text size="display" weight="semibold" tracking="tighter">
+        {t('io.title')}
+      </Text>
 
       <SectionLabel>{t('io.exportSection')}</SectionLabel>
       <Card padded={false}>

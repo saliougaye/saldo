@@ -7,7 +7,8 @@ import { Card } from '../../src/components/Card';
 import { ConfirmDialog } from '../../src/components/ConfirmDialog';
 import { ListRow } from '../../src/components/ListRow';
 import { Screen } from '../../src/components/Screen';
-import { ScreenHeader } from '../../src/components/ScreenHeader';
+import { BackButton } from '../../src/components/ScreenHeader';
+import { useProfileBackLabel } from '../../src/features/profile/profileBack';
 import {
   describeServerError,
   SERVER_ERROR_KEYS,
@@ -24,6 +25,7 @@ import { useTheme } from '../../src/theme/ThemeProvider';
 export default function ServerScreen() {
   const theme = useTheme();
   const { t } = useTranslation();
+  const profileBack = useProfileBackLabel();
   const { serverUrl, user, sessionExpired, connect, disconnect, saveEmail } = useServer();
   const { status, scheduler } = useSync();
   const counts = useSyncCounts();
@@ -69,7 +71,10 @@ export default function ServerScreen() {
 
   return (
     <Screen refreshable>
-      <ScreenHeader title={t('sync.title')} />
+      <BackButton label={profileBack} />
+      <Text size="display" weight="semibold" tracking="tighter">
+        {t('sync.title')}
+      </Text>
 
       <Card>
         <Text weight="medium" tracking="tight">

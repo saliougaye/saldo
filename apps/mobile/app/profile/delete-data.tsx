@@ -9,6 +9,7 @@ import { TextField } from '../../src/components/TextField';
 import { db } from '../../src/db/client';
 import { matchesConfirmWord } from '../../src/features/deleteData/confirmWord';
 import { deleteAllData } from '../../src/features/deleteData/deleteAllData';
+import { useProfileBackLabel } from '../../src/features/profile/profileBack';
 import { SettingScreen } from '../../src/features/profile/SettingScreen';
 import { startOver } from '../../src/navigation/history';
 import { ApiClientError } from '../../src/net/apiClient';
@@ -24,6 +25,7 @@ const SESSION_CODES = new Set(['session_expired', 'no_session']);
  */
 export default function DeleteDataScreen() {
   const { t } = useTranslation();
+  const profileBack = useProfileBackLabel();
   const router = useRouter();
   const { api } = useServer();
   const { scheduler } = useSync();
@@ -54,6 +56,7 @@ export default function DeleteDataScreen() {
   return (
     <SettingScreen
       title={t('deleteData.title')}
+      backLabel={profileBack}
       subtitle={api === null ? t('deleteData.bodyLocal') : t('deleteData.bodyServer')}
       card={false}
     >

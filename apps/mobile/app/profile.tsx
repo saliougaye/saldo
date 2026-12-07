@@ -22,6 +22,7 @@ import { runMaterialiser } from '../src/db/recurrenceService';
 import { wipeDevice } from '../src/db/wipe';
 import { usePeriod } from '../src/features/period/PeriodProvider';
 import { initialsFrom } from '../src/features/profile/initials';
+import { PROFILE_BACK } from '../src/features/profile/profileBack';
 import { useProfileMenu } from '../src/features/profile/useProfileMenu';
 import { startOver } from '../src/navigation/history';
 import { Icon } from '../src/theme/Icon';
@@ -118,8 +119,8 @@ export default function ProfileScreen() {
           <ListRow
             title={t('profile.server')}
             subtitle={user?.displayName ?? t('sync.notConnected')}
-            leading={lead('user')}
-            onPress={() => router.push('/profile/server')}
+            leading={lead('server')}
+            onPress={() => router.push({ pathname: '/profile/server', params: PROFILE_BACK })}
             testID="profile-server"
             chevron
           />
@@ -134,7 +135,7 @@ export default function ProfileScreen() {
           <ListRow
             title={t('profile.permissions')}
             leading={lead('bell')}
-            onPress={() => router.push('/profile/permissions')}
+            onPress={() => router.push({ pathname: '/profile/permissions', params: PROFILE_BACK })}
             testID="profile-permissions"
             chevron
           />
@@ -174,7 +175,7 @@ export default function ProfileScreen() {
             title={t('budgets.title')}
             leading={lead('target')}
             trailing={count(menu.budgets)}
-            onPress={() => router.push({ pathname: '/budgets', params: { back: 'profile' } })}
+            onPress={() => router.push({ pathname: '/budgets', params: PROFILE_BACK })}
             testID="profile-budgets"
             chevron
           />
@@ -183,7 +184,7 @@ export default function ProfileScreen() {
             subtitle={t('profile.hintRecurrences', { count: menu.recurrences })}
             leading={lead('repeat')}
             trailing={count(menu.recurrences)}
-            onPress={() => router.push({ pathname: '/recurrences', params: { back: 'profile' } })}
+            onPress={() => router.push({ pathname: '/recurrences', params: PROFILE_BACK })}
             testID="profile-recurrences"
             chevron
           />
@@ -191,7 +192,7 @@ export default function ProfileScreen() {
             title={t('goals.title')}
             leading={lead('piggy')}
             trailing={count(menu.goals)}
-            onPress={() => router.push({ pathname: '/goals', params: { back: 'profile' } })}
+            onPress={() => router.push({ pathname: '/goals', params: PROFILE_BACK })}
             testID="profile-goals"
             chevron
           />
@@ -199,7 +200,9 @@ export default function ProfileScreen() {
             title={t('profile.archivedAccounts')}
             leading={lead('archive')}
             trailing={count(archived)}
-            onPress={() => router.push('/settings/archived-accounts')}
+            onPress={() =>
+              router.push({ pathname: '/settings/archived-accounts', params: PROFILE_BACK })
+            }
             testID="profile-archived-accounts"
             chevron
           />
@@ -214,7 +217,7 @@ export default function ProfileScreen() {
           <ListRow
             title={t('profile.exportData')}
             leading={lead('download')}
-            onPress={() => router.push('/profile/export')}
+            onPress={() => router.push({ pathname: '/profile/export', params: PROFILE_BACK })}
             testID="profile-export"
             chevron
           />
@@ -222,14 +225,14 @@ export default function ProfileScreen() {
             title={t('profile.restoreBackup')}
             subtitle={t('io.restoreHint')}
             leading={lead('inbox')}
-            onPress={() => router.push('/profile/restore')}
+            onPress={() => router.push({ pathname: '/profile/restore', params: PROFILE_BACK })}
             testID="profile-restore"
             chevron
           />
           <ListRow
             title={t('profile.deleteAllData')}
             leading={lead('trash')}
-            onPress={() => router.push('/profile/delete-data')}
+            onPress={() => router.push({ pathname: '/profile/delete-data', params: PROFILE_BACK })}
             testID="profile-delete-data"
             chevron
           />

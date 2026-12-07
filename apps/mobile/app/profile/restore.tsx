@@ -17,6 +17,7 @@ import { useToast } from '../../src/components/Toast';
 import { db } from '../../src/db/client';
 import { createClock } from '../../src/db/clock';
 import { useDatabase } from '../../src/db/DatabaseProvider';
+import { useProfileBackLabel } from '../../src/features/profile/profileBack';
 import { applyRestore } from '../../src/io/restoreService';
 import { startOver } from '../../src/navigation/history';
 import { Text } from '../../src/theme/Text';
@@ -32,6 +33,7 @@ import { useTheme } from '../../src/theme/ThemeProvider';
  */
 export default function RestoreScreen() {
   const { t } = useTranslation();
+  const profileBack = useProfileBackLabel();
   const theme = useTheme();
   const router = useRouter();
   const toast = useToast();
@@ -133,7 +135,7 @@ export default function RestoreScreen() {
 
   return (
     <Screen>
-      <BackButton />
+      <BackButton label={profileBack} />
       <Text size="display" weight="semibold" tracking="tighter">
         {t('io.restoreSection')}
       </Text>

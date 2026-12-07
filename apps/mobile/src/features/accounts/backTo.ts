@@ -22,5 +22,7 @@ export function useBackLabel(): string | undefined {
   const { back } = useLocalSearchParams<{ back?: string }>();
   if (back === 'accounts') return t('accounts.title');
   if (back === 'archive') return t('accounts.archiveTitle');
+  // The Profilo menu opens «Conti archiviati» too (round 2 R6).
+  if (back === 'profile') return t('profile.title');
   return undefined;
 }

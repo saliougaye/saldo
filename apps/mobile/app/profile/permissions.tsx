@@ -7,6 +7,7 @@ import {
   SYSTEM_PERMISSIONS,
   useSystemPermissions,
 } from '../../src/features/permissions/systemPermissions';
+import { useProfileBackLabel } from '../../src/features/profile/profileBack';
 import { SettingScreen } from '../../src/features/profile/SettingScreen';
 import { Text } from '../../src/theme/Text';
 import { useTheme } from '../../src/theme/ThemeProvider';
@@ -20,9 +21,14 @@ export default function PermissionsSetting() {
   const theme = useTheme();
   const { t } = useTranslation();
   const { states, refresh } = useSystemPermissions();
+  const profileBack = useProfileBackLabel();
 
   return (
-    <SettingScreen title={t('profile.permissions')} subtitle={t('profile.permissionsBody')}>
+    <SettingScreen
+      title={t('profile.permissions')}
+      subtitle={t('profile.permissionsBody')}
+      backLabel={profileBack}
+    >
       {SYSTEM_PERMISSIONS.map((kind) => {
         const state = states?.[kind] ?? null;
         const trailing =
