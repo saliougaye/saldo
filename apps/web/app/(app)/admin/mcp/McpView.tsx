@@ -67,16 +67,18 @@ function McpCards({ t }: { t: Translate }) {
               {data.locked}
             </p>
           )}
-          <Switch
-            label={t('admin.mcp.switchLabel')}
-            note={t('admin.mcp.switchNote')}
-            checked={data.enabled}
-            disabled={data.locked !== null || save.isPending}
-            onChange={(next) => {
-              if (next) void write(true);
-              else setConfirming(true);
-            }}
-          />
+          <div className={styles.switchBox}>
+            <Switch
+              label={t('admin.mcp.switchLabel')}
+              note={t('admin.mcp.switchNote')}
+              checked={data.enabled}
+              disabled={data.locked !== null || save.isPending}
+              onChange={(next) => {
+                if (next) void write(true);
+                else setConfirming(true);
+              }}
+            />
+          </div>
           {confirming ? (
             <>
               <Alert title={t('admin.mcp.offTitle')} body={data.offBody} />

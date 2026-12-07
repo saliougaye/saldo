@@ -262,6 +262,11 @@ a.listRow:hover {
   flex: 1 1 240px;
 }
 
+/* The ghost «Salva» has the height of the field beside it. */
+.inlineSave {
+  height: var(--layout-control-height);
+}
+
 .grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -359,17 +364,22 @@ a.listRow:hover {
   fill: var(--color-qr-dark);
 }
 
+/* MCP's usage as three chips, the figure first (mockup «2 account su 3 hanno connettori»). */
 .numbers {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   margin: 0;
 }
 
 .numbers > div {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  flex-direction: row-reverse;
+  align-items: baseline;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius-input);
+  background: var(--color-raised);
 }
 
 .numbers dt {
@@ -379,7 +389,7 @@ a.listRow:hover {
 
 .numbers dd {
   margin: 0;
-  font-size: var(--font-size-headline);
+  font-size: var(--font-size-control);
   font-weight: var(--font-weight-semibold);
   font-variant-numeric: tabular-nums;
 }
@@ -389,6 +399,13 @@ a.listRow:hover {
   color: var(--color-text-muted);
   font-size: var(--font-size-footnote);
   font-weight: var(--font-weight-regular);
+}
+
+/* The switch row in a bordered box (mockup). */
+.switchBox {
+  padding: 4px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
 }
 
 .paths {

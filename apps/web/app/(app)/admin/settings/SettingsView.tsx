@@ -20,6 +20,7 @@ import { ConfirmDialog } from '../../../../src/ui/ConfirmDialog';
 import { ChoiceTiles } from '../../../../src/ui/form/ChoiceTiles';
 import { Field, TextInput } from '../../../../src/ui/form/Field';
 import { Icon } from '../../../../src/ui/Icon';
+import { profileCss } from '../../../../src/ui/profile/profileCss';
 import { SettingsCard, SettingsCardBody } from '../../../../src/ui/profile/SettingsCard';
 import { SettingsRow } from '../../../../src/ui/profile/SettingsRow';
 import { useToast } from '../../../../src/ui/ToastProvider';
@@ -120,9 +121,15 @@ function NameCard({ t, name }: { t: Translate; name: { value: string; locked: st
             )}
           </Field>
           {locked ? null : (
-            <Button type="submit" busy={save.isPending} busyLabel={t('common.loading')}>
-              {t('common.save')}
-            </Button>
+            // A ghost «Salva» beside the field (mockup `.btn-ghost`).
+            <button
+              type="submit"
+              className={`${profileCss.action} ${styles.inlineSave}`}
+              disabled={save.isPending}
+              aria-busy={save.isPending}
+            >
+              {save.isPending ? t('common.loading') : t('common.save')}
+            </button>
           )}
         </form>
         {error === null ? null : <Alert body={error} />}
