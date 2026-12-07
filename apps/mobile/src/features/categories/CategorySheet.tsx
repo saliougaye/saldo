@@ -9,13 +9,12 @@ import {
   getCurrency,
   minorToAmountBuffer,
 } from '@saldo/core';
-import { categoryIconGroups, type IconName } from '@saldo/ui';
+import type { IconName } from '@saldo/ui';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { AmountInput } from '../../components/AmountInput';
-import { AppearanceSheet } from '../../components/AppearanceSheet';
 import { SecondaryButton } from '../../components/Button';
 import { ErrorNote } from '../../components/ErrorNote';
 import { ChipGroup, FormField, SheetRoute } from '../../components/form';
@@ -28,10 +27,10 @@ import { db } from '../../db/client';
 import { useRepositories } from '../../db/DatabaseProvider';
 import { useSettings } from '../../db/hooks';
 import { useAppLocale } from '../../i18n/useAppLocale';
-import { Icon } from '../../theme/Icon';
 import { Text } from '../../theme/Text';
 import { useTheme } from '../../theme/ThemeProvider';
 import { ArchiveCategoryConfirm } from './ArchiveCategoryConfirm';
+import { CategoryLook } from './CategoryLook';
 
 /** «Nessuna · è una categoria principale»: the chip of a top-level category. */
 const NO_PARENT = '';
@@ -53,8 +52,8 @@ export interface CategorySheetProps {
 }
 
 /**
- * The category sheet of redesign 3.6 (§6.19, mockup `catform`): a preview that opens the look, the direction of a
- * new category, the name, the parent and the optional budget. A subcategory takes its parent's look (D5). The writes
+ * The category sheet of redesign 3.6 (§6.19, mockup `catform`): a preview, the direction of a new category, the
+ * name, the parent, the icon and the colour of a main category, and the optional budget. A subcategory takes its parent's look (D5). The writes
  * are `saveCategoryForm`; every rule is a core call.
  */
 export function CategorySheet({
@@ -82,7 +81,6 @@ export function CategorySheet({
   const [budgetBuffer, setBudgetBuffer] = useState(() =>
     row?.budget == null ? '' : minorToAmountBuffer(row.budget, minorDigits),
   );
-  const [appearanceOpen, setAppearanceOpen] = useState(false);
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -148,9 +146,7 @@ export function CategorySheet({
     minHeight: theme.layout.minHitTarget,
     padding: theme.layout.cardPadding,
     borderRadius: theme.radii.card,
-    borderWidth: 1,
-    borderColor: theme.palette.border,
-    backgroundColor: theme.palette.surface,
+    backgroundColor: theme.palette.raised,
   };
 
   return (
@@ -171,22 +167,10 @@ export function CategorySheet({
     >
       {failed ? <ErrorNote message={t('common.retry')} /> : null}
 
-      {parentId === null ? (
-        // The preview is the control: a tap opens the colour and the icon (§6.19).
-        <Pressable
-          testID="category-appearance"
-          accessibilityRole="button"
-          accessibilityLabel={t('common.appearance')}
-          onPress={() => setAppearanceOpen(true)}
-          style={({ pressed }) => [tileStyle, { opacity: pressed ? 0.7 : 1 }]}
-        >
-          {preview}
-          <Icon name="chevR" size={16} color={theme.palette.textFaint} />
-        </Pressable>
-      ) : (
-        // D5: a subcategory shows its parent's look, and offers no picker.
-        <View style={tileStyle}>{preview}</View>
-      )}
+      {/* The preview (mockup `catform`): what the list will show. A subcategory shows its parent's look (D5). */}
+      <View style={tileStyle} testID="category-preview">
+        {preview}
+      </View>
 
       {category === null ? (
         <Segmented
@@ -244,6 +228,17 @@ export function CategorySheet({
         </FormField>
       )}
 
+      {parentId === null ? (
+        <CategoryLook
+          icon={icon as IconName}
+          colorIndex={colorIndex}
+          onChange={(next) => {
+            setIcon(next.icon);
+            setColorIndex(next.colorIndex);
+          }}
+        />
+      ) : null}
+
       {hasBudget ? (
         <FormField label={t('categories.budgetOptional')}>
           <AmountInput
@@ -284,19 +279,6 @@ export function CategorySheet({
           />
         </>
       )}
-
-      <AppearanceSheet
-        visible={appearanceOpen}
-        onClose={() => setAppearanceOpen(false)}
-        colorIndex={colorIndex}
-        icon={icon as IconName}
-        groups={categoryIconGroups}
-        searchable
-        onChange={(next) => {
-          setColorIndex(next.colorIndex);
-          setIcon(next.icon);
-        }}
-      />
     </SheetRoute>
   );
 }

@@ -58,39 +58,31 @@ name: Categories - create, reorder, archive with a move and undo
 - pressKey: Enter
 - assertNotVisible: "Enter a name to save."
 
-# The preview tile opens the appearance sheet: the colour first, then the icon.
-- tapOn:
-    id: "category-appearance"
-- extendedWaitUntil:
-    visible: "Teal"
-    timeout: 10000
-- tapOn: "Teal"
-# The icon library is long. The search field finds one icon by its name. A tap on the label does not
-# focus the field, so the flow taps the field by its place in the sheet.
-- tapOn:
-    point: "50%,49%"
-# The search text is a part of the name. A full name would match the field and the tile, and the
-# tap would go to the field.
-- inputText: "sailb"
-- assertNotVisible: "house"
-# The tile list is a scroll view: its first tap only closes the keyboard. The second tap picks the icon.
-- tapOn: "sailboat"
-- tapOn: "sailboat"
-- assertVisible:
-    text: "Teal"
-    selected: true
-- assertVisible:
-    text: "sailboat"
-    selected: true
-- takeScreenshot: categories-appearance
-- tapOn: "Close"
-
 # «Inside»: a parent gives its look to a subcategory (D5). The flow picks Sport, reads the hint, and
 # goes back to a main category.
 - tapOn: "Sport"
 - assertVisible: "A subcategory uses the icon and the colour of Sport."
 - tapOn: "None · it is a main category"
 - assertNotVisible: "A subcategory uses the icon and the colour of Sport."
+
+# «Icon» and «Colour» are in the sheet (redesign v2, mockup `catform`): the icon grid, then the swatches.
+- scrollUntilVisible:
+    element:
+      id: "category-icon-sailboat"
+    timeout: 10000
+- tapOn:
+    id: "category-icon-sailboat"
+- assertVisible:
+    id: "category-icon-sailboat"
+    selected: true
+- scrollUntilVisible:
+    element: "Teal"
+    timeout: 10000
+- tapOn: "Teal"
+- assertVisible:
+    text: "Teal"
+    selected: true
+- takeScreenshot: categories-appearance
 
 # «Budget (optional)» (D6): Saldo's own keypad, then its action key.
 - scrollUntilVisible:
@@ -118,17 +110,21 @@ name: Categories - create, reorder, archive with a move and undo
 - extendedWaitUntil:
     visible: "Edit category"
     timeout: 10000
-- tapOn:
-    id: "category-appearance"
-- extendedWaitUntil:
-    visible:
+- scrollUntilVisible:
+    element:
+      id: "category-icon-sailboat"
+      selected: true
+    timeout: 10000
+- scrollUntilVisible:
+    element:
       text: "Teal"
       selected: true
     timeout: 10000
-- assertVisible:
-    text: "sailboat"
-    selected: true
-- tapOn: "Close"
+- scrollUntilVisible:
+    element:
+      id: "category-name"
+    direction: UP
+    timeout: 10000
 - tapOn: "Cancel"
 # The new row makes the list longer, and Sport moves below the fold.
 - scrollUntilVisible:
