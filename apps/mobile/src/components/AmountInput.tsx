@@ -55,6 +55,11 @@ export interface AmountInputProps {
   sign?: '−' | '+';
   /** The add sheet's figure (mockup `.sh-amt`): centred, larger, with a smaller currency symbol. */
   centred?: boolean;
+  /**
+   * `body`: a plain form field at body size, bordered like a text field, with the symbol at its edge (mockup
+   * `.tin-pre`, the category sheet's «Budget mensile»). Default `hero`: the big figure of §5.1.
+   */
+  size?: 'hero' | 'body';
   /** Identifier for the field itself, so an end-to-end flow can aim at it (`apps/mobile/maestro`). */
   testID?: string;
 }
@@ -87,6 +92,7 @@ export function AmountInput({
   keypadActionDisabled = false,
   sign,
   centred = false,
+  size = 'hero',
   testID,
 }: AmountInputProps) {
   const theme = useTheme();
@@ -99,6 +105,7 @@ export function AmountInput({
   const separator = parts.decimalSeparator;
   const negative = buffer.startsWith('-');
   const shown = (negative ? buffer.slice(1) : buffer).replace('.', separator);
+  const body = size === 'body';
 
   // The keypad holds one session per field. These refs keep it pointing at the current props
   // without rebuilding the session — and re-mounting the pad — on every keystroke.
@@ -199,15 +206,33 @@ export function AmountInput({
       }}
     >
       <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'baseline',
-          gap: 8,
-          justifyContent: centred ? 'center' : undefined,
-        }}
+        style={
+          body
+            ? {
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 6,
+                minHeight: theme.layout.minHitTarget,
+                borderRadius: theme.radii.input,
+                borderWidth: 1,
+                borderColor: theme.palette.border,
+                backgroundColor: theme.palette.raised,
+                paddingHorizontal: 12,
+              }
+            : {
+                flexDirection: 'row',
+                alignItems: 'baseline',
+                gap: 8,
+                justifyContent: centred ? 'center' : undefined,
+              }
+        }
       >
         {sign === undefined ? null : (
-          <Text size={centred ? 'amountLg' : 'amountXl'} color="textFaint" accessible={false}>
+          <Text
+            size={body ? 'body' : centred ? 'amountLg' : 'amountXl'}
+            color="textFaint"
+            accessible={false}
+          >
             {sign}
           </Text>
         )}
@@ -220,9 +245,9 @@ export function AmountInput({
         ) : null}
         {parts.symbolPosition === 'prefix' ? (
           <Text
-            size={centred || sign !== undefined ? 'amountKey' : 'amountXl'}
-            weight="semibold"
-            color="textFaint"
+            size={body ? 'body' : centred || sign !== undefined ? 'amountKey' : 'amountXl'}
+            weight={body ? 'regular' : 'semibold'}
+            color={body ? 'textMuted' : 'textFaint'}
           >
             {parts.symbol}
           </Text>
@@ -263,16 +288,20 @@ export function AmountInput({
             minWidth: centred ? 28 : 80,
             paddingVertical: 0,
             color: theme.palette.text,
-            fontFamily: 'Geist_600SemiBold',
-            fontSize: centred ? theme.fontSize.hero : theme.fontSize.amountXl,
+            fontFamily: body ? 'Geist_400Regular' : 'Geist_600SemiBold',
+            fontSize: body
+              ? theme.fontSize.body
+              : centred
+                ? theme.fontSize.hero
+                : theme.fontSize.amountXl,
             fontVariant: ['tabular-nums'],
           }}
         />
         {parts.symbolPosition === 'suffix' ? (
           <Text
-            size={centred || sign !== undefined ? 'amountKey' : 'amountXl'}
-            weight="semibold"
-            color="textFaint"
+            size={body ? 'body' : centred || sign !== undefined ? 'amountKey' : 'amountXl'}
+            weight={body ? 'regular' : 'semibold'}
+            color={body ? 'textMuted' : 'textFaint'}
           >
             {parts.symbol}
           </Text>

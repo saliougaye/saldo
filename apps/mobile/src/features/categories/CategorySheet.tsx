@@ -243,6 +243,7 @@ export function CategorySheet({
         <FormField label={t('categories.budgetOptional')}>
           <AmountInput
             testID="category-budget"
+            size="body"
             buffer={budgetBuffer}
             onChange={setBudgetBuffer}
             currency={currency}
