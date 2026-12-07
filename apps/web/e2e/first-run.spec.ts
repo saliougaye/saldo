@@ -132,9 +132,10 @@ test('first run from an export: currency, file, preview, balances, «Tutto pront
   await page.locator('input[type=file]').setInputFiles(walletsFile());
   await expect(page.getByText(t('csvImport.recognised_spendee'))).toBeVisible();
   await page.getByRole('button', { name: t('csvImport.seePreview') }).click();
-  await expect(
-    page.getByText(t('csvImport.summary', { imported: 3, skipped: 0, errors: 0 })),
-  ).toBeVisible();
+  // Anteprima's three figures (mockup `.isum`).
+  await expect(page.getByText(t('csvImport.statToImport', { count: 3 }))).toBeVisible();
+  await expect(page.getByText(t('csvImport.statDuplicates_other', { count: 0 }))).toBeVisible();
+  await expect(page.getByText(t('csvImport.statErrors_other', { count: 0 }))).toBeVisible();
   // C5: no «Valori nel file», every value of the file is new.
   await expect(page.getByText(t('csvImport.fileValues'))).toHaveCount(0);
   await page.getByRole('button', { name: t('common.continue') }).click();

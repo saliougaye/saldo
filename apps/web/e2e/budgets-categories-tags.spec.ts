@@ -4,7 +4,7 @@ import type { Translate } from '@saldo/i18n/translate';
 import { expect, test } from './fixtures';
 import { addTransaction, money } from './support/ledger';
 import { createMember } from './support/members';
-import { txRow } from './support/txPage';
+import { literal, txRow } from './support/txPage';
 
 const SHOPPING = 'Shopping';
 
@@ -76,7 +76,8 @@ test('a budget reads on track, over pace and over its limit as the spending grow
   const row = budgetRow(page, SHOPPING);
   await expect(row).toBeFocused();
   await expect(row).toContainText(t('targets.inLine'));
-  await expect(row).toContainText(t('targets.left', { amount: money(10000) }));
+  // The mockup's line: «0 € di 100 € · in linea».
+  await expect(row).toContainText(t('targets.spentOf', { amount: money(0), limit: money(10000) }));
 
   // A category belongs to one budget: its tile is off in a second one, and the form says why.
   await page.getByRole('button', { name: t('budgets.newBudget') }).click();
@@ -92,8 +93,12 @@ test('a budget reads on track, over pace and over its limit as the spending grow
     category: SHOPPING,
   });
   await page.goto('/profile/budgets');
-  await expect(row).toContainText(t('targets.overPaceBy', { amount: '' }).trim());
-  await expect(row).toContainText(t('targets.left', { amount: money(0) }));
+  await expect(row).toContainText(t('targets.overPaceMeta'));
+  // How far over the pace is in the row's name, for a screen reader (`targets.itemLabel`).
+  await expect(row).toHaveAccessibleName(literal(t('targets.overPaceBy', { amount: '' }).trim()));
+  await expect(row).toContainText(
+    t('targets.spentOf', { amount: money(10000), limit: money(10000) }),
+  );
   await expect(row).not.toContainText(t('targets.overLimitMeta'));
 
   // 20 more is over the limit, and the row says by how much.
@@ -101,7 +106,9 @@ test('a budget reads on track, over pace and over its limit as the spending grow
   await page.goto('/profile/budgets');
   await page.waitForLoadState('networkidle');
   await expect(row).toContainText(t('targets.overLimitMeta'));
-  await expect(row).toContainText(t('targets.overLimitBy', { amount: money(2000) }));
+  await expect(row).toHaveAccessibleName(
+    literal(t('targets.overLimitBy', { amount: money(2000) })),
+  );
 
   // Deleting asks first; the transactions stay. «Annulla» brings the budget back, with its form.
   await row.click();
