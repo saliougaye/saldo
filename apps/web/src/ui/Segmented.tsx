@@ -8,10 +8,18 @@ interface Props<V extends string> {
   value: V;
   options: readonly { value: V; label: string }[];
   onChange: (value: V) => void;
+  /** `small`: the mockup's `.seg.sm` in a card head («Uscite / Restano»), 26 px high, 32 px at the phone width. */
+  size?: 'regular' | 'small';
 }
 
 /** The phone's segmented control (§6.16) as a radio group: one tab stop, arrows move within it. */
-export function Segmented<V extends string>({ label, value, options, onChange }: Props<V>) {
+export function Segmented<V extends string>({
+  label,
+  value,
+  options,
+  onChange,
+  size = 'regular',
+}: Props<V>) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const onKeyDown = (event: KeyboardEvent, index: number) => {
     const step =
@@ -29,7 +37,11 @@ export function Segmented<V extends string>({ label, value, options, onChange }:
     refs.current[next]?.focus();
   };
   return (
-    <div className={styles.group} role="radiogroup" aria-label={label}>
+    <div
+      className={`${styles.group} ${size === 'small' ? styles.small : ''}`}
+      role="radiogroup"
+      aria-label={label}
+    >
       {options.map((option, index) => (
         // biome-ignore lint/a11y/useSemanticElements: a segment is drawn as a button; the radio role keeps the group's one tab stop and arrow keys.
         <button

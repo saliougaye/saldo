@@ -32,3 +32,21 @@
   outline: 2px solid var(--color-text-muted);
   outline-offset: -2px;
 }
+
+/* The mockup's `.seg.sm`: a card head's control, smaller than a form's. */
+.small {
+  justify-self: start;
+  width: max-content;
+}
+
+.small .option {
+  height: 26px;
+  padding: 0 10px;
+  font-size: var(--font-size-figure-note);
+}
+
+@media (max-width: 759px) {
+  .small .option {
+    height: 32px;
+  }
+}

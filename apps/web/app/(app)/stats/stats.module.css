@@ -241,9 +241,9 @@
   color: var(--color-text-faint);
 }
 
-/* «Uscite / Restano»: a small segmented control in the head. */
+/* «Uscite / Restano»: a small segmented control in the head, as wide as its labels (mockup `.seg.sm`). */
 .segmented {
-  width: 190px;
+  display: flex;
 }
 
 /* «46% fisse» (mockup `.dsc-k`). */

@@ -83,6 +83,7 @@ export function PeriodsCard() {
                 { value: 'left', label: t('stats.left') },
               ]}
               onChange={setMode}
+              size="small"
             />
           </div>
         ) : undefined
