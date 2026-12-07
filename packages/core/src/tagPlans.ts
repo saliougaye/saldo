@@ -1,4 +1,7 @@
+import type { LocalDate } from './dates';
 import type { Recurrence, Tag, Transaction } from './entities';
+import { countsInTotals } from './ledger';
+import type { MinorUnits } from './money';
 import { withinUndoWindow } from './undo';
 
 const tagKey = (name: string) => name.trim().toLowerCase();
@@ -31,6 +34,32 @@ export function tagListView(
     .filter((tag) => tag.deletedAt === null)
     .map((tag) => ({ tag, uses: uses.get(tag.id) ?? 0 }))
     .sort((a, b) => b.uses - a.uses || a.tag.name.localeCompare(b.tag.name));
+}
+
+export interface TagSpendRow extends TagListRow {
+  /** The counted expenses that carry the tag, of every date up to today (the amount at the end of the row). */
+  spent: MinorUnits;
+}
+
+/**
+ * Tag with its amount (redesign v2, profilo G18): `tagListView`, and on each row the counted expenses that carry
+ * the tag. A tag spans every date, so the amount does too, up to `today`: no scheduled row, no transfer, no income,
+ * no row out of the totals. A row counts once, however many times it carries the tag.
+ */
+export function tagSpendListView(
+  tags: readonly Tag[],
+  transactions: readonly Transaction[],
+  today: LocalDate,
+): TagSpendRow[] {
+  const spent = new Map<string, MinorUnits>();
+  for (const row of transactions) {
+    if (row.deletedAt !== null || row.kind !== 'expense' || !countsInTotals(row, today)) continue;
+    for (const id of new Set(row.tagIds)) spent.set(id, (spent.get(id) ?? 0) + row.amount);
+  }
+  return tagListView(tags, transactions).map((row) => ({
+    ...row,
+    spent: spent.get(row.tag.id) ?? 0,
+  }));
 }
 
 export interface RetagEdit {

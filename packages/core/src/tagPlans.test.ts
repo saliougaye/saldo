@@ -9,6 +9,7 @@ import {
   planMergeTags,
   tagListView,
   tagNameTaken,
+  tagSpendListView,
 } from './tagPlans';
 
 const META = {
@@ -90,6 +91,36 @@ describe('tagListView (redesign 3.6)', () => {
       ['trip', 2],
       ['work', 1],
       ['holiday', 1],
+    ]);
+  });
+});
+
+describe('tagSpendListView (redesign v2, profilo G18)', () => {
+  const at = (row: Transaction, patch: Partial<Transaction>): Transaction => ({ ...row, ...patch });
+
+  it('adds the counted expenses of every date up to today, in the order of tagListView', () => {
+    const rows = [
+      ...TRANSACTIONS,
+      // Counted once although it carries the tag twice.
+      at(transaction('t5', ['work', 'work']), { amount: 250, date: '2025-03-01' }),
+      // Not counted: an income, a scheduled row, a row out of the totals, a transfer.
+      at(transaction('t6', ['trip']), { kind: 'income', categoryId: null }),
+      at(transaction('t7', ['trip']), { date: '2026-09-16' }),
+      at(transaction('t8', ['holiday']), { excludeFromTotals: true }),
+      at(transaction('t9', ['work']), { kind: 'transfer', categoryId: null, toAccountId: 'acc2' }),
+    ];
+    expect(
+      tagSpendListView(TAGS, rows, '2026-09-15').map((row) => [row.tag.id, row.uses, row.spent]),
+    ).toEqual([
+      ['trip', 4, 2000],
+      ['work', 3, 1250],
+      ['holiday', 2, 1000],
+    ]);
+  });
+
+  it('gives 0 to a tag with no counted expense', () => {
+    expect(tagSpendListView([tag('new', 'Nuovo')], TRANSACTIONS, '2026-09-15')).toEqual([
+      { tag: tag('new', 'Nuovo'), uses: 0, spent: 0 },
     ]);
   });
 });
