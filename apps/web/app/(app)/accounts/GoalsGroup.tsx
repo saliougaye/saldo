@@ -63,7 +63,7 @@ export function GoalsGroup({ overview }: { overview: OverviewSection }) {
           <p className={styles.lead}>{t('goals.emptyBody')}</p>
           {overview.canAddGoal ? (
             <>
-              <div className={styles.tilesOne}>
+              <div className={`${styles.tilesOne} ${styles.goalTiles}`}>
                 {overview.presets.map((preset) => (
                   <a
                     key={preset.key}
@@ -148,6 +148,9 @@ function GoalRow({ goal, pressed }: { goal: GoalRowView; pressed: boolean }) {
         >
           {goal.status}
         </span>
+      </span>
+      <span className={styles.rowChevron} aria-hidden="true">
+        <Icon name="chevR" size={15} />
       </span>
     </button>
   );

@@ -44,7 +44,13 @@ export function ArchivedAccountDetail({ detail }: { detail: DetailSection }) {
             ? t('accounts.balance')
             : t('accounts.balanceOn', { date: archive.archivedOn })}
         </span>
-        <AmountText minor={detail.hero.amount} currency={currency} locale={locale} size="large" />
+        <AmountText
+          minor={detail.hero.amount}
+          currency={currency}
+          locale={locale}
+          size="large"
+          faintCents
+        />
         <span className={styles.small}>
           {detail.hero.amount === 0 ? t('accounts.zeroBalance') : t('accounts.outOfNetWorth')}
           {archive?.lastMovement == null
@@ -52,12 +58,12 @@ export function ArchivedAccountDetail({ detail }: { detail: DetailSection }) {
             : ` ${t('accounts.lastMovement', { date: archive.lastMovement })}`}
         </span>
       </div>
-      <div className={styles.actions}>
+      <div className={`${styles.actions} ${styles.compactActions}`}>
         <Button busy={pending} busyLabel={t('common.loading')} onClick={restore}>
           {t('accounts.restoreAccount')}
         </Button>
         <Link className={styles.ghostButton} href={detail.links.all}>
-          {t('home.allTransactions')}
+          {t('accounts.seeAllTransactions')}
           <Icon name="chevR" size={14} />
         </Link>
       </div>

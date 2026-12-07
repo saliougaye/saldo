@@ -1185,6 +1185,7 @@ export const de: Messages = {
     zeroBalance: 'Stand bei null: Es ändert dein Vermögen nicht.',
     lastMovement: 'Letzte Buchung am {{date}}.',
     restoreAccount: 'Konto wiederherstellen',
+    seeAllTransactions: 'Alle Transaktionen ansehen',
     archiveConfirmTitle: '„{{name}}“ archivieren?',
     archiveConfirmBody:
       'Es zählt nicht mehr zum Vermögen, bleibt aber in alten Buchungen; du findest es im „Archiv“ und kannst es wiederherstellen.',

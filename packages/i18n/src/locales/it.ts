@@ -1129,8 +1129,8 @@ export const it = {
     colour: 'Colore',
     icon: 'Icona',
     toRepay: 'Da rimborsare',
-    periodDelta: '{{amount}} in questo periodo',
-    accruedInCycle: 'Maturato nel ciclo di fatturazione',
+    periodDelta: '{{amount}} nel periodo',
+    accruedInCycle: 'Maturato nel ciclo',
     nextCharge: 'Prossimo addebito',
     creditPaymentAccount: 'Addebitata su',
     noPaymentAccount: 'Nessuno',
@@ -1179,6 +1179,7 @@ export const it = {
     zeroBalance: 'Saldo a zero: non pesa sul patrimonio.',
     lastMovement: 'Ultimo movimento il {{date}}.',
     restoreAccount: 'Ripristina conto',
+    seeAllTransactions: 'Vedi tutte le transazioni',
     archiveConfirmTitle: 'Archiviare «{{name}}»?',
     archiveConfirmBody:
       'Esce dal patrimonio ma resta nelle transazioni passate; lo ritrovi in «Archivio» e puoi ripristinarlo.',

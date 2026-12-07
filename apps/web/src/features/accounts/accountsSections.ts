@@ -186,7 +186,7 @@ export interface OverviewSection {
   netWorth: number;
   spendable: number;
   /** The worth sparkline and «{±x} in 7 mesi». */
-  trend: { points: number[]; change: number; months: number };
+  trend: { points: number[]; change: number; months: number; monthDates: LocalDate[] };
   spending: OverviewRowView[];
   savings: OverviewRowView[];
   goals: GoalRowView[];
@@ -307,6 +307,8 @@ export function overviewSection(scope: FinanceScope): OverviewSection {
       points: overview.trend.points,
       change: overview.trend.change,
       months: overview.trend.points.length,
+      // The phone layout draws the whole line, with its months (mockup `worthCard`, 390 px).
+      monthDates: monthEndDates(scope.today, overview.trend.points.length),
     },
     spending,
     savings,
@@ -358,7 +360,8 @@ function recentOf(scope: FinanceScope, accountId: string): RecentRowView[] {
         icon: row.icon,
         colorIndex: row.colorIndex,
         title: row.title,
-        subtitle: formatDayMonth(tx.date, locale),
+        // «13 nov · Rimborsi» (mockup `detailOf`): the day, then the category or «Trasferimento».
+        subtitle: `${formatDayMonth(tx.date, locale)} · ${row.subtitle}`,
         amount: { minor: row.amount.minor, sign: row.amount.signDisplay, muted: row.amount.muted },
       };
     });
@@ -730,7 +733,11 @@ export function formSection(scope: FinanceScope, id: string | null): FormSection
     initial:
       editing === undefined
         ? emptyAccountForm()
-        : accountFormFrom(editing, accountFormBalance(data.accounts, balances, editing.id), minorDigits),
+        : accountFormFrom(
+            editing,
+            accountFormBalance(data.accounts, balances, editing.id),
+            minorDigits,
+          ),
     accounts: data.accounts
       .filter((row) => !isPocket(row) && row.archivedAt === null)
       .map((row) => ({

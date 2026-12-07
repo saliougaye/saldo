@@ -227,6 +227,21 @@ export function paymentAccountCandidates<T extends Pick<AccountRef, 'id' | 'type
   );
 }
 
+/**
+ * The «Addebitata su» chips of the account form (mockup `nuovo.html`): the candidates that are for spending, not a
+ * savings or an investment account. The card's own paying account (`keepId`) stays, so an edit does not drop it.
+ * The server still accepts any candidate (§4.1).
+ */
+export function paymentAccountChoices<T extends Pick<AccountRef, 'id' | 'type' | 'archivedAt'>>(
+  accounts: readonly T[],
+  cardId: string | null,
+  keepId: string | null,
+): T[] {
+  return paymentAccountCandidates(accounts, cardId).filter(
+    (account) => !SAVINGS_TYPES.includes(account.type) || account.id === keepId,
+  );
+}
+
 /** What "Salda carta" fills the transfer sheet with. The user still edits it and saves it. */
 export interface CreditSettlementDraft {
   /** The card's payment account, or null when it has none or it is no longer offered. */

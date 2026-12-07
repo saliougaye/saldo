@@ -34,6 +34,8 @@ export interface AccountsEnv {
   money: (minor: number, sign?: SignDisplay) => string;
   /** «+1.617»: whole units with no symbol, for an axis and «{±x} in 7 mesi». */
   major: (minor: number, sign?: SignDisplay) => string;
+  /** «+1.743 €»: whole units with the symbol, for «{±x} in 7 mesi» and the row sub-line (mockup `conti.html`). */
+  whole: (minor: number, sign?: SignDisplay) => string;
   url: AccountsUrl;
   writes: AccountWrites;
   focus: AccountsFocus;

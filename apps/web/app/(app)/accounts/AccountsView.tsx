@@ -2,7 +2,13 @@
 'use client';
 
 import type { CurrencyCode, LocalDate, MinorDigits } from '@saldo/core';
-import { type AppLocale, formatMajor, formatMoney, type SignDisplay } from '@saldo/i18n/format';
+import {
+  type AppLocale,
+  formatMajor,
+  formatMoney,
+  formatMoneyWhole,
+  type SignDisplay,
+} from '@saldo/i18n/format';
 import { makeTranslator, plural } from '@saldo/i18n/translate';
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { type ReactNode, useEffect, useMemo, useRef } from 'react';
@@ -84,6 +90,8 @@ export function AccountsView(props: AccountsViewProps) {
       today,
       money: (minor, sign: SignDisplay = 'negative') => formatMoney(minor, currency, locale, sign),
       major: (minor, sign: SignDisplay = 'negative') => formatMajor(minor, currency, locale, sign),
+      whole: (minor, sign: SignDisplay = 'negative') =>
+        formatMoneyWhole(minor, currency, locale, sign),
       url,
       writes,
       focus,
@@ -96,7 +104,11 @@ export function AccountsView(props: AccountsViewProps) {
 
   return (
     <AccountsContext.Provider value={env}>
-      <div className={styles.page}>
+      <div
+        className={styles.page}
+        data-detail={url.selection !== null}
+        data-archive={url.archiveOpen && url.selection === null}
+      >
         <PageTitleBar
           title={t('accounts.title')}
           trailing={
@@ -118,7 +130,8 @@ export function AccountsView(props: AccountsViewProps) {
                 }}
               >
                 <Icon name="plus" size={15} />
-                {t('accounts.newAccount')}
+                {/* The phone width shows the «+» only (mockup `conti.html`, 390 px); the name stays for a reader. */}
+                <span className={styles.newLabel}>{t('accounts.newAccount')}</span>
               </button>
             </div>
           }

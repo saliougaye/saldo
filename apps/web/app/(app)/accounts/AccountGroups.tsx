@@ -10,6 +10,7 @@ import type {
 } from '../../../src/features/accounts/accountsSections';
 import { AmountText } from '../../../src/ui/AmountText';
 import { Sparkline } from '../../../src/ui/charts/Sparkline';
+import { Icon } from '../../../src/ui/Icon';
 import { IconBox } from '../../../src/ui/IconBox';
 import { useIntentPrefetch } from '../../../src/ui/useIntentPrefetch';
 import styles from './accounts.module.css';
@@ -81,7 +82,7 @@ function Group({
 }
 
 function AccountRow({ row, pressed }: { row: OverviewRowView; pressed: boolean }) {
-  const { t, currency, locale, major, url, narrow, focus } = useAccounts();
+  const { t, currency, locale, whole, url, narrow, focus } = useAccounts();
   const trpc = useTRPC();
   const prefetch = useCallback(
     (client: QueryClient) => {
@@ -120,9 +121,12 @@ function AccountRow({ row, pressed }: { row: OverviewRowView; pressed: boolean }
         <span className={`${styles.rowSubAmount} ${row.owes ? styles.lower : ''}`}>
           {row.owes
             ? t('accounts.toRepay')
-            : // Q5: whole units, as the mockup and «+1.806 in 7 mesi» print them; the cents clipped the line.
-              t('accounts.periodDelta', { amount: major(row.periodNet, 'always') })}
+            : // Q5: whole units with the symbol, as the mockup prints them; the cents clipped the line.
+              t('accounts.periodDelta', { amount: whole(row.periodNet, 'always') })}
         </span>
+      </span>
+      <span className={styles.rowChevron} aria-hidden="true">
+        <Icon name="chevR" size={15} />
       </span>
     </button>
   );

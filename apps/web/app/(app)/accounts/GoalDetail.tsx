@@ -63,9 +63,16 @@ function GoalDetail({ goal }: { goal: GoalSection }) {
           tone={goal.tone}
           icon={goal.icon as IconName}
           colorIndex={goal.colorIndex}
+          bold
         />
         <div className={styles.goalFigures}>
-          <AmountText minor={goal.saved} currency={currency} locale={locale} size="large" />
+          <AmountText
+            minor={goal.saved}
+            currency={currency}
+            locale={locale}
+            size="large"
+            faintCents
+          />
           <span className={styles.label}>{goal.ofLine}</span>
           <p className={styles.sentence}>
             <Rich text={goal.sentence.action} />
@@ -80,7 +87,7 @@ function GoalDetail({ goal }: { goal: GoalSection }) {
       </div>
       <div className={styles.actions}>
         {goal.links.setAside === null ? null : (
-          <Link className={styles.ghostButton} href={goal.links.setAside}>
+          <Link className={styles.newButton} href={goal.links.setAside}>
             <Icon name="plus" size={15} />
             {t('goals.setAside')}
           </Link>

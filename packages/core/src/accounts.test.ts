@@ -13,6 +13,7 @@ import {
   fillsFromBalances,
   netWorth,
   nextCreditChargeDate,
+  paymentAccountChoices,
   previewFromBalances,
   spendableTotal,
   transferBalancePreview,
@@ -494,5 +495,33 @@ describe('creditCardBox', () => {
     const archived = { ...card, archivedAt: '2026-04-24T10:00:00.000Z' };
     const txs = [spend('2026-04-10', 30000)];
     expect(creditCardBox(archived, ACCOUNTS, txs, '2026-04-25').settlement).toBeNull();
+  });
+});
+
+describe('paymentAccountChoices («Addebitata su», nuovo G7)', () => {
+  const ref = (id: string, type: AccountRef['type'], archivedAt: string | null = null) => ({
+    id,
+    type,
+    archivedAt,
+  });
+  const accounts = [
+    ref('main', 'checking'),
+    ref('debit', 'debit_card'),
+    ref('cash', 'cash'),
+    ref('dep', 'savings'),
+    ref('etf', 'investment'),
+    ref('visa', 'credit_card'),
+    ref('goal', 'pocket'),
+    ref('old', 'checking', '2026-01-01'),
+  ];
+  const ids = (cardId: string | null, keepId: string | null) =>
+    paymentAccountChoices(accounts, cardId, keepId).map((account) => account.id);
+
+  it('offers the live spending accounts only: no savings, investment, card, goal or archived one', () => {
+    expect(ids(null, null)).toEqual(['main', 'debit', 'cash']);
+  });
+
+  it("keeps the card's own savings account, so an edit does not drop it", () => {
+    expect(ids('visa', 'dep')).toEqual(['main', 'debit', 'cash', 'dep']);
   });
 });

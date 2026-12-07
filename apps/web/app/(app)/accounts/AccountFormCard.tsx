@@ -13,7 +13,7 @@ import {
   CREDIT_CLOSE_DAY_DEFAULT,
   debtOfBuffer,
   type MinorDigits,
-  paymentAccountCandidates,
+  paymentAccountChoices,
 } from '@saldo/core';
 import { accountDraftMessage } from '@saldo/i18n/formText';
 import type { Translate } from '@saldo/i18n/translate';
@@ -194,7 +194,11 @@ function AccountFormBody({ data, type }: { data: FormSectionOf; type: string | n
   }
 
   const formType = values.type === 'pocket' ? 'checking' : values.type;
-  const candidates = paymentAccountCandidates(data.accounts, data.id);
+  const candidates = paymentAccountChoices(
+    data.accounts,
+    data.id,
+    data.initial.creditPaymentAccountId,
+  );
   const missing = accountFormMissing(values, candidates.length);
   const parts = amountParts(data);
   const totals = accountDraftTotals({
@@ -324,7 +328,7 @@ function AccountFormBody({ data, type }: { data: FormSectionOf; type: string | n
       )}
 
       {card ? (
-        <>
+        <div className={styles.cardDays}>
           <div className={styles.formPair}>
             <div className={formStyles.field}>
               <span className={formStyles.label} id={closeLabelId}>
@@ -365,8 +369,6 @@ function AccountFormBody({ data, type }: { data: FormSectionOf; type: string | n
                 options={candidates.map((account) => ({
                   value: account.id,
                   label: account.name,
-                  icon: account.icon as IconName,
-                  colour: swatch(account.colorIndex),
                 }))}
                 selected={
                   values.creditPaymentAccountId === null ? [] : [values.creditPaymentAccountId]
@@ -375,7 +377,7 @@ function AccountFormBody({ data, type }: { data: FormSectionOf; type: string | n
               />
             )}
           </div>
-        </>
+        </div>
       ) : null}
 
       <SwitchRow

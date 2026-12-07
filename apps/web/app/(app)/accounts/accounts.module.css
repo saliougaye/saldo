@@ -212,6 +212,13 @@
   padding-bottom: 20px;
 }
 
+/* 1024 px: the list is 340 px «senza linee», the net worth's too (mockup). */
+@media (max-width: 1199px) and (min-width: 960px) {
+  .worthSpark {
+    display: none;
+  }
+}
+
 .spendable {
   grid-column: 1 / -1;
   display: grid;
@@ -324,8 +331,8 @@
   flex: 1 1 0;
   flex-direction: column;
   gap: 3px;
-  /* The name wins over the sub-line of the amount: «Conto principale» stays whole at 1440 px. */
-  min-width: min(128px, 40%);
+  /* The amount column keeps its width; a long name ends with «…», as in the mockup («ETF azionario mo…»). */
+  min-width: min(96px, 30%);
 }
 
 .rowName,
@@ -375,11 +382,12 @@
 
 .rowAmount {
   display: flex;
-  flex: 0 1 auto;
+  flex: none;
+  /* One width for every row: the sparklines before it line up in one column (mockup `.arow`). */
+  min-inline-size: 120px;
   flex-direction: column;
   align-items: flex-end;
   gap: 3px;
-  min-width: 0;
 }
 
 .rowAmount b {
@@ -602,9 +610,27 @@
   border-radius: var(--radius-card);
 }
 
+/* Two columns where the card is narrow; «Salda carta» takes the whole row under them (mockup, 390 px). */
 @media (max-width: 1199px) and (min-width: 960px) {
   .creditBox {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .creditBox > a {
+    grid-column: 1 / -1;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 759px) {
+  .creditBox {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .creditBox > a {
+    grid-column: 1 / -1;
+    justify-content: center;
   }
 }
 
@@ -806,6 +832,25 @@
   gap: var(--layout-form-gap);
 }
 
+/* A card's «Chiude il», «Addebito il» and «Addebitata su»: one row on a wide card (mockup `nuovo.html`). */
+.cardDays {
+  display: flex;
+  flex-direction: column;
+  gap: var(--layout-form-gap);
+}
+
+@media (min-width: 1200px) {
+  .cardDays {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .cardDays .formPair {
+    grid-template-columns: repeat(2, max-content);
+  }
+}
+
 /* «In quale conto» of an edit: the account, read-only (D4). */
 .lockedRow {
   margin: 0;
@@ -882,4 +927,162 @@
   position: absolute;
   top: -4px;
   right: -4px;
+}
+
+/* The goal form: the ring of the goal beside «Nome» (mockup `nuovo.html`, `.gtop`). */
+.goalNameRow {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+}
+
+.goalNameRow > :last-child {
+  flex: 1;
+}
+
+/* ── The phone width (`--layout-shell-breakpoint`, 760): the layout of the phone frame (mockup `conti.html`) ── */
+.newLabel {
+  display: inline;
+}
+
+.rowChevron {
+  display: none;
+  flex: none;
+  color: var(--color-text-faint);
+}
+
+.worthLine {
+  display: none;
+}
+
+.spendableAmount {
+  font-weight: var(--font-weight-semibold);
+}
+
+.archive .archiveBack {
+  display: none;
+}
+
+@media (max-width: 759px) {
+  /* «+» only: the name stays for a screen reader. */
+  .newButton {
+    width: var(--layout-nav-item-height);
+    padding: 0;
+    justify-content: center;
+  }
+
+  .newLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* A detail is a page of its own: only «‹ Conti» on top. */
+  .page[data-detail="true"] > :first-child {
+    display: none;
+  }
+
+  /* Each block in its own card. */
+  .listCard {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .lists {
+    gap: 12px;
+  }
+
+  .worth,
+  .lists > .group,
+  .archive {
+    border-radius: var(--radius-card);
+    background: var(--color-card);
+    box-shadow: inset 0 0 0 1px var(--color-border);
+  }
+
+  .worth {
+    padding: 16px 12px 14px;
+    border-bottom: 0;
+  }
+
+  .lists > .group {
+    padding-bottom: 4px;
+  }
+
+  .groupHead {
+    padding-top: 14px;
+  }
+
+  /* The whole 8-month line in place of the sparkline. */
+  .worthSpark {
+    display: none;
+  }
+
+  .worthLine {
+    display: block;
+    grid-column: 1 / -1;
+    padding-top: 12px;
+  }
+
+  .spendable {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--color-border);
+  }
+
+  .rowChevron {
+    display: flex;
+  }
+
+  .archiveRow {
+    margin: 0;
+  }
+
+  /* «Archivio» is a page of its own: the rest of the list goes, «‹ Conti» brings it back. */
+  .page[data-archive="true"] .worth,
+  .page[data-archive="true"] .lists {
+    display: none;
+  }
+
+  .page[data-archive="true"] .listCard {
+    gap: 8px;
+  }
+
+  .page[data-archive="true"] .archive {
+    background: var(--color-card);
+  }
+
+  .archive .archiveBack {
+    display: inline-flex;
+    margin: 8px 8px 0;
+  }
+}
+
+/* «Ripristina conto» beside «Vedi tutte le transazioni ›», each at its own width (mockup `archDetail`). */
+.compactActions > button {
+  flex: none;
+  width: auto;
+  padding: 0 20px;
+}
+
+/* The presets of a first goal are tiles: the icon on top, the name, the hint (mockup `goalsBox`); two columns on
+   the phone width. */
+.goalTiles > a {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 10px;
+  padding: 14px;
+}
+
+@media (max-width: 759px) {
+  .goalTiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

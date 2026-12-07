@@ -15,11 +15,25 @@ interface Props {
   /** Drawn inside the ring, in its category's colour: the phone's `TargetRing` with an icon. */
   icon?: IconName;
   colorIndex?: number;
+  /** A thicker stroke, filled in the colour of `colorIndex` while on pace (the goal card, mockup `conti.html`). */
+  bold?: boolean;
 }
 
+/** The bold strokes of the mockups: the goal card's ring (`conti.html`, 96 px) and the goal form's (`nuovo.html`, 52 px). */
+const boldStroke = (size: number): number => (size >= 80 ? 7 : 5);
+
 /** The same geometry the phone draws with `react-native-svg`, in DOM SVG (§17.1.7). */
-export function TargetRing({ size, ratio, pace = null, tone = 'normal', icon, colorIndex }: Props) {
-  const ring = ringGeometry(size, ratio, pace);
+export function TargetRing({
+  size,
+  ratio,
+  pace = null,
+  tone = 'normal',
+  icon,
+  colorIndex,
+  bold = false,
+}: Props) {
+  const ring = ringGeometry(size, ratio, pace, bold ? boldStroke(size) : undefined);
+  const fill = tone !== 'normal' ? styles[tone] : bold ? styles.fillColour : styles.fill;
   const svg = (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
       {/* `ringGeometry` measures from the positive x axis, tick included: one rotation for all. */}
@@ -40,7 +54,7 @@ export function TargetRing({ size, ratio, pace = null, tone = 'normal', icon, co
           strokeWidth={ring.stroke}
           strokeLinecap="round"
           strokeDasharray={`${ring.dash} ${ring.circumference}`}
-          className={tone === 'normal' ? styles.fill : styles[tone]}
+          className={fill}
         />
         {ring.tick === null ? null : (
           <line {...ring.tick} strokeWidth={TICK_WIDTH} className={styles.tick} />

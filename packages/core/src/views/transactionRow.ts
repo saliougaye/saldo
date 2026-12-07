@@ -29,7 +29,14 @@ export interface TransactionRowDeps {
 
 export interface TransactionRow {
   title: string;
+  /** The category, or the kind of a transfer. */
   subtitle: string;
+  /**
+   * «Spesa · Contanti» (redesign v2, Home and the lists): the subtitle and the row's account. The account goes where
+   * the list is read from one account (`viewpointAccountId`, every row is on it) and on a transfer, whose title names
+   * its accounts. The web builds the same line itself (`listView` `subtitleOf`).
+   */
+  subtitleWithAccount: string;
   icon: string;
   colorIndex: number;
   amount: {
@@ -59,6 +66,7 @@ export function transactionRow(tx: LedgerTx, deps: TransactionRowDeps): Transact
     return {
       title: tx.description.length > 0 ? tx.description : route,
       subtitle: kindLabel,
+      subtitleWithAccount: kindLabel,
       icon: 'swap',
       colorIndex: NEUTRAL_COLOR_INDEX,
       amount:
@@ -70,9 +78,11 @@ export function transactionRow(tx: LedgerTx, deps: TransactionRowDeps): Transact
 
   const category = tx.categoryId === null ? undefined : deps.category(tx.categoryId);
   const name = category?.name ?? kindLabel;
+  const account = tx.accountId === deps.viewpointAccountId ? '' : deps.accountName(tx.accountId);
   return {
     title: tx.description.length > 0 ? tx.description : name,
     subtitle: name,
+    subtitleWithAccount: account === '' ? name : `${name} · ${account}`,
     icon: category?.icon ?? 'tag',
     colorIndex: category?.colorIndex ?? NEUTRAL_COLOR_INDEX,
     amount: {

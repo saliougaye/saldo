@@ -1174,6 +1174,7 @@ export const sv: Messages = {
     zeroBalance: 'Saldo noll: det påverkar inte förmögenheten.',
     lastMovement: 'Senaste transaktion den {{date}}.',
     restoreAccount: 'Återställ konto',
+    seeAllTransactions: 'Visa alla transaktioner',
     archiveConfirmTitle: 'Arkivera ”{{name}}”?',
     archiveConfirmBody:
       'Det räknas inte längre i förmögenheten men finns kvar i gamla transaktioner; du hittar det i ”Arkiv” och kan återställa det.',

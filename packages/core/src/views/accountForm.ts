@@ -3,7 +3,7 @@ import {
   type AccountRef,
   accountBalances,
   netWorth,
-  paymentAccountCandidates,
+  paymentAccountChoices,
   SAVINGS_TYPES,
   spendableTotal,
 } from '../accounts';
@@ -186,9 +186,9 @@ export function accountFormForType(
   accountId: string | null,
 ): AccountFormValues {
   const card = type === 'credit_card';
-  const candidates = card ? paymentAccountCandidates(accounts, accountId) : [];
-  const spending =
-    candidates.find((account) => !SAVINGS_TYPES.includes(account.type)) ?? candidates[0] ?? null;
+  const keep = values.creditPaymentAccountId;
+  const candidates = card ? paymentAccountChoices(accounts, accountId, keep) : [];
+  const spending = candidates[0] ?? null;
   return {
     ...values,
     type,

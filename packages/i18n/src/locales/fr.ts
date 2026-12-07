@@ -1187,6 +1187,7 @@ export const fr: Messages = {
     zeroBalance: 'Solde à zéro : il ne pèse pas sur le patrimoine.',
     lastMovement: 'Dernière opération le {{date}}.',
     restoreAccount: 'Restaurer le compte',
+    seeAllTransactions: 'Voir toutes les transactions',
     archiveConfirmTitle: 'Archiver « {{name}} » ?',
     archiveConfirmBody:
       'Il sort du patrimoine mais reste dans les opérations passées ; tu le retrouves dans « Archives » et tu peux le restaurer.',

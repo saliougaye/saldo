@@ -1172,6 +1172,7 @@ export const en: Messages = {
     zeroBalance: 'Zero balance: it does not change your net worth.',
     lastMovement: 'Last movement on {{date}}.',
     restoreAccount: 'Restore account',
+    seeAllTransactions: 'See all transactions',
     archiveConfirmTitle: 'Archive “{{name}}”?',
     archiveConfirmBody:
       'It leaves your net worth but stays in past transactions; you find it in “Archive” and can restore it.',

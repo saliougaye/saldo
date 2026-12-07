@@ -17,9 +17,15 @@ const clamp = (value: number) => Math.min(1, Math.max(0, value));
  * A target ring (§5.13) of `size` points. Angles start on the positive x axis: `TargetRing`
  * rotates the whole drawing by −90° so that 0 sits at 12 o'clock.
  */
-export function ringGeometry(size: number, ratio: number, pace: number | null): RingGeometry {
+export function ringGeometry(
+  size: number,
+  ratio: number,
+  pace: number | null,
+  /** A thicker stroke than the default (the web goal card, mockup `conti.html`: 7). */
+  strokeWidth?: number,
+): RingGeometry {
   const large = size >= 36;
-  const stroke = large ? 3 : 2.5;
+  const stroke = strokeWidth ?? (large ? 3 : 2.5);
   const centre = size / 2;
   const radius = centre - stroke / 2 - 1;
   const circumference = 2 * Math.PI * radius;

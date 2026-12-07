@@ -32,6 +32,7 @@ import formStyles from '../../../src/ui/form/form.module.css';
 import { LiveSummary } from '../../../src/ui/form/LiveSummary';
 import { Icon } from '../../../src/ui/Icon';
 import { Rich } from '../../../src/ui/Rich';
+import { TargetRing } from '../../../src/ui/TargetRing';
 import { amountParts, appearanceName, swatch } from './AccountFormCard';
 import styles from './accounts.module.css';
 import { useAccounts, useDetailHeading } from './accountsContext';
@@ -41,6 +42,8 @@ type GoalFormSectionOf = NonNullable<inferRouterOutputs<AppRouter>['accounts']['
 
 /** The value of the chip that opens the date field. */
 const PICK = 'pick';
+/** The ring beside «Nome» (mockup `nuovo.html`, `goalRingPrev`). */
+const GOAL_FORM_RING = 52;
 
 /**
  * «Nuovo obiettivo» and «Modifica obiettivo» in the right card (§6.37 v2, D2–D5, D15). The presets, the deadline
@@ -95,8 +98,10 @@ function GoalFormBody({ data, preset }: { data: GoalFormSectionOf; preset: strin
     data.minorDigits,
   );
   const parts = amountParts(data);
+  const target = amountBufferToMinor(values.buffer, data.minorDigits);
+  const saved = editing ? data.saved : amountBufferToMinor(values.savedBuffer, data.minorDigits);
   const preview = goalDraftPreview({
-    target: amountBufferToMinor(values.buffer, data.minorDigits),
+    target,
     deadline: values.deadline,
     today: data.today,
     def: data.def,
@@ -199,18 +204,28 @@ function GoalFormBody({ data, preset }: { data: GoalFormSectionOf; preset: strin
           </div>
         )}
 
-        <Field label={t('goals.name')}>
-          {(inputId) => (
-            <TextInput
-              id={inputId}
-              value={values.name}
-              placeholder={t('goals.namePlaceholder')}
-              maxLength={60}
-              autoComplete="off"
-              onChange={(event) => set({ name: event.target.value })}
-            />
-          )}
-        </Field>
+        {/* The ring of the goal as it will be: its icon and colour, what is saved of the target (mockup `.gtop`). */}
+        <div className={styles.goalNameRow}>
+          <TargetRing
+            size={GOAL_FORM_RING}
+            ratio={target > 0 ? saved / target : 0}
+            icon={values.icon as IconName}
+            colorIndex={values.colorIndex}
+            bold
+          />
+          <Field label={t('goals.name')}>
+            {(inputId) => (
+              <TextInput
+                id={inputId}
+                value={values.name}
+                placeholder={t('goals.namePlaceholder')}
+                maxLength={60}
+                autoComplete="off"
+                onChange={(event) => set({ name: event.target.value })}
+              />
+            )}
+          </Field>
+        </div>
 
         <FormAmount
           label={t('goals.targetLabel')}

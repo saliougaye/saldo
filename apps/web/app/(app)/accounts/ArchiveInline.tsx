@@ -9,6 +9,7 @@ import { AsyncSection } from '../../../src/ui/AsyncSection';
 import { Icon } from '../../../src/ui/Icon';
 import { IconBox } from '../../../src/ui/IconBox';
 import { TargetRing } from '../../../src/ui/TargetRing';
+import { VisuallyHidden } from '../../../src/ui/VisuallyHidden';
 import styles from './accounts.module.css';
 import { useAccounts } from './accountsContext';
 
@@ -26,6 +27,18 @@ export function ArchiveInline({ count }: { count: number }) {
   const open = url.archiveOpen;
   return (
     <div className={styles.archive}>
+      {/* The phone width: «Archivio» is a page of its own, with the way back (mockup `conti.html`, 390 px). */}
+      {open ? (
+        <button
+          type="button"
+          className={`${styles.back} ${styles.archiveBack}`}
+          onClick={() => url.setArchiveOpen(false)}
+        >
+          <Icon name="chevL" size={16} />
+          {t('accounts.title')}
+          <VisuallyHidden>{`, ${t('common.back')}`}</VisuallyHidden>
+        </button>
+      ) : null}
       <button
         type="button"
         className={styles.archiveRow}

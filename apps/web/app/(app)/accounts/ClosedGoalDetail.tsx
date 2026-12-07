@@ -59,7 +59,13 @@ export function ClosedGoalDetail({ goal }: { goal: ClosedGoalView }) {
           />
         </span>
         <div className={styles.goalFigures}>
-          <AmountText minor={goal.saved} currency={currency} locale={locale} size="large" />
+          <AmountText
+            minor={goal.saved}
+            currency={currency}
+            locale={locale}
+            size="large"
+            faintCents
+          />
           <span className={styles.label}>
             {t('goals.ofTarget', { amount: money(goal.target) })} ·{' '}
             {t('goals.closedOn', { date: goal.closedOn })}

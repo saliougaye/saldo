@@ -6,6 +6,11 @@
   stroke: var(--color-bar-grey);
 }
 
+/* The goal card: the goal's own colour, set as `color` on the ring. */
+.fillColour {
+  stroke: currentColor;
+}
+
 .over {
   stroke: var(--color-accent);
 }

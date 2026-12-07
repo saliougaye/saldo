@@ -97,7 +97,18 @@ function LiveDetail({ detail }: { detail: DetailSection }) {
         <span className={styles.label}>
           {detail.hero.label === 'toRepay' ? t('accounts.toRepay') : t('accounts.balance')}
         </span>
-        <AmountText minor={detail.hero.amount} currency={currency} locale={locale} size="large" />
+        {/* A card's debt reads below zero, in the accent (mockup `.dcc`): «−791,69 €». */}
+        <span className={detail.hero.label === 'toRepay' ? styles.over : undefined}>
+          <AmountText
+            minor={
+              detail.hero.label === 'toRepay' ? -Math.abs(detail.hero.amount) : detail.hero.amount
+            }
+            currency={currency}
+            locale={locale}
+            size="large"
+            faintCents
+          />
+        </span>
         {detail.goals.length === 0 ? null : (
           <GoalsSplit goals={detail.goals} free={detail.free} inGoals={detail.inGoals} />
         )}
