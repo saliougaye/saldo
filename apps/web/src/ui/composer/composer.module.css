@@ -49,19 +49,25 @@
   flex: 0 1000 auto;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 6px;
   min-width: 0;
   height: 28px;
   margin-left: auto;
   overflow: hidden;
 }
 
+/* An empty first item: a line always keeps its first item, so without it a first chip with no room would
+   show cut. The chips space themselves with a margin, which this item does not get. */
+.recent::before {
+  content: "";
+}
+
 .recentChip {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: 5px;
-  min-width: 0;
   height: 28px;
+  margin-left: 6px;
   padding: 0 10px;
   border-radius: var(--radius-pill);
   background: var(--color-raised);
