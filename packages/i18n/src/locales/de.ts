@@ -115,6 +115,7 @@ export const de: Messages = {
       revokedToast: 'Zugang von {{name}} gesperrt',
       restoredToast: 'Zugang von {{name}} wiederhergestellt',
       deletedToast: 'Konto von {{name}} gelöscht',
+      you: 'du',
     },
     errors: {
       self: 'Das geht bei deinem eigenen Konto nicht.',

@@ -115,6 +115,7 @@ export const es: Messages = {
       revokedToast: 'Acceso de {{name}} revocado',
       restoredToast: 'Acceso de {{name}} restablecido',
       deletedToast: 'Cuenta de {{name}} eliminada',
+      you: 'tú',
     },
     errors: {
       self: 'No puedes hacer eso con tu propia cuenta.',

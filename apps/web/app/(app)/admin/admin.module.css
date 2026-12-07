@@ -21,7 +21,9 @@
   background: var(--color-card);
 }
 
+/* A card head's count, right after the title (mockup «3 account · 1 revocato»). */
 .meta {
+  flex: 1;
   color: var(--color-text-muted);
   font-size: var(--font-size-footnote);
 }
@@ -67,8 +69,10 @@ a.listRow:hover {
 
 .avatarLarge {
   composes: avatar;
-  width: calc(var(--layout-icon-box) * 1.5);
-  height: calc(var(--layout-icon-box) * 1.5);
+  width: var(--layout-icon-box-large);
+  height: var(--layout-icon-box-large);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
   font-size: var(--font-size-body);
 }
 
@@ -162,26 +166,80 @@ a.listRow:hover {
   min-width: 0;
 }
 
+/* The facts of an account or of the instance: two columns, each label above its value (mockup). */
 .facts {
   display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 8px 24px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 24px;
   margin: 0;
 }
 
 .facts > div {
-  display: contents;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
 }
 
 .facts dt {
   color: var(--color-text-muted);
-  font-size: var(--font-size-footnote);
+  font-size: var(--font-size-caption);
 }
 
 .facts dd {
   margin: 0;
-  font-size: var(--font-size-body);
+  font-size: var(--font-size-control);
   overflow-wrap: anywhere;
+}
+
+/* «attivo»: the palette's one chromatic signal (mockup). */
+.chipActive {
+  composes: chip;
+  color: var(--color-positive);
+}
+
+/* «Nuovo invito»: the form in a card, as the other forms in place (mockup). */
+.formCard {
+  padding: 22px 24px 20px;
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+}
+
+.formCard h2[tabindex="-1"]:focus {
+  outline: none;
+}
+
+/* The detail's head: the large initials, the name and the address. */
+.detailHead {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 4px 0 14px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.detailName {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0;
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+}
+
+.detailName:focus {
+  outline: none;
+}
+
+/* «Zona pericolosa»: a stronger border than the other cards; the palette has no warning hue. */
+.danger > section {
+  box-shadow: inset 0 0 0 1px var(--color-border-strong);
+}
+
+.dangerAction {
+  border-color: var(--color-border-strong);
 }
 
 .note {
@@ -349,5 +407,11 @@ a.listRow:hover {
 
   .qrBox {
     justify-self: center;
+  }
+}
+
+@media (max-width: 759px) {
+  .facts {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

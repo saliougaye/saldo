@@ -106,9 +106,11 @@ test.describe('accounts', () => {
     await expect(
       menu.getByRole('link', { name: startsWith(t('admin.nav.accounts')) }),
     ).toHaveAttribute('aria-current', 'page');
-    await expect(accountRow(page, ADMIN.name)).toContainText(t('admin.roleAdmin'));
+    // The admin's own row carries «tu» and «Admin» (mockup).
+    await expect(accountRow(page, ADMIN.name)).toContainText(t('admin.title'));
+    await expect(accountRow(page, ADMIN.name)).toContainText(t('admin.accounts.you'));
     await expect(accountRow(page, member.name)).toContainText(member.email);
-    await expect(accountRow(page, member.name)).not.toContainText(t('admin.roleAdmin'));
+    await expect(accountRow(page, member.name)).not.toContainText(t('admin.title'));
 
     await accountRow(page, member.name).click();
     await expect(page).toHaveURL(/\/admin\/accounts\?u=/);

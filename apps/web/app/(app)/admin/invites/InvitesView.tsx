@@ -212,31 +212,33 @@ function NewInvite({
   return (
     <div className={styles.stack}>
       <InPlaceCrumb href={INVITES_PATH} label={t('admin.nav.invites')} onBack={onCancel} />
-      <FormFrame
-        title={t('admin.invites.new')}
-        submitLabel={t('admin.invites.create')}
-        onSubmit={() => void onCreate({ label, ttlDays: ttl })}
-        onCancel={onCancel}
-        busy={busy}
-        headingRef={heading}
-        strings={{
-          close: t('common.close'),
-          back: t('common.back'),
-          cancel: t('common.cancel'),
-          escHint: t('web.form.escHint'),
-        }}
-      >
-        <MintFields
-          t={t}
-          locale={locale}
-          label={label}
-          onLabel={setLabel}
-          ttl={ttl}
-          onTtl={setTtl}
-          form={data.form}
-        />
-        {error === null ? null : <Alert body={error} />}
-      </FormFrame>
+      <div className={styles.formCard}>
+        <FormFrame
+          title={t('admin.invites.new')}
+          submitLabel={t('admin.invites.create')}
+          onSubmit={() => void onCreate({ label, ttlDays: ttl })}
+          onCancel={onCancel}
+          busy={busy}
+          headingRef={heading}
+          strings={{
+            close: t('common.close'),
+            back: t('common.back'),
+            cancel: t('common.cancel'),
+            escHint: t('web.form.escHint'),
+          }}
+        >
+          <MintFields
+            t={t}
+            locale={locale}
+            label={label}
+            onLabel={setLabel}
+            ttl={ttl}
+            onTtl={setTtl}
+            form={data.form}
+          />
+          {error === null ? null : <Alert body={error} />}
+        </FormFrame>
+      </div>
     </div>
   );
 }
@@ -347,7 +349,7 @@ function InvitesList({
                 <span className={styles.rowTitle}>{row.label}</span>
                 <span className={styles.rowSub}>{row.subtitle}</span>
               </span>
-              <span className={row.status === 'active' ? styles.chip : styles.chipMuted}>
+              <span className={row.status === 'active' ? styles.chipActive : styles.chipMuted}>
                 {row.statusLabel}
               </span>
               {row.status === 'active' ? (

@@ -67,6 +67,8 @@ export const adminAccountsRouter = router({
         subtitle: `${row.email ?? t('admin.noEmail')} · ${say(row.lastSignIn, 'short')}`,
         admin: accounts[index]?.role === ADMIN_ROLE,
         revoked: row.revoked,
+        // «tu» on one's own row (mockup).
+        self: row.id === ctx.user.id,
       })),
     };
   }),

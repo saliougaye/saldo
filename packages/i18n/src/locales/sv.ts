@@ -115,6 +115,7 @@ export const sv: Messages = {
       revokedToast: 'Åtkomsten för {{name}} återkallad',
       restoredToast: 'Åtkomsten för {{name}} återställd',
       deletedToast: 'Kontot för {{name}} raderat',
+      you: 'du',
     },
     errors: {
       self: 'Det går inte att göra på ditt eget konto.',

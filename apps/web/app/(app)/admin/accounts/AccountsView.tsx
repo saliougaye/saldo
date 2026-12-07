@@ -17,6 +17,7 @@ import { Button } from '../../../../src/ui/Button';
 import { ConfirmDialog } from '../../../../src/ui/ConfirmDialog';
 import { Field, TextInput } from '../../../../src/ui/form/Field';
 import { Icon } from '../../../../src/ui/Icon';
+import { profileCss } from '../../../../src/ui/profile/profileCss';
 import { SettingsCard, SettingsCardBody } from '../../../../src/ui/profile/SettingsCard';
 import { SettingsRow } from '../../../../src/ui/profile/SettingsRow';
 import { useToast } from '../../../../src/ui/ToastProvider';
@@ -121,7 +122,8 @@ function AccountsList({
               <span className={styles.rowText}>
                 <span className={styles.rowTitle}>
                   {row.name}
-                  {row.admin ? <span className={styles.chip}>{t('admin.roleAdmin')}</span> : null}
+                  {row.self ? <span className={styles.chip}>{t('admin.accounts.you')}</span> : null}
+                  {row.admin ? <span className={styles.chip}>{t('admin.title')}</span> : null}
                 </span>
                 <span className={styles.rowSub}>{row.subtitle}</span>
               </span>
@@ -252,22 +254,24 @@ function AccountDetail({
   return (
     <div className={styles.stack}>
       {crumb}
-      <SettingsCard title={name} headingId={DETAIL_HEADING}>
-        <SettingsCardBody>
-          <div className={styles.who}>
-            <span className={styles.avatarLarge} aria-hidden="true">
-              {data.initials}
-            </span>
-            <div className={styles.whoText}>
-              <span className={styles.chips}>
-                {data.admin ? <span className={styles.chip}>{t('admin.roleAdmin')}</span> : null}
-                {data.revoked ? (
-                  <span className={styles.chipMuted}>{t('admin.accounts.revoked')}</span>
-                ) : null}
-              </span>
-              {data.email === null ? null : <span className={styles.rowSub}>{data.email}</span>}
-            </div>
+      <section className={profileCss.card} aria-labelledby={DETAIL_HEADING}>
+        {/* The head (mockup): the large initials, the name and the address, then the facts in two columns. */}
+        <div className={styles.detailHead}>
+          <span className={styles.avatarLarge} aria-hidden="true">
+            {data.initials}
+          </span>
+          <div className={styles.whoText}>
+            <h2 className={styles.detailName} id={DETAIL_HEADING} tabIndex={-1}>
+              {name}
+              {data.admin ? <span className={styles.chip}>{t('admin.title')}</span> : null}
+              {data.revoked ? (
+                <span className={styles.chipMuted}>{t('admin.accounts.revoked')}</span>
+              ) : null}
+            </h2>
+            {data.email === null ? null : <span className={styles.rowSub}>{data.email}</span>}
           </div>
+        </div>
+        <SettingsCardBody>
           <dl className={styles.facts}>
             {data.facts.map((fact) => (
               <div key={fact.id}>
@@ -277,7 +281,7 @@ function AccountDetail({
             ))}
           </dl>
         </SettingsCardBody>
-      </SettingsCard>
+      </section>
 
       {data.actions.self ? (
         <p className={styles.note}>
@@ -292,19 +296,24 @@ function AccountDetail({
                 title={t('admin.accounts.promote')}
                 hint={t('admin.accounts.promoteNote')}
               >
-                <Button variant="secondary" onClick={() => openAsk('promote')}>
+                <button
+                  type="button"
+                  className={profileCss.action}
+                  onClick={() => openAsk('promote')}
+                >
                   {t('admin.accounts.promote')}
-                </Button>
+                </button>
               </SettingsRow>
             ) : null}
             {data.actions.revoke ? (
-              <SettingsRow
-                title={t('admin.accounts.revoke')}
-                hint={t('admin.accounts.revokeNote')}
-              >
-                <Button variant="secondary" onClick={() => openAsk('revoke')}>
+              <SettingsRow title={t('admin.accounts.revoke')} hint={t('admin.accounts.revokeNote')}>
+                <button
+                  type="button"
+                  className={profileCss.action}
+                  onClick={() => openAsk('revoke')}
+                >
                   {t('admin.accounts.revokeConfirm')}
-                </Button>
+                </button>
               </SettingsRow>
             ) : null}
             {data.actions.restore ? (
@@ -321,16 +330,22 @@ function AccountDetail({
             ) : null}
           </div>
           {data.actions.delete ? (
-            <SettingsCard title={t('admin.accounts.dangerZone')}>
-              <SettingsRow
-                title={t('admin.accounts.delete')}
-                hint={t('admin.accounts.deleteNote')}
-              >
-                <Button variant="secondary" onClick={() => openAsk('delete')}>
-                  {t('common.delete')}
-                </Button>
-              </SettingsRow>
-            </SettingsCard>
+            <div className={styles.danger}>
+              <SettingsCard title={t('admin.accounts.dangerZone')}>
+                <SettingsRow
+                  title={t('admin.accounts.delete')}
+                  hint={t('admin.accounts.deleteNote')}
+                >
+                  <button
+                    type="button"
+                    className={`${profileCss.action} ${styles.dangerAction}`}
+                    onClick={() => openAsk('delete')}
+                  >
+                    {t('common.delete')}
+                  </button>
+                </SettingsRow>
+              </SettingsCard>
+            </div>
           ) : null}
         </>
       )}

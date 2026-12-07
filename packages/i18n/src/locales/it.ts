@@ -116,6 +116,7 @@ export const it = {
       revokedToast: 'Accesso di {{name}} revocato',
       restoredToast: 'Accesso di {{name}} ripristinato',
       deletedToast: 'Account di {{name}} eliminato',
+      you: 'tu',
     },
     errors: {
       self: 'Non puoi farlo sul tuo account.',
