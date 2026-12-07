@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { ConfirmDialog } from '../../../src/ui/ConfirmDialog';
+import formStyles from '../../../src/ui/form/form.module.css';
 import { Icon } from '../../../src/ui/Icon';
 import styles from './accounts.module.css';
 import { useAccounts } from './accountsContext';
@@ -13,6 +14,8 @@ interface Props {
   updatedAt: string;
   /** The button's own text where the context names the account already: «Archivia» in its form. */
   label?: string;
+  /** In the foot of «Modifica conto»: the outlined danger action of the forms. */
+  inForm?: boolean;
 }
 
 /**
@@ -20,7 +23,7 @@ interface Props {
  * holds open goals; `holdsGoals` still reads here for a goal a phone added a second ago. The toast after it has
  * «Annulla» (`useAccountWrites`).
  */
-export function ArchiveAccount({ id, name, updatedAt, label }: Props) {
+export function ArchiveAccount({ id, name, updatedAt, label, inForm = false }: Props) {
   const { t, writes } = useAccounts();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -39,7 +42,7 @@ export function ArchiveAccount({ id, name, updatedAt, label }: Props) {
     <>
       <button
         type="button"
-        className={styles.footAction}
+        className={inForm ? formStyles.dangerAction : styles.footAction}
         onClick={() => {
           setError(null);
           setOpen(true);

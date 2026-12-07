@@ -104,6 +104,7 @@ export function budgetDraftMessages(
     vars: { amount: money(view.spent), category: deps.category },
   };
   if (view.state === 'noLimit') return [soFar, { key: 'budgets.missing_amount', vars: {} }];
+  // With a limit, one sentence (mockup `nuovo.html`): «Con questo limite …» already says what was spent.
   const state =
     view.state === 'overLimit'
       ? t('budgets.liveOverLimit')
@@ -111,7 +112,6 @@ export function budgetDraftMessages(
         ? t('budgets.liveOverPace')
         : t('targets.inLine');
   return [
-    soFar,
     {
       key: 'budgets.liveWith',
       vars: { state, spent: money(view.spent), limit: money(view.limit) },

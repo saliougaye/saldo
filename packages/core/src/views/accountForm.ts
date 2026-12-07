@@ -16,8 +16,22 @@ import {
 } from '../money';
 import { bankBalance } from '../pockets';
 
-/** A pocket is a goal (§5.14): made by the goal form, never picked as a type. */
-export const ACCOUNT_TYPES = accountTypeSchema.options.filter((type) => type !== 'pocket');
+/**
+ * The types the account form offers, in the order of «Che conto vuoi aggiungere?» (mockup `nuovo.html`): the
+ * everyday accounts first, then cash, then the money set aside. A pocket is a goal (§5.14): made by the goal form,
+ * never picked as a type.
+ */
+const FORM_ORDER: readonly string[] = [
+  'checking',
+  'debit_card',
+  'credit_card',
+  'cash',
+  'savings',
+  'investment',
+];
+export const ACCOUNT_TYPES = accountTypeSchema.options
+  .filter((type) => type !== 'pocket')
+  .sort((a, b) => FORM_ORDER.indexOf(a) - FORM_ORDER.indexOf(b));
 
 export interface AccountFormValues {
   name: string;
@@ -277,7 +291,10 @@ export function accountDraftTotals(input: {
   const withDraft = [...accounts.filter((account) => account.id !== id), draft];
   const after = new Map(balances);
   // The buffer is the bank balance (`accountFormBalance`): the goals inside the account keep their own money.
-  after.set(id, amountBufferToMinor(values.buffer, input.minorDigits) - goalMoneyIn(accounts, balances, id));
+  after.set(
+    id,
+    amountBufferToMinor(values.buffer, input.minorDigits) - goalMoneyIn(accounts, balances, id),
+  );
   return {
     included: values.includeInSpendable,
     spendable: {

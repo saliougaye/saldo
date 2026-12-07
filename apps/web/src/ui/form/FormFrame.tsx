@@ -18,7 +18,9 @@ export interface FormFrameStrings {
  * A redesign v2 form on the desktop: it opens in place of the detail or of the page (docs/redesign.md §0.2).
  * The title row has an optional back arrow (from the second step of a form, as «Nuovo conto» after the type)
  * and a close button. The foot has the Esc hint, an optional danger action on the left («Archivia conto»),
- * «Annulla» and the submit button. It is a `<form>`: Enter in a field submits, Esc cancels.
+ * «Annulla» and the submit button. It is a `<form>`: Enter in a field submits, Esc cancels. On the desktop the
+ * foot sticks to the bottom of the window while the fields scroll; on the phone width the danger action takes a
+ * row of its own under the two buttons, and the Esc hint goes.
  */
 export function FormFrame({
   title,
@@ -99,8 +101,11 @@ export function FormFrame({
       </div>
       <div className={styles.frameBody}>{children}</div>
       <div className={styles.frameFoot}>
-        {danger ?? <span className={styles.hint}>{strings.escHint}</span>}
-        {danger === undefined ? null : <span className={styles.hint} />}
+        {danger === undefined ? (
+          <span className={styles.hint}>{strings.escHint}</span>
+        ) : (
+          <div className={styles.frameDanger}>{danger}</div>
+        )}
         <Button type="button" variant="secondary" onClick={onCancel}>
           {strings.cancel}
         </Button>

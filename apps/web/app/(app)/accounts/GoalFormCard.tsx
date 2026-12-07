@@ -26,6 +26,7 @@ import { AccountRadioList } from '../../../src/ui/form/AccountRadioList';
 import { AppearancePicker } from '../../../src/ui/form/AppearancePicker';
 import { ChipGroup } from '../../../src/ui/form/ChipGroup';
 import { Field, TextInput } from '../../../src/ui/form/Field';
+import { FormAmount } from '../../../src/ui/form/FormAmount';
 import { FormFrame } from '../../../src/ui/form/FormFrame';
 import formStyles from '../../../src/ui/form/form.module.css';
 import { LiveSummary } from '../../../src/ui/form/LiveSummary';
@@ -158,7 +159,7 @@ function GoalFormBody({ data, preset }: { data: GoalFormSectionOf; preset: strin
               danger: (
                 <button
                   type="button"
-                  className={styles.footAction}
+                  className={formStyles.dangerAction}
                   onClick={() => setClosing(true)}
                 >
                   <Icon name="check" size={15} />
@@ -211,12 +212,11 @@ function GoalFormBody({ data, preset }: { data: GoalFormSectionOf; preset: strin
           )}
         </Field>
 
-        <AmountField
+        <FormAmount
           label={t('goals.targetLabel')}
           buffer={values.buffer}
           onChange={(buffer) => set({ buffer })}
           sign=""
-          size="body"
           {...parts}
         />
 

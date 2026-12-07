@@ -462,6 +462,24 @@ export function formatMoney(
   return `${parts.sign}${parts.symbol}${gap}${number}`;
 }
 
+/**
+ * `585 €`, `+1.744 €`: `formatMoney` rounded to whole major units. For figures the redesign shows without cents: the
+ * usual of a budget, a net-worth change, a period's estimate. An amount that rounds to zero has no sign.
+ */
+export function formatMoneyWhole(
+  minor: number,
+  currency: CurrencyCode,
+  locale: AppLocale,
+  signDisplay: SignDisplay = 'negative',
+): string {
+  const scale = 10 ** getCurrency(currency).minorDigits;
+  const rounded = Math.round(minor / scale) * scale;
+  const parts = formatMoneyParts(rounded === 0 ? 0 : rounded, currency, locale, signDisplay);
+  if (parts.symbolPosition === 'suffix') return `${parts.sign}${parts.integer} ${parts.symbol}`;
+  const gap = parts.symbol.length > 1 ? ' ' : '';
+  return `${parts.sign}${parts.symbol}${gap}${parts.integer}`;
+}
+
 function monthName(table: readonly string[], month: number): string {
   return table[month - 1] ?? '';
 }

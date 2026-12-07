@@ -46,14 +46,14 @@ describe('a negative balance', () => {
 
   it('is stored below zero on a new account', () => {
     const values = { ...emptyAccountForm(), buffer: '-412.35' };
-    expect(openingBalanceFrom(values, 2, {
+    expect(
+      openingBalanceFrom(values, 2, {
         accountId: null,
         accounts: [],
         txs: [],
         today: '2026-09-17',
-      })).toBe(
-      -41235,
-    );
+      }),
+    ).toBe(-41235);
   });
 });
 
@@ -77,8 +77,12 @@ describe('account form', () => {
       },
     ];
     // current 42.00 = opening + 5.00 income  ->  opening 37.00
-    expect(openingBalanceFrom(values, 2, { accountId: 'a1', accounts: [], txs, today: '2026-03-01' })).toBe(3700);
-    expect(openingBalanceFrom(values, 2, { accountId: null, accounts: [], txs, today: '2026-03-01' })).toBe(4200);
+    expect(
+      openingBalanceFrom(values, 2, { accountId: 'a1', accounts: [], txs, today: '2026-03-01' }),
+    ).toBe(3700);
+    expect(
+      openingBalanceFrom(values, 2, { accountId: null, accounts: [], txs, today: '2026-03-01' }),
+    ).toBe(4200);
   });
 });
 

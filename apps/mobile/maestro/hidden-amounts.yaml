@@ -196,8 +196,8 @@ name: Hide amounts on Home, Statistics and recap
     visible:
       id: "budget-save"
     timeout: 10000
-- assertVisible: "So far this period: €•••• on .*"
-- assertNotVisible: "So far this period: €[0-9].*"
+- assertVisible: "With this limit today you would be .*: €•••• of €••••.*"
+- assertNotVisible: "With this limit today you would be .*: €[0-9].*"
 - takeScreenshot: hidden-amounts-budget-sheet
 - tapOn: "Cancel"
 - tapOn:

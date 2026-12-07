@@ -68,6 +68,29 @@
   border-top: 1px solid var(--color-border);
 }
 
+/*
+ * The desktop: the foot stays at the bottom of the window while a long form scrolls (mockup `nuovo.html`, the
+ * card's foot). Its bottom padding moves into the card's own, so the card does not grow.
+ */
+@media (min-width: 760px) {
+  .frameFoot {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    padding-bottom: 14px;
+    margin-bottom: -14px;
+    background: var(--color-card);
+  }
+}
+
+/* The danger action, on the left of the foot («Archivia conto»): it takes the room the Esc hint had. */
+.frameDanger {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
 /* `Button` fills its row by default: in the foot the two buttons keep their own width. */
 .frameFoot > button {
   flex: none;
@@ -80,6 +103,42 @@
   white-space: nowrap;
   font-size: var(--font-size-figure-note);
   color: var(--color-text-muted);
+}
+
+/*
+ * The danger action of a form foot («Archivia conto», «Chiudi obiettivo», «Elimina budget»): an outlined button in
+ * the accent (mockup `nuovo.html`, `.btn.warn`; the mockup's orange is the app's accent, docs/redesign.md §0.2).
+ */
+.dangerAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: var(--layout-control-height);
+  padding: 0 14px;
+  border: 1px solid color-mix(in srgb, var(--color-accent) 40%, transparent);
+  border-radius: var(--radius-button);
+  background: transparent;
+  color: var(--color-accent);
+  font-family: inherit;
+  font-size: var(--font-size-footnote);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+  transition-property: background-color, border-color, scale;
+  transition-duration: 150ms;
+  transition-timing-function: var(--motion-easing);
+}
+
+.dangerAction:active {
+  scale: 0.97;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dangerAction:hover {
+    border-color: var(--color-accent);
+    background: var(--color-raised);
+  }
 }
 
 /* A muted line under a control: a lock, a hint, a gap of the form. */
@@ -519,14 +578,44 @@
   font-weight: var(--font-weight-semibold);
 }
 
-/* The phone: categories in three columns, the tiles in one or two. */
-@media (max-width: 759px) {
-  .categories {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
+/* 834 px: the tiles in two columns at most (mockup note of `profilo.html`, Preferenze). */
+@media (max-width: 959px) {
   .tiles {
     grid-template-columns: repeat(min(var(--tile-columns), 2), minmax(0, 1fr));
+  }
+}
+
+/*
+ * The phone: categories in two columns, so their names fit (mockup `transazioni.html`). The foot wraps: «Annulla»
+ * and the submit button share the first row, the danger action takes the whole second row, and the Esc hint goes:
+ * a phone has no Esc key.
+ */
+@media (max-width: 759px) {
+  .categories {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .frameFoot {
+    flex-wrap: wrap;
+  }
+
+  .frameFoot > .hint {
+    display: none;
+  }
+
+  .frameFoot > button {
+    flex: 1;
+  }
+
+  .frameDanger {
+    order: 1;
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .frameDanger > .dangerAction {
+    flex: 1;
   }
 }
 
@@ -534,4 +623,9 @@
   .frame {
     animation: none;
   }
+}
+
+/* A note in place of the danger action («Archivia» waits for the goals): it wraps, it does not push the buttons. */
+.frameDanger > .hint {
+  white-space: normal;
 }

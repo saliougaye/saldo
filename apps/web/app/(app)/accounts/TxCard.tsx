@@ -5,6 +5,8 @@ import { type ReactNode, useId } from 'react';
 import { useFinanceInvalidation } from '../../../src/client/invalidate';
 import { useTRPC } from '../../../src/client/trpc';
 import { EmptyState } from '../../../src/ui/EmptyState';
+import formStyles from '../../../src/ui/form/form.module.css';
+import { Icon } from '../../../src/ui/Icon';
 import { useToast } from '../../../src/ui/ToastProvider';
 import { TransactionForm } from '../transactions/TransactionForm';
 import styles from './accounts.module.css';
@@ -15,14 +17,32 @@ import { accountTxInput, goalSpendInput } from './accountsUrlState';
  * The frame of both cards. The form draws its own visible title («Nuova transazione»), so the `h2` that names the
  * region is for a screen reader only.
  */
-function TxFrame({ title, children }: { title: string; children: ReactNode }) {
+function TxFrame({
+  title,
+  onClose,
+  children,
+}: {
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const { t } = useAccounts();
   const heading = useDetailHeading();
   const headingId = useId();
   return (
-    <section className={styles.detail} aria-labelledby={headingId}>
+    <section className={`${styles.detail} ${styles.txFrame}`} aria-labelledby={headingId}>
       <h2 className={styles.hiddenTitle} id={headingId} ref={heading} tabIndex={-1}>
         {title}
       </h2>
+      {/* ✕ in the title row, as the other forms of the card (mockup `nuovo.html`). */}
+      <button
+        type="button"
+        className={`${formStyles.iconButton} ${styles.txClose}`}
+        onClick={onClose}
+        aria-label={t('common.close')}
+      >
+        <Icon name="x" size={16} />
+      </button>
       {children}
     </section>
   );
@@ -44,7 +64,7 @@ export function AccountTxCard({ accountId }: { accountId: string }) {
     url.select({ kind: 'account', id: accountId, view: 'detail' });
   };
   return (
-    <TxFrame title={t('transactions.newTransaction')}>
+    <TxFrame title={t('transactions.newTransaction')} onClose={back}>
       <TransactionForm
         view={data}
         t={t}
@@ -81,17 +101,18 @@ function SpendForm({ goalId, name, saved }: { goalId: string; name: string; save
     trpc.transactions.form.queryOptions(goalSpendInput({ id: goalId, name, saved })),
   );
   if (data === null) return <EmptyState title={t('web.accounts.error_notFound')} />;
+  const back = () => {
+    focus.requestDetail();
+    url.select({ kind: 'goal', id: goalId, view: 'detail' });
+  };
   return (
-    <TxFrame title={t('goals.close')}>
+    <TxFrame title={t('goals.close')} onClose={back}>
       <TransactionForm
         view={data}
         t={t}
         locale={locale}
         currency={currency}
-        onCancel={() => {
-          focus.requestDetail();
-          url.select({ kind: 'goal', id: goalId, view: 'detail' });
-        }}
+        onCancel={back}
         onSaved={(_id, closeUndo) => {
           void invalidate();
           writes.spentClose(money(saved), closeUndo);

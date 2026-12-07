@@ -1,6 +1,7 @@
 'use client';
 
 import { amountBufferToMinor, budgetDraftView, minorToAmountBuffer } from '@saldo/core';
+import { formatMoneyWhole } from '@saldo/i18n/format';
 import { budgetDraftMessages, budgetPaceCaption, nameList } from '@saldo/i18n/formText';
 import type { IconName } from '@saldo/ui';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
@@ -13,12 +14,12 @@ import { budgetWriteErrors } from '../../../../src/features/budgets/writeErrors'
 import { messageText } from '../../../../src/i18n/messageText';
 import type { AppRouter } from '../../../../src/server/trpc/router';
 import { Alert } from '../../../../src/ui/Alert';
-import { AmountField } from '../../../../src/ui/AmountField';
 import { Button } from '../../../../src/ui/Button';
 import { ConfirmDialog } from '../../../../src/ui/ConfirmDialog';
 import { EmptyState } from '../../../../src/ui/EmptyState';
 import { CategoryGrid } from '../../../../src/ui/form/CategoryGrid';
 import { ChipGroup } from '../../../../src/ui/form/ChipGroup';
+import { FormAmount } from '../../../../src/ui/form/FormAmount';
 import { FormFrame } from '../../../../src/ui/form/FormFrame';
 import formStyles from '../../../../src/ui/form/form.module.css';
 import { LiveSummary } from '../../../../src/ui/form/LiveSummary';
@@ -62,7 +63,8 @@ export function BudgetFormCard({ state }: { state: Exclude<BudgetsState, { kind:
 }
 
 function BudgetFormBody({ data }: { data: BudgetFormData }) {
-  const { t, plural, locale, money, messages, openForm, closeForm, takeFocus } = useBudgets();
+  const { t, plural, locale, currency, money, messages, openForm, closeForm, takeFocus } =
+    useBudgets();
   const trpc = useTRPC();
   const toast = useToast();
   const invalidate = useFinanceInvalidation();
@@ -113,7 +115,10 @@ function BudgetFormBody({ data }: { data: BudgetFormData }) {
           {
             value: 'usual' as const,
             amount: limits.usual,
-            label: t('budgets.usualChip', { amount: money(limits.usual) }),
+            // D20: the suggestions are whole units, and read so.
+            label: t('budgets.usualChip', {
+              amount: formatMoneyWhole(limits.usual, currency, locale),
+            }),
           },
           ...(limits.less === null
             ? []
@@ -121,7 +126,9 @@ function BudgetFormBody({ data }: { data: BudgetFormData }) {
                 {
                   value: 'less' as const,
                   amount: limits.less,
-                  label: t('budgets.lessChip', { amount: money(limits.less) }),
+                  label: t('budgets.lessChip', {
+                    amount: formatMoneyWhole(limits.less, currency, locale),
+                  }),
                 },
               ]),
         ];
@@ -211,7 +218,7 @@ function BudgetFormBody({ data }: { data: BudgetFormData }) {
               danger: (
                 <button
                   type="button"
-                  className={styles.deleteButton}
+                  className={formStyles.dangerAction}
                   onClick={() => {
                     setDeleteError(null);
                     setDeleting(true);
@@ -228,6 +235,7 @@ function BudgetFormBody({ data }: { data: BudgetFormData }) {
           <span className={formStyles.label}>{t('txForm.category')}</span>
           <CategoryGrid
             label={t('txForm.category')}
+            columns={3}
             categories={data.tiles.map((entry) => ({
               id: entry.id,
               name: entry.name,
@@ -257,7 +265,7 @@ function BudgetFormBody({ data }: { data: BudgetFormData }) {
         </div>
 
         <div className={formStyles.field}>
-          <AmountField
+          <FormAmount
             label={t('budgets.limitLabel')}
             buffer={buffer}
             onChange={(next) => {
@@ -265,7 +273,6 @@ function BudgetFormBody({ data }: { data: BudgetFormData }) {
               setError(null);
             }}
             sign=""
-            size="body"
             minorDigits={data.minorDigits}
             decimalSeparator={data.decimalSeparator}
             symbol={data.symbol}

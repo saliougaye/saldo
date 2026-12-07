@@ -117,6 +117,8 @@ export function budgetFormSection(
         row.parentId === null &&
         (row.archivedAt === null || editing?.categoryIds.includes(row.id) === true),
     )
+    // The user's order of the categories (§5.11), as every other list of them.
+    .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name))
     .map((row) => ({
       id: row.id,
       name: row.name,

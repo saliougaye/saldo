@@ -33,13 +33,13 @@ import { useTRPC } from '../../../src/client/trpc';
 import { messageText } from '../../../src/i18n/messageText';
 import type { AppRouter } from '../../../src/server/trpc/router';
 import { Alert } from '../../../src/ui/Alert';
-import { AmountField } from '../../../src/ui/AmountField';
 import { EmptyState } from '../../../src/ui/EmptyState';
 import { AppearancePicker } from '../../../src/ui/form/AppearancePicker';
 import { ChipGroup } from '../../../src/ui/form/ChipGroup';
 import { ChoiceTiles } from '../../../src/ui/form/ChoiceTiles';
 import { DayStepper } from '../../../src/ui/form/DayStepper';
 import { Field, TextInput } from '../../../src/ui/form/Field';
+import { FormAmount } from '../../../src/ui/form/FormAmount';
 import { FormFrame } from '../../../src/ui/form/FormFrame';
 import formStyles from '../../../src/ui/form/form.module.css';
 import { LiveSummary } from '../../../src/ui/form/LiveSummary';
@@ -117,7 +117,6 @@ export function AccountFormCard({ id, type }: { id: string | null; type: string 
 function AccountFormBody({ data, type }: { data: FormSectionOf; type: string | null }) {
   const { t, plural, money, locale, url, focus, writes } = useAccounts();
   const heading = useDetailHeading();
-  const typeHeadingId = useId();
   const closeLabelId = useId();
   const chargeLabelId = useId();
   const editing = data.id !== null;
@@ -151,15 +150,29 @@ function AccountFormBody({ data, type }: { data: FormSectionOf; type: string | n
     url.select(data.id === null ? null : { kind: 'account', id: data.id, view: 'detail' });
   };
 
+  const frameStrings = {
+    close: t('common.close'),
+    back: t('common.back'),
+    cancel: t('common.cancel'),
+    escHint: t('web.form.escHint'),
+  };
+
+  // The type step is a form of its own (mockup `f-type`): ✕, Esc and «Annulla» close it; «Crea» waits for a type.
   if (step === 'type') {
     return (
-      <section className={styles.first} aria-labelledby={typeHeadingId}>
-        <h2 className={styles.firstTitle} id={typeHeadingId} ref={heading} tabIndex={-1}>
-          {t('accounts.whichType')}
-        </h2>
+      <FormFrame
+        title={t('accounts.whichType')}
+        submitLabel={t('common.create')}
+        onSubmit={() => undefined}
+        onCancel={close}
+        submitDisabled
+        headingRef={heading}
+        strings={frameStrings}
+      >
         <p className={styles.lead}>{t('accounts.whichTypeBody')}</p>
         <ChoiceTiles
           label={t('accounts.whichType')}
+          columns={2}
           tiles={ACCOUNT_TYPES.map((entry) => ({
             value: entry,
             title: t(`accountTypes.${entry}`),
@@ -176,7 +189,7 @@ function AccountFormBody({ data, type }: { data: FormSectionOf; type: string | n
             url.select({ kind: 'new', type: picked });
           }}
         />
-      </section>
+      </FormFrame>
     );
   }
 
@@ -237,12 +250,7 @@ function AccountFormBody({ data, type }: { data: FormSectionOf; type: string | n
       submitDisabled={missing !== null}
       busy={busy}
       headingRef={heading}
-      strings={{
-        close: t('common.close'),
-        back: t('common.back'),
-        cancel: t('common.cancel'),
-        escHint: t('web.form.escHint'),
-      }}
+      strings={frameStrings}
       {...(editing
         ? {
             danger: data.canArchive ? (
@@ -251,6 +259,7 @@ function AccountFormBody({ data, type }: { data: FormSectionOf; type: string | n
                 name={data.name}
                 updatedAt={data.updatedAt ?? ''}
                 label={t('accounts.archive')}
+                inForm
               />
             ) : (
               <span className={formStyles.hint}>
@@ -296,21 +305,19 @@ function AccountFormBody({ data, type }: { data: FormSectionOf; type: string | n
       </Field>
 
       {balanceEntryOf(values, data.minorDigits) === 'debt' ? (
-        <AmountField
+        <FormAmount
           label={t('accounts.toRepayToday')}
           buffer={debtOfBuffer(values.buffer)}
           onChange={(debt) => set({ buffer: bufferOfDebt(debt) })}
-          sign=""
-          size="body"
+          sign="−"
           {...parts}
         />
       ) : (
-        <AmountField
+        <FormAmount
           label={t('accounts.balanceToday')}
           buffer={values.buffer}
           onChange={(buffer) => set({ buffer })}
           sign=""
-          size="body"
           allowNegative
           {...parts}
         />

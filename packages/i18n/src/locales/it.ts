@@ -420,11 +420,11 @@ export const it = {
   },
   accountTypes: {
     cash: 'Contanti',
-    checking: 'Conto',
+    checking: 'Conto corrente',
     debit_card: 'Carta di debito',
     credit_card: 'Carta di credito',
-    savings: 'Risparmi',
-    investment: 'Investimenti',
+    savings: 'Risparmio',
+    investment: 'Investimento',
     pocket: 'Obiettivo',
   },
   lock: {

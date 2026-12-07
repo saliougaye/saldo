@@ -141,8 +141,8 @@ name: Budget from Home, delete and undo, then overspend it
     id: "keypad-key-0"
 - tapOn:
     id: "keypad-action"
-# The live box: nothing is spent yet in this period.
-- assertVisible: "So far this period: €0\\.00 on Groceries\\..*"
+# The live box, one sentence: nothing is spent yet in this period.
+- assertVisible: "With this limit today you would be on pace: €0\\.00 of €100\\.00\\..*"
 
 # «Create»: the defaults of D1 (name from the category, the app period, alert at 90 %). The sheet
 # closes on Home, which now shows the budget.

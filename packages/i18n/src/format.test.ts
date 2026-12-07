@@ -3,6 +3,7 @@ import {
   formatMajor,
   formatMoney,
   formatMoneyParts,
+  formatMoneyWhole,
   formatPeriodName,
   formatPeriodRange,
 } from './format';
@@ -36,6 +37,16 @@ describe('formatMoney', () => {
       symbol: '£',
       symbolPosition: 'suffix',
     });
+  });
+});
+
+describe('formatMoneyWhole', () => {
+  it('rounds to whole units and keeps the symbol', () => {
+    expect(formatMoneyWhole(58_549, 'EUR', 'it')).toBe('585 €');
+    expect(formatMoneyWhole(174_350, 'EUR', 'it', 'always')).toBe('+1.744 €');
+    expect(formatMoneyWhole(-174_349, 'EUR', 'en')).toBe('−€1,743');
+    expect(formatMoneyWhole(-40, 'EUR', 'it')).toBe('0 €');
+    expect(formatMoneyWhole(325, 'JPY', 'en')).toBe('¥325');
   });
 });
 

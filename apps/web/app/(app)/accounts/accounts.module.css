@@ -872,3 +872,14 @@
   white-space: nowrap;
   border: 0;
 }
+
+/* «Nuova transazione» in the card: the form draws its own title, the ✕ sits at the right of it. */
+.txFrame {
+  position: relative;
+}
+
+.txClose {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+}
