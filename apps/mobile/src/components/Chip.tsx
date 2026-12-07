@@ -17,7 +17,10 @@ export interface ChipProps {
   testID?: string;
 }
 
-/** Filter chip of §5.12: neutral when off, accent when a filter is applied. */
+/**
+ * Chip of the forms (§5.12, mockup `.chip`): outlined with ink text when off, filled in the accent when on. A filled
+ * grey chip with muted text read as disabled (round 2, transazioni G2).
+ */
 export function Chip({
   label,
   active = false,
@@ -42,8 +45,10 @@ export function Chip({
         gap: 5,
         height: 30,
         paddingHorizontal: 10,
-        borderRadius: theme.radii.chipSmall,
-        backgroundColor: active ? theme.palette.accent : theme.palette.raised,
+        borderRadius: theme.radii.pill,
+        borderWidth: 1,
+        borderColor: active ? theme.palette.accent : theme.palette.border,
+        backgroundColor: active ? theme.palette.accent : 'transparent',
         opacity: pressed ? 0.7 : 1,
         transform: [{ scale: pressed ? 0.96 : 1 }],
       })}
@@ -52,12 +57,12 @@ export function Chip({
         <Icon
           name={icon}
           size={13}
-          color={active ? theme.palette.onAccent : theme.palette.textFaint}
+          color={active ? theme.palette.onAccent : theme.palette.textMuted}
         />
       )}
       <Text
         size="footnote"
-        color={active ? 'onAccent' : 'textMuted'}
+        color={active ? 'onAccent' : 'text'}
         weight={active ? 'medium' : 'regular'}
       >
         {label}

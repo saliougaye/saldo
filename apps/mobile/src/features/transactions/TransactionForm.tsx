@@ -228,6 +228,9 @@ export function TransactionForm({
   const set = (patch: Partial<TransactionFormValues>) => onChange({ ...values, ...patch });
   /** The edit sheet of redesign v2 (mockup `transazioni.html`, `editForm`): a lighter layout than the new form. */
   const edit = mode === 'edit';
+  // «Salva» of the edit sheet stays faint until something changes (mockup `.ed-f`; transazioni G2).
+  const [initialValues] = useState(values);
+  const changed = !edit || JSON.stringify(values) !== JSON.stringify(initialValues);
   // The rule the two named chips cannot show — the fourth chip wears its label instead of "Altro".
   const otherRule =
     values.recurrence !== null && !['monthly', 'weekly'].includes(presetOf(values.recurrence))
@@ -781,7 +784,7 @@ export function TransactionForm({
               <PrimaryButton
                 testID="txform-submit"
                 label={t('txForm.save')}
-                disabled={!ready}
+                disabled={!ready || !changed}
                 loading={submitting}
                 onPress={onSubmit}
               />
@@ -826,7 +829,20 @@ export function TransactionForm({
     >
       {/* Presented as a sheet (see `app/_layout.tsx`), so it closes rather than goes back. */}
       {edit ? (
-        // The edit sheet's head (mockup `.ed-h`): the title, and ✕ at its end.
+        // The grab handle of the mockup's sheet (`.handle`), then the edit sheet's head (`.ed-h`): the title, and ✕
+        // at its end.
+        <View
+          style={{
+            alignSelf: 'center',
+            width: 36,
+            height: 4,
+            marginTop: -4,
+            borderRadius: 2,
+            backgroundColor: theme.palette.track,
+          }}
+        />
+      ) : null}
+      {edit ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <Text
             size="formTitle"
