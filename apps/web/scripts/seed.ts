@@ -161,79 +161,9 @@ async function main(): Promise<void> {
 
   const { today } = todayFor(data.settings, env().defaultTimeZone, now);
   const start = '2026-06-27';
-  const supermarkets = ['Esselunga', 'Coop', 'Conad', 'Lidl', 'Carrefour'];
-  const restaurants = [
-    'Trattoria da Mario',
-    'Pizzeria Napoli',
-    'Sushi Ko',
-    'Osteria del Ponte',
-    'Bar Centrale',
-  ];
-  const shops = ['Zara', 'Decathlon', 'Amazon', 'IKEA', 'Feltrinelli'];
-
-  // Salary, rent, gym and the two subscriptions are recurrences (below): the materialiser writes their rows.
-  for (let day = start; day <= today; day = addDays(day, 1)) {
-    const dom = Number(day.slice(8, 10));
-    const month = day.slice(0, 7);
-    const weekday = new Date(`${day}T12:00:00Z`).getUTCDay();
-    const august = month === '2026-08';
-
-    if (dom === 2) await tx(day, 'expense', 35, 'Abbonamento ATM', C.publicTransport);
-    if (dom === 10) await tx(day, 'expense', between(55, 95), 'Bolletta luce e gas', C.utilities);
-    if (dom === 28) {
-      await tx(day, 'transfer', 300, 'Risparmio mensile', null, { toAccountId: savings });
-    }
-    if (dom === 15 && rand() < 0.7) {
-      await tx(day, 'transfer', 100, 'Prelievo', null, { toAccountId: cash });
-    }
-
-    // Groceries twice a week, bread on Saturdays, cash for the bakery.
-    if (weekday === 2 || weekday === 6) {
-      await tx(day, 'expense', between(28, 95), pick(supermarkets), C.supermarket, {
-        tagIds: rand() < 0.3 ? [family] : [],
-      });
-    }
-    if (weekday === 6) {
-      await tx(day, 'expense', between(3.5, 8.5), 'Panificio', C.bakery, { accountId: cash });
-    }
-    // Eating out: more often in August, tagged as holidays then.
-    if ((weekday === 5 && rand() < 0.75) || (august && rand() < 0.25)) {
-      await tx(day, 'expense', between(18, 68), pick(restaurants), C.restaurants, {
-        tagIds: august ? [holidays] : [],
-      });
-    }
-    if (dom % 14 === 6) await tx(day, 'expense', between(52, 74), 'Rifornimento', C.fuel);
-    if (rand() < 0.06) await tx(day, 'expense', between(20, 140), pick(shops), C.shopping);
-    if (rand() < 0.05) {
-      await tx(day, 'expense', between(8, 35), 'Cinema e uscite', C.leisure, {
-        tagIds: august ? [holidays] : [],
-      });
-    }
-  }
-  // A few one-offs that make the summaries less regular.
-  await tx('2026-07-19', 'expense', 89, 'Visita oculistica', C.health);
-  await tx('2026-08-08', 'expense', 420, 'Volo Palermo', C.leisure, { tagIds: [holidays] });
-  await tx('2026-08-14', 'expense', 360, 'B&B Cefalù', C.leisure, { tagIds: [holidays] });
-  await tx('2026-08-29', 'income', 89, 'Rimborso assicurazione oculista', C.refunds);
-  await tx('2026-09-13', 'income', 100, 'Regalo di compleanno dalla nonna', C.gifts, {
-    tagIds: [family],
-  });
-  await tx('2026-09-14', 'expense', 65, 'Regalo compleanno Luca', C.shopping, { tagIds: [family] });
-  await tx('2026-09-22', 'expense', 149, 'Corso online di fotografia', C.education);
-  await tx('2026-09-25', 'expense', 120, 'Idraulico', C.maintenance);
-  // Future one-off expenses (they show up in list_upcoming next to the recurrences). They stay
-  // inside the current month, since «In arrivo» stops at the end of the period.
-  const [todayYear = 0, todayMonth = 0] = [Number(today.slice(0, 4)), Number(today.slice(5, 7))];
-  const lastDay = new Date(Date.UTC(todayYear, todayMonth, 0)).getUTCDate();
-  const monthEnd = `${today.slice(0, 8)}${String(lastDay).padStart(2, '0')}`;
-  const ahead = (days: number) => {
-    const date = addDays(today, days);
-    return date > monthEnd ? monthEnd : date;
-  };
-  await tx(ahead(11), 'expense', 420, 'Assicurazione auto', C.transport);
-  await tx(ahead(16), 'expense', 120, 'Dentista', C.health);
 
   // --- recurrences ----------------------------------------------------------------------
+  // First, so the salary is on the account before the transfers out of it.
   // Each series starts with the seeded history, and the materialiser writes its past and upcoming rows, linked to
   // the series (`recurrenceId`), as the phone seed does. Statistiche then counts them as fixed spend, and the
   // forecast does not add them twice.
@@ -307,6 +237,78 @@ async function main(): Promise<void> {
     now,
   );
   written += occurrences.length;
+
+  const supermarkets = ['Esselunga', 'Coop', 'Conad', 'Lidl', 'Carrefour'];
+  const restaurants = [
+    'Trattoria da Mario',
+    'Pizzeria Napoli',
+    'Sushi Ko',
+    'Osteria del Ponte',
+    'Bar Centrale',
+  ];
+  const shops = ['Zara', 'Decathlon', 'Amazon', 'IKEA', 'Feltrinelli'];
+
+  // Salary, rent, gym and the two subscriptions are recurrences (below): the materialiser writes their rows.
+  for (let day = start; day <= today; day = addDays(day, 1)) {
+    const dom = Number(day.slice(8, 10));
+    const month = day.slice(0, 7);
+    const weekday = new Date(`${day}T12:00:00Z`).getUTCDay();
+    const august = month === '2026-08';
+
+    if (dom === 2) await tx(day, 'expense', 35, 'Abbonamento ATM', C.publicTransport);
+    if (dom === 10) await tx(day, 'expense', between(55, 95), 'Bolletta luce e gas', C.utilities);
+    if (dom === 28) {
+      await tx(day, 'transfer', 300, 'Risparmio mensile', null, { toAccountId: savings });
+    }
+    if (dom === 15 && rand() < 0.7) {
+      await tx(day, 'transfer', 100, 'Prelievo', null, { toAccountId: cash });
+    }
+
+    // Groceries twice a week, bread on Saturdays, cash for the bakery.
+    if (weekday === 2 || weekday === 6) {
+      await tx(day, 'expense', between(28, 95), pick(supermarkets), C.supermarket, {
+        tagIds: rand() < 0.3 ? [family] : [],
+      });
+    }
+    if (weekday === 6) {
+      await tx(day, 'expense', between(3.5, 8.5), 'Panificio', C.bakery, { accountId: cash });
+    }
+    // Eating out: more often in August, tagged as holidays then.
+    if ((weekday === 5 && rand() < 0.75) || (august && rand() < 0.25)) {
+      await tx(day, 'expense', between(18, 68), pick(restaurants), C.restaurants, {
+        tagIds: august ? [holidays] : [],
+      });
+    }
+    if (dom % 14 === 6) await tx(day, 'expense', between(52, 74), 'Rifornimento', C.fuel);
+    if (rand() < 0.06) await tx(day, 'expense', between(20, 140), pick(shops), C.shopping);
+    if (rand() < 0.05) {
+      await tx(day, 'expense', between(8, 35), 'Cinema e uscite', C.leisure, {
+        tagIds: august ? [holidays] : [],
+      });
+    }
+  }
+  // A few one-offs that make the summaries less regular.
+  await tx('2026-07-19', 'expense', 89, 'Visita oculistica', C.health);
+  await tx('2026-08-08', 'expense', 420, 'Volo Palermo', C.leisure, { tagIds: [holidays] });
+  await tx('2026-08-14', 'expense', 360, 'B&B Cefalù', C.leisure, { tagIds: [holidays] });
+  await tx('2026-08-29', 'income', 89, 'Rimborso assicurazione oculista', C.refunds);
+  await tx('2026-09-13', 'income', 100, 'Regalo di compleanno dalla nonna', C.gifts, {
+    tagIds: [family],
+  });
+  await tx('2026-09-14', 'expense', 65, 'Regalo compleanno Luca', C.shopping, { tagIds: [family] });
+  await tx('2026-09-22', 'expense', 149, 'Corso online di fotografia', C.education);
+  await tx('2026-09-25', 'expense', 120, 'Idraulico', C.maintenance);
+  // Future one-off expenses (they show up in list_upcoming next to the recurrences). They stay
+  // inside the current month, since «In arrivo» stops at the end of the period.
+  const [todayYear = 0, todayMonth = 0] = [Number(today.slice(0, 4)), Number(today.slice(5, 7))];
+  const lastDay = new Date(Date.UTC(todayYear, todayMonth, 0)).getUTCDate();
+  const monthEnd = `${today.slice(0, 8)}${String(lastDay).padStart(2, '0')}`;
+  const ahead = (days: number) => {
+    const date = addDays(today, days);
+    return date > monthEnd ? monthEnd : date;
+  };
+  await tx(ahead(11), 'expense', 420, 'Assicurazione auto', C.transport);
+  await tx(ahead(16), 'expense', 120, 'Dentista', C.health);
 
   // The main account started at 0 at onboarding; give it a believable current balance (the form
   // keeps the history and moves the opening balance).
