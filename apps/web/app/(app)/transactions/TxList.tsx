@@ -92,21 +92,42 @@ export function useActiveCount(): number {
   return useTokens().length;
 }
 
+/** Placeholders that no translation holds: where the two amounts go in the translated sentence. */
+const SPENT_MARK = '\u0001';
+const INCOME_MARK = '\u0002';
+
 /** The summary line (mockup `sumTxt`): the count, the expenses, the income, then the tokens. */
-function SummaryLine() {
+export function SummaryLine() {
   const { t, locale, money } = useTransactions();
   const { model } = useTransactionsList();
   const { totals } = model;
+  const sentence = plural(
+    t,
+    locale,
+    totals.income > 0 ? 'transactions.filteredTotalMixed' : 'transactions.filteredTotal',
+    totals.count,
+    { spent: SPENT_MARK, income: INCOME_MARK },
+  );
+  // The mockup sets the amounts in bold, and the income in green. The sentence stays one translation.
+  const parts = sentence.split(new RegExp(`(${SPENT_MARK}|${INCOME_MARK})`));
   return (
     <div className={styles.sumline}>
       <span>
-        {plural(
-          t,
-          locale,
-          totals.income > 0 ? 'transactions.filteredTotalMixed' : 'transactions.filteredTotal',
-          totals.count,
-          { spent: money(totals.expense), income: money(totals.income) },
-        )}
+        {parts.map((part, index) => {
+          if (part === SPENT_MARK) {
+            // biome-ignore lint/suspicious/noArrayIndexKey: the parts of one sentence, in a fixed order
+            return <b key={index}>{money(totals.expense)}</b>;
+          }
+          if (part === INCOME_MARK) {
+            return (
+              // biome-ignore lint/suspicious/noArrayIndexKey: the parts of one sentence, in a fixed order
+              <b key={index} className={styles.sumIncome}>
+                {money(totals.income)}
+              </b>
+            );
+          }
+          return part;
+        })}
       </span>
       <span className={styles.sumActs}>
         <FilterTokens withReset />

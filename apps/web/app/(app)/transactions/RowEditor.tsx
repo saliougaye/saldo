@@ -222,7 +222,7 @@ function EditorForm({ view }: { view: FormView & { note: string } }) {
 
       <div className={styles.editorBody}>
         {transfer ? null : (
-          <div className={styles.full}>
+          <div className={`${styles.full} ${styles.kindSwitch}`}>
             <Segmented
               label={t('quickAdd.kind')}
               value={direction}
@@ -235,7 +235,8 @@ function EditorForm({ view }: { view: FormView & { note: string } }) {
           </div>
         )}
 
-        <div className={`${styles.full} ${styles.editorAmount}`} data-field="amount">
+        {/* The mockup's compact editor: the amount with «Dove» beside it, Conto with Data, Tag with Nota. */}
+        <div className={styles.editorAmount} data-field="amount">
           <AmountField
             label={t('txForm.amount')}
             buffer={values.buffer}
@@ -254,7 +255,7 @@ function EditorForm({ view }: { view: FormView & { note: string } }) {
           />
         </div>
 
-        <div className={styles.full}>
+        <div className={styles.field}>
           <Field
             label={t(
               transfer
@@ -399,7 +400,7 @@ function EditorForm({ view }: { view: FormView & { note: string } }) {
           </div>
         </div>
 
-        <div className={`${styles.field} ${styles.full}`}>
+        <div className={styles.field}>
           <Field label={t('transactions.detailNote')}>
             {(fieldId) => (
               <textarea

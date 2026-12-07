@@ -595,6 +595,16 @@
   color: var(--color-text-muted);
 }
 
+.sumline b {
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+}
+
+.sumline .sumIncome {
+  color: var(--color-positive);
+}
+
 .sumActs {
   display: flex;
   flex-wrap: wrap;
@@ -662,7 +672,8 @@
   white-space: nowrap;
 }
 
-.upcomingRows {
+/* `.rows` comes later and sets `padding: 0`: the two classes win, so the rows line up with the days. */
+.rows.upcomingRows {
   padding: 0 12px 8px;
 }
 
@@ -833,6 +844,9 @@
 }
 
 .inline .editor {
+  /* `scrollIntoView` stops under the sticky top bar and the sticky day head, not behind them. */
+  scroll-margin-top: calc(var(--layout-topbar-height) + 52px);
+  scroll-margin-bottom: 16px;
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-card);
   background: var(--color-card);
@@ -876,9 +890,12 @@
   white-space: nowrap;
 }
 
+/* Two columns (mockup `.inl .ed-b`): the wide one for the amount, the categories, the accounts and the tags;
+   the narrow one for «Dove», the date and the note. */
 .editorBody {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.42fr);
+  align-items: start;
   gap: 14px 24px;
   padding: 12px 20px 4px;
 }
@@ -887,8 +904,14 @@
   grid-column: 1 / -1;
 }
 
+/* The kind switch keeps the width of its labels. */
+.kindSwitch {
+  display: flex;
+}
+
 .editorAmount {
-  max-width: 420px;
+  align-self: end;
+  min-width: 0;
 }
 
 .field {
@@ -1374,8 +1397,8 @@
   }
 }
 
-/* ── 760–1023 px: the facets in the popover; the search drops its key ──────── */
-@media (max-width: 1023px) {
+/* ── The phone has no keyboard: the search drops its key (the 834 mockup keeps «/») ─ */
+@media (max-width: 759px) {
   .searchKey {
     display: none;
   }
@@ -1457,7 +1480,7 @@
     padding: 0 14px;
   }
 
-  .upcomingRows {
+  .rows.upcomingRows {
     padding: 0 4px 6px;
   }
 

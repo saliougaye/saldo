@@ -47,7 +47,7 @@ import { NewTransactionDialog } from './NewTransactionDialog';
 import { NoResults } from './NoResults';
 import { RowLayer } from './RowEditor';
 import { TransactionsAdd } from './TransactionsAdd';
-import { FilterTokens, TxList, useActiveCount } from './TxList';
+import { FilterTokens, SummaryLine, TxList, useActiveCount } from './TxList';
 import styles from './transactions.module.css';
 import {
   TransactionsContext,
@@ -423,7 +423,15 @@ function TransactionsBody({ phone }: { phone: boolean }) {
             </div>
             <section className={styles.box} data-tx-list="">
               {period.isCurrent ? <AddSlot /> : null}
-              {noRows ? <NoResults /> : <TxList />}
+              {noRows ? (
+                <>
+                  {/* The mockup keeps «0 voci · 0,00 € di uscite» and «Azzera» over the message. */}
+                  <SummaryLine />
+                  <NoResults />
+                </>
+              ) : (
+                <TxList />
+              )}
             </section>
             <p className={styles.keys} aria-hidden="true">
               <span>
