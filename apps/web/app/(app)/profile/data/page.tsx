@@ -1,6 +1,7 @@
 import { formatCycleRange } from '@saldo/i18n';
 import { readFrame } from '../../../../src/server/page/frame';
 import { AppLink as Link } from '../../../../src/ui/AppLink';
+import { Icon } from '../../../../src/ui/Icon';
 import { profileCss } from '../../../../src/ui/profile/profileCss';
 import { SettingsCard } from '../../../../src/ui/profile/SettingsCard';
 import { SettingsRow } from '../../../../src/ui/profile/SettingsRow';
@@ -22,9 +23,10 @@ export default async function ProfileDataPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { t, locale, today, period } = await readFrame(searchParams);
-  // «Scarica» names the row too, for a screen reader that lists the links.
+  // «⤓ Scarica» names the row too, for a screen reader that lists the links.
   const save = (label: string, href: string) => (
     <a className={profileCss.action} href={href} download>
+      <Icon name="download" size={15} />
       {t('web.data.download')}
       <VisuallyHidden> {label}</VisuallyHidden>
     </a>
@@ -50,6 +52,7 @@ export default async function ProfileDataPage({
       <SettingsCard title={t('io.importSection')}>
         <SettingsRow title={t('transactions.importCsv')} hint={t('web.data.csvImportHint')}>
           <Link className={profileCss.action} href="/profile/import">
+            <Icon name="upload" size={15} />
             {t('web.data.chooseFile')}
           </Link>
         </SettingsRow>

@@ -343,7 +343,7 @@ function InvitesList({
           {data.rows.map((row) => (
             <li key={row.id} className={styles.listRow} data-muted={row.muted ? '' : undefined}>
               <span className={styles.iconBox} aria-hidden="true">
-                <Icon name="key" size={14} />
+                <Icon name="mail" size={14} />
               </span>
               <span className={styles.rowText}>
                 <span className={styles.rowTitle}>{row.label}</span>

@@ -196,7 +196,7 @@ function Body({ t }: { t: Translate }) {
       <section className={styles.signOutCard} aria-label={t('profile.signOutBrowser')}>
         <SignOutButton
           variant="row"
-          icon="arrowUR"
+          icon="logout"
           className={styles.signOut}
           label={t('profile.signOutBrowser')}
           working={t('common.loading')}

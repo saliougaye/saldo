@@ -64,7 +64,7 @@ export function ProfileFrame({
             </AsyncSection>
             <SignOutButton
               variant="row"
-              icon="arrowUR"
+              icon="logout"
               className={styles.signOut}
               label={t('sync.signOut')}
               working={t('common.loading')}
@@ -111,7 +111,7 @@ function Menu({ t }: { t: Translate }) {
       items: [
         {
           href: '/profile/account',
-          icon: 'settings',
+          icon: 'user',
           label: t('profile.title'),
           hint: data.hints.account,
         },
@@ -123,7 +123,7 @@ function Menu({ t }: { t: Translate }) {
         },
         {
           href: '/profile/preferences',
-          icon: 'wrench',
+          icon: 'sliders',
           label: t('settings.preferences'),
           hint: data.hints.preferences,
           alsoCurrentAt: [INDEX_PATH],
@@ -135,7 +135,7 @@ function Menu({ t }: { t: Translate }) {
       items: [
         {
           href: '/profile/categories',
-          icon: 'grip',
+          icon: 'grid',
           label: t('categories.title'),
           count: data.counts.categories,
         },
@@ -186,13 +186,13 @@ function Menu({ t }: { t: Translate }) {
       items: [
         {
           href: '/admin/accounts',
-          icon: 'shield',
+          icon: 'users',
           label: t('admin.nav.accounts'),
           count: data.admin.accounts,
         },
         {
           href: '/admin/invites',
-          icon: 'key',
+          icon: 'mail',
           label: t('admin.nav.invites'),
           count: data.admin.invites,
           hint: data.admin.invitesHint,
