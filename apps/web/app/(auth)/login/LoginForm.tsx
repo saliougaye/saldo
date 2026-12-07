@@ -79,7 +79,7 @@ export function LoginForm({ messages, resume, next, canRegister, canRecover }: P
         </Button>
       )}
       {error === null ? null : <AuthErrorLine ref={errorRef} message={error} t={t} />}
-      <p className={`${kit.hint} ${kit.centred}`}>{t('web.auth.crossDeviceHint')}</p>
+      <p className={kit.hint}>{t('web.auth.crossDeviceHint')}</p>
       <div className={kit.or}>{t('web.auth.or')}</div>
       <div className={kit.links}>
         {canRecover ? (

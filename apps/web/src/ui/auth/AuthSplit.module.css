@@ -92,6 +92,13 @@
     margin-top: 8px;
   }
 
+  /* One column: «Indietro», the preview above and the question share the question's 440 px column (accesso G1). */
+  .back {
+    width: 100%;
+    max-width: 440px;
+    margin: 0 auto;
+  }
+
   .split[data-aside-narrow="hide"] .aside {
     display: none;
   }

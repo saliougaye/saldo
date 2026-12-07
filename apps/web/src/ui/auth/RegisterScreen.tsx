@@ -162,9 +162,7 @@ export function RegisterScreen({ flow, t, signIn, retry }: Props) {
       />
       <PasskeyControl flow={flow} t={t} retry={retry} />
       {error}
-      {retry === undefined ? (
-        <p className={`${kit.hint} ${kit.centred}`}>{t('web.auth.passkeyPhoneHint')}</p>
-      ) : null}
+      {retry === undefined ? <p className={kit.hint}>{t('web.auth.passkeyPhoneHint')}</p> : null}
     </>
   );
 }

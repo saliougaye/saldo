@@ -25,6 +25,7 @@ import { ChipGroup } from '../../src/ui/form/ChipGroup';
 import { ChoiceTiles } from '../../src/ui/form/ChoiceTiles';
 import { Icon } from '../../src/ui/Icon';
 import { paletteIndex } from '../../src/ui/IconBox';
+import { Rich } from '../../src/ui/Rich';
 import { Select } from '../../src/ui/Select';
 import { TextField } from '../../src/ui/TextField';
 import own from './firstRun.module.css';
@@ -78,7 +79,8 @@ const START_OPTIONS = [
   },
   {
     value: 'import',
-    icon: 'inbox',
+    // The phone's icon for an import (D9): one icon, one meaning, on both (accesso G11).
+    icon: 'arrowDL',
     title: 'onboarding.startImport',
     hint: 'onboarding.startImportHint',
   },
@@ -149,12 +151,16 @@ function Timeline({
   today: LocalDate;
 }) {
   const range = periodContaining({ kind: periodKind, startDay: cycleStartDay }, today);
+  // The dates in bold, in a raised box (mockup `.xtl`).
   return (
     <p className={own.timeline}>
-      {t(periodKind === 'cycle' ? 'onboarding.cycleTimeline' : 'onboarding.periodTimeline', {
-        start: formatDayMonth(range.start, locale),
-        end: formatDayMonth(range.end, locale),
-      })}
+      <Rich
+        text={t(periodKind === 'cycle' ? 'onboarding.cycleTimeline' : 'onboarding.periodTimeline', {
+          start: `<b>${formatDayMonth(range.start, locale)}</b>`,
+          end: `<b>${formatDayMonth(range.end, locale)}</b>`,
+        })}
+        strongClassName={own.timelineDate}
+      />
     </p>
   );
 }
@@ -350,8 +356,8 @@ export function BalanceStep({
     <>
       {heading}
       <div className={kit.fields}>
+        {/* The hero amount field of the mockup: an underline, no box; the label is for a screen reader. */}
         <AmountField
-          size="body"
           allowNegative
           sign=""
           label={t('onboarding.accountBalance')}
@@ -395,9 +401,6 @@ export function CategoriesStep({
   return (
     <>
       {heading}
-      <p className={own.count} aria-live="polite">
-        {t('onboarding.categoriesSelected', { count: selected.length })}
-      </p>
       <ChipGroup
         label={t('onboarding.categoriesTitle')}
         selected={selected}
@@ -406,9 +409,12 @@ export function CategoriesStep({
           value: category.nameKey,
           label: t(`seed.${category.nameKey}`),
           icon: category.icon as IconName,
-          colour: `var(--category-${paletteIndex(category.colorIndex)})`,
         }))}
       />
+      {/* Under the chips (mockup); the chips carry the icon only, no colour dot. */}
+      <p className={own.count} aria-live="polite">
+        {t('onboarding.categoriesSelected', { count: selected.length })}
+      </p>
     </>
   );
 }
