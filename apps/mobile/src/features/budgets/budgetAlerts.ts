@@ -9,8 +9,14 @@ export function alertKey(budgetId: string): string {
 export interface BudgetAlert {
   budgetId: string;
   name: string;
-  /** Rounded percentage of the limit, for the notification body. */
+  /** Rounded percentage of the limit. */
   percent: number;
+  /** What the limit, carry included, still allows; 0 once it is spent. */
+  remaining: number;
+  /** How far spending is over the limit; 0 at the limit or under it. */
+  over: number;
+  /** Days left in the budget's range, today included. */
+  daysLeft: number;
 }
 
 /**
@@ -32,5 +38,8 @@ export function pendingBudgetAlerts(
       budgetId: view.budget.id,
       name: view.budget.name,
       percent: Math.round(view.ratio * 100),
+      remaining: Math.max(0, view.limitWithCarry - view.spent),
+      over: Math.max(0, view.spent - view.limitWithCarry),
+      daysLeft: view.daysLeft,
     }));
 }

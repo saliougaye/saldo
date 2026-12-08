@@ -1,5 +1,5 @@
 import { cycleLength, elapsedDays } from './cycle';
-import { diffDays, type LocalDate } from './dates';
+import { diffDays, type LocalDate, parseLocalDate } from './dates';
 import type { LedgerTx } from './ledger';
 import type { MinorUnits } from './money';
 import { type PeriodDef, periodContaining, shiftPeriod } from './period';
@@ -138,5 +138,41 @@ export function goalProgress(
     periodsLeft,
     perPeriod,
     daysLeft,
+  };
+}
+
+/** A length of time as the goal notification says it: days below one month, else whole months. */
+export interface GoalSpan {
+  unit: 'day' | 'month';
+  count: number;
+}
+
+/** Whole calendar months from `from` to `to`: a month counts once its day comes round. */
+function wholeMonths(from: LocalDate, to: LocalDate): number {
+  const a = parseLocalDate(from);
+  const b = parseLocalDate(to);
+  return (b.year - a.year) * 12 + (b.month - a.month) - (b.day < a.day ? 1 : 0);
+}
+
+/** Null when `to` is not after `from`. */
+function goalSpan(from: LocalDate, to: LocalDate): GoalSpan | null {
+  const days = diffDays(from, to);
+  if (days <= 0) return null;
+  const months = wholeMonths(from, to);
+  return months >= 1 ? { unit: 'month', count: months } : { unit: 'day', count: days };
+}
+
+/**
+ * The «raggiunto» notification of §5.14: how long the goal took from its start, and how long before
+ * its deadline it was reached. `took` is null for a goal reached on its first day; `early` is null
+ * without a deadline, or when the goal was reached on the deadline or after it.
+ */
+export function goalReachedSpans(
+  goal: Pick<GoalAccount, 'goalStartDate' | 'goalDeadline'>,
+  reachedOn: LocalDate,
+): { took: GoalSpan | null; early: GoalSpan | null } {
+  return {
+    took: goalSpan(goal.goalStartDate, reachedOn),
+    early: goal.goalDeadline === null ? null : goalSpan(reachedOn, goal.goalDeadline),
   };
 }

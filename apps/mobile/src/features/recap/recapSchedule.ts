@@ -61,13 +61,19 @@ export function recapPayload(): Record<string, string> {
   return { kind: 'periodRecap' };
 }
 
-/** The next recap notification: 09:00 on the first day of the period after today's. */
+/**
+ * The next recap notification: 09:00 on the first day of the period after today's. `period` is the
+ * one it recaps (today's), and `on` the day it rings, which a label measures «this year» against.
+ */
 export function nextRecapNotification(
   def: PeriodDef,
   today: LocalDate,
   now: Date,
-): { identifier: string; at: Date } | null {
-  const next = shiftPeriod(def, periodContaining(def, today), 1);
+): { identifier: string; at: Date; period: DateRange; on: LocalDate } | null {
+  const period = periodContaining(def, today);
+  const next = shiftPeriod(def, period, 1);
   const at = reminderTrigger(next.start, RECAP_HOUR, now);
-  return at === null ? null : { identifier: recapNotificationId(next.start), at };
+  return at === null
+    ? null
+    : { identifier: recapNotificationId(next.start), at, period, on: next.start };
 }

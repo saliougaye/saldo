@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { tx } from './__tests__/fixtures';
-import { type GoalAccount, goalProgress, goalRatio } from './goals';
+import { type GoalAccount, goalProgress, goalRatio, goalReachedSpans } from './goals';
 import type { PeriodDef } from './period';
 
 const MONTH: PeriodDef = { kind: 'month', startDay: 1 };
@@ -160,5 +160,45 @@ describe('goalRatio', () => {
 
   it('is 0 for a pocket with no target, rather than dividing by zero', () => {
     expect(goalRatio(25000, 0)).toBe(0);
+  });
+});
+
+describe('goalReachedSpans', () => {
+  const goal = { goalStartDate: '2026-01-15', goalDeadline: '2026-11-30' };
+
+  it('counts whole months from the start, and how early the deadline was beaten', () => {
+    expect(goalReachedSpans(goal, '2026-09-20')).toEqual({
+      took: { unit: 'month', count: 8 },
+      early: { unit: 'month', count: 2 },
+    });
+  });
+
+  it('counts days below one month', () => {
+    expect(goalReachedSpans(goal, '2026-02-10')).toEqual({
+      took: { unit: 'day', count: 26 },
+      early: { unit: 'month', count: 9 },
+    });
+    expect(goalReachedSpans(goal, '2026-11-12').early).toEqual({ unit: 'day', count: 18 });
+  });
+
+  it('does not count a month until its day comes round, at the end of a month too', () => {
+    expect(goalReachedSpans(goal, '2026-02-14').took).toEqual({ unit: 'day', count: 30 });
+    expect(goalReachedSpans(goal, '2026-02-15').took).toEqual({ unit: 'month', count: 1 });
+    const endOfMonth = { goalStartDate: '2026-01-31', goalDeadline: null };
+    expect(goalReachedSpans(endOfMonth, '2026-02-28').took).toEqual({ unit: 'day', count: 28 });
+    expect(goalReachedSpans(endOfMonth, '2026-03-31').took).toEqual({ unit: 'month', count: 2 });
+  });
+
+  it('has no span for a goal reached on its first day', () => {
+    expect(goalReachedSpans(goal, '2026-01-15').took).toBeNull();
+  });
+
+  it('has no «early» without a deadline, on the deadline or after it', () => {
+    expect(goalReachedSpans({ ...goal, goalDeadline: null }, '2026-09-20').early).toBeNull();
+    expect(goalReachedSpans(goal, '2026-11-30').early).toBeNull();
+    expect(goalReachedSpans(goal, '2027-01-04')).toEqual({
+      took: { unit: 'month', count: 11 },
+      early: null,
+    });
   });
 });

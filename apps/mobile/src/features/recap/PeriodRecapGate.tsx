@@ -2,10 +2,12 @@ import {
   type DateRange,
   type LocalDate,
   type PeriodDef,
+  parseLocalDate,
   periodContaining,
   periodRecap,
   recapPeriod,
 } from '@saldo/core';
+import { formatPeriodName } from '@saldo/i18n';
 import * as Notifications from 'expo-notifications';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -47,6 +49,7 @@ export function PeriodRecapGate({
   onBusyChange?: (busy: boolean) => void;
 } = {}) {
   const { t } = useTranslation();
+  const locale = useAppLocale();
   const { kv } = useDatabase();
   const settings = useSettings();
   const { today, def } = usePeriod();
@@ -76,7 +79,14 @@ export function PeriodRecapGate({
   useEffect(() => {
     if (!ready) return;
     const planned = nextRecapNotification(def, today, new Date());
-    const title = t(`recap.notification_${def.kind}`);
+    const period =
+      planned === null
+        ? ''
+        : def.kind === 'year'
+          ? String(parseLocalDate(planned.period.start).year)
+          : formatPeriodName(planned.period, locale, planned.on);
+    const title = t(`recap.notificationTitle_${def.kind}`, { period });
+    const body = t(`recap.notification_${def.kind}`);
     let cancelled = false;
     void (async () => {
       try {
@@ -92,7 +102,7 @@ export function PeriodRecapGate({
         if (!permission.granted || cancelled) return;
         await Notifications.scheduleNotificationAsync({
           identifier: planned.identifier,
-          content: { title, data: recapPayload() },
+          content: { title, body, data: recapPayload() },
           trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: planned.at },
         });
       } catch (error) {
@@ -102,7 +112,7 @@ export function PeriodRecapGate({
     return () => {
       cancelled = true;
     };
-  }, [ready, def, today, t]);
+  }, [ready, def, today, t, locale]);
 
   if (open === null) return null;
   return (
