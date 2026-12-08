@@ -335,15 +335,21 @@ export interface CreditChargeReminder {
   accountId: string;
   date: LocalDate;
   amount: MinorUnits;
+  /**
+   * The live account that pays the card, and its balance at the end of the charge day without
+   * the charge: what the notification compares the amount with. Null when the card names none.
+   */
+  payment: { accountId: string; balance: MinorUnits } | null;
 }
 
 /**
  * The charge-day reminders that should exist now: one per live card whose closed statement is
  * still due on a charge day from today on. A card with no charge day, a paid statement or a
- * charge day already past gets none.
+ * charge day already past gets none. `txs` holds the rows up to the charge days, so that the
+ * payment account's balance counts what is already planned before the charge.
  */
 export function creditChargeReminders(
-  accounts: readonly AccountRef[],
+  accounts: readonly (AccountRef & Partial<Pick<Account, 'creditPaymentAccountId'>>)[],
   txs: readonly LedgerTx[],
   today: LocalDate,
 ): CreditChargeReminder[] {
@@ -353,7 +359,19 @@ export function creditChargeReminders(
     const statement = creditStatementDue(account, txs, today);
     if (statement === null || statement.chargeDate === null) continue;
     if (statement.due <= 0 || statement.chargeDate < today) continue;
-    out.push({ accountId: account.id, date: statement.chargeDate, amount: statement.due });
+    const from = paymentAccountCandidates(accounts, account.id).find(
+      (candidate) => candidate.id === account.creditPaymentAccountId,
+    );
+    const balance =
+      from === undefined
+        ? undefined
+        : accountBalances([from], txs, statement.chargeDate).get(from.id);
+    out.push({
+      accountId: account.id,
+      date: statement.chargeDate,
+      amount: statement.due,
+      payment: from === undefined || balance === undefined ? null : { accountId: from.id, balance },
+    });
   }
   return out;
 }

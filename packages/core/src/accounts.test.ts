@@ -333,6 +333,35 @@ describe('creditChargeReminders', () => {
     expect(creditChargeReminders(ACCOUNTS, paid, '2026-04-25')).toEqual([]);
     expect(creditChargeReminders(ACCOUNTS, [spend('2026-03-10', 30000)], TODAY)).toEqual([]);
   });
+
+  it('carries the payment account and its balance on the charge day, before the charge', () => {
+    const withPayment = ACCOUNTS.map((account) =>
+      account.id === 'acc-card' ? { ...account, creditPaymentAccountId: 'acc-checking' } : account,
+    );
+    const rows = [
+      spend('2026-04-10', 30000),
+      tx({ date: '2026-05-01', amount: 10000, kind: 'income', accountId: 'acc-checking' }),
+      // After the charge day: not money the charge can count on.
+      tx({ date: '2026-05-06', amount: 7000, accountId: 'acc-checking' }),
+    ];
+    expect(creditChargeReminders(withPayment, rows, '2026-04-25')).toEqual([
+      {
+        accountId: 'acc-card',
+        date: '2026-05-05',
+        amount: 30000,
+        payment: { accountId: 'acc-checking', balance: 510000 },
+      },
+    ]);
+  });
+
+  it('has no payment account when the card names none, or names an archived one', () => {
+    const rows = [spend('2026-04-10', 30000)];
+    expect(creditChargeReminders(ACCOUNTS, rows, '2026-04-25')[0]?.payment).toBeNull();
+    const archived = ACCOUNTS.map((account) =>
+      account.id === 'acc-card' ? { ...account, creditPaymentAccountId: 'acc-old' } : account,
+    );
+    expect(creditChargeReminders(archived, rows, '2026-04-25')[0]?.payment).toBeNull();
+  });
 });
 
 describe('transferOverpaysCard', () => {
