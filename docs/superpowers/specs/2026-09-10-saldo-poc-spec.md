@@ -417,8 +417,12 @@ Let `today = todayLocal()`.
     the whole card owes today. No close day → no statement. The model does not change: a payment is a transfer from
     the payment account, never an expense, and the card is never clamped at 0 or charged automatically.
   - **Charge-day reminder:** a local notification (`expo-notifications`, same permission flow as the budget alerts
-    of §5.8) at **09:00** on the statement's charge date: "Carta {name}: {amount} da saldare oggi" (the amount
-    follows hidden mode). One per card (`card-charge:{id}`), rescheduled whenever the cards or transactions change;
+    of §5.8) at **09:00** on the statement's charge date. The title is «Carta {name}: addebito oggi». The body
+    gives the amount, the payment account and its balance after the charge: «412,30 € da Conto corrente. Dopo
+    l’addebito restano 796,10 €». The balance is the one at the end of the charge day, without the charge. When
+    the balance is lower than the amount, the body says how much to move first. Without a payment account, the
+    body is «{amount} da saldare oggi». With hidden amounts, the body names the account and no figure (decided
+    2026-12-08). One per card (`card-charge:{id}`), rescheduled whenever the cards or transactions change;
     none when the statement is paid, the charge day has passed or the card has no charge day. Tapping it opens the
     card detail (`creditChargeReminders`).
 - **Flows of one account (redesign 3.4, changed 2026-12-06):** «Entrate» and «Uscite» of an account detail count the
@@ -509,8 +513,10 @@ Let `today = todayLocal()`.
   `"Nessun budget"` and the row «Crea un budget»: it is the way into §6.4, and hiding it left the budget list — and the
   wizard behind it — unreachable on a fresh install.
 - **Alerts:** when a write makes `ratio × 100` cross `alertThreshold` (from below), schedule an immediate **local
-  notification** (`expo-notifications`): "Budget {name}: {pct}% usato". Notify once per budget per period (remember
-  `lastAlertPeriodStart` device-locally).
+  notification** (`expo-notifications`). The title is «Budget {name}». The body gives the percentage, what the
+  limit still allows and the days left: «80% usato. Restano 80,00 € per 11 giorni». Over the limit, the body
+  gives the excess. With hidden amounts, or with nothing left, the body gives the percentage and the days only
+  (decided 2026-12-08). Notify once per budget per period (remember `lastAlertPeriodStart` device-locally).
 - **Category taken rule:** in the budget form, a category that another budget holds shows disabled, with «Ha già
   un budget», and a note names the categories that are taken (redesign 3.5). The edited budget's own categories
   stay free.
@@ -774,9 +780,11 @@ ended.
   pickers grouped under their parent, and prefilled by the goal's own actions. A credit card cannot be charged to a
   pocket (`creditPaymentAccountId`).
 - CSV import (§11.3) never maps a row to a pocket; CSV export and the JSON backup include pockets like any account.
-- **Notification:** when a write makes a goal reached, one local notification — «Obiettivo {name} raggiunto: {goalTarget}»
-  (the amount follows hidden mode) — with the same permission flow as the budget alerts (§5.8). Once per goal,
-  remembered device-locally.
+- **Notification:** when a write makes a goal reached, one local notification, with the same permission flow as the
+  budget alerts (§5.8). The title is the goal's name. The body gives the target, how long the goal took and how early
+  it beat the deadline: «Obiettivo raggiunto: 2.500,00 € in 8 mesi, 3 mesi prima della scadenza»
+  (`goalReachedSpans`). A length below one month is in days, else in whole months. With hidden amounts, the body has
+  no target (decided 2026-12-08). Once per goal, remembered device-locally.
 - **Sync:** `account.type` gains `pocket` and the account gains four nullable fields. Saldo has no public build yet, so
   `SYNC_SCHEMA_VERSION` does not move, as with `settings.language` (§4.1).
 
@@ -804,9 +812,11 @@ stats move to the new period.
   kind.
 
 **Notification.** Always, for every kind: a local notification (`expo-notifications`, the same permission flow as the
-budget alerts of §5.8) at **09:00** on the first day of the next period, «Il tuo mese si è chiuso: guarda il
-riepilogo». The sentence is one i18n key per kind, because the noun changes gender («La tua settimana si è chiusa»).
-It carries **no amount**, so hidden mode has nothing to hide. One pending notification (`period-recap:{start}`),
+budget alerts of §5.8) at **09:00** on the first day of the next period. The title names the period that closed:
+«Riepilogo di novembre», «Riepilogo 23 nov – 29 nov», «Riepilogo del 2026». The body is «Il mese si è chiuso. Guarda
+entrate, uscite e budget». Title and body are one i18n key per kind, because the noun changes gender («La settimana
+si è chiusa»). It carries **no amount**: the app schedules it before the period ends, so the figures are not known
+yet, and hidden mode has nothing to hide (decided 2026-12-08). One pending notification (`period-recap:{start}`),
 rescheduled whenever the period definition changes; none when the permission is denied. Tapping it opens the app,
 which shows the sheet by the rule above. Making it optional is a later setting.
 
