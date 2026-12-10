@@ -100,6 +100,22 @@ describe('saveSetting', () => {
     expect((await settings()).updatedAt).toBe(before.updatedAt);
   });
 
+  it('keeps the phone’s cardSettlePrompt when the web saves another field (regression: a theme change wiped it)', async () => {
+    await onboarded();
+    const { updatedAt: _stamp, ...row } = await settings();
+    await writeChanges(
+      harness.db,
+      userId,
+      [{ entity: 'settings', id: 'settings', data: { ...row, cardSettlePrompt: true } }],
+      FIXTURE_NOW,
+    );
+    expect((await settings()).cardSettlePrompt).toBe(true);
+    expect(await saveSetting(harness.db, userId, { key: 'theme', value: 'dark' }, LATER)).toEqual({
+      ok: true,
+    });
+    expect(await settings()).toMatchObject({ theme: 'dark', cardSettlePrompt: true });
+  });
+
   it('does not rewrite a zone a phone stored under its other name', async () => {
     await onboarded();
     const { updatedAt: _stamp, ...row } = await settings();

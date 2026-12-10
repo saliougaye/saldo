@@ -65,6 +65,12 @@ export const settingsSchema = z.object({
    * `Intl`, so every reader falls back when a name is unknown.
    */
   timeZone: z.string().min(1).max(64).nullable().optional(),
+  /**
+   * The card settle prompt (§5.3, spec 2026-12-10-card-settle-prompt): on a credit card's charge day the phone asks
+   * whether to record the payment. One switch for every card. `null` or absent means «not asked yet»: a row written
+   * before the field existed still parses. The prompt runs only when `true`.
+   */
+  cardSettlePrompt: z.boolean().nullable().optional(),
 });
 
 export const accountTypeSchema = z.enum([
