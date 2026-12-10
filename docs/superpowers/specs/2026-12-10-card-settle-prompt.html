@@ -1,0 +1,1103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saldo — The card settle prompt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ── Tokens: @saldo/ui palettes (light / dark), Geist ─────────────────────── */
+:root {
+  --page: #E9E9E7; --bg: #FFFFFF; --surface: #FAFAF9; --raised: #F1F1EF;
+  --border: rgba(0,0,0,.08); --border-strong: rgba(0,0,0,.18);
+  --text: #171717; --text-muted: #6E6E6E; --text-faint: #9A9A9A;
+  --ok: #2E8A50; --bad: #B5584F;
+  --ok-soft: color-mix(in oklch, var(--ok) 11%, var(--bg));
+  --bad-soft: color-mix(in oklch, var(--bad) 11%, var(--bg));
+  --sans: Geist, "Inter Tight", -apple-system, BlinkMacSystemFont, sans-serif;
+  --mono: "Geist Mono", ui-monospace, Menlo, monospace;
+  --r-card: 14px; --r-sheet: 20px; --r-pill: 999px;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --shadow: 0 0 0 1px var(--border), 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.05);
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #050505; --bg: #0A0A0A; --surface: #121212; --raised: #1A1A1A;
+    --border: rgba(255,255,255,.07); --border-strong: rgba(255,255,255,.14);
+    --text: #EDEDED; --text-muted: #8C8C8C; --text-faint: #5C5C5C;
+    --ok: #5FBF7F; --bad: #D0806A;
+    --shadow: 0 0 0 1px var(--border), 0 8px 24px rgba(0,0,0,.5);
+  }
+}
+
+/* ── Base ─────────────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 24px; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 400 17px/1.6 var(--sans); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+h1, h2, h3, h4 { margin: 0; font-weight: 600; letter-spacing: -0.02em; text-wrap: balance; }
+p, li, figcaption, td { text-wrap: pretty; }
+p { margin: 0 0 14px; }
+a { color: inherit; }
+code { font-family: var(--mono); font-size: .86em; }
+:not(pre) > code { background: var(--raised); padding: 1px 6px; border-radius: 6px; white-space: nowrap; }
+:focus-visible { outline: 2px solid var(--text-muted); outline-offset: 2px; border-radius: 4px; }
+.num { font-variant-numeric: tabular-nums; }
+.skip { position: absolute; left: 12px; top: -60px; background: var(--text); color: var(--bg); padding: 8px 12px; border-radius: 8px; z-index: 10; }
+.skip:focus { top: 12px; }
+
+/* ── Shared components ────────────────────────────────────────────────────── */
+.meta { font: 500 12px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }
+.lead { color: var(--text-muted); font-size: 1.12em; max-width: 64ch; }
+.ch-num { font: 500 13px/1 var(--mono); color: var(--text-faint); letter-spacing: .04em; }
+figure { margin: 0 0 24px; background: var(--surface); border-radius: var(--r-sheet); box-shadow: var(--shadow); padding: 28px; }
+figure svg { width: 100%; height: auto; display: block; overflow: visible; }
+figcaption { font-size: 14px; color: var(--text-muted); margin-top: 16px; }
+figcaption b { color: var(--text); font-weight: 600; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 0 0 24px; }
+.card { background: var(--surface); border-radius: var(--r-card); box-shadow: var(--shadow); padding: 18px 20px; }
+.card h4 { font-size: 16px; margin-bottom: 4px; letter-spacing: -0.01em; }
+.card p { margin: 0; color: var(--text-muted); font-size: 15px; }
+.stat { font-size: 44px; font-weight: 600; letter-spacing: -0.03em; line-height: 1; margin-bottom: 10px; font-variant-numeric: tabular-nums; }
+.callout { background: var(--raised); border-radius: var(--r-card); padding: 16px 18px; margin: 0 0 18px; font-size: 16px; }
+.callout .meta { display: block; margin-bottom: 8px; }
+.callout.caution { background: var(--bad-soft); }
+.callout.caution .meta { color: var(--bad); }
+.callout p:last-child { margin: 0; }
+ol.steps { list-style: none; counter-reset: s; padding: 0; margin: 0 0 18px; }
+ol.steps li { counter-increment: s; position: relative; padding: 9px 0 9px 44px; border-bottom: 1px solid var(--border); }
+ol.steps li:last-child { border-bottom: 0; }
+ol.steps li::before { content: counter(s); position: absolute; left: 0; top: 8px; width: 28px; height: 28px; border-radius: 50%; background: var(--text); color: var(--bg); font: 600 13px/28px var(--sans); text-align: center; font-variant-numeric: tabular-nums; }
+.code { position: relative; margin: 0 0 18px; }
+.code pre { margin: 0; background: var(--raised); color: var(--text); border-radius: var(--r-card); padding: 16px 64px 16px 18px; overflow-x: auto; font: 14px/1.55 var(--mono); }
+.copy { position: absolute; top: 8px; right: 8px; width: 40px; height: 40px; border: 0; border-radius: 10px; background: var(--bg); color: var(--text-muted); box-shadow: 0 0 0 1px var(--border); cursor: pointer; display: grid; place-items: center; transition-property: scale, color; transition-duration: 160ms; transition-timing-function: ease-out; }
+.copy:active { scale: 0.96; }
+@media (hover: hover) and (pointer: fine) { .copy:hover { color: var(--text); } }
+.copy svg { grid-area: 1 / 1; width: 18px; height: 18px; transition-property: opacity, scale, filter; transition-duration: 200ms; transition-timing-function: cubic-bezier(0.2, 0, 0, 1); }
+.copy .i-check { opacity: 0; scale: .25; filter: blur(4px); color: var(--ok); }
+.copy.done .i-copy { opacity: 0; scale: .25; filter: blur(4px); }
+.copy.done .i-check { opacity: 1; scale: 1; filter: blur(0); }
+.tablewrap { overflow-x: auto; margin: 0 0 24px; border-radius: var(--r-card); box-shadow: var(--shadow); background: var(--surface); }
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th, td { text-align: left; padding: 11px 16px; vertical-align: top; border-bottom: 1px solid var(--border); }
+th { font: 500 12px/1.2 var(--mono); letter-spacing: .05em; text-transform: uppercase; color: var(--text-muted); background: var(--raised); }
+tr:last-child td { border-bottom: 0; }
+td:first-child { font-weight: 500; white-space: nowrap; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 12px; }
+.chip { font: 13px/1 var(--mono); padding: 7px 10px; border-radius: 8px; background: var(--raised); color: var(--text); }
+.split2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0 0 24px; }
+.split2 > .card { padding: 22px; }
+.json { margin: 0; font: 13.5px/1.6 var(--mono); white-space: pre; overflow-x: auto; color: var(--text); }
+.json .k { color: var(--text-muted); } .json .s { color: var(--ok); }
+
+/* Screen illustrations (shipped English strings, Saldo tokens) */
+.stage { background: var(--page); border-radius: var(--r-sheet); padding: 36px 20px; display: grid; place-items: center; margin: 0 0 24px; }
+.screen { width: 380px; max-width: 100%; background: var(--bg); border-radius: 28px; box-shadow: var(--shadow), 0 24px 60px rgba(0,0,0,.12); padding: 24px 20px; font-size: 14px; line-height: 1.45; }
+.screen .brandline { font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px; margin-bottom: 18px; }
+.screen .brandline i { width: 22px; height: 22px; border-radius: 7px; background: var(--text); display: inline-block; }
+.screen h5 { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; margin: 0 0 14px; }
+.screen .sub { color: var(--text-muted); font-size: 13px; }
+.screen .lbl { font-weight: 600; margin: 16px 0 6px; display: flex; justify-content: space-between; }
+.screen .lbl span { color: var(--text-faint); font-weight: 400; font-variant-numeric: tabular-nums; }
+.screen .field { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: var(--raised); border-radius: 10px; padding: 9px 10px; font: 12px var(--mono); margin: 8px 0 10px; overflow: hidden; white-space: nowrap; }
+.screen .field span { overflow: hidden; text-overflow: ellipsis; }
+.screen .field b { font: 600 12px var(--sans); }
+.screen .seg { display: flex; gap: 4px; background: var(--raised); padding: 3px; border-radius: 10px; font-size: 12px; margin-bottom: 8px; }
+.screen .seg span { flex: 1; text-align: center; padding: 6px 4px; border-radius: 8px; color: var(--text-muted); }
+.screen .seg span.on { background: var(--bg); color: var(--text); box-shadow: 0 0 0 1px var(--border); }
+.screen .row { display: flex; gap: 12px; align-items: center; padding: 11px 0; border-top: 1px solid var(--border); }
+.screen .row .grow { flex: 1; min-width: 0; }
+.screen .tile { width: 36px; height: 36px; border-radius: 10px; background: var(--raised); display: grid; place-items: center; font-weight: 600; flex: none; }
+.screen .pill { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: var(--r-pill); background: var(--raised); margin: 3px 4px 0 0; }
+.screen .muted { color: var(--text-muted); font-size: 12px; }
+.screen .clientcard { display: flex; gap: 12px; align-items: center; background: var(--surface); box-shadow: 0 0 0 1px var(--border); border-radius: 14px; padding: 12px; }
+.screen .fresh { background: var(--raised); border-radius: 10px; padding: 10px 12px; font-size: 12px; margin: 10px 0 4px; }
+.screen .fresh b { display: block; font-size: 12px; }
+.screen .scope { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid var(--border); }
+.screen .scope .bx { width: 18px; height: 18px; border-radius: 5px; background: var(--text); color: var(--bg); display: grid; place-items: center; font-size: 11px; flex: none; margin-top: 2px; }
+.screen .scope small { display: block; color: var(--text-muted); font-size: 12px; }
+.screen .btn { display: block; text-align: center; border-radius: 12px; padding: 11px; font-weight: 600; margin-top: 8px; background: var(--raised); }
+.screen .btn.p { background: var(--text); color: var(--bg); }
+.stage-cap { font-size: 13px; color: var(--text-muted); margin: 14px 0 0; text-align: center; }
+
+/* SVG vocabulary */
+svg text { font-family: var(--sans); fill: var(--text); }
+svg .tm { fill: var(--text-muted); } svg .tf { fill: var(--text-faint); } svg .ti { fill: var(--bg); }
+svg .tok { fill: var(--ok); } svg .tbad { fill: var(--bad); }
+svg .b { font-weight: 600; } svg .mono { font-family: var(--mono); }
+svg .bx { fill: var(--bg); stroke: var(--border-strong); stroke-width: 1.5; }
+svg .bx-r { fill: var(--raised); }
+svg .bx-ink { fill: var(--text); }
+svg .bx-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 1.5; }
+svg .bx-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 1.5; }
+svg .bx-dash { fill: none; stroke: var(--border-strong); stroke-width: 1.5; stroke-dasharray: 6 5; }
+svg .ln { stroke: var(--text-muted); stroke-width: 2; fill: none; }
+svg .ln-ink { stroke: var(--text); stroke-width: 2.5; fill: none; }
+svg .ln-ok { stroke: var(--ok); stroke-width: 2.5; fill: none; }
+svg .ln-bad { stroke: var(--bad); stroke-width: 2; fill: none; }
+svg .dash { stroke-dasharray: 6 5; }
+svg .lane { stroke: var(--border-strong); stroke-width: 1.5; stroke-dasharray: 3 6; }
+svg .ah { fill: var(--text-muted); } svg .ah-ink { fill: var(--text); } svg .ah-ok { fill: var(--ok); } svg .ah-bad { fill: var(--bad); }
+svg .ico { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Reveal: infrequent, once per figure, explanatory */
+.js .rv { opacity: 0; translate: 0 14px; transition-property: opacity, translate; transition-duration: 600ms; transition-timing-function: var(--ease-out); }
+.js .rv.in { opacity: 1; translate: 0 0; }
+.js .rv.now { transition: none; }
+@media (prefers-reduced-motion: reduce) { .js .rv { translate: none; transition-property: opacity; transition-duration: 200ms; } }
+
+/* ── Header & footer (shared bones) ───────────────────────────────────────── */
+.hero h1 { font-size: clamp(40px, 6vw, 64px); line-height: 1.02; letter-spacing: -0.035em; }
+.hero p { color: var(--text-muted); font-size: clamp(18px, 2vw, 21px); max-width: 52ch; margin: 18px 0 0; }
+.hero .meta { margin-bottom: 22px; display: block; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 28px; font-size: 14px; color: var(--text-muted); }
+.facts b { color: var(--text); font-weight: 500; }
+footer { color: var(--text-faint); font-size: 13px; padding: 48px 24px 120px; text-align: center; }
+
+/* ── Layout: sidebar contents, one reading column ─────────────────────── */
+body { font-size: 16px; }
+.shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); max-width: 1180px; margin: 0 auto; }
+.toc { display: block; position: sticky; top: 0; align-self: start; height: 100dvh; overflow-y: auto; padding: 32px 20px 32px 24px; border-right: 1px solid var(--border); }
+.toc .meta { margin-bottom: 16px; display: block; }
+.toc ol { list-style: none; margin: 0; padding: 0; }
+.toc a { display: flex; gap: 10px; align-items: baseline; padding: 7px 10px; margin: 0 -10px; border-radius: 8px; text-decoration: none; color: var(--text-muted); font-size: 14px; transition-property: background-color, color; transition-duration: 150ms; transition-timing-function: ease; }
+.toc a span { font: 12px var(--mono); color: var(--text-faint); min-width: 18px; }
+@media (hover: hover) and (pointer: fine) { .toc a:hover { color: var(--text); } }
+.toc a[aria-current="location"] { background: var(--raised); color: var(--text); }
+main { padding: 40px 48px 0; min-width: 0; max-width: 900px; }
+.hero { padding: 24px 0 40px; border-bottom: 1px solid var(--border); margin-bottom: 8px; }
+.hero h1 { font-size: clamp(36px, 4.6vw, 52px); }
+.ch { padding: 48px 0 24px; border-bottom: 1px solid var(--border); }
+.ch-head { display: grid; grid-template-columns: 44px 1fr; align-items: baseline; margin-bottom: 18px; }
+.ch-head h2 { font-size: 28px; }
+.ch-head .lead { grid-column: 2; margin-top: 8px; font-size: 17px; }
+.prose, .visual { padding-left: 44px; }
+figure { padding: 22px; }
+@media (max-width: 900px) {
+  .shell { display: block; }
+  .toc { position: sticky; top: 0; z-index: 3; height: auto; padding: 8px 16px; border-right: 0; border-bottom: 1px solid var(--border); background: color-mix(in oklch, var(--bg) 92%, transparent); backdrop-filter: blur(10px); overflow-x: auto; }
+  .toc .meta { display: none; }
+  .toc ol { display: flex; gap: 2px; width: max-content; }
+  .toc a { margin: 0; white-space: nowrap; }
+  main { padding: 24px 16px 0; }
+  .prose, .visual { padding-left: 0; }
+  .ch-head { grid-template-columns: 34px 1fr; }
+  html { scroll-padding-top: 64px; }
+}
+
+@media (max-width: 640px) {
+  figure { padding: 16px; }
+  .split2 { grid-template-columns: 1fr; }
+}
+
+/* ── Card settle prompt illustrations (shipped English strings, @saldo/ui tokens) ── */
+/* --card-c is categoryColors «denim», the colour of the sample card. --scrim is dialogScrim. --bar-grey is barGrey. */
+:root { --card-c: #5A82A6; --scrim: rgba(0,0,0,.6); --bar-grey: #C9C9C6; }
+@media (prefers-color-scheme: dark) { :root { --bar-grey: #3A3A3A; } }
+.th-light { --page: #E9E9E7; --bg: #FFFFFF; --surface: #FAFAF9; --raised: #F1F1EF; --border: rgba(0,0,0,.08); --border-strong: rgba(0,0,0,.18); --text: #171717; --text-muted: #6E6E6E; --text-faint: #9A9A9A; --ok: #2E8A50; --bar-grey: #C9C9C6; }
+.th-dark { --page: #050505; --bg: #0A0A0A; --surface: #121212; --raised: #1A1A1A; --border: rgba(255,255,255,.07); --border-strong: rgba(255,255,255,.14); --text: #EDEDED; --text-muted: #8C8C8C; --text-faint: #5C5C5C; --ok: #5FBF7F; --bar-grey: #3A3A3A; }
+figure.shot { padding: 0; overflow: hidden; }
+figure.shot figcaption { margin: 0; padding: 14px 22px 18px; }
+.phones { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 28px; background: var(--page); padding: 32px 16px; }
+.phone-col { display: flex; flex-direction: column; align-items: center; gap: 12px; min-width: 0; max-width: 100%; }
+.phone-col .tag { font: 500 12px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }
+.ph { width: 320px; max-width: 100%; min-height: 560px; position: relative; overflow: hidden; display: flex; flex-direction: column; background: var(--bg); color: var(--text); border-radius: 32px; box-shadow: 0 0 0 1px var(--border-strong), 0 24px 60px rgba(0,0,0,.14); font: 400 15px/1.35 var(--sans); text-align: left; }
+.ph.short { min-height: 0; }
+.ph svg.ic { width: 16px; height: 16px; display: inline-block; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.ph .behind { padding: 22px 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+.ph .scrim { position: absolute; inset: 0; background: var(--scrim); }
+.ph .sheet { position: relative; z-index: 1; margin-top: auto; background: var(--surface); border-radius: 16px 16px 0 0; padding: 8px 16px 22px; display: flex; flex-direction: column; gap: 10px; }
+.ph .handle { align-self: center; width: 36px; height: 4px; border-radius: var(--r-pill); background: var(--border-strong); margin-bottom: 4px; }
+.ph .hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ph .pill { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: var(--r-pill); box-shadow: inset 0 0 0 1px var(--border-strong); font-size: 13px; font-weight: 500; }
+.ph .mf { font-size: 13px; color: var(--text-muted); }
+.ph .fig { padding: 14px; border-radius: var(--r-card); background: var(--surface); box-shadow: inset 0 0 0 1px var(--border); display: flex; flex-direction: column; gap: 6px; }
+.ph .fig .v { font-size: 28px; font-weight: 600; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.ph .bar { height: 4px; border-radius: 2px; background: var(--raised); overflow: hidden; }
+.ph .bar i { display: block; height: 100%; width: 62%; background: var(--bar-grey); }
+.ph .st-head { display: flex; align-items: center; gap: 10px; }
+.ph .mib { width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; flex: none; background: color-mix(in srgb, var(--card-c) 18%, transparent); color: var(--card-c); }
+.ph .mib svg.ic { width: 17px; height: 17px; }
+.ph .st-head .t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.ph .st-head b { font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
+.ph .st-head span { font-size: 13px; color: var(--text-muted); }
+.ph .st-amt { font-size: 38px; font-weight: 600; letter-spacing: -.03em; line-height: 1.05; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.ph .fbox { display: flex; flex-direction: column; border-radius: var(--r-card); background: var(--raised); padding: 2px 14px; margin-top: 2px; }
+.ph .frow { display: flex; align-items: baseline; gap: 12px; padding: 11px 0; }
+.ph .frow + .frow { box-shadow: 0 -1px 0 var(--border); }
+.ph .frow .k { font-size: 13px; color: var(--text-muted); width: 84px; flex: none; }
+.ph .frow .v { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ph .frow .v b { font-weight: 500; font-variant-numeric: tabular-nums; }
+.ph .frow .v span { font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.ph .frow .v span.warn { color: var(--text); }
+.ph .acts { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.ph .btn { display: grid; place-items: center; min-height: 46px; border-radius: 12px; font-size: 16px; font-weight: 500; letter-spacing: -.01em; }
+.ph .btn.primary { background: var(--text); color: var(--bg); }
+.ph .btn.secondary { box-shadow: inset 0 0 0 1px var(--border-strong); }
+.ph .foot { font-size: 12px; color: var(--text-faint); text-align: center; line-height: 1.4; margin: 2px 0 0; }
+.ph h6 { font-size: 17px; font-weight: 600; letter-spacing: -.01em; margin: 0; }
+.ph .body { font-size: 13px; color: var(--text-muted); line-height: 1.45; margin: 0; }
+.ph .back { display: inline-flex; align-items: center; gap: 2px; font-weight: 500; }
+.ph h5 { font-size: 24px; font-weight: 600; letter-spacing: -.03em; margin: 0; }
+.ph .prefs { padding: 22px 16px 24px; display: flex; flex-direction: column; gap: 16px; }
+.ph .grp { display: flex; flex-direction: column; gap: 6px; }
+.ph .gh { font-size: 13px; font-weight: 500; color: var(--text-muted); padding: 0 2px; }
+.ph .pcard { border-radius: var(--r-card); background: var(--surface); box-shadow: inset 0 0 0 1px var(--border); padding: 0 14px; }
+.ph .li { display: flex; align-items: center; gap: 12px; min-height: 48px; }
+.ph .li + .li { box-shadow: 0 -1px 0 var(--border); }
+.ph .li .t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 10px 0; }
+.ph .li .t span { font-size: 13px; color: var(--text-muted); line-height: 1.4; }
+.ph .li .vv { color: var(--text-muted); font-size: 14px; display: inline-flex; align-items: center; gap: 2px; }
+.ph .note { font-size: 12px; color: var(--text-faint); line-height: 1.45; padding: 2px 2px 0; margin: 0; }
+.ph .tg { position: relative; width: 38px; height: 22px; border-radius: 11px; background: var(--bar-grey); flex: none; }
+.ph .tg::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #FFFFFF; }
+.ph .tg.on { background: var(--ok); }
+.ph .tg.on::after { transform: translateX(16px); }
+.ph .grp.new .pcard { box-shadow: inset 0 0 0 1.5px var(--text); }
+.ph .grp.new .gh { color: var(--text); }
+.toasts { display: flex; flex-direction: column; align-items: center; gap: 18px; background: var(--page); padding: 32px 16px; }
+.toast-row { display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: 100%; }
+.toast-row .tag { font: 500 12px/1.3 var(--mono); letter-spacing: .05em; text-transform: uppercase; color: var(--text-muted); text-align: center; }
+.toast { display: inline-flex; align-items: center; min-height: 44px; padding: 10px 18px; border-radius: var(--r-pill); background: var(--raised); color: var(--text); box-shadow: inset 0 0 0 1px var(--border-strong), 0 8px 24px rgba(0,0,0,.12); font-size: 13px; font-weight: 500; text-align: center; max-width: 100%; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--text-muted); margin: 10px 0 0; }
+td code { white-space: normal; }
+.tablewrap td:first-child code { white-space: nowrap; }
+.code pre { padding-right: 18px; }
+.visual .prose { padding-left: 0; }
+code.path { white-space: normal; overflow-wrap: anywhere; }
+.prose h3 { font-size: 17px; margin: 22px 0 8px; }
+table.wrap td:first-child { white-space: normal; }
+@media (max-width: 640px) {
+  .phones, .toasts { padding: 24px 10px; }
+  /* Narrow screens: the first cell of a row takes the full width, the other cells go under it. */
+  table.stack tr { display: grid; grid-template-columns: var(--cols, 1fr); }
+  table.stack th:first-child, table.stack td:first-child { grid-column: 1 / -1; }
+  table.stack td:first-child { border-bottom: 0; padding-bottom: 2px; }
+  table.stack th, table.stack td { padding-left: 14px; padding-right: 14px; }
+}
+</style>
+<script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+
+<!-- Shared SVG markers -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker>
+    <marker id="ah-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ink" d="M0,0 L10,5 L0,10 z"/></marker>
+    <marker id="ah-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-ok" d="M0,0 L10,5 L0,10 z"/></marker>
+    <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0,0 L10,5 L0,10 z"/></marker>
+  </defs>
+</svg>
+
+<div class="shell">
+<nav class="toc" aria-label="Contents">
+  <span class="meta">Contents</span>
+  <ol>
+    <li><a href="#goal"><span>01</span>Goal</a></li>
+    <li><a href="#today"><span>02</span>Today</a></li>
+    <li><a href="#flow"><span>03</span>The flow</a></li>
+    <li><a href="#screens"><span>04</span>Screens</a></li>
+    <li><a href="#rule"><span>05</span>The rule</a></li>
+    <li><a href="#data"><span>06</span>Data and strings</a></li>
+    <li><a href="#decisions"><span>07</span>Decisions</a></li>
+    <li><a href="#scope"><span>08</span>Out of scope</a></li>
+    <li><a href="#poc"><span>09</span>POC spec changes</a></li>
+  </ol>
+</nav>
+
+<main id="content">
+
+<header class="hero">
+  <div>
+    <span class="meta">Saldo · Phone · Spec</span>
+    <h1>The card settle prompt</h1>
+    <p>On the charge day of a credit card, the phone asks whether to record the payment of the statement. One tap opens the “Pay off card” form, filled in.</p>
+  </div>
+  <div class="facts">
+    <span><b>Language</b> Simplified Technical English (ASD-STE100)</span>
+    <span><b>Changes</b> POC spec §4.1, §5.3</span>
+    <span><b>Mockup</b> variant «Estratto»</span>
+    <span><b>Date</b> 2026-12-10</span>
+    <span><b>Updated</b> 2026-12-11, after the code review</span>
+  </div>
+</header>
+
+<!-- 01 ────────────────────────────────────────────────────────────────────── -->
+<section class="ch" id="goal" aria-labelledby="h-goal">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">01</span>
+      <h2 id="h-goal">Goal</h2>
+      <p class="lead">The user did not see the 09:00 notification of the charge day. The prompt repeats it inside the app and turns it into one action.</p>
+    </div>
+    <div class="prose">
+      <p>Today, the phone shows one notification at 09:00 on the charge day of a card. If the user does not see it, nothing asks again. The statement stays due in the app until the user records the payment.</p>
+      <p>With this change, the first time that the user opens the app on the charge day, a sheet asks: “Settle the Visa card?”. “Record the payment” («Registra il saldo») opens the “Pay off card” form («Salda carta»), filled in. “Not now” («Non ora») closes the sheet, and the app asks again the next day. After three days, the app stops asking about that statement.</p>
+      <p>One setting in Preferences turns the prompt on and off for all cards. The app asks for this setting one time, with a confirm sheet.</p>
+      <p>The app still writes nothing by itself. Only the user saves the payment.</p>
+    </div>
+  </div>
+  <div class="visual">
+    <div class="cards">
+      <div class="card rv"><div class="stat">3</div><h4>Days at most</h4><p>The charge day and the two days after it. One prompt for each day, then it stops.</p></div>
+      <div class="card rv"><div class="stat">1</div><h4>Setting</h4><p>“Ask to settle the cards”. It applies to every card, and it is synced.</p></div>
+      <div class="card rv"><div class="stat">0</div><h4>Automatic writes</h4><p>The prompt only opens the form. The user saves the transfer, or not.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 02 ────────────────────────────────────────────────────────────────────── -->
+<section class="ch" id="today" aria-labelledby="h-today">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">02</span>
+      <h2 id="h-today">Today</h2>
+      <p class="lead">A credit card has a close day, a charge day and a paying account. The app shows the statement and offers a payment. It never records a payment alone.</p>
+    </div>
+    <div class="prose">
+      <p><b>Statement due.</b> On the close day, the statement closes. <code>creditStatementDue</code> calculates what is still due. It is the debt of the card on the close day, minus the transfers into the card after the close (POC spec §5.3).</p>
+      <p><b>The 09:00 reminder.</b> At 09:00 on the charge day, a local notification says “Card Visa: charged today”. The body gives the amount, the paying account and its balance after the charge. <code>creditChargeReminders</code> selects the cards. A tap opens the card detail.</p>
+      <p><b>“Pay off card”.</b> On the card detail, “Pay off card” opens the new-transaction form (§6.10, §6.16). <code>creditSettlementDraft</code> fills in a transfer from the paying account to the card. The user can change every field. The app writes nothing until the user saves.</p>
+      <div class="callout"><span class="meta">The rule that stays</span><p>The card is never charged automatically. A payment is a transfer that the user saves. This change keeps the rule: the prompt only opens the form.</p></div>
+    </div>
+  </div>
+  <div class="visual">
+    <figure class="rv">
+      <svg viewBox="0 0 1040 470" role="img" aria-labelledby="f1t">
+        <title id="f1t">Today: the statement closes on 28 November. On 15 December at 09:00 a notification shows. A tap opens the card detail, then the Pay off card form, then the user saves the transfer. If the user misses the notification, nothing asks again.</title>
+        <g font-size="16" text-anchor="middle">
+          <rect class="bx" x="10" y="20" width="220" height="126" rx="16"/>
+          <text x="120" y="54" class="b" font-size="18">Close day · 28 Nov</text>
+          <text x="120" y="82" class="tm">The statement closes</text>
+          <text x="120" y="108">Visa owes €412.30</text>
+          <text x="120" y="132" class="tf mono" font-size="13">creditStatementDue</text>
+          <line class="ln-ink" x1="234" y1="83" x2="266" y2="83" marker-end="url(#ah-ink)"/>
+
+          <rect class="bx-ink" x="270" y="20" width="250" height="126" rx="16"/>
+          <text x="395" y="54" class="b ti" font-size="18">Charge day · 15 Dec</text>
+          <text x="395" y="82" class="ti" opacity=".75">09:00 notification</text>
+          <text x="395" y="108" class="ti">“Card Visa: charged today”</text>
+          <text x="395" y="132" class="ti mono" opacity=".6" font-size="13">creditChargeReminders</text>
+          <line class="ln-ink" x1="524" y1="83" x2="556" y2="83" marker-end="url(#ah-ink)"/>
+          <text x="540" y="70" class="b" font-size="14">tap</text>
+
+          <rect class="bx" x="560" y="20" width="210" height="126" rx="16"/>
+          <text x="665" y="54" class="b" font-size="18">Card detail</text>
+          <text x="665" y="82" class="tm">The user taps</text>
+          <text x="665" y="108">“Pay off card”</text>
+          <line class="ln-ink" x1="774" y1="83" x2="806" y2="83" marker-end="url(#ah-ink)"/>
+
+          <rect class="bx-ok" x="810" y="20" width="220" height="126" rx="16"/>
+          <text x="920" y="54" class="b tok" font-size="18">Form, filled in</text>
+          <text x="920" y="82">Conto corrente → Visa</text>
+          <text x="920" y="108" class="tm">The user saves</text>
+          <text x="920" y="132" class="tok b" font-size="14">statement paid</text>
+
+          <line class="ln-bad dash" x1="395" y1="150" x2="395" y2="206" marker-end="url(#ah-bad)"/>
+          <text x="410" y="184" text-anchor="start" class="tbad b" font-size="14">not seen</text>
+          <rect class="bx-bad" x="270" y="212" width="250" height="112" rx="16"/>
+          <text x="395" y="246" class="b tbad" font-size="18">No second reminder</text>
+          <text x="395" y="274">The statement stays due</text>
+          <text x="395" y="300" class="tm">in the app</text>
+
+          <rect class="bx-dash" x="560" y="212" width="470" height="112" rx="16"/>
+          <text x="795" y="246" class="b" font-size="17">The bank charges Conto corrente</text>
+          <text x="795" y="274" class="tm">The app shows the balance without the charge</text>
+          <text x="795" y="300" class="tm">until the user records the payment.</text>
+
+          <rect class="bx-r" x="10" y="360" width="1020" height="92" rx="20"/>
+          <text x="520" y="398" class="b" font-size="18">The card is never charged automatically.</text>
+          <text x="520" y="428" class="tm">A payment is a transfer from the paying account that the user saves. This stays true.</text>
+        </g>
+      </svg>
+      <figcaption><b>Figure 1.</b> The model today, with the sample card. Green: the user records the payment. Red: the user does not see the notification, and nothing asks again.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 03 ────────────────────────────────────────────────────────────────────── -->
+<section class="ch" id="flow" aria-labelledby="h-flow">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">03</span>
+      <h2 id="h-flow">The flow</h2>
+      <p class="lead">A notification tap or an app open starts the flow. A gate in the tabs layout decides when a sheet can show.</p>
+    </div>
+    <div class="prose">
+      <p><b>When.</b> The gate runs the first time on a day in the window that a tab is on screen. A tab is Home, Transactions, Statistics or Accounts. This occurs when the app opens or comes back to the foreground. A pushed screen never has a sheet over it.</p>
+      <p><b>The wait.</b> A tab must stay on screen for 600 ms, with no period recap (§5.15) and no first-run intro (§6.40). Then a sheet opens. The wait starts again each time the app comes back to the foreground. Thus, no sheet opens over the lock screen.</p>
+      <p><b>The setting.</b> Then the gate reads <code>Settings.cardSettlePrompt</code>. The ask comes before a prompt. A prompt can follow the ask on the same open.</p>
+    </div>
+  </div>
+  <div class="visual">
+    <div class="tablewrap rv">
+      <table class="stack" style="--cols: 1fr 2fr">
+        <thead><tr><th scope="col">Value</th><th scope="col">Meaning</th><th scope="col">What the gate does</th></tr></thead>
+        <tbody>
+          <tr><td><code>null</code> or absent</td><td>Not asked yet</td><td>Shows the ask sheet, but only when a live credit card with a charge day exists. “Yes, ask me” sets <code>true</code>. “No, thanks”, a tap on the overlay and the back gesture set <code>false</code> and show a toast.</td></tr>
+          <tr><td><code>true</code></td><td>On</td><td>Shows the prompts of <code>cardSettlePrompts</code>.</td></tr>
+          <tr><td><code>false</code></td><td>Off</td><td>Shows nothing. A notification tap opens the card detail, as today.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="prose">
+      <p><b>One prompt for each card.</b> When two cards are in the window on the same day, the gate shows one prompt for each card, one after the other. The order is the order of the accounts list (<code>sortOrder</code>). After “Record the payment”, the next prompt waits until the user is back on a tab. When another prompt follows in the same run, “Not now” shows no toast. Only the toast of the last card shows.</p>
+      <p><b>Asked means shown.</b> Each way to close the prompt marks the day as asked. There are four ways: “Record the payment”, “Not now”, a tap on the overlay and the back gesture. The overlay tap and the back gesture are the same as “Not now”: the sheet closes and the toast of the day shows, if no other prompt follows.</p>
+      <p><b>The end.</b> A saved payment makes the amount due 0, so the card has no prompt again. If the user cancels the form, the app writes nothing. The day is already marked as asked. Thus, the app asks again the next day, while the window is open. After day 2, the prompts stop for that statement.</p>
+      <div class="callout"><span class="meta">Notification tap (C5)</span><p>When the setting is <code>true</code> and the card is in its window with an amount due, the tap shows the prompt for that card. It does this also when the prompt already showed today.</p><p>If a pushed screen is open, the app first goes back to the tabs. Then it shows the prompt.</p><p>Exception: if a form is open, the tap opens the card detail, as today. A form is a screen that can hold unsaved input, for example the new or edit transaction form and the account form.</p><p>In all other cases, the tap opens the card detail, as today. The ask (C8) does not come from a tap. It still waits until a tab is on screen.</p></div>
+    </div>
+    <figure class="rv">
+      <svg viewBox="0 0 1040 1190" role="img" aria-labelledby="f2t">
+        <title id="f2t">Flow of the card settle prompt. A notification tap or an app open reaches the gate. The gate waits for the recap and the intro and runs only on a tab. Then it reads the setting: null shows the ask sheet, true shows the prompts, false shows nothing. A prompt leads to the form and a saved payment, which stops it, or to Not now, a toast, and a new prompt the next day until day 2.</title>
+        <!-- loop: next day, back to the app open -->
+        <path class="ln dash" d="M690 1144 V1172 H1032 V8 H520 V16" marker-end="url(#ah)"/>
+        <text x="1022" y="1162" text-anchor="end" font-size="14" class="tm">next day: first open of the app</text>
+
+        <g font-size="16" text-anchor="middle">
+          <!-- Row A: entries -->
+          <rect class="bx" x="20" y="22" width="300" height="88" rx="16"/>
+          <text x="170" y="58" class="b" font-size="18">09:00 notification tapped</text>
+          <text x="170" y="86" class="tf mono" font-size="13">card-charge:{id}</text>
+          <rect class="bx" x="370" y="22" width="300" height="88" rx="16"/>
+          <text x="520" y="58" class="b" font-size="18">App opens</text>
+          <text x="520" y="86" class="tm">or comes back to the foreground</text>
+          <rect class="bx-dash" x="712" y="22" width="300" height="112" rx="16"/>
+          <text x="862" y="48" class="b" font-size="15">C5 · from a notification tap</text>
+          <text x="862" y="70" class="tm" font-size="13">back to the tabs, then the prompt</text>
+          <text x="862" y="89" class="tm" font-size="13">of that card, also if shown today</text>
+          <text x="862" y="114" class="b" font-size="13">a form is open: the card detail</text>
+
+          <line class="ln-ink" x1="170" y1="110" x2="170" y2="164" marker-end="url(#ah-ink)"/>
+          <text x="182" y="142" text-anchor="start" class="tm" font-size="13">back to the tabs first</text>
+          <line class="ln-ink" x1="520" y1="110" x2="520" y2="164" marker-end="url(#ah-ink)"/>
+
+          <!-- Row B: gate -->
+          <rect class="bx-ink" x="110" y="168" width="820" height="118" rx="18"/>
+          <text x="520" y="202" class="b ti" font-size="19">Gate · tabs layout</text>
+          <text x="520" y="230" class="ti" opacity=".8">Waits for the period recap (§5.15) and the first-run intro (§6.40)</text>
+          <text x="520" y="256" class="ti" opacity=".8">Runs only on a tab: Home, Transactions, Statistics, Accounts</text>
+          <text x="520" y="276" class="ti" opacity=".6" font-size="14">600 ms on a tab first · never over a pushed screen</text>
+
+          <line class="ln-ink" x1="520" y1="286" x2="520" y2="322" marker-end="url(#ah-ink)"/>
+
+          <!-- Row C: the setting -->
+          <rect class="bx-r" x="330" y="326" width="380" height="60" rx="30"/>
+          <text x="520" y="362" class="mono b" font-size="16">settings.cardSettlePrompt</text>
+          <path class="ln-ink" d="M330 356 H155 V436" marker-end="url(#ah-ink)"/>
+          <text x="240" y="344" class="b mono" font-size="15">null / absent</text>
+          <line class="ln-ink" x1="520" y1="386" x2="520" y2="436" marker-end="url(#ah-ink)"/>
+          <text x="534" y="418" text-anchor="start" class="b mono" font-size="15">true</text>
+          <path class="ln" d="M710 356 H885 V436" marker-end="url(#ah)"/>
+          <text x="800" y="344" class="b mono" font-size="15">false</text>
+
+          <!-- Row D -->
+          <rect class="bx" x="20" y="440" width="270" height="130" rx="16"/>
+          <text x="155" y="474" class="b" font-size="18">Ask sheet</text>
+          <text x="155" y="502">“Ask to settle your cards?”</text>
+          <text x="155" y="528" class="tm" font-size="14">only when a live card</text>
+          <text x="155" y="548" class="tm" font-size="14">has a charge day</text>
+
+          <rect class="bx-ok" x="390" y="440" width="260" height="130" rx="16"/>
+          <text x="520" y="474" class="mono b tok" font-size="15">cardSettlePrompts(…)</text>
+          <text x="520" y="502" font-size="15">cards in the window, due &gt; 0</text>
+          <text x="520" y="528" class="tm" font-size="14">not asked today</text>
+          <text x="520" y="548" class="tm" font-size="14">in sortOrder</text>
+
+          <rect class="bx-dash" x="750" y="440" width="270" height="130" rx="16"/>
+          <text x="885" y="474" class="b" font-size="18">No prompt</text>
+          <text x="885" y="502" class="tm">A notification tap opens</text>
+          <text x="885" y="528" class="tm">the card detail, as today</text>
+
+          <line class="ln-ok" x1="290" y1="505" x2="386" y2="505" marker-end="url(#ah-ok)"/>
+          <text x="338" y="492" class="tok b" font-size="14">Yes → true</text>
+
+          <line class="ln" x1="155" y1="570" x2="155" y2="626" marker-end="url(#ah)"/>
+          <text x="168" y="604" text-anchor="start" class="b" font-size="14">No · overlay · back</text>
+          <rect class="bx" x="20" y="630" width="270" height="100" rx="16"/>
+          <text x="155" y="662" class="b mono" font-size="15">false + toast</text>
+          <text x="155" y="688" font-size="14">“You can turn it on</text>
+          <text x="155" y="708" font-size="14">in Preferences.”</text>
+
+          <!-- Row F: the prompt -->
+          <line class="ln-ink" x1="520" y1="570" x2="520" y2="626" marker-end="url(#ah-ink)"/>
+          <text x="534" y="604" text-anchor="start" class="tm" font-size="14">first card</text>
+          <rect class="bx-ink" x="360" y="630" width="320" height="100" rx="18"/>
+          <text x="520" y="664" class="b ti" font-size="18">Prompt for one card</text>
+          <text x="520" y="690" class="ti" opacity=".8">“Settle the Visa card?”</text>
+          <text x="520" y="714" class="ti" opacity=".6" font-size="14">marks the day as asked</text>
+
+          <path class="ln dash" d="M680 680 H724 V505 H654" marker-end="url(#ah)"/>
+          <text x="734" y="600" text-anchor="start" class="tm" font-size="14">next card,</text>
+          <text x="734" y="620" text-anchor="start" class="tm" font-size="14">back on a tab</text>
+
+          <!-- Row G -->
+          <path class="ln-ok" d="M440 730 V766 H300 V796" marker-end="url(#ah-ok)"/>
+          <text x="430" y="757" text-anchor="end" class="tok b" font-size="15">Record the payment</text>
+          <path class="ln" d="M600 730 V766 H740 V796" marker-end="url(#ah)"/>
+          <text x="612" y="757" text-anchor="start" class="b" font-size="15">Not now · overlay · back</text>
+
+          <rect class="bx" x="150" y="800" width="300" height="96" rx="16"/>
+          <text x="300" y="832" class="b" font-size="18">“Pay off card” form</text>
+          <text x="300" y="858" class="mono tm" font-size="14">/transaction/new</text>
+          <text x="300" y="882" class="tm" font-size="14">filled in · every field editable</text>
+
+          <rect class="bx" x="590" y="800" width="300" height="96" rx="16"/>
+          <text x="740" y="832" class="b" font-size="18">Toast of the day</text>
+          <text x="740" y="858" font-size="15">“Saldo asks again tomorrow.”</text>
+          <text x="740" y="882" class="tm" font-size="14">writes nothing</text>
+
+          <!-- Row H -->
+          <line class="ln-ok" x1="225" y1="896" x2="225" y2="936" marker-end="url(#ah-ok)"/>
+          <text x="214" y="922" text-anchor="end" class="tok b" font-size="14">Save</text>
+          <path class="ln dash" d="M400 896 V916 H460 V936" marker-end="url(#ah)"/>
+          <text x="472" y="922" text-anchor="start" class="tm" font-size="14">Cancel</text>
+
+          <rect class="bx-ok" x="90" y="940" width="250" height="100" rx="16"/>
+          <text x="215" y="972" class="b tok" font-size="17">Transfer saved</text>
+          <text x="215" y="998" font-size="15">by the user · due = 0</text>
+          <text x="215" y="1022" class="tok b" font-size="14">no more prompts</text>
+
+          <rect class="bx-dash" x="360" y="940" width="200" height="100" rx="16"/>
+          <text x="460" y="972" class="b" font-size="16">Nothing written</text>
+          <text x="460" y="998" class="tm" font-size="14">the day is marked:</text>
+          <text x="460" y="1018" class="tm" font-size="14">asks again tomorrow</text>
+
+          <line class="ln" x1="740" y1="896" x2="740" y2="936" marker-end="url(#ah)"/>
+          <rect class="bx-r" x="620" y="940" width="240" height="64" rx="32"/>
+          <text x="740" y="978" class="b" font-size="17">day 0 or day 1?</text>
+
+          <path class="ln" d="M690 1004 V1056" marker-end="url(#ah)"/>
+          <text x="680" y="1036" text-anchor="end" class="b" font-size="14">yes</text>
+          <path class="ln-bad" d="M800 1004 V1028 H920 V1056" marker-end="url(#ah-bad)"/>
+          <text x="934" y="1022" text-anchor="start" class="tbad b" font-size="14">no</text>
+
+          <rect class="bx" x="590" y="1060" width="200" height="84" rx="16"/>
+          <text x="690" y="1094" class="b" font-size="16">Waits for tomorrow</text>
+          <text x="690" y="1120" class="tm" font-size="14">a new prompt</text>
+
+          <rect class="bx-bad" x="820" y="1060" width="200" height="84" rx="16"/>
+          <text x="920" y="1094" class="b tbad" font-size="16">Day 2 · stops</text>
+          <text x="920" y="1120" class="tm" font-size="14">for this statement</text>
+        </g>
+      </svg>
+      <figcaption><b>Figure 2.</b> The flow on one phone. Filled: the gate and the prompt. Green: the setting is on and the user records the payment. Red: the last day of the window. The dashed loop is the next day.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 04 ────────────────────────────────────────────────────────────────────── -->
+<section class="ch" id="screens" aria-labelledby="h-screens">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">04</span>
+      <h2 id="h-screens">Screens</h2>
+      <p class="lead">The sheets follow the «Estratto» variant of the mockup. The illustrations use the English strings of section 06 and the sample figures.</p>
+    </div>
+    <div class="prose">
+      <p>The sample card is Visa (Intesa Sanpaolo). It closes on the 28th and is charged on 15 December, from Conto corrente. The statement is €412.30. The whole card owes €530.70. Conto corrente holds €1,208.40.</p>
+      <p><b>The prompt.</b> It has the icon of the card, the title and a subtitle, and the amount still due. Under the amount, a facts box shows two rows. “From” names the paying account and what it keeps after the charge. “Whole card” gives everything the card owes today. Then come the ink button “Record the payment”, the button “Not now”, and a footnote. The footnote tells what “Not now” does on that day.</p>
+      <p>The sheet uses the frame of <code>ConfirmDialog</code>: the scrim, the handle, the <code>surface</code> colour and the dialog radius. The amount uses <code>amountXl</code>. The facts box uses <code>raised</code>.</p>
+    </div>
+  </div>
+  <div class="visual">
+    <figure class="shot rv">
+      <div class="phones">
+        <div class="phone-col">
+          <span class="tag">Light</span>
+          <div class="ph th-light" role="img" aria-label="Illustration of the prompt on day 0, light theme. Settle the Visa card? Charged today, November 2026 statement. 412.30 euros. From Conto corrente, 796.10 euros left after the charge. Whole card 530.70 euros, pick the amount in the form. Buttons Record the payment and Not now. Footnote: If you answer Not now, Saldo asks again tomorrow.">
+            <div class="behind">
+              <div class="hd"><span class="pill">December <svg class="ic" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span><span class="mf">Home</span></div>
+              <div class="fig"><span class="mf">Left to spend</span><span class="v">€1,284.50</span><div class="bar"><i></i></div></div>
+            </div>
+            <div class="scrim"></div>
+            <div class="sheet">
+              <div class="handle"></div>
+              <div class="st-head"><span class="mib"><svg class="ic" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/></svg></span><div class="t"><b>Settle the Visa card?</b><span>Charged today · November 2026 statement</span></div></div>
+              <div class="st-amt">€412.30</div>
+              <div class="fbox">
+                <div class="frow"><span class="k">From</span><div class="v"><b>Conto corrente</b><span>€796.10 left after the charge</span></div></div>
+                <div class="frow"><span class="k">Whole card</span><div class="v"><b>€530.70</b><span>Pick the amount in the form</span></div></div>
+              </div>
+              <div class="acts"><span class="btn primary">Record the payment</span><span class="btn secondary">Not now</span></div>
+              <p class="foot">If you answer “Not now”, Saldo asks again tomorrow.</p>
+            </div>
+          </div>
+        </div>
+        <div class="phone-col">
+          <span class="tag">Dark</span>
+          <div class="ph th-dark" role="img" aria-label="The same prompt on day 0, dark theme.">
+            <div class="behind">
+              <div class="hd"><span class="pill">December <svg class="ic" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span><span class="mf">Home</span></div>
+              <div class="fig"><span class="mf">Left to spend</span><span class="v">€1,284.50</span><div class="bar"><i></i></div></div>
+            </div>
+            <div class="scrim"></div>
+            <div class="sheet">
+              <div class="handle"></div>
+              <div class="st-head"><span class="mib"><svg class="ic" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/></svg></span><div class="t"><b>Settle the Visa card?</b><span>Charged today · November 2026 statement</span></div></div>
+              <div class="st-amt">€412.30</div>
+              <div class="fbox">
+                <div class="frow"><span class="k">From</span><div class="v"><b>Conto corrente</b><span>€796.10 left after the charge</span></div></div>
+                <div class="frow"><span class="k">Whole card</span><div class="v"><b>€530.70</b><span>Pick the amount in the form</span></div></div>
+              </div>
+              <div class="acts"><span class="btn primary">Record the payment</span><span class="btn secondary">Not now</span></div>
+              <p class="foot">If you answer “Not now”, Saldo asks again tomorrow.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <figcaption><b>Figure 3.</b> The prompt on day 0, the normal case, in the light and the dark theme. The paying account holds €1,208.40, so €796.10 is left after the charge. The other illustrations follow the theme of this page.</figcaption>
+    </figure>
+
+    <div class="prose">
+      <p><b>By day.</b> On day 1 and day 2, the subtitle, the footnote and the toast change. <code>{{month}}</code> is the month of the close date, as <code>accounts.settleDescription</code> writes it. <code>{{date}}</code> is the charge date in <code>formatDayMonthLong</code>.</p>
+    </div>
+    <div class="tablewrap rv">
+      <table class="stack" style="--cols: 1fr 1fr 1fr">
+        <thead><tr><th scope="col">Day</th><th scope="col">Subtitle</th><th scope="col">Footnote</th><th scope="col">Toast after “Not now”</th></tr></thead>
+        <tbody>
+          <tr><td>0 · 15 Dec</td><td>Charged today · November 2026 statement</td><td>If you answer “Not now”, Saldo asks again tomorrow.</td><td>Saldo asks again tomorrow.</td></tr>
+          <tr><td>1 · 16 Dec</td><td>Charged yesterday · November 2026 statement</td><td>If you answer “Not now”, Saldo asks once more tomorrow.</td><td>Saldo asks once more tomorrow.</td></tr>
+          <tr><td>2 · 17 Dec</td><td>Charged on December 15 · November 2026 statement</td><td>This is the last time Saldo asks about this statement.</td><td>Saldo won’t ask again about this statement.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <figure class="shot rv">
+      <div class="phones">
+        <div class="phone-col">
+          <span class="tag">Day 2 · short</span>
+          <div class="ph" role="img" aria-label="Illustration of the prompt on day 2 with a short paying account. Settle the Visa card? Charged on December 15, November 2026 statement. 412.30 euros. From Conto corrente: Holds 400.30 euros, 12.00 euros short. Whole card 530.70 euros. Footnote: This is the last time Saldo asks about this statement.">
+            <div class="behind">
+              <div class="hd"><span class="pill">December <svg class="ic" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span><span class="mf">Home</span></div>
+              <div class="fig"><span class="mf">Left to spend</span><span class="v">€1,284.50</span><div class="bar"><i></i></div></div>
+            </div>
+            <div class="scrim"></div>
+            <div class="sheet">
+              <div class="handle"></div>
+              <div class="st-head"><span class="mib"><svg class="ic" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/></svg></span><div class="t"><b>Settle the Visa card?</b><span>Charged on December 15 · November 2026 statement</span></div></div>
+              <div class="st-amt">€412.30</div>
+              <div class="fbox">
+                <div class="frow"><span class="k">From</span><div class="v"><b>Conto corrente</b><span class="warn">Holds €400.30: €12.00 short</span></div></div>
+                <div class="frow"><span class="k">Whole card</span><div class="v"><b>€530.70</b><span>Pick the amount in the form</span></div></div>
+              </div>
+              <div class="acts"><span class="btn primary">Record the payment</span><span class="btn secondary">Not now</span></div>
+              <p class="foot">This is the last time Saldo asks about this statement.</p>
+            </div>
+          </div>
+        </div>
+        <div class="phone-col">
+          <span class="tag">The ask</span>
+          <div class="ph" role="img" aria-label="Illustration of the ask sheet over the Accounts tab. Ask to settle your cards? The body explains the prompt. Buttons Yes, ask me and No, thanks.">
+            <div class="behind">
+              <div class="hd"><h5>Accounts</h5></div>
+              <div class="fig"><span class="mf">Visa · Credit card</span><span class="v">€530.70</span></div>
+            </div>
+            <div class="scrim"></div>
+            <div class="sheet">
+              <div class="handle"></div>
+              <h6>Ask to settle your cards?</h6>
+              <p class="body">On the charge day, when you open the app, Saldo asks whether to record the card payment. With “Not now” it asks again for two more days, then stops. It applies to every card, and you can change it in Preferences.</p>
+              <div class="acts"><span class="btn primary">Yes, ask me</span><span class="btn secondary">No, thanks</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <figcaption><b>Figure 4.</b> Left: day 2, with a paying account that holds €400.30. The line says what is missing, in the text colour, not in the muted colour. Right: the ask sheet. It shows one time, the next time that the tabs are on screen.</figcaption>
+    </figure>
+
+    <div class="prose">
+      <p><b>No paying account.</b> When the card names no live paying account, the facts box has no “From” row. The form opens with “From” empty, as “Pay off card” does today (C12).</p>
+      <p><b>Hidden amounts.</b> The prompt follows the hidden amounts mode (<code>useHiddenMoney</code>, <code>AmountText</code>). Every figure uses the hidden formatter (C11).</p>
+      <p><b>The ask.</b> The gate shows it when the setting is unanswered and a live credit card with a charge day exists. For a new user, that is the first time that the tabs are on screen after the user saves the first card. For a user who already has cards, that is the first open after the update (C8).</p>
+      <p><b>Preferences.</b> The phone screen Profile › Preferences gets a new group, “Credit cards”, after “Period”. The group is always shown (C9). The switch is on only when the value is <code>true</code>. Thus, an unanswered setting shows as off. A change writes the setting at once.</p>
+    </div>
+
+    <figure class="shot rv">
+      <div class="phones">
+        <div class="phone-col">
+          <span class="tag">Profile › Preferences</span>
+          <div class="ph short" role="img" aria-label="Illustration of the Preferences screen. Groups Appearance and language, Period, the new group Credit cards with the switch Ask to settle the cards, on, and its hint and note, then Currency and time zone.">
+            <div class="prefs">
+              <span class="back"><svg class="ic" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="m15 18-6-6 6-6"/></svg>Profile</span>
+              <h5>Preferences</h5>
+              <div class="grp"><span class="gh">Appearance and language</span>
+                <div class="pcard"><div class="li"><div class="t">Theme</div><span class="vv">System <svg class="ic" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></span></div>
+                <div class="li"><div class="t">Language</div><span class="vv">English <svg class="ic" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></span></div></div></div>
+              <div class="grp"><span class="gh">Period</span>
+                <div class="pcard"><div class="li"><div class="t">Period type</div><span class="vv">Calendar month <svg class="ic" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></span></div></div></div>
+              <div class="grp new"><span class="gh">Credit cards</span>
+                <div class="pcard"><div class="li"><div class="t">Ask to settle the cards<span>On the charge day, when you open the app.</span></div><span class="tg on"></span></div></div>
+                <p class="note">With “Not now”, Saldo asks again for two more days, then stops. It applies to every card.</p></div>
+              <div class="grp"><span class="gh">Currency and time zone</span>
+                <div class="pcard"><div class="li"><div class="t">Currency</div><span class="vv">EUR <svg class="ic" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></span></div></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="phone-col">
+          <span class="tag">Toasts</span>
+          <div class="toasts" style="padding:8px 0;background:none">
+            <div class="toast-row"><span class="tag">“Not now” · day 0</span><span class="toast">Saldo asks again tomorrow.</span></div>
+            <div class="toast-row"><span class="tag">“Not now” · day 1</span><span class="toast">Saldo asks once more tomorrow.</span></div>
+            <div class="toast-row"><span class="tag">“Not now” · day 2</span><span class="toast">Saldo won’t ask again about this statement.</span></div>
+            <div class="toast-row"><span class="tag">Ask · “No, thanks”</span><span class="toast">You can turn it on in Preferences.</span></div>
+          </div>
+        </div>
+      </div>
+      <figcaption><b>Figure 5.</b> Left: the new group “Credit cards” (outlined) in Preferences, with the switch on. Right: the four toasts. A tap on the overlay and the back gesture show the same toast as the button next to them.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 05 ────────────────────────────────────────────────────────────────────── -->
+<section class="ch" id="rule" aria-labelledby="h-rule">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">05</span>
+      <h2 id="h-rule">The rule</h2>
+      <p class="lead">Two pure functions in <code>@saldo/core</code> hold the rule. They get <code>today</code> as an argument, so the tests control the date.</p>
+    </div>
+    <div class="prose">
+      <p>The functions use the rules that exist: <code>creditStatementDue</code>, <code>creditCardDue</code>, <code>accountBalances</code> and <code>paymentAccountCandidates</code>. They do not copy the logic of these functions.</p>
+    </div>
+  </div>
+  <div class="visual">
+    <div class="code rv"><pre><code>export const CARD_SETTLE_PROMPT_DAYS = 3;
+
+export interface CardSettlePrompt {
+  accountId: string;
+  key: string;                // `${accountId}:${closeDate}`, the key of the «asked» map
+  closeDate: LocalDate;
+  chargeDate: LocalDate;
+  day: number;                // 0 on the charge day, then 1 and 2
+  amount: MinorUnits;         // the statement still due (creditStatementDue.due)
+  balanceAmount: MinorUnits;  // all the card owes today (creditCardDue of today's balance)
+  // the live paying account and its balance at the end of the last day of the window;
+  // null when the card names none
+  payment: { accountId: string; balance: MinorUnits } | null;
+}
+
+export function cardSettlePrompts(
+  accounts, txs, today, asked: Readonly&lt;Record&lt;string, LocalDate&gt;&gt;,
+): CardSettlePrompt[];
+
+export function needsCardSettleChoice(
+  settings: Pick&lt;Settings, 'cardSettlePrompt'&gt;, accounts,
+): boolean;</code></pre></div>
+    <div class="prose">
+      <p><b><code>cardSettlePrompts</code></b> gives one prompt for each card that meets all these conditions:</p>
+      <ol class="steps">
+        <li>The card is a live credit card (not archived), with a close day and a charge day.</li>
+        <li>The statement of the last close still has an amount due (<code>due &gt; 0</code>).</li>
+        <li>Today is the charge date or one of the two days after it: <code>day</code> is 0, 1 or 2.</li>
+        <li>The «asked» map does not hold today for the key of the card.</li>
+      </ol>
+      <p>The list follows <code>sortOrder</code>. The <code>txs</code> argument holds the rows up to <code>today + SETTLEMENT_LOOKAHEAD_DAYS</code>, as in <code>CardRemindersGate</code>.</p>
+      <p><b><code>payment</code></b> is the live paying account of the card, with its balance at the end of the last day of the window (C13). That day is the later of today and the charge day + 2. Thus, the balance contains the rows that are already scheduled up to that day. It does not contain the charge of the bank, because the app never writes it.</p>
+      <div class="callout"><span class="meta">Example</span><p>Conto corrente holds €1,208.40. A part-payment of €200.00 to the card is scheduled for day 2. The amount due is €212.30. The balance at the end of day 2 is €1,008.40. Thus, the “From” row says “€796.10 left after the charge”, not €996.10.</p></div>
+      <p><code>payment</code> is <code>null</code> when the card names no paying account, or when that account is archived or missing.</p>
+      <p><b><code>needsCardSettleChoice</code></b> is <code>true</code> when the setting is <code>null</code> or absent and a live credit card with a charge day exists. In all other cases, it is <code>false</code>.</p>
+    </div>
+    <figure class="rv">
+      <svg viewBox="0 0 1040 400" role="img" aria-labelledby="f6t">
+        <title id="f6t">Timeline of one statement. 28 November: the statement closes. 14 December, day minus 1: no prompt. 15 December, day 0: 09:00 notification and the first prompt. 16 December, day 1: a prompt if not asked today. 17 December, day 2: the last prompt. 18 December, day 3: never.</title>
+        <rect class="bx-ok" x="368" y="18" width="506" height="330" rx="20"/>
+        <text x="621" y="378" text-anchor="middle" font-size="16" class="tok b">The window: CARD_SETTLE_PROMPT_DAYS = 3</text>
+        <line class="ln" x1="20" y1="150" x2="1026" y2="150" marker-end="url(#ah)"/>
+        <g font-size="15" text-anchor="middle">
+          <text x="85" y="62" class="b" font-size="17">28 Nov</text><text x="85" y="88" class="tm">close day</text>
+          <circle class="bx-ink" cx="85" cy="150" r="9"/>
+          <text x="170" y="156" class="tm" font-size="20">…</text>
+          <text x="255" y="62" class="b" font-size="17">14 Dec</text><text x="255" y="88" class="tm">day −1</text>
+          <circle class="bx" cx="255" cy="150" r="9"/>
+          <text x="450" y="62" class="b" font-size="17">15 Dec</text><text x="450" y="88" class="tok b">day 0 · charge</text>
+          <circle class="bx-ink" cx="450" cy="150" r="11"/>
+          <text x="620" y="62" class="b" font-size="17">16 Dec</text><text x="620" y="88" class="tok b">day 1</text>
+          <circle class="bx-ink" cx="620" cy="150" r="9"/>
+          <text x="790" y="62" class="b" font-size="17">17 Dec</text><text x="790" y="88" class="tok b">day 2</text>
+          <circle class="bx-ink" cx="790" cy="150" r="9"/>
+          <text x="955" y="62" class="b" font-size="17">18 Dec</text><text x="955" y="88" class="tm">day 3</text>
+          <circle class="bx" cx="955" cy="150" r="9"/>
+
+          <rect class="bx" x="10" y="190" width="150" height="96" rx="14"/>
+          <text x="85" y="222" class="b">Statement</text><text x="85" y="246">closes</text><text x="85" y="270" class="tm">€412.30</text>
+          <rect class="bx" x="180" y="190" width="150" height="96" rx="14"/>
+          <text x="255" y="222" class="b">No prompt</text><text x="255" y="246" class="tm">before the</text><text x="255" y="270" class="tm">charge day</text>
+          <rect class="bx" x="375" y="190" width="150" height="140" rx="14"/>
+          <text x="450" y="222" class="b">09:00</text><text x="450" y="246">notification</text><text x="450" y="276" class="b">Prompt</text><text x="450" y="300" class="tm">at the first</text><text x="450" y="320" class="tm">open</text>
+          <rect class="bx" x="545" y="190" width="150" height="140" rx="14"/>
+          <text x="620" y="222" class="b">Prompt</text><text x="620" y="246" class="tm">if asked[key]</text><text x="620" y="270" class="tm">is not today</text>
+          <rect class="bx" x="715" y="190" width="150" height="140" rx="14"/>
+          <text x="790" y="222" class="b">Last prompt</text><text x="790" y="246" class="tm">if asked[key]</text><text x="790" y="270" class="tm">is not today</text>
+          <rect class="bx-bad" x="880" y="190" width="150" height="96" rx="14"/>
+          <text x="955" y="222" class="b tbad">Never</text><text x="955" y="246" class="tm">day 3</text><text x="955" y="270" class="tm">and later</text>
+        </g>
+      </svg>
+      <figcaption><b>Figure 6.</b> One statement of the sample card. The prompt shows at most once a day, on day 0, 1 and 2. A recorded payment makes the amount due 0 and stops it at once, on any day.</figcaption>
+    </figure>
+    <div class="prose">
+      <p><b>The «asked» map.</b> The phone keeps it in the kv table, under the key <code>cardSettleAsked</code> (C4). It maps the key of a prompt to the last day that the prompt showed. A new close date makes a new key, so each statement gets its own three days. The phone removes the entries older than 62 days when it writes the map.</p>
+    </div>
+    <div class="code rv"><pre><code>// The prompt showed on 15 Dec.
+// No prompt again on 15 Dec. A prompt on 16 Dec.
+{ "visa:2026-11-28": "2026-12-15" }</code></pre></div>
+    <div class="prose">
+      <h3>Limit</h3>
+      <p>The rule builds on <code>creditStatementDue</code>. That function looks at the statement that holds today. When the next close day falls inside the window, a new statement starts, and the window gets shorter:</p>
+    </div>
+    <div class="tablewrap rv">
+      <table class="stack" style="--cols: 1fr 1fr">
+        <thead><tr><th scope="col">Close day</th><th scope="col">Example</th><th scope="col">Prompts</th></tr></thead>
+        <tbody>
+          <tr><td>Close = charge</td><td>close 15, charge 15</td><td>None</td></tr>
+          <tr><td>Close = charge + 1</td><td>close 16, charge 15</td><td>Day 0 only</td></tr>
+          <tr><td>Close = charge + 2</td><td>close 17, charge 15</td><td>Day 0 and day 1</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="prose">
+      <p>A typical card closes on the 28th and is charged on the 15th. It is not affected. The tests pin this behaviour, so a change to it is a decision, not an accident.</p>
+      <p><b>Tests.</b> Write these unit tests first, in <code>packages/core</code> (vitest). The sample card closes on the 28th and is charged on the 15th, from Conto corrente. Its statement is €412.30.</p>
+    </div>
+    <div class="tablewrap rv">
+      <table class="stack" style="--cols: 1fr 1fr">
+        <thead><tr><th scope="col">Case</th><th scope="col">Input</th><th scope="col">Expected result</th></tr></thead>
+        <tbody>
+          <tr><td>Day −1</td><td>today 2026-12-14</td><td>No prompt</td></tr>
+          <tr><td>Day 0</td><td>today 2026-12-15</td><td>One prompt, <code>day</code> 0, <code>amount</code> €412.30</td></tr>
+          <tr><td>Day 1</td><td>today 2026-12-16</td><td>One prompt, <code>day</code> 1</td></tr>
+          <tr><td>Day 2</td><td>today 2026-12-17</td><td>One prompt, <code>day</code> 2</td></tr>
+          <tr><td>Day 3</td><td>today 2026-12-18</td><td>No prompt</td></tr>
+          <tr><td>Asked today</td><td>today 2026-12-15, asked 2026-12-15</td><td>No prompt</td></tr>
+          <tr><td>Asked yesterday</td><td>today 2026-12-16, asked 2026-12-15</td><td>One prompt, <code>day</code> 1</td></tr>
+          <tr><td>Paid</td><td>a transfer of €412.30 into the card after the close</td><td>No prompt</td></tr>
+          <tr><td>Paid in part</td><td>a transfer of €200.00 into the card after the close</td><td>One prompt, <code>amount</code> €212.30</td></tr>
+          <tr><td>Scheduled part-payment</td><td>today 2026-12-15, €200.00 from Conto corrente to the card dated 2026-12-17</td><td><code>amount</code> €212.30, <code>payment.balance</code> €1,008.40: “€796.10 left after the charge”</td></tr>
+          <tr><td>No charge day</td><td><code>creditChargeDay</code> null</td><td>No prompt</td></tr>
+          <tr><td>No close day</td><td><code>creditCloseDay</code> null</td><td>No prompt</td></tr>
+          <tr><td>Archived card</td><td><code>archivedAt</code> set</td><td>No prompt</td></tr>
+          <tr><td>Not a credit card</td><td>a checking account with the same days</td><td>No prompt</td></tr>
+          <tr><td>Paying account archived</td><td>Conto corrente archived</td><td>One prompt, <code>payment</code> null</td></tr>
+          <tr><td>Paying account missing</td><td>no <code>creditPaymentAccountId</code>, or an id that is not in the list</td><td>One prompt, <code>payment</code> null</td></tr>
+          <tr><td>Two months</td><td>close 2026-11-28, charge 2026-12-15</td><td><code>closeDate</code> 2026-11-28, <code>chargeDate</code> 2026-12-15, <code>day</code> 0 on 15 Dec</td></tr>
+          <tr><td>Two cards</td><td>two cards in the window, <code>sortOrder</code> 2 and 1</td><td>Two prompts, in <code>sortOrder</code></td></tr>
+          <tr><td>Limit: close = charge</td><td>close day 15, charge day 15; today 15, 16 and 17 Dec</td><td>No prompt</td></tr>
+          <tr><td>Limit: close = charge + 1</td><td>close day 16, charge day 15</td><td>A prompt on 15 Dec (day 0) only</td></tr>
+          <tr><td>Limit: close = charge + 2</td><td>close day 17, charge day 15</td><td>Prompts on 15 and 16 Dec (day 0 and day 1)</td></tr>
+          <tr><td>Choice: unanswered</td><td><code>null</code> or absent, a live card with a charge day</td><td><code>needsCardSettleChoice</code> true</td></tr>
+          <tr><td>Choice: answered</td><td><code>true</code> or <code>false</code></td><td>false</td></tr>
+          <tr><td>Choice: no card</td><td><code>null</code>, no live card with a charge day, or an archived card only</td><td>false</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout"><span class="meta">Note</span><p>A charge day is 1–28 (§4.1), so the charge day itself never needs a clamp. The test of two months makes sure that a close in November and a charge in December give the correct days.</p></div>
+  </div>
+</section>
+
+<!-- 06 ────────────────────────────────────────────────────────────────────── -->
+<section class="ch" id="data" aria-labelledby="h-data">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">06</span>
+      <h2 id="h-data">Data and strings</h2>
+      <p class="lead">One new synced field, one phone column, one device-local key and 26 new strings.</p>
+    </div>
+  </div>
+  <div class="visual">
+    <div class="tablewrap rv">
+      <table class="stack" style="--cols: auto 1fr">
+        <thead><tr><th scope="col">Item</th><th scope="col">Synced</th><th scope="col">Where and rules</th></tr></thead>
+        <tbody>
+          <tr><td><code>Settings.cardSettlePrompt</code></td><td>Yes</td><td><code>packages/core/src/entities.ts</code>. <code>boolean | null</code>, optional in the schema, so rows written before it parse. <code>null</code> or absent: not asked yet. The prompt runs only when <code>true</code> (C7).</td></tr>
+          <tr><td><code>card_settle_prompt</code></td><td>Yes</td><td>Phone table <code>settings</code>, with a new migration in <code>apps/mobile/drizzle</code>. Integer in boolean mode, nullable. The settings repository and the sync map it both ways.</td></tr>
+          <tr><td><code>cardSettleAsked</code></td><td>No</td><td>Phone table <code>kv</code>. A JSON map from the key of a prompt to a <code>LocalDate</code> (section 05). Entries older than 62 days go on each write (C4).</td></tr>
+          <tr><td>Web</td><td>Yes</td><td>The settings row in <code>sync_rows.data</code> (JSON), so the server needs no migration. The server stores the field, because it is part of the settings row. The web has no prompt and no switch. <code>saveSetting</code> does not take the field (C10).</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="prose">
+      <p>Each phone keeps its own «asked» map. Thus, two phones of the same user can each show the prompt on the same day.</p>
+      <p><b>Tests.</b> Add one test on the real SQLite of <code>apps/mobile/src/db/testing.ts</code>. <code>cardSettlePrompt: true</code> reads back <code>true</code>. A row written without the field reads back <code>null</code>.</p>
+      <div class="callout caution"><span class="meta">Caution</span><p>The new migration reaches the app through <code>babel-plugin-inline-import</code>. Before a manual run, restart Metro with <code>--clear</code> and delete the simulator's <code>saldo.db</code> (AGENTS.md «Commands»).</p></div>
+      <p><b>Strings.</b> Add the keys below to <code>it.ts</code> and <code>en.ts</code> with this exact text. The other locales (fr, de, sv, es, pt) translate the <code>en</code> text. Keep every <code>{{variable}}</code>.</p>
+    </div>
+    <div class="tablewrap rv">
+      <table class="stack" style="--cols: 1fr 1fr">
+        <thead><tr><th scope="col">Key</th><th scope="col">it</th><th scope="col">en</th></tr></thead>
+        <tbody>
+          <tr><td><code>accounts.settlePromptTitle</code></td><td>Saldare la carta {{name}}?</td><td>Settle the {{name}} card?</td></tr>
+          <tr><td><code>accounts.settlePromptToday</code></td><td>Addebito oggi · estratto conto di {{month}}</td><td>Charged today · {{month}} statement</td></tr>
+          <tr><td><code>accounts.settlePromptYesterday</code></td><td>Addebitata ieri · estratto conto di {{month}}</td><td>Charged yesterday · {{month}} statement</td></tr>
+          <tr><td><code>accounts.settlePromptOnDate</code></td><td>Addebitata il {{date}} · estratto conto di {{month}}</td><td>Charged on {{date}} · {{month}} statement</td></tr>
+          <tr><td><code>accounts.settlePromptFrom</code></td><td>Da</td><td>From</td></tr>
+          <tr><td><code>accounts.settlePromptAfter</code></td><td>Dopo l’addebito restano {{after}}</td><td>{{after}} left after the charge</td></tr>
+          <tr><td><code>accounts.settlePromptShort</code></td><td>Ha {{balance}}: mancano {{missing}}</td><td>Holds {{balance}}: {{missing}} short</td></tr>
+          <tr><td><code>accounts.settlePromptWholeCard</code></td><td>Tutta la carta</td><td>Whole card</td></tr>
+          <tr><td><code>accounts.settlePromptWholeNote</code></td><td>Nel modulo scegli quale importo</td><td>Pick the amount in the form</td></tr>
+          <tr><td><code>accounts.settlePromptConfirm</code></td><td>Registra il saldo</td><td>Record the payment</td></tr>
+          <tr><td><code>accounts.settlePromptLater</code></td><td>Non ora</td><td>Not now</td></tr>
+          <tr><td><code>accounts.settlePromptFoot0</code></td><td>Se rispondi «Non ora», Saldo te lo richiede domani.</td><td>If you answer “Not now”, Saldo asks again tomorrow.</td></tr>
+          <tr><td><code>accounts.settlePromptFoot1</code></td><td>Se rispondi «Non ora», Saldo te lo richiede domani per l’ultima volta.</td><td>If you answer “Not now”, Saldo asks once more tomorrow.</td></tr>
+          <tr><td><code>accounts.settlePromptFoot2</code></td><td>È l’ultima volta: poi Saldo non lo chiede più per questo estratto conto.</td><td>This is the last time Saldo asks about this statement.</td></tr>
+          <tr><td><code>accounts.settlePromptLaterToast0</code></td><td>Saldo te lo richiede domani.</td><td>Saldo asks again tomorrow.</td></tr>
+          <tr><td><code>accounts.settlePromptLaterToast1</code></td><td>Saldo te lo richiede domani, per l’ultima volta.</td><td>Saldo asks once more tomorrow.</td></tr>
+          <tr><td><code>accounts.settlePromptLaterToast2</code></td><td>Saldo non lo chiede più per questo estratto conto.</td><td>Saldo won’t ask again about this statement.</td></tr>
+          <tr><td><code>accounts.settleAskTitle</code></td><td>Chiedere di saldare le carte?</td><td>Ask to settle your cards?</td></tr>
+          <tr><td><code>accounts.settleAskBody</code></td><td>Il giorno dell’addebito, quando apri l’app, Saldo chiede se registrare il saldo della carta. Con «Non ora» lo richiede per altri due giorni, poi smette. Vale per tutte le carte e si cambia in Preferenze.</td><td>On the charge day, when you open the app, Saldo asks whether to record the card payment. With “Not now” it asks again for two more days, then stops. It applies to every card, and you can change it in Preferences.</td></tr>
+          <tr><td><code>accounts.settleAskYes</code></td><td>Sì, chiedimelo</td><td>Yes, ask me</td></tr>
+          <tr><td><code>accounts.settleAskNo</code></td><td>No, grazie</td><td>No, thanks</td></tr>
+          <tr><td><code>accounts.settleAskOffToast</code></td><td>Si attiva in Preferenze.</td><td>You can turn it on in Preferences.</td></tr>
+          <tr><td><code>profile.cardsSection</code></td><td>Carte di credito</td><td>Credit cards</td></tr>
+          <tr><td><code>profile.settlePrompt</code></td><td>Chiedi di saldare le carte</td><td>Ask to settle the cards</td></tr>
+          <tr><td><code>profile.settlePromptHint</code></td><td>Il giorno dell’addebito, quando apri l’app.</td><td>On the charge day, when you open the app.</td></tr>
+          <tr><td><code>profile.settlePromptNote</code></td><td>Con «Non ora» Saldo lo richiede per altri due giorni, poi smette. Vale per tutte le carte.</td><td>With “Not now”, Saldo asks again for two more days, then stops. It applies to every card.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- 07 ────────────────────────────────────────────────────────────────────── -->
+<section class="ch" id="decisions" aria-labelledby="h-decisions">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">07</span>
+      <h2 id="h-decisions">Decisions</h2>
+      <p class="lead">The user confirmed U1–U5 on 2026-12-10. Claude took C1–C13 to fill the gaps. The user has not confirmed them.</p>
+    </div>
+    <div class="prose">
+      <p>C2, C5, C6, C11 and C13 changed on 2026-12-11, after the code review.</p>
+      <p>The user chose the variant «Estratto» from <code class="path">docs/superpowers/mockups/2026-12-10-card-settle-prompt-variants.html</code>. The two other variants were «Domanda» (only the question) and «Fila» (all the cards of the day in one list).</p>
+    </div>
+  </div>
+  <div class="visual">
+    <div class="tablewrap rv">
+      <table class="stack" style="--cols: 2fr 1fr">
+        <thead><tr><th scope="col">Id</th><th scope="col">Decision</th><th scope="col">Status</th></tr></thead>
+        <tbody>
+          <tr><td>U1</td><td>One global setting, in Settings (synced). Not one setting for each card.</td><td>Confirmed by the user</td></tr>
+          <tr><td>U2</td><td>The 09:00 charge-day notification (<code>creditChargeReminders</code>) stays. A tap on it opens the new prompt.</td><td>Confirmed by the user</td></tr>
+          <tr><td>U3</td><td>“Record the payment” opens the “Pay off card” form: <code>/transaction/new</code> with <code>settlementParams(creditSettlementDraft(…))</code>. The app writes nothing until the user saves.</td><td>Confirmed by the user</td></tr>
+          <tr><td>U4</td><td>“Not now”: the app asks again once a day, three days in a row, then stops.</td><td>Confirmed by the user</td></tr>
+          <tr><td>U5</td><td>Variant «Estratto»: icon, title and subtitle, the big amount, a facts box, “Record the payment” (ink button), “Not now”, and a footnote that changes by day.</td><td>Confirmed by the user</td></tr>
+          <tr><td>C1</td><td>The window is the charge day and the two days after it, at most once a day, only while an amount is due. Never on day 3 or later. A recorded payment stops it at once.</td><td>Not confirmed by the user</td></tr>
+          <tr><td>C2</td><td>The trigger is the first time on a day in the window that a tab stays on screen for 600 ms, with no period recap and no first-run intro. The wait starts again each time the app comes back to the foreground, so no sheet opens over the lock screen. Never over a pushed screen.</td><td>Not confirmed by the user</td></tr>
+          <tr><td>C3</td><td>Asked means shown. All four ways to close the sheet mark the day. The overlay tap and the back gesture are “Not now”.</td><td>Not confirmed by the user</td></tr>
+          <tr><td>C4</td><td>The «asked» state is device-local, in kv key <code>cardSettleAsked</code>, never synced. Entries older than 62 days go on write.</td><td>Not confirmed by the user</td></tr>
+          <tr><td>C5</td><td>A notification tap shows the prompt of that card, also when it already showed today, if the setting is on and the card is in its window with an amount due. If a pushed screen is open, the app first goes back to the tabs. If a form is open, the tap opens the card detail. Else, the card detail.</td><td>Not confirmed by the user</td></tr>
+          <tr><td>C6</td><td>Several cards on one day: one prompt for each card, in <code>sortOrder</code>. After “Record the payment”, the next prompt waits until a tab is on screen. When another prompt follows in the same run, “Not now” shows no toast: only the last card shows its toast.</td><td>Not confirmed by the user</td></tr>
+          <tr><td>C7</td><td>The setting is <code>Settings.cardSettlePrompt: boolean | null</code>, optional. <code>null</code> or absent: not asked yet. The prompt runs only when <code>true</code>.</td><td>Not confirmed by the user</td></tr>
+          <tr><td>C8</td><td>The ask: when the setting is unanswered and a live card with a charge day exists, a confirm sheet asks one time. “No, thanks”, the overlay and back set <code>false</code> with a toast. The ask comes before a prompt.</td><td>Not confirmed by the user</td></tr>
+          <tr><td>C9</td><td>Preferences on the phone: a new group “Credit cards” with one switch. Always shown.</td><td>Not confirmed by the user</td></tr>
+          <tr><td>C10</td><td>Web: no prompt and no switch. The server stores the field. <code>saveSetting</code> does not take it.</td><td>Not confirmed by the user</td></tr>
+          <tr><td>C11</td><td>The figures of the prompt follow the hidden amounts mode (<code>useHiddenMoney</code>, <code>AmountText</code>).</td><td>Not confirmed by the user</td></tr>
+          <tr><td>C12</td><td>A card without a paying account: no “From” row. The form opens with “From” empty.</td><td>Not confirmed by the user</td></tr>
+          <tr><td>C13</td><td>The balance of the paying account is its balance at the end of the last day of the window: the later of today and the charge day + 2. Rows that are already scheduled count. It does not contain the charge of the bank. Example: a part-payment of €200.00 scheduled for day 2 gives “€796.10 left”, not €996.10.</td><td>Not confirmed by the user</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- 08 ────────────────────────────────────────────────────────────────────── -->
+<section class="ch" id="scope" aria-labelledby="h-scope">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">08</span>
+      <h2 id="h-scope">Out of scope</h2>
+      <p class="lead">This change does not include these items. A later spec can add them.</p>
+    </div>
+  </div>
+  <div class="visual">
+    <div class="tablewrap rv">
+      <table class="stack" style="--cols: 1fr">
+        <thead><tr><th scope="col">Item</th><th scope="col">Why</th></tr></thead>
+        <tbody>
+          <tr><td>Web prompt and switch</td><td>The notification is phone-only. The web stores the field and shows nothing (C10).</td></tr>
+          <tr><td>A setting for each card</td><td>The user chose one global setting (U1).</td></tr>
+          <tr><td>Any automatic write</td><td>The card is never charged automatically. The prompt only opens the form (U3).</td></tr>
+          <tr><td>The 09:00 reminder rule</td><td>The time, the text, the cards and the scheduling of <code>creditChargeReminders</code> do not change (U2). Only the target of the tap changes.</td></tr>
+          <tr><td>Maestro flow</td><td>No new phone end-to-end flow. The core unit tests and the SQLite test cover the rule and the column.</td></tr>
+          <tr><td>A toast after “Yes, ask me”</td><td>The decisions define no string for it. The ask sheet closes with no toast.</td></tr>
+          <tr><td>A second ask</td><td>After “No, thanks”, the app does not ask again. The user turns it on in Preferences.</td></tr>
+          <tr><td>Actions on the notification</td><td>The notification gets no buttons. The prompt shows only inside the app.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- 09 ────────────────────────────────────────────────────────────────────── -->
+<section class="ch" id="poc" aria-labelledby="h-poc">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">09</span>
+      <h2 id="h-poc">POC spec changes</h2>
+      <p class="lead">Change <code class="path">docs/superpowers/specs/2026-09-10-saldo-poc-spec.md</code> in the same pull request. Each change points to this spec.</p>
+    </div>
+  </div>
+  <div class="visual">
+    <div class="tablewrap rv">
+      <table class="stack" style="--cols: 1fr">
+        <thead><tr><th scope="col">Where</th><th scope="col">Change</th></tr></thead>
+        <tbody>
+          <tr><td>§4.1 Settings</td><td>Add the row <code>cardSettlePrompt</code>: <code>boolean | null</code>, optional. <code>null</code> or absent is «not asked yet». The prompt runs only when <code>true</code>.</td></tr>
+          <tr><td>§5.3 Credit card</td><td>After «Charge-day reminder», add the bullet «Settle prompt». Give the window of three days, the setting and a link to this spec.</td></tr>
+          <tr><td>§5.3 The tap</td><td>Change «Tapping it opens the card detail». With the setting on and the card in its window with an amount due, the tap opens the settle prompt. If a pushed screen is open, the app first goes back to the tabs. If a form is open, or in all other cases, it opens the card detail.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+</main>
+</div>
+
+<footer>Saldo · the card settle prompt on the phone · 2026-12-10</footer>
+
+<div class="sr" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>
+
+<script>
+(function () {
+  var reveals = Array.prototype.slice.call(document.querySelectorAll('.rv'));
+  var sections = Array.prototype.slice.call(document.querySelectorAll('section.ch'));
+  var links = {};
+  document.querySelectorAll('.toc a').forEach(function (a) { links[a.getAttribute('href').slice(1)] = a; });
+
+  function showAll() { reveals.forEach(function (el) { el.classList.add('now', 'in'); }); }
+
+  var ticking = false;
+  function onScroll() {
+    if (ticking) return; ticking = true;
+    requestAnimationFrame(function () {
+      ticking = false;
+      var line = innerHeight * 0.3, current = sections[0].id;
+      sections.forEach(function (s) { if (s.getBoundingClientRect().top <= line) current = s.id; });
+      Object.keys(links).forEach(function (id) {
+        if (id === current) links[id].setAttribute('aria-current', 'location'); else links[id].removeAttribute('aria-current');
+      });
+    });
+  }
+
+  // Reveal each figure once. Those on screen at load appear without motion.
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } });
+    }, { rootMargin: '0px 0px -8% 0px' });
+    reveals.forEach(function (el) {
+      if (el.getBoundingClientRect().top < innerHeight) el.classList.add('now', 'in');
+      else io.observe(el);
+    });
+  } else { showAll(); }
+
+  addEventListener('scroll', onScroll, { passive: true });
+  addEventListener('resize', onScroll);
+
+  onScroll();
+})();
+</script>
+</body>
+</html>

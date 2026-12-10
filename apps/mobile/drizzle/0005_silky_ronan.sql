@@ -1,0 +1,1 @@
+ALTER TABLE `settings` ADD `card_settle_prompt` integer;

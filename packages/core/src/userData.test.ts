@@ -38,6 +38,12 @@ describe('readSettings', () => {
     });
   });
 
+  it('keeps cardSettlePrompt (regression: the lenient schema dropped it, so a web write wiped the phone’s choice)', () => {
+    expect(readSettings({ ...settings, cardSettlePrompt: true }).cardSettlePrompt).toBe(true);
+    expect(readSettings({ ...settings, cardSettlePrompt: false }).cardSettlePrompt).toBe(false);
+    expect(readSettings({ ...settings, cardSettlePrompt: 'yes' }).cardSettlePrompt).toBeNull();
+  });
+
   it('never throws, even on something that is not a row at all', () => {
     for (const junk of [null, 'settings', 7, [], undefined]) {
       const read = readSettings(junk);

@@ -36,6 +36,8 @@ export const settings = sqliteTable(
     onboardingCompletedAt: text('onboarding_completed_at'),
     /** §4.1, D37. Null until onboarding or the boot backfill fills it. */
     timeZone: text('time_zone'),
+    /** The card settle prompt (§4.1, spec 2026-12-10-card-settle-prompt). Null until the user answers. */
+    cardSettlePrompt: integer('card_settle_prompt', { mode: 'boolean' }),
   },
   (table) => [index('settings_pending').on(table.syncState).where(sql`sync_state = 1`)],
 );

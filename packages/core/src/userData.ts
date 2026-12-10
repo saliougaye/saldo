@@ -91,6 +91,7 @@ const lenientSettingsSchema = z.object({
   theme: shape.theme.catch(SETTINGS_DEFAULTS.theme),
   onboardingCompletedAt: shape.onboardingCompletedAt.catch(null),
   timeZone: shape.timeZone.catch(null),
+  cardSettlePrompt: shape.cardSettlePrompt.catch(null),
 });
 
 /**

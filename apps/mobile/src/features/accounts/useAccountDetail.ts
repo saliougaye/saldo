@@ -4,15 +4,13 @@ import {
   accountDetailView,
   type LocalDate,
   monthEndDates,
-  parseLocalDate,
   type Transaction,
   todayLocal,
 } from '@saldo/core';
-import { formatMonthYear } from '@saldo/i18n';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAppLocale } from '../../i18n/useAppLocale';
-import { type SettlementParams, settlementParams } from './settlement';
+import { type SettlementParams, settleDescriptionValues, settlementParams } from './settlement';
 import { useAccountsLedger } from './useAccountsData';
 
 /** The rows of «Ultime transazioni». */
@@ -54,10 +52,10 @@ export function useAccountDetail(id: string): AccountDetailData {
       ? null
       : settlementParams(
           draft,
-          t('accounts.settleDescription', {
-            card: detail.account.name,
-            month: formatMonthYear(parseLocalDate(draft.statementDate), locale),
-          }),
+          t(
+            'accounts.settleDescription',
+            settleDescriptionValues(detail.account.name, draft.statementDate, locale),
+          ),
         );
   const archivedAt = detail?.account.archivedAt ?? null;
   return {

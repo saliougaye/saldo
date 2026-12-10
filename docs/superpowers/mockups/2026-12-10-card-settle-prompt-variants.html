@@ -1,0 +1,775 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saldo carte — varianti</title>
+<!--
+  Proposta UI (2026-12-10): il saldo delle carte di credito chiesto in automatico.
+  Decisioni dell'utente:
+  1. Impostazione globale (Settings), non per carta.
+  2. La notifica delle 09:00 del giorno di addebito resta e rinforza: toccandola si apre questo dialog.
+  3. «Sì» apre il foglio della transazione già compilato (il flusso di «Salda carta», §6.10/§6.16).
+  4. Se l'utente rimanda, l'app lo richiede una volta al giorno per 3 giorni di fila, poi smette.
+  Le tre varianti cambiano quanto porta il dialog: solo la domanda, l'estratto conto con i dati per
+  decidere, oppure tutte le carte del giorno in una lista.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Tokens: packages/ui/src/tokens.ts (palettes, radii, fontSize, layout, motion). */
+:root{
+  --page:#050505;--bg:#0A0A0A;--surface:#121212;--raised:#1A1A1A;
+  --border:rgba(255,255,255,0.07);--border-strong:rgba(255,255,255,0.12);
+  --text:#EDEDED;--text-muted:#8C8C8C;--text-faint:#5C5C5C;
+  --accent:#C7C7C7;--positive:#5FBF7F;--on-accent:#0A0A0A;--bar-grey:#3A3A3A;--track:#1E1E1E;
+  --dialog-scrim:rgba(0,0,0,0.6);--shadow:rgba(0,0,0,0.5);
+  --r-icon:8px;--r-chip-s:9px;--r-input:10px;--r-toggle:11px;--r-button:12px;--r-card:14px;--r-sheet:14px;--r-dialog:16px;--r-pill:999px;
+  --fs-caption:11px;--fs-foot:13px;--fs-body:15px;--fs-head:17px;--fs-title:24px;--fs-amount-md:28px;--fs-amount-lg:32px;--fs-amount-xl:38px;
+  --fs-choice:13.5px;--fs-choice-note:12px;--fs-form-title:18px;
+  --pad-x:16px;--icon-box:32px;--hit:44px;--handle-w:36px;--handle-h:4px;
+  --toggle-w:38px;--toggle-h:22px;--toggle-knob:16px;--tabbar:78px;--sheet-top:44px;
+  --ease:cubic-bezier(0.32,0.72,0,1);
+  --ease-out:cubic-bezier(0.23,1,0.32,1);
+  --press-ms:120ms;--sheet-ms:280ms;--tall-ms:300ms;--fade-ms:200ms;--dialog-fade-ms:160ms;--toggle-ms:180ms;
+}
+[data-theme="light"]{
+  --page:#E9E9E7;--bg:#FFFFFF;--surface:#FAFAF9;--raised:#F1F1EF;
+  --border:rgba(0,0,0,0.08);--border-strong:rgba(0,0,0,0.18);
+  --text:#171717;--text-muted:#6E6E6E;--text-faint:#9A9A9A;
+  --accent:#4A4A46;--positive:#2E8A50;--on-accent:#FFFFFF;--bar-grey:#C9C9C6;--track:#EDEDEB;
+}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%}
+body{
+  background:var(--page);color:var(--text);
+  font-family:Geist,"Inter Tight",system-ui,-apple-system,sans-serif;font-size:var(--fs-body);
+  -webkit-font-smoothing:antialiased;
+}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:inherit}
+:focus-visible{outline:2px solid var(--text);outline-offset:2px;border-radius:6px}
+.num{font-variant-numeric:tabular-nums}
+
+/* ───────── stage: phone + scene controls ───────── */
+.stage{
+  min-height:100vh;display:grid;grid-template-columns:auto 280px;gap:48px;
+  justify-content:center;align-items:center;padding:72px 24px 40px;
+}
+@media (max-width:760px){
+  .stage{grid-template-columns:minmax(0,1fr);gap:24px;padding:64px 16px 32px;justify-items:center}
+}
+
+.phone{
+  position:relative;width:min(390px,calc(100vw - 32px));height:min(844px,calc(100vh - 112px));min-height:640px;
+  border-radius:44px;background:var(--bg);overflow:hidden;
+  box-shadow:0 0 0 10px #000,0 0 0 11px rgba(255,255,255,0.08),0 30px 80px rgba(0,0,0,0.45);
+  isolation:isolate;
+}
+[data-theme="light"] .phone{box-shadow:0 0 0 10px #111,0 0 0 11px rgba(0,0,0,0.2),0 30px 80px rgba(0,0,0,0.18)}
+@media (max-width:420px){.phone{border-radius:28px;min-height:600px}}
+
+.sb{position:absolute;inset:0 0 auto 0;height:50px;display:flex;align-items:center;justify-content:space-between;padding:0 28px 0 34px;font-size:15px;font-weight:600;z-index:30;pointer-events:none}
+.sb-i{position:absolute;left:50%;top:11px;translate:-50% 0;width:120px;height:34px;border-radius:20px;background:#000}
+.sb-r{display:flex;gap:6px;align-items:center}
+
+.screen{position:absolute;inset:0;padding-top:50px;display:flex;flex-direction:column}
+.scroll{flex:1;overflow:hidden;padding:8px var(--pad-x) 0;display:flex;flex-direction:column;gap:14px}
+
+/* ───────── app primitives (mirror apps/mobile/src/components) ───────── */
+.ico{width:var(--s,18px);height:var(--s,18px);flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mib{width:var(--icon-box);height:var(--icon-box);border-radius:var(--r-icon);display:grid;place-items:center;flex:none;
+  background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c)}
+.mib .ico{--s:17px}
+.ml{font-size:var(--fs-foot);color:var(--text-muted)}
+.mf{font-size:var(--fs-foot);color:var(--text-muted)}
+.amt{font-variant-numeric:tabular-nums;letter-spacing:-0.02em}
+
+.pill{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:var(--r-pill);box-shadow:inset 0 0 0 1px var(--border-strong);font-size:13.5px;font-weight:500;width:max-content}
+.hd{display:flex;align-items:center;justify-content:space-between}
+.hd h1{font-size:var(--fs-title);font-weight:600;letter-spacing:-0.03em}
+.fig{padding:16px;border-radius:var(--r-card);background:var(--surface);box-shadow:inset 0 0 0 1px var(--border);display:flex;flex-direction:column;gap:8px}
+.fig .v{font-size:var(--fs-amount-lg);font-weight:600;letter-spacing:-0.03em}
+.bar{height:4px;border-radius:2px;background:var(--track);overflow:hidden}
+.bar i{display:block;height:100%;width:62%;background:var(--bar-grey)}
+.rows{display:flex;flex-direction:column}
+.row{display:flex;align-items:center;gap:12px;min-height:56px}
+.row .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.row .t b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .t span{font-size:var(--fs-foot);color:var(--text-muted)}
+.sec{font-size:var(--fs-foot);font-weight:500;color:var(--text-muted);padding-top:4px}
+
+.tb{height:var(--tabbar);display:flex;justify-content:space-around;padding:8px 8px 26px;background:var(--bg);box-shadow:0 -1px 0 var(--border)}
+.tb span{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:var(--text-faint);width:64px}
+.tb span.on{color:var(--text)}
+.tb .ico{--s:22px}
+
+.btn{display:grid;place-items:center;width:100%;min-height:48px;border-radius:var(--r-button);font-size:var(--fs-head);font-weight:500;letter-spacing:-0.01em;
+  transition:transform var(--press-ms) var(--ease-out),opacity var(--press-ms) ease}
+.btn:active{transform:scale(0.97)}
+.btn.primary{background:var(--text);color:var(--on-accent)}
+.btn.secondary{box-shadow:inset 0 0 0 1px var(--border-strong)}
+.chipbtn{height:30px;padding:0 12px;border-radius:var(--r-chip-s);font-size:var(--fs-foot);font-weight:500;background:var(--text);color:var(--on-accent);
+  transition:transform var(--press-ms) var(--ease-out)}
+.chipbtn:active{transform:scale(0.96)}
+
+/* ───────── overlay: scrim + bottom sheet (ConfirmDialog, redesign 2.4) ───────── */
+.layer{position:absolute;inset:0;z-index:20;pointer-events:none}
+.scrim{position:absolute;inset:0;background:var(--dialog-scrim);opacity:0;transition:opacity var(--dialog-fade-ms) ease}
+.layer.open{pointer-events:auto}
+.layer.open .scrim{opacity:1}
+.sheet{
+  position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;gap:10px;
+  padding:8px var(--pad-x) 34px;border-radius:var(--r-dialog) var(--r-dialog) 0 0;background:var(--surface);
+  transform:translateY(100%);transition:transform var(--sheet-ms) var(--ease);will-change:transform;
+}
+.layer.open .sheet.in{transform:translateY(0)}
+.sheet.out{transform:translateY(100%);transition-duration:200ms;transition-timing-function:var(--ease-out)}
+.handle{align-self:center;width:var(--handle-w);height:var(--handle-h);border-radius:var(--r-pill);background:var(--border-strong);margin-bottom:8px}
+.sheet:focus,.tall:focus{outline:none}
+.static *,.static *::before,.static *::after{transition:none !important}
+.sheet h2{font-size:var(--fs-head);font-weight:600;letter-spacing:-0.01em}
+.sheet .body{font-size:var(--fs-foot);color:var(--text-muted);line-height:1.45}
+.sheet .acts{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.sheet .foot{font-size:var(--fs-choice-note);color:var(--text-faint);text-align:center;margin-top:2px;line-height:1.4}
+
+/* variant: statement */
+.st-head{display:flex;align-items:center;gap:10px}
+.st-head .t{flex:1;display:flex;flex-direction:column;gap:1px}
+.st-head .t b{font-weight:600;font-size:var(--fs-head);letter-spacing:-0.01em}
+.st-head .t span{font-size:var(--fs-foot);color:var(--text-muted)}
+.st-amt{font-size:var(--fs-amount-xl);font-weight:600;letter-spacing:-0.03em;line-height:1.05;margin-top:6px}
+.st-amt small{font-size:0.5em;letter-spacing:-0.01em;font-weight:500;color:var(--text-muted);margin-left:2px}
+.facts{display:flex;flex-direction:column;border-radius:var(--r-card);background:var(--raised);padding:2px 14px;margin-top:4px}
+.fact{display:flex;align-items:baseline;gap:12px;min-height:44px;padding:11px 0}
+.fact + .fact{box-shadow:0 -1px 0 var(--border)}
+.fact .k{font-size:var(--fs-foot);color:var(--text-muted);width:84px;flex:none}
+.fact .v{flex:1;display:flex;flex-direction:column;gap:2px}
+.fact .v b{font-weight:500}
+.fact .v span{font-size:var(--fs-choice-note);color:var(--text-muted)}
+.fact .v span.warn{color:var(--text)}
+
+/* variant: queue */
+.q{display:flex;flex-direction:column;margin-top:4px}
+.q .row + .row{box-shadow:0 -1px 0 var(--border)}
+.q .done{display:inline-flex;align-items:center;gap:4px;font-size:var(--fs-foot);font-weight:500;color:var(--positive)}
+.q .done .ico{--s:15px;stroke-width:2.2}
+.q .row .t b{transition:color var(--fade-ms) ease}
+.q .row.is-done .t b{color:var(--text-muted)}
+
+/* ───────── tall sheet: new transaction (§6.16), opened from the prompt ───────── */
+.tall{position:absolute;left:0;right:0;bottom:0;top:var(--sheet-top);border-radius:var(--r-sheet) var(--r-sheet) 0 0;background:var(--bg);
+  display:flex;flex-direction:column;transform:translateY(100%);transition:transform var(--tall-ms) var(--ease);will-change:transform}
+.layer.open .tall.in{transform:translateY(0)}
+.tall.out{transform:translateY(100%);transition-duration:220ms;transition-timing-function:var(--ease-out)}
+.tall-h{height:52px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 var(--pad-x)}
+.tall-h b{font-size:var(--fs-form-title);font-weight:600;letter-spacing:-0.02em}
+.tall-h button{font-size:var(--fs-body);color:var(--text-muted);justify-self:start;min-height:var(--hit)}
+.tall-b{flex:1;padding:4px var(--pad-x) 0;display:flex;flex-direction:column;gap:16px;overflow:hidden}
+.seg{display:flex;padding:3px;border-radius:var(--r-input);background:var(--raised)}
+.seg span{flex:1;display:grid;place-items:center;height:32px;border-radius:8px;font-size:var(--fs-foot);font-weight:500;color:var(--text-muted)}
+.seg span.on{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,0.25)}
+.big{font-size:44px;font-weight:600;letter-spacing:-0.03em;text-align:center;padding:10px 0 2px}
+.choice{display:flex;gap:6px;padding:3px;border-radius:var(--r-input);background:var(--raised)}
+.choice button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 4px;border-radius:8px;transition:background var(--fade-ms) ease,color var(--fade-ms) ease}
+.choice button span{font-size:var(--fs-choice-note);color:var(--text-muted)}
+.choice button b{font-size:var(--fs-choice);font-weight:500}
+.choice button[aria-pressed="true"]{background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,0.25)}
+.fields{display:flex;flex-direction:column;border-radius:var(--r-card);background:var(--surface);box-shadow:inset 0 0 0 1px var(--border);padding:0 14px}
+.field{display:flex;align-items:center;gap:12px;min-height:48px}
+.field + .field{box-shadow:0 -1px 0 var(--border)}
+.field .k{width:92px;font-size:var(--fs-foot);color:var(--text-muted)}
+.field .v{flex:1;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tall-f{padding:12px var(--pad-x) 34px}
+
+/* ───────── toast ───────── */
+.toast{position:absolute;left:50%;bottom:calc(var(--tabbar) + 14px);z-index:25;translate:-50% 0;display:flex;align-items:center;gap:8px;height:44px;padding:0 16px;
+  border-radius:var(--r-pill);background:var(--raised);box-shadow:inset 0 0 0 1px var(--border-strong),0 8px 24px var(--shadow);font-size:var(--fs-foot);font-weight:500;white-space:nowrap;
+  opacity:0;transform:translateY(12px);transition:opacity var(--fade-ms) ease,transform var(--fade-ms) var(--ease-out);pointer-events:none}
+.toast.show{opacity:1;transform:translateY(0)}
+.toast .ico{--s:16px;color:var(--positive);stroke-width:2.2}
+
+/* ───────── lock screen + notification ───────── */
+.lock{position:absolute;inset:0;background:#0b0b0c;color:#fff;display:flex;flex-direction:column;align-items:center;padding-top:96px;gap:4px}
+[data-theme="light"] .lock{background:#d9d9d6;color:#111}
+.lock .date{font-size:17px;font-weight:500;opacity:.85}
+.lock .time{font-size:84px;font-weight:600;letter-spacing:-0.04em;line-height:1}
+.notif{margin-top:36px;width:calc(100% - 24px);display:flex;gap:10px;padding:12px;border-radius:20px;text-align:left;
+  background:rgba(40,40,42,0.92);color:#fff;transition:transform var(--press-ms) var(--ease-out),opacity 200ms ease;
+  opacity:0;transform:translateY(-16px)}
+[data-theme="light"] .notif{background:rgba(255,255,255,0.86);color:#111}
+.notif.show{opacity:1;transform:translateY(0)}
+.notif:active{transform:scale(0.97)}
+.notif .app{width:38px;height:38px;border-radius:9px;background:#EDEDED;color:#0A0A0A;display:grid;place-items:center;font-weight:600;font-size:19px;letter-spacing:-0.04em;flex:none}
+.notif .t{flex:1;display:flex;flex-direction:column;gap:2px;font-size:14px;line-height:1.3}
+.notif .t .top{display:flex;justify-content:space-between;gap:8px}
+.notif .t .top b{font-weight:600}
+.notif .t .top span{opacity:.55;font-size:13px}
+.lock .hint{margin-top:auto;margin-bottom:28px;font-size:13px;opacity:.5}
+
+/* ───────── preferences ───────── */
+.back{display:inline-flex;align-items:center;gap:2px;font-weight:500;min-height:var(--hit)}
+.back .ico{--s:18px}
+.grp{display:flex;flex-direction:column;gap:6px}
+.grp .gh{font-size:var(--fs-foot);font-weight:500;color:var(--text-muted);padding:0 2px}
+.card{border-radius:var(--r-card);background:var(--surface);box-shadow:inset 0 0 0 1px var(--border);padding:0 14px}
+.card .li{display:flex;align-items:center;gap:12px;min-height:52px}
+.card .li + .li{box-shadow:0 -1px 0 var(--border)}
+.card .li .t{flex:1;display:flex;flex-direction:column;gap:2px;padding:10px 0}
+.card .li .t span{font-size:var(--fs-foot);color:var(--text-muted);line-height:1.4}
+.card .li .v{color:var(--text-muted);display:flex;align-items:center;gap:2px}
+.note{font-size:var(--fs-choice-note);color:var(--text-faint);line-height:1.45;padding:2px 2px 0}
+.toggle{position:relative;width:var(--toggle-w);height:var(--toggle-h);border-radius:var(--r-toggle);background:var(--bar-grey);flex:none;transition:background var(--toggle-ms) ease}
+.toggle::after{content:"";position:absolute;top:3px;left:3px;width:var(--toggle-knob);height:var(--toggle-knob);border-radius:50%;background:#fff;
+  transition:transform var(--toggle-ms) var(--ease)}
+.toggle[aria-checked="true"]{background:var(--positive)}
+.toggle[aria-checked="true"]::after{transform:translateX(16px)}
+
+/* ───────── scene controls (harness, outside the product) ───────── */
+.ctl{width:280px;display:flex;flex-direction:column;gap:18px;font:13px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:rgb(255 255 255 / 0.85)}
+[data-theme="light"] .ctl{color:rgb(0 0 0 / 0.8)}
+@media (max-width:760px){.ctl{width:min(390px,100%)}}
+.ctl h3{font-size:12px;font-weight:600;opacity:.55;margin-bottom:6px}
+.ctl .opts{display:flex;flex-wrap:wrap;gap:6px}
+.ctl button{padding:7px 11px;border-radius:999px;background:rgb(127 127 127 / 0.14);font-size:12.5px;min-height:32px}
+.ctl button[aria-pressed="true"]{background:rgb(127 127 127 / 0.42)}
+.ctl button:hover{background:rgb(127 127 127 / 0.26)}
+.ctl p{opacity:.6;font-size:12px}
+
+/* ───────── picker (references/picker.md; top centre: the piece under judgement sits at the bottom) ───────── */
+.variant-picker{position:fixed;top:16px;left:50%;translate:-50% 0;z-index:2147483647;display:flex;gap:2px;padding:4px;border-radius:999px;background:rgb(20 20 20 / 0.9);
+  box-shadow:inset 0 0 0 1px rgb(255 255 255 / 0.1),0 8px 24px rgb(0 0 0 / 0.25);font:13px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;user-select:none}
+.variant-picker button{white-space:nowrap;padding:7px 14px;border:0;border-radius:999px;background:none;color:rgb(255 255 255 / 0.6);cursor:pointer}
+.variant-picker button:hover{color:rgb(255 255 255 / 0.85)}
+.variant-picker button[aria-current="true"]{background:rgb(255 255 255 / 0.14);color:rgb(255 255 255)}
+.variant-picker button:focus-visible{outline:2px solid rgb(255 255 255 / 0.7);outline-offset:2px}
+.variant-picker button[data-recommended]::after{content:"";display:inline-block;width:5px;height:5px;margin-left:6px;vertical-align:middle;border-radius:50%;background:rgb(255 255 255 / 0.8)}
+.variant-picker .variant-info-toggle{width:27px;padding:7px 0;font-style:italic;font-family:Georgia,serif}
+.variant-picker .variant-info-toggle[aria-expanded="true"]{background:rgb(255 255 255 / 0.14);color:rgb(255 255 255)}
+.variant-info{position:fixed;top:64px;left:50%;translate:-50% 0;z-index:2147483647;width:min(360px,calc(100vw - 32px));max-height:50vh;overflow-y:auto;padding:16px;border-radius:14px;
+  background:rgb(20 20 20 / 0.94);box-shadow:inset 0 0 0 1px rgb(255 255 255 / 0.1),0 8px 24px rgb(0 0 0 / 0.25);color:rgb(255 255 255 / 0.85);font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.variant-info h2,.variant-info h3{margin:0 0 8px;color:rgb(255 255 255);font-size:13px;font-weight:600}
+.variant-info h3{margin-top:14px;color:rgb(255 255 255 / 0.6)}
+.variant-info dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0 0 8px}
+.variant-info dt{color:rgb(255 255 255 / 0.5)}
+.variant-info dd,.variant-info p{margin:0}
+.variant-info ul{margin:0;padding-left:16px}
+.variant-info-badge{margin-left:6px;padding:2px 6px;border-radius:999px;background:rgb(255 255 255 / 0.14);font-size:11px;font-weight:500}
+.variant-info-shared{margin-top:12px;padding-top:4px;border-top:1px solid rgb(255 255 255 / 0.1)}
+
+@media (prefers-reduced-motion:reduce){
+  .sheet,.tall,.layer.open .sheet.in,.layer.open .tall.in,.sheet.out,.tall.out{transform:none;transition:opacity var(--fade-ms) ease}
+  .sheet,.tall{opacity:0}
+  .layer.open .sheet.in,.layer.open .tall.in{opacity:1}
+  .sheet.out,.tall.out{opacity:0}
+  .toast,.notif{transform:none}
+  .btn:active,.chipbtn:active,.notif:active{transform:none}
+}
+</style>
+</head>
+<body>
+
+<aside class="variant-info" id="variant-info" aria-label="Informazioni sulla variante" hidden>
+  <section data-variant="scelta">
+    <h2>★ Scelta <span class="variant-info-badge">Scelta il 2026-12-10</span></h2>
+    <dl>
+      <dt>Posizione</dt><dd>«Estratto», con i testi finali della spec (voce impersonale: «Saldo te lo richiede domani»).</dd>
+      <dt>Spec</dt><dd>docs/superpowers/specs/2026-12-10-card-settle-prompt.html</dd>
+    </dl>
+  </section>
+  <section data-variant="domanda" hidden>
+    <h2>Domanda</h2>
+    <dl>
+      <dt>Posizione</dt><dd>Il minimo: una domanda e due risposte, il ConfirmDialog che c'è già.</dd>
+      <dt>Giusta se</dt><dd>L'utente sa già quanto deve e da dove: il dialog serve solo a ricordare.</dd>
+      <dt>Costi</dt><dd>Il saldo del conto che paga non si vede: per sapere se basta bisogna aprire il foglio. Con due carte, due dialog di fila.</dd>
+    </dl>
+  </section>
+  <section data-variant="estratto" hidden>
+    <h2>Estratto</h2>
+    <dl>
+      <dt>Posizione</dt><dd>I dati per decidere dentro il dialog: importo grande, conto che paga, cosa resta (o cosa manca), tutto il saldo della carta.</dd>
+      <dt>Giusta se</dt><dd>La domanda vera è «ci sono i soldi sul conto?», non solo «ti ricordi?».</dd>
+      <dt>Costi</dt><dd>Un dialog più alto. Con due carte, due dialog di fila.</dd>
+    </dl>
+    <p>Consigliata: compare al massimo tre giorni al mese, quindi può pesare un po' di più; ed è la stessa risposta della notifica (importo, conto, cosa resta), che qui diventa un'azione.</p>
+  </section>
+  <section data-variant="fila" hidden>
+    <h2>In fila</h2>
+    <dl>
+      <dt>Posizione</dt><dd>Tutte le carte del giorno in una lista, un «Salda» per riga; dopo il salvataggio la riga diventa «Saldata».</dd>
+      <dt>Giusta se</dt><dd>Più carte con lo stesso giorno di addebito sono il caso normale.</dd>
+      <dt>Costi</dt><dd>Con una sola carta (il caso comune) è un passo in più rispetto alle altre due. Il dialog torna dopo ogni salvataggio.</dd>
+    </dl>
+  </section>
+  <section class="variant-info-shared">
+    <h3>Ipotesi</h3>
+    <ul>
+      <li>Scatta alla prima apertura dell'app nel giorno di addebito e nei 2 giorni dopo, solo se l'estratto conto è ancora dovuto (<code>creditStatementDue</code>). Un pagamento registrato lo ferma subito.</li>
+      <li>«Non ora» rimanda a domani; dopo il terzo «Non ora» smette per quell'estratto conto.</li>
+      <li>Toccare la notifica delle 09:00 apre il dialog (giorno 1), anche se l'app era già stata aperta.</li>
+      <li>«Registra il saldo» apre il foglio di «Salda carta» com'è oggi: trasferimento, data di oggi, scelta «Estratto conto» / «Tutto il saldo». Nulla si scrive finché non salvi.</li>
+      <li>Impostazione globale in Preferenze → «Carte di credito». La si chiede una volta, quando l'utente salva la sua prima carta con un giorno di addebito.</li>
+      <li>Dati di esempio: Visa 412,30 €, Amex 89,90 €, Conto corrente 1.208,40 €.</li>
+    </ul>
+    <h3>Non coperto</h3>
+    <ul>
+      <li>Web: nessun dialog sul web (la notifica è solo del telefono).</li>
+      <li>Modalità importi nascosti: il dialog dovrebbe nascondere gli importi come la notifica.</li>
+      <li>Tastierino del foglio transazione: mostrato chiuso.</li>
+      <li>Carta senza conto di addebito.</li>
+    </ul>
+    <p>Giudicato a 390px (telefono) dentro una pagina a 1440px e a 375px.</p>
+  </section>
+</aside>
+
+<nav class="variant-picker" aria-label="Varianti">
+  <button type="button" data-variant="scelta" data-recommended>★ Scelta</button>
+  <button type="button" data-variant="domanda">Domanda</button>
+  <button type="button" data-variant="estratto">Estratto</button>
+  <button type="button" data-variant="fila">In fila</button>
+  <button type="button" class="variant-info-toggle" aria-expanded="false" aria-controls="variant-info" aria-label="Informazioni sulla variante">i</button>
+</nav>
+
+<main class="stage">
+  <div class="phone" id="phone">
+    <div class="sb" id="sb"><span id="sbTime">9:41</span><span class="sb-i"></span><span class="sb-r">
+      <svg width="17" height="11" viewBox="0 0 17 11" aria-hidden="true"><rect x="0" y="7" width="3" height="4" rx="1" fill="currentColor"/><rect x="4.5" y="5" width="3" height="6" rx="1" fill="currentColor"/><rect x="9" y="3" width="3" height="8" rx="1" fill="currentColor"/><rect x="13.5" y="0" width="3" height="11" rx="1" fill="currentColor"/></svg>
+      <svg width="27" height="12" viewBox="0 0 27 12" aria-hidden="true"><rect x="0.75" y="0.75" width="23" height="10.5" rx="3" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.5"/><rect x="3" y="3" width="16" height="6" rx="1.5" fill="currentColor"/></svg>
+    </span></div>
+    <div id="screen"></div>
+    <div class="layer" id="layer"><div class="scrim" id="scrim"></div></div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <div class="ctl" aria-label="Scena">
+    <div>
+      <h3>Scena</h3>
+      <div class="opts" id="scenes">
+        <button type="button" data-scene="d1">Apertura · giorno 1</button>
+        <button type="button" data-scene="d2">Giorno 2</button>
+        <button type="button" data-scene="d3">Giorno 3</button>
+        <button type="button" data-scene="notif">Dalla notifica</button>
+        <button type="button" data-scene="first">Prima carta salvata</button>
+        <button type="button" data-scene="prefs">Preferenze</button>
+      </div>
+    </div>
+    <div>
+      <h3>Dati</h3>
+      <div class="opts">
+        <button type="button" id="optTwo" aria-pressed="false">Due carte oggi</button>
+        <button type="button" id="optShort" aria-pressed="false">Conto non basta</button>
+      </div>
+    </div>
+    <div>
+      <h3>Tema</h3>
+      <div class="opts">
+        <button type="button" data-theme-set="dark">Scuro</button>
+        <button type="button" data-theme-set="light">Chiaro</button>
+      </div>
+    </div>
+    <p>Tocca i pulsanti dentro il telefono: «Registra il saldo» apre il foglio, «Salva» lo registra, «Non ora» rimanda. Cliccare una scena la riapre da capo.</p>
+  </div>
+</main>
+
+<script>
+(() => {
+  // ───────── icons (lucide-like, stroke = currentColor) ─────────
+  const P = {
+    card: '<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/>',
+    landmark: '<path d="M3 21h18M5 21V10M19 21V10M9.5 21V10M14.5 21V10M12 3 3 8h18z"/>',
+    cart: '<circle cx="9" cy="20" r="1.3"/><circle cx="18" cy="20" r="1.3"/><path d="M2.5 3.5h2.6l2.3 11.3h11.2l2-8H6.2"/>',
+    coffee: '<path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v3M12 3v3"/>',
+    fuel: '<path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M14 9h2.5a1.5 1.5 0 0 1 1.5 1.5V16a1.5 1.5 0 0 0 3 0V8l-3-3M7 7h4"/>',
+    house: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
+    list: '<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
+    trend: '<path d="m3 17 6-6 4 4 8-8M15 7h6v6"/>',
+    wallet: '<path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3M3 7h16a2 2 0 0 1 2 2v3h-4a2 2 0 0 0 0 4h4"/>',
+    check: '<path d="m4.5 12.5 5 5 10-11"/>',
+    chevL: '<path d="m15 18-6-6 6-6"/>',
+    chevR: '<path d="m9 18 6-6-6-6"/>',
+    chevD: '<path d="m6 9 6 6 6-6"/>',
+  };
+  const ico = (n, s) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"${s ? ` style="--s:${s}px"` : ''}>${P[n]}</svg>`;
+  const mib = (n, c) => `<span class="mib" style="--c:${c}">${ico(n)}</span>`;
+  const eur = (m) => new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(m / 100);
+
+  // ───────── sample data (example, not real) ─────────
+  const CARDS = [
+    { id: 'visa', name: 'Visa', inst: 'Intesa Sanpaolo', color: '#5A82A6', statement: 41230, balance: 53070 },
+    { id: 'amex', name: 'Amex', inst: 'American Express', color: '#B4894A', statement: 8990, balance: 14250 },
+  ];
+  const PAY = 'Conto corrente';
+  const DAYS = {
+    d1: { date: 'Lunedì 15 dicembre', when: 'Addebito oggi', foot: 'Se rispondi «Non ora», Saldo te lo richiede domani.', later: 'Saldo te lo richiede domani.' },
+    d2: { date: 'Martedì 16 dicembre', when: 'Addebitata ieri', foot: 'Se rispondi «Non ora», Saldo te lo richiede domani per l’ultima volta.', later: 'Saldo te lo richiede domani, per l’ultima volta.' },
+    d3: { date: 'Mercoledì 17 dicembre', when: 'Addebitata il 15 dicembre', foot: 'È l’ultima volta: poi Saldo non lo chiede più per questo estratto conto.', later: 'Saldo non lo chiede più per questo estratto conto.' },
+  };
+
+  // ───────── state ─────────
+  const qs = new URLSearchParams(location.search);
+  const VARIANTS = ['scelta', 'domanda', 'estratto', 'fila'];
+  let variant = VARIANTS.includes(qs.get('variant')) ? qs.get('variant') : 'scelta';
+  let scene = qs.get('scene') || 'd1';
+  let theme = qs.get('theme') === 'light' ? 'light' : 'dark';
+  let two = qs.get('two') === '1';
+  let short = qs.get('short') === '1';
+  let paid = new Set();
+  let settingOn = true;
+  let queue = [];
+  let toastTimer = 0;
+  // ?static=1: no delays and no transitions, for screenshots of a state
+  const isStatic = qs.get('static') === '1';
+  if (isStatic) document.documentElement.classList.add('static');
+  const later_ = (fn, ms) => (isStatic ? fn() : setTimeout(fn, ms));
+
+  const $ = (id) => document.getElementById(id);
+  const screen = $('screen'), layer = $('layer'), scrim = $('scrim'), toast = $('toast');
+
+  function payBalance() {
+    let b = short ? 40030 : 120840;
+    for (const c of CARDS) if (paid.has(c.id)) b -= c.statement;
+    return b;
+  }
+  const cards = () => (two ? CARDS : CARDS.slice(0, 1));
+  const due = () => cards().filter((c) => !paid.has(c.id));
+
+  // ───────── screens behind ─────────
+  function homeScreen() {
+    const d = DAYS[scene] || DAYS.d1;
+    return `<div class="screen">
+      <div class="scroll">
+        <div class="hd"><span class="pill">Dicembre ${ico('chevD', 14)}</span><span class="mf">${d.date}</span></div>
+        <div class="fig">
+          <span class="ml">Rimasto da spendere</span>
+          <span class="v amt">${eur(128450)}</span>
+          <div class="bar"><i></i></div>
+          <span class="mf num">Speso ${eur(213550)} di ${eur(342000)} · giorno ${d === DAYS.d1 ? 15 : d === DAYS.d2 ? 16 : 17} di 31</span>
+        </div>
+        <span class="sec">Oggi</span>
+        <div class="rows">
+          <div class="row">${mib('cart', '#63926F')}<div class="t"><b>Esselunga</b><span>Spesa · Visa</span></div><span class="amt">−${eur(6420)}</span></div>
+          <div class="row">${mib('coffee', '#C57B4E')}<div class="t"><b>Bar Roma</b><span>Colazione · Contanti</span></div><span class="amt">−${eur(380)}</span></div>
+          <div class="row">${mib('fuel', '#6B7785')}<div class="t"><b>Q8</b><span>Auto · Visa</span></div><span class="amt">−${eur(5000)}</span></div>
+        </div>
+      </div>
+      <div class="tb">
+        <span class="on">${ico('house')}Home</span><span>${ico('list')}Transazioni</span><span>${ico('trend')}Statistiche</span><span>${ico('wallet')}Conti</span>
+      </div>
+    </div>`;
+  }
+
+  function cardScreen() {
+    const c = CARDS[0];
+    return `<div class="screen"><div class="scroll">
+      <div class="hd"><span class="back">${ico('chevL')}Conti</span></div>
+      <div class="st-head">${mib('card', c.color)}<div class="t"><b>${c.name}</b><span>Carta di credito · ${c.inst}</span></div></div>
+      <div><div class="ml">Da rimborsare</div><div class="st-amt amt">${eur(c.balance)}</div></div>
+      <div class="facts"><div class="fact"><span class="k">Chiude il</span><div class="v"><b>28 del mese</b></div></div>
+      <div class="fact"><span class="k">Addebito il</span><div class="v"><b>15 del mese</b><span>su ${PAY}</span></div></div></div>
+    </div></div>`;
+  }
+
+  function prefsScreen() {
+    return `<div class="screen"><div class="scroll">
+      <div class="hd"><span class="back">${ico('chevL')}Profilo</span></div>
+      <div class="hd"><h1>Preferenze</h1></div>
+      <div class="grp"><span class="gh">Aspetto e lingua</span>
+        <div class="card"><div class="li"><div class="t">Tema</div><span class="v">Sistema ${ico('chevR', 16)}</span></div>
+        <div class="li"><div class="t">Lingua</div><span class="v">Italiano ${ico('chevR', 16)}</span></div></div></div>
+      <div class="grp"><span class="gh">Periodo</span>
+        <div class="card"><div class="li"><div class="t">Come segui le spese</div><span class="v">Mese ${ico('chevR', 16)}</span></div></div></div>
+      <div class="grp"><span class="gh">Carte di credito</span>
+        <div class="card"><div class="li"><div class="t">Chiedi di saldare le carte<span>Il giorno dell’addebito, quando apri l’app.</span></div>
+          <button type="button" class="toggle" role="switch" id="tg" aria-checked="${settingOn}" aria-label="Chiedi di saldare le carte"></button></div></div>
+        <p class="note">Con «Non ora» Saldo lo richiede per altri due giorni, poi smette. Vale per tutte le carte.</p></div>
+      <div class="grp"><span class="gh">Valuta e fuso orario</span>
+        <div class="card"><div class="li"><div class="t">Valuta</div><span class="v">EUR ${ico('chevR', 16)}</span></div></div></div>
+    </div></div>`;
+  }
+
+  function lockScreen() {
+    const c = CARDS[0];
+    const b = payBalance();
+    const body = b < c.statement
+      ? `${eur(c.statement)} da ${PAY}, che ha ${eur(b)}. Sposta prima ${eur(c.statement - b)}.`
+      : `${eur(c.statement)} da ${PAY}. Dopo l’addebito restano ${eur(b - c.statement)}.`;
+    return `<div class="lock">
+      <span class="date">Lunedì 15 dicembre</span><span class="time">9:00</span>
+      <button type="button" class="notif" id="notif"><span class="app">S</span><span class="t">
+        <span class="top"><b>Carta ${c.name}: addebito oggi</b><span>ora</span></span><span>${body}</span></span></button>
+      <span class="hint">Tocca la notifica</span>
+    </div>`;
+  }
+
+  // ───────── sheets ─────────
+  function factsFor(c) {
+    const b = payBalance();
+    const after = b - c.statement;
+    const payLine = after >= 0
+      ? `<span>Dopo l’addebito restano ${eur(after)}</span>`
+      : `<span class="warn">Ha ${eur(b)}: mancano ${eur(-after)}</span>`;
+    return `<div class="facts">
+      <div class="fact"><span class="k">Da</span><div class="v"><b>${PAY}</b>${payLine}</div></div>
+      <div class="fact"><span class="k">Tutta la carta</span><div class="v"><b class="amt">${eur(c.balance)}</b><span>Nel modulo scegli quale importo</span></div></div>
+    </div>`;
+  }
+
+  function promptSheet() {
+    const d = DAYS[scene] || DAYS.d1;
+    const list = due();
+    // «★ Scelta» is «Estratto» with the final strings (chosen 2026-12-10)
+    if (variant === 'fila') {
+      const rows = cards().map((c) => {
+        const done = paid.has(c.id);
+        return `<div class="row${done ? ' is-done' : ''}">${mib('card', c.color)}<div class="t"><b>${c.name}</b><span class="num">${eur(c.statement)} da ${PAY}</span></div>
+          ${done ? `<span class="done">${ico('check')}Saldata</span>` : `<button type="button" class="chipbtn" data-settle="${c.id}">Salda</button>`}</div>`;
+      }).join('');
+      const allDone = list.length === 0;
+      const b = payBalance();
+      const owe = list.reduce((s, c) => s + c.statement, 0);
+      const body = allDone ? 'Hai registrato il saldo di tutte le carte.'
+        : b < owe ? `${PAY} ha ${eur(b)}: mancano ${eur(owe - b)} per pagarle tutte.`
+        : `Da ${PAY}. Dopo gli addebiti restano ${eur(b - owe)}.`;
+      return `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ph"><div class="handle"></div>
+        <h2 id="ph">${cards().length > 1 ? 'Carte da saldare' : 'Carta da saldare'} · ${d.when.toLowerCase()}</h2>
+        <p class="body">${body}</p>
+        <div class="q">${rows}</div>
+        <div class="acts">${allDone
+          ? '<button type="button" class="btn primary" data-act="close">Fatto</button>'
+          : '<button type="button" class="btn secondary" data-act="later">Non ora</button>'}</div>
+        ${allDone ? '' : `<p class="foot">${d.foot}</p>`}
+      </div>`;
+    }
+    const c = list[0];
+    if (variant === 'domanda') {
+      const b = payBalance();
+      const warn = b < c.statement ? ` ${PAY} ha ${eur(b)}.` : '';
+      return `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ph"><div class="handle"></div>
+        <h2 id="ph">Saldare la carta ${c.name}?</h2>
+        <p class="body">${scene === 'd1' ? 'Oggi' : scene === 'd2' ? 'Ieri' : 'Lunedì'} la banca ha addebitato l’estratto conto di novembre, <span class="num">${eur(c.statement)}</span>, su ${PAY}.${warn} Vuoi registrare il saldo?</p>
+        <div class="acts"><button type="button" class="btn primary" data-settle="${c.id}">Registra il saldo</button>
+        <button type="button" class="btn secondary" data-act="later">Non ora</button></div>
+        <p class="foot">${d.foot}</p>
+      </div>`;
+    }
+    // estratto
+    return `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ph"><div class="handle"></div>
+      <div class="st-head">${mib('card', c.color)}<div class="t"><b id="ph">Saldare la carta ${c.name}?</b><span>${d.when} · estratto conto di novembre</span></div></div>
+      <div class="st-amt amt">${eur(c.statement)}</div>
+      ${factsFor(c)}
+      <div class="acts"><button type="button" class="btn primary" data-settle="${c.id}">Registra il saldo</button>
+      <button type="button" class="btn secondary" data-act="later">Non ora</button></div>
+      <p class="foot">${d.foot}${two && list.length > 1 ? ` Dopo: ${list[1].name}.` : ''}</p>
+    </div>`;
+  }
+
+  function askSheet() {
+    return `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ph"><div class="handle"></div>
+      <h2 id="ph">Chiedere di saldare le carte?</h2>
+      <p class="body">Il giorno dell’addebito, quando apri l’app, Saldo chiede se registrare il saldo della carta. Con «Non ora» lo richiede per altri due giorni, poi smette. Vale per tutte le carte e si cambia in Preferenze.</p>
+      <div class="acts"><button type="button" class="btn primary" data-act="askyes">Sì, chiedimelo</button>
+      <button type="button" class="btn secondary" data-act="askno">No, grazie</button></div>
+    </div>`;
+  }
+
+  function txSheet(id) {
+    const c = CARDS.find((x) => x.id === id);
+    const dd = (DAYS[scene] || DAYS.d1).date.split(' ').slice(1).join(' ');
+    return `<div class="tall" role="dialog" aria-modal="true" aria-labelledby="th" data-card="${c.id}">
+      <div class="tall-h"><button type="button" data-act="txcancel">Annulla</button><b id="th">Nuova transazione</b><span></span></div>
+      <div class="tall-b">
+        <div class="seg"><span>Uscita</span><span>Entrata</span><span class="on">Trasferimento</span></div>
+        <div class="big amt" id="bigAmt">${eur(c.statement)}</div>
+        <div class="choice" role="group" aria-label="Importo">
+          <button type="button" aria-pressed="true" data-amt="${c.statement}"><span>Estratto conto</span><b class="amt">${eur(c.statement)}</b></button>
+          <button type="button" aria-pressed="false" data-amt="${c.balance}"><span>Tutto il saldo</span><b class="amt">${eur(c.balance)}</b></button>
+        </div>
+        <div class="fields">
+          <div class="field"><span class="k">Da</span><span class="v">${PAY}</span>${ico('chevR', 16)}</div>
+          <div class="field"><span class="k">A</span><span class="v">${c.name}</span>${ico('chevR', 16)}</div>
+          <div class="field"><span class="k">Data</span><span class="v">Oggi · ${dd}</span>${ico('chevR', 16)}</div>
+          <div class="field"><span class="k">Descrizione</span><span class="v">Saldo ${c.name} · novembre</span></div>
+        </div>
+      </div>
+      <div class="tall-f"><button type="button" class="btn primary" data-act="save">Salva</button></div>
+    </div>`;
+  }
+
+  // ───────── overlay plumbing (transitions, interruptible) ─────────
+  function closeTop(cb) {
+    const top = layer.querySelector('.sheet:not(.out), .tall:not(.out)');
+    if (!top) { cb && cb(); return; }
+    top.classList.remove('in');
+    top.classList.add('out');
+    // transitionend can fail to fire (hidden tab, interrupted move): a timer backs it up, and runs once
+    let ran = false;
+    const done = () => { if (ran) return; ran = true; top.remove(); cb && cb(); };
+    if (isStatic) return done();
+    top.addEventListener('transitionend', done, { once: true });
+    setTimeout(done, 260);
+  }
+  function openSheet(html) {
+    layer.insertAdjacentHTML('beforeend', html);
+    const el = layer.lastElementChild;
+    layer.classList.add('open');
+    if (isStatic) { el.classList.add('in'); return; }
+    void el.offsetHeight; // commit the start state, then animate
+    requestAnimationFrame(() => el.classList.add('in'));
+    // focus the sheet itself: screen readers read the question, and no ring lands on a button
+    el.tabIndex = -1;
+    setTimeout(() => el.focus({ preventScroll: true }), 60);
+  }
+  function hideLayer() { layer.classList.remove('open'); }
+  function clearLayer() {
+    layer.querySelectorAll('.sheet,.tall').forEach((n) => n.remove());
+    layer.classList.remove('open');
+  }
+  function showToast(text, okIcon) {
+    clearTimeout(toastTimer);
+    toast.innerHTML = (okIcon ? ico('check') : '') + text;
+    toast.classList.add('show');
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 2400);
+  }
+
+  function nextPrompt() {
+    if (!settingOn) return hideLayer();
+    if (due().length === 0) return hideLayer();
+    openSheet(promptSheet());
+  }
+
+  // ───────── render a scene ─────────
+  function render() {
+    document.documentElement.dataset.theme = theme;
+    paid = new Set();
+    clearLayer();
+    toast.classList.remove('show');
+    $('sbTime').style.visibility = scene === 'notif' ? 'hidden' : '';
+    if (scene === 'prefs') screen.innerHTML = prefsScreen();
+    else if (scene === 'first') screen.innerHTML = cardScreen();
+    else if (scene === 'notif') screen.innerHTML = lockScreen();
+    else screen.innerHTML = homeScreen();
+
+    if (scene === 'notif') {
+      const n = $('notif');
+      later_(() => requestAnimationFrame(() => n.classList.add('show')), 0);
+      if (isStatic) n.classList.add('show');
+      n.addEventListener('click', () => { scene = 'd1'; syncUrl(); syncControls(); screen.innerHTML = homeScreen(); $('sbTime').style.visibility = ''; setTimeout(nextPrompt, 120); });
+    } else if (scene === 'first') {
+      later_(() => openSheet(askSheet()), 250);
+    } else if (scene === 'prefs') {
+      $('tg').addEventListener('click', (e) => { settingOn = !settingOn; e.currentTarget.setAttribute('aria-checked', String(settingOn)); });
+    } else {
+      later_(nextPrompt, 250);
+    }
+    syncControls();
+  }
+
+  layer.addEventListener('click', (e) => {
+    const t = e.target.closest('button');
+    if (e.target === scrim) {
+      // a tap on the overlay is «Non ora» on the prompt, «Annulla» on the form
+      if (layer.querySelector('.tall:not(.out)')) return closeTop(() => openSheet(promptSheet()));
+      if (layer.querySelector('.sheet:not(.out)')) return later();
+      return;
+    }
+    if (!t) return;
+    if (t.dataset.settle) { const id = t.dataset.settle; return closeTop(() => openSheet(txSheet(id))); }
+    if (t.dataset.amt) {
+      t.parentElement.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === t)));
+      $('bigAmt').textContent = eur(Number(t.dataset.amt));
+      return;
+    }
+    const a = t.dataset.act;
+    if (a === 'later') return later();
+    if (a === 'close') return closeTop(hideLayer);
+    if (a === 'txcancel') return closeTop(() => openSheet(promptSheet()));
+    if (a === 'save') {
+      const id = layer.querySelector('.tall:not(.out)').dataset.card;
+      paid.add(id);
+      return closeTop(() => {
+
+        if (variant === 'fila') openSheet(promptSheet());
+        else setTimeout(nextPrompt, 260);
+      });
+    }
+    if (a === 'askyes') { settingOn = true; return closeTop(() => { hideLayer(); hideLayer(); }); }
+    if (a === 'askno') { settingOn = false; return closeTop(() => { hideLayer(); showToast('Si attiva in Preferenze.'); }); }
+  });
+
+  function later() {
+    const d = DAYS[scene] || DAYS.d1;
+    closeTop(() => { hideLayer(); showToast(d.later); });
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && layer.classList.contains('open') && $('variant-info').hidden) {
+      if (layer.querySelector('.tall:not(.out)')) closeTop(() => openSheet(promptSheet()));
+      else if (layer.querySelector('.sheet:not(.out)')) later();
+    }
+  });
+
+  // ───────── scene controls ─────────
+  function syncUrl() {
+    const u = new URL(location.href);
+    u.searchParams.set('variant', variant);
+    u.searchParams.set('scene', scene);
+    u.searchParams.set('theme', theme);
+    two ? u.searchParams.set('two', '1') : u.searchParams.delete('two');
+    short ? u.searchParams.set('short', '1') : u.searchParams.delete('short');
+    history.replaceState(null, '', u);
+  }
+  function syncControls() {
+    document.querySelectorAll('#scenes button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.scene === scene)));
+    document.querySelectorAll('[data-theme-set]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.themeSet === theme)));
+    $('optTwo').setAttribute('aria-pressed', String(two));
+    $('optShort').setAttribute('aria-pressed', String(short));
+  }
+  document.querySelectorAll('#scenes button').forEach((b) => b.addEventListener('click', () => { scene = b.dataset.scene; syncUrl(); render(); }));
+  document.querySelectorAll('[data-theme-set]').forEach((b) => b.addEventListener('click', () => {
+    // a theme flip snaps: no transition smear
+    const s = document.createElement('style');
+    s.textContent = '*,*::before,*::after{transition:none !important}';
+    document.head.appendChild(s);
+    theme = b.dataset.themeSet; document.documentElement.dataset.theme = theme; syncUrl(); syncControls();
+    void document.body.offsetHeight;
+    requestAnimationFrame(() => s.remove());
+  }));
+  $('optTwo').addEventListener('click', () => { two = !two; syncUrl(); render(); });
+  $('optShort').addEventListener('click', () => { short = !short; syncUrl(); render(); });
+
+  // ───────── picker (references/picker.md) ─────────
+  const pickerButtons = [...document.querySelectorAll('.variant-picker [data-variant]')];
+  const info = $('variant-info');
+  const infoToggle = document.querySelector('.variant-info-toggle');
+  function setVariant(v, rerender) {
+    variant = v;
+    pickerButtons.forEach((b) => { if (b.dataset.variant === v) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+    info.querySelectorAll('section[data-variant]').forEach((s) => { s.hidden = s.dataset.variant !== v; });
+    syncUrl();
+    if (rerender) render();
+  }
+  pickerButtons.forEach((b) => b.addEventListener('click', () => setVariant(b.dataset.variant, true)));
+  infoToggle.addEventListener('click', () => {
+    const open = info.hidden;
+    info.hidden = !open;
+    infoToggle.setAttribute('aria-expanded', String(open));
+  });
+  document.addEventListener('keydown', (e) => {
+    const el = document.activeElement;
+    if (el && (el.matches('input,textarea,select') || el.isContentEditable)) return;
+    const i = VARIANTS.indexOf(variant);
+    if (e.key === 'ArrowRight') setVariant(VARIANTS[(i + 1) % VARIANTS.length], true);
+    else if (e.key === 'ArrowLeft') setVariant(VARIANTS[(i + VARIANTS.length - 1) % VARIANTS.length], true);
+    else if (/^[1-9]$/.test(e.key) && VARIANTS[Number(e.key) - 1]) setVariant(VARIANTS[Number(e.key) - 1], true);
+    else if (e.key === 'i') infoToggle.click();
+    else if (e.key === 'Escape' && !info.hidden) { info.hidden = true; infoToggle.setAttribute('aria-expanded', 'false'); }
+  });
+
+  setVariant(variant, false);
+  render();
+})();
+</script>
+</body>
+</html>

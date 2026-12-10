@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { type ReactNode, useEffect, useRef } from 'react';
+import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
@@ -24,6 +24,11 @@ export interface ConfirmDialogProps {
   confirmDisabled?: boolean;
   confirmTestID?: string;
   cancelTestID?: string;
+  /**
+   * Once the dialog has finished going away, as `Sheet.onDismissed`: what opens another `Modal` or a modal screen
+   * waits for it, or iOS can drop the next presentation or freeze the screen.
+   */
+  onDismissed?: () => void;
 }
 
 /** Redesign v2 confirm sheet (docs/redesign.md 2.4): the question at the bottom, over a dimmed overlay. */
@@ -42,15 +47,25 @@ export function ConfirmDialog({
   confirmDisabled = false,
   confirmTestID,
   cancelTestID,
+  onDismissed,
 }: ConfirmDialogProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  // `Modal`'s `onDismiss` is iOS-only, so Android is served by watching the flag go false (as in `Sheet`).
+  const dismissed = useRef(onDismissed);
+  dismissed.current = onDismissed;
+  const wasVisible = useRef(visible);
+  useEffect(() => {
+    if (Platform.OS !== 'ios' && wasVisible.current && !visible) dismissed.current?.();
+    wasVisible.current = visible;
+  }, [visible]);
   return (
     <Modal
       visible={visible}
       transparent
       animationType="slide"
       onRequestClose={onCancel}
+      onDismiss={Platform.OS === 'ios' ? onDismissed : undefined}
       statusBarTranslucent
     >
       <View style={{ flex: 1, justifyContent: 'flex-end' }}>
