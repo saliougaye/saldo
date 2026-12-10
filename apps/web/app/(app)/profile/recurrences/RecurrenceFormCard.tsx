@@ -24,10 +24,12 @@ import { useFinanceInvalidation, useProfileInvalidation } from '../../../../src/
 import { useTRPC } from '../../../../src/client/trpc';
 import { recurrenceWriteErrors } from '../../../../src/features/recurrences/writeErrors';
 import { reasonOf } from '../../../../src/features/transactions/useTransactionForm';
+import { dateFieldStrings } from '../../../../src/i18n/dateFieldStrings';
 import type { AppRouter } from '../../../../src/server/trpc/router';
 import { Alert } from '../../../../src/ui/Alert';
 import { AmountField } from '../../../../src/ui/AmountField';
 import { ConfirmDialog } from '../../../../src/ui/ConfirmDialog';
+import { DateField } from '../../../../src/ui/DateField';
 import { EmptyState } from '../../../../src/ui/EmptyState';
 import { ChipGroup } from '../../../../src/ui/form/ChipGroup';
 import { Field, TextInput } from '../../../../src/ui/form/Field';
@@ -376,16 +378,19 @@ function RecurrenceForm({
             <>
               <Field label={t('recurrence.lastOccurrence')}>
                 {(fieldId) => (
-                  <TextInput
+                  <DateField
                     id={fieldId}
-                    type="date"
-                    value={endDate}
-                    min={data.today}
-                    onChange={(event) => {
-                      setEndDate(event.target.value);
+                    className={formStyles.input}
+                    value={isLocalDate(endDate) ? endDate : null}
+                    onChange={(date) => {
+                      setEndDate(date);
                       setMissingEnd(false);
                     }}
-                    aria-invalid={missingEnd}
+                    today={data.today}
+                    min={data.today}
+                    muteFuture={false}
+                    invalid={missingEnd}
+                    strings={dateFieldStrings(t, locale, data.today)}
                   />
                 )}
               </Field>

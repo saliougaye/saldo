@@ -592,6 +592,7 @@ export const it = {
   calendar: {
     previousMonth: 'Mese precedente',
     nextMonth: 'Mese successivo',
+    pickDate: 'Scegli una data',
   },
   period: {
     kind: 'Tipo di periodo',

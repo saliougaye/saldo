@@ -319,8 +319,9 @@ test('a credit card shows what it owes, its next charge, «Salda carta», and th
   await expect(settle.getByRole('combobox', { name: t('txForm.from'), exact: true })).toContainText(
     MAIN,
   );
-  const date = await settle.getByLabel(t('txForm.date'), { exact: true }).inputValue();
-  expect(date >= localToday()).toBe(true);
+  // The date field is the calendar's trigger: it carries the chosen day.
+  const date = await settle.getByLabel(t('txForm.date'), { exact: true }).getAttribute('data-date');
+  expect((date ?? '') >= localToday()).toBe(true);
 
   // A 50 expense on the card is accrued in the open cycle and adds to what the card owes.
   await addTransaction(page, t, {

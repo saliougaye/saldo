@@ -1,0 +1,73 @@
+/* The layout of the trigger; its look (height, background, border) comes from the form's own input class. */
+.trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  text-align: start;
+  cursor: pointer;
+}
+
+.trigger[data-popup-open] {
+  box-shadow: inset 0 0 0 1px var(--color-text-muted);
+}
+
+.icon,
+.caret {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.caret {
+  margin-left: auto;
+  color: var(--color-text-faint);
+}
+
+.label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.placeholder {
+  color: var(--color-text-faint);
+}
+
+/* Above the panel (20), the sheet (21), the toast (30) and a dialog (40, 41), as `Select` does. */
+.positioner {
+  z-index: 50;
+}
+
+/* The composer's date popover. */
+.popup {
+  width: 292px;
+  max-width: calc(100vw - 32px);
+  padding: 10px;
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+  box-shadow:
+    0 1px 2px var(--color-shadow),
+    0 12px 32px var(--color-shadow);
+  transform-origin: var(--transform-origin);
+  transition-property: opacity, scale;
+  transition-duration: 160ms;
+  transition-timing-function: var(--motion-easing);
+}
+
+.popup[data-starting-style],
+.popup[data-ending-style] {
+  opacity: 0;
+  scale: 0.97;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .popup {
+    transition-property: opacity;
+  }
+
+  .popup[data-starting-style],
+  .popup[data-ending-style] {
+    scale: 1;
+  }
+}

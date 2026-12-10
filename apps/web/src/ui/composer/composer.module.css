@@ -431,100 +431,6 @@
   color: var(--color-text);
 }
 
-/* ── Date picker ───────────────────────────────────────────────────────── */
-.quick {
-  display: flex;
-  gap: 6px;
-  margin-bottom: 6px;
-  padding: 0 2px 8px;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.monthHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 4px;
-  font-size: var(--font-size-choice);
-  font-weight: var(--font-weight-medium);
-}
-
-.weekdays,
-.days {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 2px;
-}
-
-.weekdays span {
-  height: 22px;
-  line-height: 22px;
-  font-size: var(--font-size-caption);
-  color: var(--color-text-faint);
-  text-align: center;
-}
-
-.day {
-  position: relative;
-  height: 34px;
-  border-radius: var(--radius-icon-box);
-  font-size: var(--font-size-footnote);
-  font-variant-numeric: tabular-nums;
-  transition-property: background-color, scale;
-  transition-duration: 120ms;
-  transition-timing-function: var(--motion-easing);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .day:hover:not(:disabled) {
-    background: var(--color-raised);
-  }
-}
-
-.day:active:not(:disabled) {
-  scale: 0.94;
-}
-
-.dayToday {
-  box-shadow: inset 0 0 0 1.5px var(--color-text);
-  font-weight: var(--font-weight-semibold);
-}
-
-.dayFuture {
-  color: var(--color-text-muted);
-}
-
-/* The first day of a period: a thin mark on its left edge. */
-.dayPeriodStart::before {
-  content: "";
-  position: absolute;
-  top: 7px;
-  bottom: 7px;
-  left: -1px;
-  width: 2px;
-  background: var(--color-border-strong);
-}
-
-.day[aria-pressed="true"] {
-  background: var(--color-text);
-  color: var(--color-bg);
-}
-
-.day:disabled {
-  opacity: 0.35;
-  color: var(--color-text-faint);
-  cursor: default;
-}
-
-.periodLine {
-  margin-top: 8px;
-  padding: 8px 4px 2px;
-  border-top: 1px solid var(--color-border);
-  font-size: var(--font-size-choice-note);
-  line-height: 1.4;
-  color: var(--color-text-muted);
-}
-
 /* ── Mobile browser: the add bar and the sheet ─────────────────────────── */
 .addBar {
   position: fixed;
@@ -770,10 +676,6 @@
 
 .inlinePick .item {
   height: 46px;
-}
-
-.inlinePick .day {
-  height: 40px;
 }
 
 .sheetFoot {

@@ -15,12 +15,14 @@ import { goalDeadlineChipLabel, goalDraftMessage } from '@saldo/i18n/formText';
 import { FORM_SWATCH_INDEXES, GOAL_FORM_ICONS, type IconName, withCurrent } from '@saldo/ui';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import type { inferRouterOutputs } from '@trpc/server';
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { useTRPC } from '../../../src/client/trpc';
+import { dateFieldStrings } from '../../../src/i18n/dateFieldStrings';
 import { messageText } from '../../../src/i18n/messageText';
 import type { AppRouter } from '../../../src/server/trpc/router';
 import { Alert } from '../../../src/ui/Alert';
 import { AmountField } from '../../../src/ui/AmountField';
+import { DatePicker } from '../../../src/ui/DatePicker';
 import { EmptyState } from '../../../src/ui/EmptyState';
 import { AccountRadioList } from '../../../src/ui/form/AccountRadioList';
 import { AppearancePicker } from '../../../src/ui/form/AppearancePicker';
@@ -66,7 +68,6 @@ export function GoalFormCard({ id, preset }: { id: string | null; preset: string
 function GoalFormBody({ data, preset }: { data: GoalFormSectionOf; preset: string | null }) {
   const { t, locale, money, url, focus, writes } = useAccounts();
   const heading = useDetailHeading();
-  const dateId = useId();
   const editing = data.id !== null;
   const [values, setValues] = useState<GoalFormValues>(data.initial);
   const [presetKey, setPresetKey] = useState<GoalPresetKey | null>(
@@ -259,24 +260,22 @@ function GoalFormBody({ data, preset }: { data: GoalFormSectionOf; preset: strin
             }}
           />
           {picking ? (
-            <>
-              <label className={formStyles.label} htmlFor={dateId}>
-                {t('goals.deadlinePick')}
-              </label>
-              <input
-                id={dateId}
-                className={formStyles.input}
-                type="date"
-                min={addDays(data.today, 1)}
-                value={values.deadline ?? ''}
-                onChange={(event) => {
-                  const date = event.target.value;
-                  if (date === '') return;
+            // Choosing a day closes the calendar: the day becomes the chip «Entro il {data}», chosen.
+            <div className={styles.deadlinePicker}>
+              <DatePicker
+                value={values.deadline}
+                onChange={(date) => {
                   setExtra(date);
                   set({ deadline: date });
+                  setPicking(false);
                 }}
+                today={data.today}
+                min={addDays(data.today, 1)}
+                def={data.def}
+                muteFuture={false}
+                strings={dateFieldStrings(t, locale, data.today)}
               />
-            </>
+            </div>
           ) : null}
         </div>
 

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { useTRPC } from '../../../src/client/trpc';
 import type { FormPrefill } from '../../../src/features/transactions/formView';
+import { periodLine } from '../../../src/i18n/dateFieldStrings';
 import { AsyncSection } from '../../../src/ui/AsyncSection';
 import { Panel } from '../../../src/ui/Panel';
 import { TransactionForm } from './TransactionForm';
@@ -64,7 +65,7 @@ export function NewTransactionDialog({
 }
 
 function NewForm({ prefill, onClose }: { prefill: FormPrefill; onClose: () => void }) {
-  const { t, locale, currency } = useTransactions();
+  const { t, locale, currency, def, today, rangeLabel } = useTransactions();
   const trpc = useTRPC();
   const router = useRouter();
   const { data } = useSuspenseQuery(trpc.transactions.form.queryOptions({ id: null, prefill }));
@@ -77,6 +78,8 @@ function NewForm({ prefill, onClose }: { prefill: FormPrefill; onClose: () => vo
       t={t}
       locale={locale}
       currency={currency}
+      def={def}
+      periodLine={periodLine(t, def, today, rangeLabel)}
       onCancel={onClose}
       onSaved={closesGoal ? () => router.push('/accounts') : onClose}
     />
