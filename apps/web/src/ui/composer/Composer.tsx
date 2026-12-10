@@ -14,6 +14,7 @@ import {
 import { Button } from '../Button';
 import { Icon } from '../Icon';
 import { ignoresShortcut } from '../isEditable';
+import { isSubmitShortcut } from '../submitShortcut';
 import { ComposerChips } from './ComposerChips';
 import styles from './composer.module.css';
 import { RecentChips } from './RecentChips';
@@ -23,7 +24,8 @@ import { WhereField } from './WhereField';
 
 /**
  * The desktop composer of Home and Transazioni (docs/redesign.md 2.3). Closed, it is the bar «Aggiungi una
- * spesa…» with the recent payees. A click, `N` or a digit opens it in place. Enter adds, Escape closes.
+ * spesa…» with the recent payees. A click, `N` or a digit opens it in place. Enter adds, and so does ⌘↵ (Ctrl+↵)
+ * from any field. Escape closes.
  */
 export function Composer(props: ComposerProps) {
   const { strings } = props;
@@ -40,6 +42,8 @@ export function Composer(props: ComposerProps) {
   );
   const [showNote, setShowNote] = useState(false);
   const [busy, setBusy] = useState(false);
+  // An add on its way: a second Enter or ⌘↵ before the first one settles must not add the row twice.
+  const adding = useRef(false);
   // The mockup's `cmpHint`: «Inserisci un importo…» waits until the user types or tries to add.
   const [tried, setTried] = useState(false);
   const amountRef = useRef<HTMLInputElement>(null);
@@ -88,20 +92,38 @@ export function Composer(props: ComposerProps) {
     setTried(false);
   };
 
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-    if (state.missing !== null || busy) return;
+  /** What «Aggiungi» does: nothing while a field is missing or an add is on its way. */
+  const add = async () => {
+    if (state.missing !== null || adding.current) return;
+    adding.current = true;
     setBusy(true);
-    const saved = await props.onSubmit(state.values, state.note);
-    setBusy(false);
-    if (!saved) return;
-    state.reset();
-    setShowNote(false);
-    setTried(false);
-    amountRef.current?.focus();
+    try {
+      const saved = await props.onSubmit(state.values, state.note);
+      if (!saved) return;
+      state.reset();
+      setShowNote(false);
+      setTried(false);
+      amountRef.current?.focus();
+    } finally {
+      adding.current = false;
+      setBusy(false);
+    }
+  };
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    void add();
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLFormElement>) => {
+    // ⌘↵ adds from any field, the note and the popovers of the chips too. A held key repeats: one add.
+    if (isSubmitShortcut(event)) {
+      event.preventDefault();
+      if (event.repeat) return;
+      if (state.missing !== null) setTried(true);
+      void add();
+      return;
+    }
     // The disabled «Aggiungi» does not submit on Enter: the hint says what is missing.
     if (event.key === 'Enter' && state.missing !== null) setTried(true);
     if (event.key !== 'Escape' || event.defaultPrevented) return;

@@ -4,11 +4,12 @@
 import { Dialog } from '@base-ui/react';
 import { composerDateRange } from '@saldo/core';
 import { formatMoneyParts } from '@saldo/i18n/format';
-import { type CSSProperties, useEffect, useState } from 'react';
+import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { Button } from '../Button';
 import { DatePicker } from '../DatePicker';
 import { Icon } from '../Icon';
 import { Segmented } from '../Segmented';
+import { isSubmitShortcut } from '../submitShortcut';
 import { VisuallyHidden } from '../VisuallyHidden';
 import styles from './composer.module.css';
 import { RecentChips } from './RecentChips';
@@ -19,7 +20,8 @@ import { WhereField } from './WhereField';
 /**
  * The mobile browser's way to add (docs/redesign.md 2.3): a bar above the tab bar that becomes the floating
  * button while the page scrolls down and comes back when it scrolls up; it opens a sheet. In the sheet, the
- * Conto and Data chips open their choice in place. The amount uses the system keyboard.
+ * Conto and Data chips open their choice in place. The amount uses the system keyboard. With a hardware keyboard,
+ * ⌘↵ (Ctrl+↵) adds from any field, as «Aggiungi» does.
  */
 export function AddSheet(props: ComposerProps) {
   const { strings } = props;
@@ -34,6 +36,8 @@ export function AddSheet(props: ComposerProps) {
   const [mini, setMini] = useState(false);
   const [pick, setPick] = useState<'account' | 'date' | null>(null);
   const [busy, setBusy] = useState(false);
+  // An add on its way: a second tap or ⌘↵ before the first one settles must not add the row twice.
+  const adding = useRef(false);
   const range = composerDateRange(props.def, props.today);
   const parts = formatMoneyParts(0, props.currency, props.locale);
   const account = props.accounts.find((item) => item.id === state.values.accountId);
@@ -60,14 +64,19 @@ export function AddSheet(props: ComposerProps) {
   }, [open, reset]);
 
   const submit = async () => {
-    if (state.missing !== null || busy) return;
+    if (state.missing !== null || adding.current) return;
+    adding.current = true;
     setBusy(true);
-    const saved = await props.onSubmit(state.values, state.note);
-    setBusy(false);
-    if (!saved) return;
-    state.reset();
-    setPick(null);
-    setOpen(false);
+    try {
+      const saved = await props.onSubmit(state.values, state.note);
+      if (!saved) return;
+      state.reset();
+      setPick(null);
+      setOpen(false);
+    } finally {
+      adding.current = false;
+      setBusy(false);
+    }
   };
 
   return (
@@ -86,7 +95,14 @@ export function AddSheet(props: ComposerProps) {
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Backdrop className={styles.backdrop} />
-        <Dialog.Popup className={styles.sheet}>
+        <Dialog.Popup
+          className={styles.sheet}
+          onKeyDown={(event) => {
+            if (!isSubmitShortcut(event)) return;
+            event.preventDefault();
+            if (!event.repeat) void submit();
+          }}
+        >
           <Dialog.Title>
             <VisuallyHidden>{strings.bar}</VisuallyHidden>
           </Dialog.Title>

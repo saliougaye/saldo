@@ -7,6 +7,7 @@ import { type CSSProperties, type ReactNode, useState } from 'react';
 import { DatePicker } from '../DatePicker';
 import { CategoryGrid } from '../form/CategoryGrid';
 import { Icon } from '../Icon';
+import { isSubmitShortcut } from '../submitShortcut';
 import styles from './composer.module.css';
 import { type ComposerProps, categoriesFor } from './types';
 import type { ComposerState } from './useComposer';
@@ -197,7 +198,12 @@ export function ComposerChips({
               aria-label={strings.newTagPlaceholder}
               onChange={(event) => setTagQuery(event.target.value)}
               onKeyDown={(event) => {
-                if (event.key === 'Enter' && canCreateTag(props.tags, tagQuery)) {
+                // ⌘↵ is the composer's: it adds the row.
+                if (
+                  event.key === 'Enter' &&
+                  !isSubmitShortcut(event) &&
+                  canCreateTag(props.tags, tagQuery)
+                ) {
                   event.preventDefault();
                   void createTag();
                 }

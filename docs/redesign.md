@@ -94,7 +94,8 @@ gestures and press feedback on the phone.
 - [x] **2.3 Add a transaction.** Web: inline composer with one-click popovers — Categoria, Conto (with balance),
       Data (Oggi, Ieri, month calendar up to 6 months back), Tag (multi-select with «Nuovo tag»), Nota. A date in
       an earlier period saves into that period and the toast names it. Expo and mobile web: the add bar that
-      turns into a floating button on scroll, and the sheet where the Conto and Data chips open a picker. (Web:
+      turns into a floating button on scroll, and the sheet where the Conto and Data chips open a picker. On the
+      web, ⌘↵ (Ctrl+↵) adds the row from any field of the composer or the sheet, as «Aggiungi» does. (Web:
       `apps/web/src/ui/composer/`. Expo: `AddBar` + `useAddBarScroll`, the `transaction/add` sheet. Core:
       `payeeSuggestions`, `recentPayees`, `composerDateRange`.)
 - [x] **2.4 Confirm window (web) and confirm sheet (Expo).** Overlay, title, body, optional choices or a typed
