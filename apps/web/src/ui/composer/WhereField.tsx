@@ -3,11 +3,12 @@
 
 import type { PayeeSuggestion } from '@saldo/core';
 import { type KeyboardEvent, useId, useState } from 'react';
+import { isSubmitShortcut } from '../submitShortcut';
 import styles from './composer.module.css';
 
 /**
  * «Dove — es. Esselunga» with its suggestions under it (a combobox). ↑ ↓ move, Enter picks the highlighted
- * one, Escape closes the list. With the list closed, Enter submits the composer's form.
+ * one, Escape closes the list. With the list closed, Enter submits the composer's form; ⌘↵ submits it always.
  */
 export function WhereField({
   value,
@@ -44,7 +45,7 @@ export function WhereField({
       event.preventDefault();
       const by = event.key === 'ArrowDown' ? 1 : -1;
       setActive((current) => (current + by + list.length) % list.length);
-    } else if (event.key === 'Enter') {
+    } else if (event.key === 'Enter' && !isSubmitShortcut(event)) {
       const payee = list[active];
       if (payee === undefined) return;
       event.preventDefault();
