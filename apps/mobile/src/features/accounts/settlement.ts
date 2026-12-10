@@ -5,8 +5,10 @@ import {
   type LocalDate,
   type MinorDigits,
   minorToAmountBuffer,
+  parseLocalDate,
   type TransactionFormValues,
 } from '@saldo/core';
+import { type AppLocale, formatMonthYear } from '@saldo/i18n';
 
 /**
  * "Salda carta" opens the ordinary new-transaction sheet (§6.16) already filled in. What it is
@@ -41,6 +43,23 @@ export function settlementParams(
     statement: draft.statementAmount === null ? '' : String(draft.statementAmount),
     balance: String(draft.balanceAmount),
   };
+}
+
+/** The month a statement is named by: the month of its close date, «novembre 2026». */
+export function statementMonth(statementDate: LocalDate, locale: AppLocale): string {
+  return formatMonthYear(parseLocalDate(statementDate), locale);
+}
+
+/**
+ * The values of `accounts.settleDescription` («Saldo Visa · novembre 2026»), the description «Salda carta» fills in.
+ * The card detail and the card settle prompt both build it here, so the two never differ.
+ */
+export function settleDescriptionValues(
+  card: string,
+  statementDate: LocalDate,
+  locale: AppLocale,
+): { card: string; month: string } {
+  return { card, month: statementMonth(statementDate, locale) };
 }
 
 /** A positive integer of minor units, or 0 for anything else a link could carry. */

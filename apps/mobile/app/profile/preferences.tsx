@@ -21,6 +21,7 @@ import { ChoiceTiles } from '../../src/components/form/ChoiceTiles';
 import { DayStepper } from '../../src/components/form/DayStepper';
 import { ListRow } from '../../src/components/ListRow';
 import { Segmented } from '../../src/components/Segmented';
+import { Toggle } from '../../src/components/Toggle';
 import { useRepositories } from '../../src/db/DatabaseProvider';
 import { useSettings } from '../../src/db/hooks';
 import { GroupHead } from '../../src/features/accounts/GroupHead';
@@ -34,8 +35,8 @@ import { useTheme } from '../../src/theme/ThemeProvider';
 const THEMES = ['system', 'light', 'dark'] as const;
 
 /**
- * Preferenze (redesign 3.6, F4): the theme, the language, the period, the currency and the time
- * zone on one page. The theme and the period save on tap; the language, the currency and the time
+ * Preferenze (redesign 3.6, F4): the theme, the language, the period, the card settle prompt, the currency and the
+ * time zone on one page. The theme, the period and the prompt save on tap; the language, the currency and the time
  * zone keep their pushed pickers, which show «‹ Preferenze».
  */
 export default function PreferencesScreen() {
@@ -150,6 +151,34 @@ export default function PreferencesScreen() {
           {t('settings.cycleFootnote')}
         </Text>
       </Card>
+
+      {/* «Carte di credito» (spec 2026-12-10-card-settle-prompt §04, C9): always shown, on only when `true`. */}
+      <View style={{ gap: 6 }}>
+        <Card padded={false}>
+          <View style={rows}>
+            <View style={{ paddingTop: 8 }}>
+              <GroupHead title={t('profile.cardsSection')} />
+            </View>
+            <ListRow
+              title={t('profile.settlePrompt')}
+              subtitle={t('profile.settlePromptHint')}
+              subtitleLines={2}
+              testID="prefs-card-settle"
+              trailing={
+                <Toggle
+                  value={settings?.cardSettlePrompt === true}
+                  onChange={(next) => repos.settings.update({ cardSettlePrompt: next })}
+                  accessibilityLabel={t('profile.settlePrompt')}
+                  testID="prefs-card-settle-toggle"
+                />
+              }
+            />
+          </View>
+        </Card>
+        <Text size="choiceNote" color="textFaint" style={{ paddingHorizontal: 2 }}>
+          {t('profile.settlePromptNote')}
+        </Text>
+      </View>
 
       <Card padded={false}>
         <View style={rows}>
