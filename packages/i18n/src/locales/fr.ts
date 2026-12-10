@@ -598,6 +598,7 @@ export const fr: Messages = {
   calendar: {
     previousMonth: 'Mois précédent',
     nextMonth: 'Mois suivant',
+    pickDate: 'Choisir une date',
   },
   period: {
     kind: 'Type de période',

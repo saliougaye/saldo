@@ -4,10 +4,10 @@
 import { Popover } from '@base-ui/react';
 import { canCreateTag, type LocalDate, tagSuggestions } from '@saldo/core';
 import { type CSSProperties, type ReactNode, useState } from 'react';
+import { DatePicker } from '../DatePicker';
 import { CategoryGrid } from '../form/CategoryGrid';
 import { Icon } from '../Icon';
 import styles from './composer.module.css';
-import { DatePicker } from './DatePicker';
 import { type ComposerProps, categoriesFor } from './types';
 import type { ComposerState } from './useComposer';
 
@@ -151,6 +151,7 @@ export function ComposerChips({
           def={props.def}
           min={dateRange.min}
           max={dateRange.max}
+          note={strings.periodLine(values.date)}
           strings={strings}
         />,
       )}

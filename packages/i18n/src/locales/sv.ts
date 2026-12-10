@@ -589,6 +589,7 @@ export const sv: Messages = {
   calendar: {
     previousMonth: 'Föregående månad',
     nextMonth: 'Nästa månad',
+    pickDate: 'Välj ett datum',
   },
   period: {
     kind: 'Periodtyp',

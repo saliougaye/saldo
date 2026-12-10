@@ -6,11 +6,11 @@ import { composerDateRange } from '@saldo/core';
 import { formatMoneyParts } from '@saldo/i18n/format';
 import { type CSSProperties, useEffect, useState } from 'react';
 import { Button } from '../Button';
+import { DatePicker } from '../DatePicker';
 import { Icon } from '../Icon';
 import { Segmented } from '../Segmented';
 import { VisuallyHidden } from '../VisuallyHidden';
 import styles from './composer.module.css';
-import { DatePicker } from './DatePicker';
 import { RecentChips } from './RecentChips';
 import { type ComposerProps, categoriesFor } from './types';
 import { useComposer } from './useComposer';
@@ -246,6 +246,8 @@ export function AddSheet(props: ComposerProps) {
                 def={props.def}
                 min={range.min}
                 max={range.max}
+                note={strings.periodLine(state.values.date)}
+                roomy
                 strings={strings}
               />
             </div>

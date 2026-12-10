@@ -9,6 +9,7 @@ import type {
 } from '@saldo/core';
 import type { AppLocale } from '@saldo/i18n/format';
 import type { IconName } from '@saldo/ui';
+import type { DatePickerStrings } from '../DatePicker';
 import type { CategoryOption } from '../form/CategoryGrid';
 
 export interface ComposerAccount {
@@ -20,7 +21,8 @@ export interface ComposerAccount {
   balanceLabel: string;
 }
 
-export interface ComposerStrings {
+/** The day picker's strings, and the composer's own. */
+export interface ComposerStrings extends DatePickerStrings {
   bar: string;
   amount: string;
   expense: string;
@@ -36,20 +38,13 @@ export interface ComposerStrings {
   notePlaceholder: string;
   add: string;
   cancel: string;
-  today: string;
-  yesterday: string;
-  previousMonth: string;
-  nextMonth: string;
   /** Already filled with the range: «Periodo in corso, 27 ott – 26 nov.» */
   periodLine: (date: LocalDate) => string;
   newTagPlaceholder: string;
   createTag: (name: string) => string;
   missing: { amount: string; account: string; category: string };
-  /** «19 nov» for the date chip, and the month title «novembre 2026». */
+  /** «19 nov» for the date chip. */
   shortDate: (date: LocalDate) => string;
-  monthTitle: (year: number, month: number) => string;
-  /** Weekday initials, Monday first: «L M M G V S D». */
-  weekdays: readonly string[];
 }
 
 /** A category of the composer. With `kind`, it shows only for an expense or only for an income. */

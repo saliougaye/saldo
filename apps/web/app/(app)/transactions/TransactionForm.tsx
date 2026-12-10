@@ -6,8 +6,10 @@ import {
   canCreateTag,
   changeKind,
   dateChoices,
+  type LocalDate,
   type MissingField,
   minorToAmountBuffer,
+  type PeriodDef,
   type TransactionKind,
   tagSuggestions,
 } from '@saldo/core';
@@ -21,9 +23,11 @@ import {
   useTransactionForm,
 } from '../../../src/features/transactions/useTransactionForm';
 import { writeFailed } from '../../../src/features/transactions/writeErrors';
+import { dateFieldStrings } from '../../../src/i18n/dateFieldStrings';
 import { Alert } from '../../../src/ui/Alert';
 import { AmountField } from '../../../src/ui/AmountField';
 import { Button } from '../../../src/ui/Button';
+import { DateField } from '../../../src/ui/DateField';
 import { Icon } from '../../../src/ui/Icon';
 import { IconBox } from '../../../src/ui/IconBox';
 import { Segmented } from '../../../src/ui/Segmented';
@@ -37,6 +41,10 @@ interface Props {
   t: Translate;
   locale: AppLocale;
   currency: CurrencyCode;
+  /** The period rule: the calendar marks where each period starts. Conti's forms go without it. */
+  def?: PeriodDef;
+  /** The line under the calendar: «Periodo in corso, 27 nov – 26 dic.» */
+  periodLine?: (date: LocalDate) => string;
   /** «Annulla». */
   onCancel: () => void;
   /** After the server accepts the write, with the saved id and the close token of «Li ho spesi» (D7). */
@@ -60,7 +68,16 @@ const FIELD_OF: Record<MissingField, string> = {
  * `@saldo/core`'s, through `useTransactionForm`, which the row editor of Transactions shares; this component
  * only wires the fields to it.
  */
-export function TransactionForm({ view, t, locale, currency, onCancel, onSaved }: Props) {
+export function TransactionForm({
+  view,
+  t,
+  locale,
+  currency,
+  def,
+  periodLine,
+  onCancel,
+  onSaved,
+}: Props) {
   const form = useRef<HTMLFormElement>(null);
   const state = useTransactionForm({
     view,
@@ -410,16 +427,15 @@ export function TransactionForm({ view, t, locale, currency, onCancel, onSaved }
           <label className={styles.label} htmlFor={dateId}>
             {t('txForm.date')}
           </label>
-          <input
+          <DateField
             id={dateId}
             className={styles.input}
-            type="date"
             value={values.date}
-            required
-            onChange={(event) => {
-              // Clearing a native date field hands back ''; a transaction always has a day.
-              if (event.target.value !== '') set({ date: event.target.value });
-            }}
+            onChange={(date) => set({ date })}
+            today={today}
+            def={def}
+            note={periodLine}
+            strings={dateFieldStrings(t, locale, today)}
           />
           <div className={styles.quick}>
             {dateChoices(today).map((choice) => (

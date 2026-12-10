@@ -10,18 +10,13 @@ import {
   payeeSuggestions,
   periodContaining,
 } from '@saldo/core';
-import {
-  type AppLocale,
-  formatDayMonth,
-  formatMoney,
-  formatMonthYear,
-  weekdayLabels,
-} from '@saldo/i18n/format';
+import { type AppLocale, formatDayMonth, formatMoney } from '@saldo/i18n/format';
 import type { Translate } from '@saldo/i18n/translate';
 import type { IconName } from '@saldo/ui';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useCallback, useMemo } from 'react';
 import { useTRPC } from '../../client/trpc';
+import { dateFieldStrings, periodLine } from '../../i18n/dateFieldStrings';
 import { AddSheet } from '../../ui/composer/AddSheet';
 import { Composer } from '../../ui/composer/Composer';
 import type { ComposerProps, ComposerStrings } from '../../ui/composer/types';
@@ -88,7 +83,7 @@ export function AddIsland(props: AddIslandProps) {
   });
 
   const strings = useMemo((): ComposerStrings => {
-    const current = periodContaining(def, today).start;
+    const pickerStrings = dateFieldStrings(t, locale, today);
     return {
       bar,
       amount: t('web.composer.amount'),
@@ -105,17 +100,8 @@ export function AddIsland(props: AddIslandProps) {
       notePlaceholder: t('web.composer.notePlaceholder'),
       add: t('web.composer.add'),
       cancel: t('web.composer.cancel'),
-      today: t('txForm.today'),
-      yesterday: t('txForm.yesterday'),
-      previousMonth: t('calendar.previousMonth'),
-      nextMonth: t('calendar.nextMonth'),
-      periodLine: (date) =>
-        t(
-          periodContaining(def, date).start === current
-            ? 'web.composer.currentPeriod'
-            : 'web.composer.otherPeriod',
-          { range: periodLabel(date) },
-        ),
+      ...pickerStrings,
+      periodLine: periodLine(t, def, today, rangeLabel),
       newTagPlaceholder: t('web.composer.newTagPlaceholder'),
       createTag: (name) => t('web.composer.createTag', { name }),
       missing: {
@@ -124,10 +110,8 @@ export function AddIsland(props: AddIslandProps) {
         category: t('txForm.missing_category'),
       },
       shortDate: (date) => formatDayMonth(date, locale),
-      monthTitle: (year, month) => formatMonthYear({ year, month }, locale),
-      weekdays: weekdayLabels(locale, 'monday'),
     };
-  }, [t, locale, def, today, bar, periodLabel]);
+  }, [t, locale, def, today, bar, rangeLabel]);
 
   const composer: ComposerProps = {
     today,

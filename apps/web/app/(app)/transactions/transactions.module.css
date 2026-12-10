@@ -937,11 +937,20 @@
   border-radius: var(--radius-pill);
 }
 
-.dateStep output {
-  padding: 0 6px;
+/* The day between the steps opens the calendar. */
+.dateStepDay {
+  height: var(--layout-icon-box-small);
+  padding: 0 8px;
+  border-radius: var(--radius-pill);
   font-size: var(--font-size-footnote);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dateStepDay:hover {
+    background: var(--color-raised);
+  }
 }
 
 .dateStep .iconButton {

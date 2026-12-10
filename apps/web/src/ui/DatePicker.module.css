@@ -1,0 +1,151 @@
+/* The web's day picker (docs/redesign.md 2.3), moved here from the composer so every form draws the same one. */
+
+/* Oggi / Ieri: the composer's chip. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-figure-note);
+  white-space: nowrap;
+  transition-property: border-color, scale;
+  transition-duration: 150ms;
+  transition-timing-function: var(--motion-easing);
+}
+
+.chip:active {
+  scale: 0.96;
+}
+
+.chip[aria-pressed="true"] {
+  border-color: var(--color-text);
+}
+
+/* ‹ ›: the composer's sign button. */
+.nav {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-icon-box);
+  background: var(--color-raised);
+  color: var(--color-text-muted);
+  transition: scale 160ms var(--motion-easing);
+}
+
+.nav:active:not(:disabled) {
+  scale: 0.92;
+}
+
+.nav:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.quick {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 6px;
+  padding: 0 2px 8px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.monthHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+  font-size: var(--font-size-choice);
+  font-weight: var(--font-weight-medium);
+}
+
+.weekdays,
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.weekdays span {
+  height: 22px;
+  line-height: 22px;
+  font-size: var(--font-size-caption);
+  color: var(--color-text-faint);
+  text-align: center;
+}
+
+.day {
+  position: relative;
+  height: 34px;
+  border-radius: var(--radius-icon-box);
+  font-size: var(--font-size-footnote);
+  font-variant-numeric: tabular-nums;
+  transition-property: background-color, scale;
+  transition-duration: 120ms;
+  transition-timing-function: var(--motion-easing);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .day:hover:not(:disabled) {
+    background: var(--color-raised);
+  }
+}
+
+.day:active:not(:disabled) {
+  scale: 0.94;
+}
+
+.dayToday {
+  box-shadow: inset 0 0 0 1.5px var(--color-text);
+  font-weight: var(--font-weight-semibold);
+}
+
+.dayFuture {
+  color: var(--color-text-muted);
+}
+
+/* The first day of a period: a thin mark on its left edge. */
+.dayPeriodStart::before {
+  content: "";
+  position: absolute;
+  top: 7px;
+  bottom: 7px;
+  left: -1px;
+  width: 2px;
+  background: var(--color-border-strong);
+}
+
+.day[aria-pressed="true"] {
+  background: var(--color-text);
+  color: var(--color-bg);
+}
+
+.day:disabled {
+  opacity: 0.35;
+  color: var(--color-text-faint);
+  cursor: default;
+}
+
+.note {
+  margin-top: 8px;
+  padding: 8px 4px 2px;
+  border-top: 1px solid var(--color-border);
+  font-size: var(--font-size-choice-note);
+  line-height: 1.4;
+  color: var(--color-text-muted);
+}
+
+/* Inside the phone's add sheet the days are a finger's height. */
+.roomy .day {
+  height: 40px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chip,
+  .nav,
+  .day {
+    transition: none;
+  }
+}

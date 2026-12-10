@@ -10,8 +10,10 @@ import { useTRPC } from '../../../src/client/trpc';
 import { accountsFor, type FormView } from '../../../src/features/transactions/formView';
 import { useTransactionForm } from '../../../src/features/transactions/useTransactionForm';
 import { writeFailed } from '../../../src/features/transactions/writeErrors';
+import { dateFieldStrings, periodLine } from '../../../src/i18n/dateFieldStrings';
 import { AmountField } from '../../../src/ui/AmountField';
 import { AsyncSection } from '../../../src/ui/AsyncSection';
+import { DateField } from '../../../src/ui/DateField';
 import { CategoryGrid } from '../../../src/ui/form/CategoryGrid';
 import { ChipGroup } from '../../../src/ui/form/ChipGroup';
 import { Field, TextInput } from '../../../src/ui/form/Field';
@@ -75,7 +77,7 @@ const FIELD_OF: Record<MissingField, string> = {
 
 function EditorForm({ view }: { view: FormView & { note: string } }) {
   const env = useTransactions();
-  const { t, locale, currency, today, dayTitle, open } = env;
+  const { t, locale, currency, today, def, rangeLabel, dayTitle, open } = env;
   const { source, writes, drafts } = useTransactionsList();
   const id = view.id ?? '';
   const row = [...source.days, ...source.upcomingDays]
@@ -349,9 +351,20 @@ function EditorForm({ view }: { view: FormView & { note: string } }) {
             >
               <Icon name="chevL" size={14} />
             </button>
-            <output aria-live="polite">
-              {dayTitle(values.date)} {formatDayMonth(values.date, locale)}
-            </output>
+            <DateField
+              className={styles.dateStepDay}
+              value={values.date}
+              onChange={(date) => state.set({ date })}
+              today={today}
+              max={addDays(today, 366)}
+              def={def}
+              note={periodLine(t, def, today, rangeLabel)}
+              strings={dateFieldStrings(t, locale, today)}
+            >
+              <output aria-live="polite">
+                {dayTitle(values.date)} {formatDayMonth(values.date, locale)}
+              </output>
+            </DateField>
             <button
               type="button"
               className={styles.iconButton}

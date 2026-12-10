@@ -932,6 +932,16 @@
 }
 
 /* The goal form: the ring of the goal beside «Nome» (mockup `nuovo.html`, `.gtop`). */
+/* «Scegli una data»: the day picker under the deadline chips, as wide as the composer's popover. */
+.deadlinePicker {
+  width: 292px;
+  max-width: 100%;
+  padding: 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+}
+
 .goalNameRow {
   display: flex;
   align-items: flex-end;
