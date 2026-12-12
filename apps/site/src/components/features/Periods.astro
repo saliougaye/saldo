@@ -3,22 +3,25 @@ import type { SiteContent } from '../../content/index';
 import { appText } from '../../lib/appText';
 import { dayText } from '../../lib/format';
 
+/** The five kinds of period. A press shows the dates and the note of that kind (`src/scripts/tabs.ts`). */
 interface Props {
   content: SiteContent;
 }
 
 const { content } = Astro.props;
 const locale = content.locale;
+const span = (start: string, end: string) => `${dayText(content, start)} – ${dayText(content, end)}`;
 const kinds = [
-  { text: appText(locale, 'period.kind_month'), on: false },
-  { text: appText(locale, 'period.kind_week'), on: false },
-  { text: appText(locale, 'period.kind_cycle'), on: true },
-  { text: appText(locale, 'period.kind_year'), on: false },
-  { text: appText(locale, 'period.custom'), on: false },
+  { key: 'month', text: appText(locale, 'period.kind_month'), when: span('2026-09-01', '2026-09-30'), body: appText(locale, 'period.kindBody_month') },
+  { key: 'week', text: appText(locale, 'period.kind_week'), when: span('2026-09-07', '2026-09-13'), body: appText(locale, 'period.kindBody_week') },
+  { key: 'cycle', text: appText(locale, 'period.kind_cycle'), when: span('2026-09-27', '2026-10-26'), body: appText(locale, 'period.kindBody_cycle') },
+  { key: 'year', text: appText(locale, 'period.kind_year'), when: span('2026-01-01', '2026-12-31'), body: appText(locale, 'period.kindBody_year') },
+  { key: 'custom', text: appText(locale, 'period.custom'), when: span('2026-09-10', '2026-10-04'), body: content.features.customPeriod },
 ];
+const first = 'cycle';
 ---
 
-<div>
-  <div class="kinds">{kinds.map((kind) => <span class:list={{ on: kind.on }}>{kind.text}</span>)}</div>
-  <p class="kinds-note"><b>{appText(locale, 'onboarding.cycleTimeline', { start: dayText(content, '2026-09-27'), end: dayText(content, '2026-10-26') })}</b><br />{appText(locale, 'period.kindBody_cycle')}</p>
+<div data-tabs>
+  <div class="kinds">{kinds.map((kind) => <button type="button" class:list={['press', { on: kind.key === first }]} data-tab={kind.key} aria-pressed={kind.key === first ? 'true' : 'false'}>{kind.text}</button>)}</div>
+  <div class="panes kinds-notes">{kinds.map((kind) => <p class:list={['kinds-note', { on: kind.key === first }]} data-pane={kind.key}><b>{kind.when}</b><br />{kind.body}</p>)}</div>
 </div>
