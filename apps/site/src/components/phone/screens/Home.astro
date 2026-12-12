@@ -1,18 +1,22 @@
 ---
-import { addDays } from '@saldo/core';
+import { addDays, gapNoise, getCurrency } from '@saldo/core';
 import { firstWeekdayFor, formatDayMonth, formatMajor, formatWeekday, upperFirst, weekdayLabels } from '@saldo/i18n';
 import type { SiteContent } from '../../../content/index';
 import { appText } from '../../../lib/appText';
 import { moneyText } from '../../../lib/format';
-import { budgetStates, expensesTotal, homeWeek, incomeTotal, leftToSpend, perDayWithoutFixed, periodDay } from '../../../lib/sample';
+import { budgetStates, expensesTotal, homeWeek, incomeTotal, leftToSpend, perDayWithoutFixed, periodDay, usualGapToDate } from '../../../lib/sample';
 import Amount from '../../Amount.astro';
 import Icon from '../../Icon.astro';
+import AddBar from '../AddBar.astro';
 import Bar from '../Bar.astro';
 import Mib from '../Mib.astro';
 import PeriodHead from '../PeriodHead.astro';
 import Row from '../Row.astro';
 
-/** The phone Home of redesign v2 (docs/redesign.md 3.1): the summary, budget chips, the calendar's week, the list by day. */
+/**
+ * The phone Home of redesign v2 (docs/redesign.md 3.1): the summary, budget chips, the calendar's week, the list by
+ * day, and the add bar over it.
+ */
 interface Props {
   content: SiteContent;
 }
@@ -34,24 +38,33 @@ const dayTitle = (date: string) =>
       : upperFirst(formatWeekday(date, locale), locale);
 const net = (entries: readonly { amount: number; excluded?: boolean }[]) =>
   entries.filter((entry) => entry.excluded !== true).reduce((total, entry) => total + entry.amount, 0);
+// `summarizePeriod` of the app: the bar turns to the accent when the spend runs ahead of the days.
+const spentRatio = expensesTotal(sample) / incomeTotal(sample);
+const usualGap = usualGapToDate(sample, gapNoise(getCurrency(currency).minorDigits)).gap;
+// Home names the account of each row («Restaurants · Everyday»). The sample entries carry none: they take the
+// account that New transaction starts on.
+const account = sample.accounts.spending[sample.newTransaction.accountIndex]?.name;
+const subtitle = (category: keyof typeof sample.categories) =>
+  account === undefined ? cat(category).name : `${cat(category).name} · ${account}`;
 ---
 
-<div class="pc">
+<div class="pc add">
   <PeriodHead content={content} avatar />
   <div class="hsum">
     <div class="ml">{appText(locale, 'home.remaining')}</div>
     <div class="big" style="margin:6px 0 12px"><Amount class="ma" minor={leftToSpend(sample)} currency={currency} locale={locale} /></div>
-    <Bar ratio={expensesTotal(sample) / incomeTotal(sample)} pace={pace} thick />
+    <Bar ratio={spentRatio} pace={pace} over={spentRatio > pace} thick />
     <div class="hcap">
       <span>{appText(locale, 'home.expenses')} {moneyText(content, expensesTotal(sample))}</span>
+      <span class={usualGap > 0 ? 'o' : 'p'}>{appText(locale, 'home.vsUsualShort', { amount: moneyText(content, usualGap, 'always') })}</span>
     </div>
   </div>
   <div class="bchs">
     {chips.map((budget) => (
-      <div class="bch" style={`--c:var(--category-${cat(budget.category).color})`}>
+      <div class="bch">
         <span class="tp"><Icon name={cat(budget.category).icon} />{cat(budget.category).name}</span>
         <span class:list={['v', { o: budget.overLimit }]}>{budget.overLimit ? appText(locale, 'home.budgetOver', { amount: moneyText(content, budget.spent - budget.limit) }) : moneyText(content, budget.limit - budget.spent)}</span>
-        <Bar ratio={budget.ratio} pace={budget.overLimit ? null : pace} over={budget.overPace || budget.overLimit} />
+        <Bar ratio={budget.ratio} pace={budget.overLimit ? null : pace} over={budget.overLimit} color={cat(budget.category).color} />
       </div>
     ))}
   </div>
@@ -67,7 +80,7 @@ const net = (entries: readonly { amount: number; excluded?: boolean }[]) =>
         cell === null ? (
           <span />
         ) : (
-          <span class:list={['hcell', { fut: cell.future, today: cell.date === today, hot: cell.heat >= 3 }]} style={cell.future ? undefined : `--h:var(--color-heatmap-${cell.heat})`}>
+          <span class:list={['hcell', { fut: cell.future, today: cell.date === today, hot: cell.heat >= 3 }]} style={cell.heat > 0 ? `--h:var(--color-heatmap-${cell.heat})` : undefined}>
             <span class="n">
               {cell.day}
               {cell.future && (
@@ -91,19 +104,22 @@ const net = (entries: readonly { amount: number; excluded?: boolean }[]) =>
       )}
     </div>
   </div>
-  {sample.days.slice(0, 2).map((day) => (
-    <div class="dg">
-      <div class="dgh">
-        <b>{dayTitle(day.date)}</b>
-        <span class="ml">{formatDayMonth(day.date, locale)}</span>
-        <span class="tt">{moneyText(content, net(day.entries), 'always')}</span>
+  <div class="dgs">
+    {sample.days.map((day) => (
+      <div class="dg">
+        <div class="dgh">
+          <b>{dayTitle(day.date)}</b>
+          <span class="ml">{formatDayMonth(day.date, locale)}</span>
+          <span class="tt">{moneyText(content, net(day.entries), 'always')}</span>
+        </div>
+        {day.entries.map((entry) => (
+          <Row title={entry.title} subtitle={subtitle(entry.category)}>
+            <Mib slot="leading" icon={cat(entry.category).icon} color={cat(entry.category).color} />
+            <Amount slot="trailing" class="ma" minor={entry.amount} currency={currency} locale={locale} sign={entry.amount > 0 ? 'always' : 'negative'} dim={false} />
+          </Row>
+        ))}
       </div>
-      {day.entries.map((entry) => (
-        <Row title={entry.title} subtitle={cat(entry.category).name}>
-          <Mib slot="leading" icon={cat(entry.category).icon} color={cat(entry.category).color} />
-          <Amount slot="trailing" class={entry.excluded === true ? 'ma mut' : entry.amount > 0 ? 'ma pos' : 'ma'} minor={entry.amount} currency={currency} locale={locale} sign={entry.amount > 0 ? 'always' : 'negative'} />
-        </Row>
-      ))}
-    </div>
-  ))}
+    ))}
+  </div>
+  <AddBar content={content} />
 </div>

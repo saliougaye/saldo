@@ -6,11 +6,11 @@ import {
   getCurrency,
   monthEndDates,
 } from '@saldo/core';
-import { formatCycleRange, formatDayMonthLong, formatMajor, formatPeriodTick } from '@saldo/i18n';
+import { formatCycleRange, formatDayMonthLong, formatMajor, formatMonthLong, formatPeriodTick } from '@saldo/i18n';
 import { balanceLineGeometry, type IconName } from '@saldo/ui';
 import type { SiteContent } from '../../../content/index';
 import { appCount, appText } from '../../../lib/appText';
-import { dayText } from '../../../lib/format';
+import { dayText, moneyText } from '../../../lib/format';
 import { cardDue } from '../../../lib/sample';
 import Amount from '../../Amount.astro';
 import Icon from '../../Icon.astro';
@@ -18,8 +18,9 @@ import Mib from '../Mib.astro';
 import Row from '../Row.astro';
 
 /**
- * The account detail of redesign v2 on the phone (docs/redesign.md 3.4), for the sample credit card: «Da
- * rimborsare», the card's own «Entrate» and «Uscite», the card box, the 8-month line, «Trasferisci», «Nuova
+ * The account detail of redesign v2 on the phone (docs/redesign.md 3.4, mobile `app/account/[id].tsx`), for the
+ * sample credit card: «‹ Conti», then one card for the whole account. The card holds the head with the pencil,
+ * «Da rimborsare», the card's own «Entrate» and «Uscite», the card box, the 8-month line, «Trasferisci», «Nuova
  * transazione» and the last rows.
  */
 interface Props {
@@ -31,7 +32,7 @@ const { sample, locale, currency } = content;
 const card = sample.card;
 const account = sample.accounts.spending[card.accountIndex];
 const today = sample.period.today;
-const range = formatCycleRange(sample.period, locale, today);
+const range = formatCycleRange(sample.period, locale);
 const expenses = card.recent.reduce((total, entry) => total - entry.amount, 0);
 const figures: { icon: IconName; tone: string; label: string; minor: number }[] = [
   { icon: 'arrowUR', tone: 'var(--color-positive)', label: appText(locale, 'stats.income'), minor: 0 },
@@ -40,8 +41,9 @@ const figures: { icon: IconName; tone: string; label: string; minor: number }[] 
 // «dal {date}»: the day after the last close, as `creditCardBox` of `@saldo/core` computes it.
 const since = addDays(cycleContaining(today, card.closeDay).start, 1);
 
-/* «Ultimi 8 mesi»: the card's balance at each month end, negative while it owes (the app's geometry). */
-const width = 358;
+/* «Ultimi 8 mesi»: the card's balance at each month end, negative while it owes (the app's geometry). 324 is
+   the inner width of the card. */
+const width = 324;
 const height = 120;
 const series = card.history.map((owed) => -owed);
 const months = monthEndDates(today, ACCOUNT_TREND_MONTHS);
@@ -52,93 +54,148 @@ const geometry = balanceLineGeometry({
   minorDigits: getCurrency(currency).minorDigits,
 });
 const colour = 'var(--color-accent)';
+// «End of September · −€412.35»: the app writes the month it reads above the line, the last one before a tap.
+const lastMonth = months[months.length - 1];
+const monthEnd = lastMonth === undefined ? '' : appText(locale, 'accounts.monthEnd', { month: formatMonthLong(lastMonth, locale) });
 ---
 
 <div class="pc">
-  <div class="phd">
-    <span class="bk"><Icon name="chevL" />{appText(locale, 'accounts.title')}</span>
-    <span class="rb"><Icon name="pencil" /></span>
-  </div>
-  <div class="phd">
-    {account && <Mib icon={account.icon} color={account.color} />}
-    <div class="pt"><b>{account?.name}</b><span>{appText(locale, 'accountTypes.credit_card')}</span></div>
-  </div>
-  <div>
-    <div class="ml">{appText(locale, 'accounts.toRepay')}</div>
-    <div class="lg"><Amount class="ma" minor={cardDue(sample)} currency={currency} locale={locale} /></div>
-  </div>
-  <div class="fcs">
-    {figures.map((figure) => (
-      <div class="fc" style={`--tone:${figure.tone}`}>
-        <div class="fh"><span class="fi"><Icon name={figure.icon} /></span><span class="ml">{figure.label}</span></div>
-        <div class="fv"><Amount class="ma" minor={figure.minor} currency={currency} locale={locale} /></div>
-        <div class="fl">{range}</div>
-      </div>
-    ))}
-  </div>
-  <div class="cc">
-    <div class="cols">
-      <div>
-        <span class="mf">{appText(locale, 'accounts.accruedInCycle')}</span>
-        <b><Amount class="ma" minor={card.accrued} currency={currency} locale={locale} /></b>
-        <span class="mf">{appText(locale, 'accounts.since', { date: dayText(content, since) })}</span>
-      </div>
-      <div>
-        <span class="mf">{appText(locale, 'accounts.nextCharge')}</span>
-        <b>{formatDayMonthLong(card.chargeDate, locale)}</b>
-        <span class="mf">{appText(locale, 'accounts.chargeFrom', { account: card.payFrom })}</span>
-        <span class="mf">{appText(locale, 'accounts.statementShort')} <Amount class="ma" minor={card.statement} currency={currency} locale={locale} /></span>
-      </div>
+  <span class="bk"><Icon name="chevL" />{appText(locale, 'accounts.title')}</span>
+  <div class="mc acct">
+    <div class="dh">
+      {account && <Mib icon={account.icon} color={account.color} />}
+      <div class="nm"><b>{account?.name}</b><span class="ml">{appText(locale, 'accountTypes.credit_card')}</span></div>
+      <span class="ed"><Icon name="pencil" /></span>
     </div>
-    <span class="gbtn">{appText(locale, 'accounts.settleCard')}</span>
-    <p class="mf">{appText(locale, 'accounts.creditNote', { close: card.closeDay, charge: card.chargeDay, account: card.payFrom })}</p>
-  </div>
-  <div>
-    <div class="ml">{appText(locale, 'accounts.monthsDelta')}</div>
-    <svg class="mchart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={appCount(locale, 'accounts.trendLabel', series.length)}>
-      {geometry.ticks.map((tick) => (
-        <>
-          <line x1={geometry.plot.left} x2={geometry.plot.right} y1={tick.y} y2={tick.y} stroke="var(--color-border)" stroke-dasharray="2 3" />
-          <text class="ax" x={geometry.plot.left - 6} y={tick.y + 3.5} text-anchor="end">{formatMajor(tick.value, currency, locale, 'negative')}</text>
-        </>
+    <div>
+      <div class="ml">{appText(locale, 'accounts.toRepay')}</div>
+      <div class="lg due"><Amount class="ma" minor={-cardDue(sample)} currency={currency} locale={locale} /></div>
+    </div>
+    <div class="fcs">
+      {figures.map((figure) => (
+        <div class="fc" style={`--tone:${figure.tone}`}>
+          <div class="fh"><span class="fi"><Icon name={figure.icon} /></span><span class="ml">{figure.label}</span></div>
+          <div class="fv"><Amount class="ma" minor={figure.minor} currency={currency} locale={locale} /></div>
+          <div class="fl">{range}</div>
+        </div>
       ))}
-      <path d={geometry.area} fill={colour} fill-opacity="0.07" />
-      <path d={geometry.line} fill="none" stroke={colour} stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
-      {geometry.points.map((point, index) => {
-        const last = index === geometry.points.length - 1;
-        const month = months[index];
-        return (
+    </div>
+    <div class="cc">
+      <div class="cols">
+        <div>
+          <span class="cl">{appText(locale, 'accounts.accruedInCycle')}</span>
+          <b><Amount class="ma" minor={card.accrued} currency={currency} locale={locale} /></b>
+          <span class="mf">{appText(locale, 'accounts.since', { date: dayText(content, since) })}</span>
+        </div>
+        <div>
+          <span class="cl">{appText(locale, 'accounts.nextCharge')}</span>
+          <b>{formatDayMonthLong(card.chargeDate, locale)}</b>
+          <span class="mf">{appText(locale, 'accounts.chargeFrom', { account: card.payFrom })}</span>
+          <span class="mf">{appText(locale, 'accounts.statementShort')} <span class="sm"><Amount class="ma" minor={card.statement} currency={currency} locale={locale} /></span></span>
+        </div>
+      </div>
+      <span class="gbtn">{appText(locale, 'accounts.settleCard')}</span>
+      <p class="mf">{appText(locale, 'accounts.creditNote', { close: card.closeDay, charge: card.chargeDay, account: card.payFrom })}</p>
+    </div>
+    <div class="trend">
+      <div class="ml">{appText(locale, 'accounts.monthsDelta')}</div>
+      <div class="ml pick">{monthEnd} · {moneyText(content, series[series.length - 1] ?? 0)}</div>
+      <svg class="mchart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={appCount(locale, 'accounts.trendLabel', series.length)}>
+        {geometry.ticks.map((tick) => (
           <>
-            {month !== undefined && <text class:list={['tk', { on: last }]} x={point.x} y={height - 6} text-anchor="middle">{formatPeriodTick(month, 'month', locale)}</text>}
-            <circle cx={point.x} cy={point.y} r={last ? 3.5 : 2.5} fill={last ? colour : 'var(--color-bg)'} stroke={colour} stroke-width="1.5" />
+            <line x1={geometry.plot.left} x2={geometry.plot.right} y1={tick.y} y2={tick.y} stroke="var(--color-border)" stroke-dasharray="2 3" />
+            <text class="ax" x={geometry.plot.left - 6} y={tick.y + 3.5} text-anchor="end">{formatMajor(tick.value, currency, locale, 'negative')}</text>
           </>
-        );
-      })}
-    </svg>
-  </div>
-  <div class="acts">
-    <span class="gbtn">{appText(locale, 'accounts.transfer')}</span>
-    <span class="gbtn">{appText(locale, 'transactions.newTransaction')}</span>
-  </div>
-  <div class="mc np">
-    <div class="mh" style="padding:12px 0 4px"><span class="t">{appText(locale, 'accounts.lastTransactions')}</span><span class="s">{appText(locale, 'home.allTransactions')}<Icon name="chevR" /></span></div>
-    {card.recent.map((entry) => (
-      <Row title={entry.title} subtitle={`${dayText(content, entry.date)} · ${sample.categories[entry.category].name}`}>
-        <Mib slot="leading" icon={sample.categories[entry.category].icon} color={sample.categories[entry.category].color} />
-        <Amount slot="trailing" class="ma" minor={entry.amount} currency={currency} locale={locale} />
-      </Row>
-    ))}
+        ))}
+        <path d={geometry.area} fill={colour} fill-opacity="0.07" />
+        <path d={geometry.line} fill="none" stroke={colour} stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+        {geometry.points.map((point, index) => {
+          const last = index === geometry.points.length - 1;
+          const month = months[index];
+          return (
+            <>
+              {month !== undefined && <text class:list={['tk', { on: last }]} x={point.x} y={height - 6} text-anchor="middle">{formatPeriodTick(month, 'month', locale)}</text>}
+              <circle cx={point.x} cy={point.y} r={last ? 3.5 : 2.5} fill={last ? colour : 'var(--color-card)'} stroke={colour} stroke-width="1.5" />
+            </>
+          );
+        })}
+      </svg>
+    </div>
+    <div class="acts">
+      <span class="gact"><Icon name="swap" />{appText(locale, 'accounts.transfer')}</span>
+      <span class="gact wide"><Icon name="plus" />{appText(locale, 'transactions.newTransaction')}</span>
+    </div>
+    <div>
+      <b class="gh">{appText(locale, 'accounts.lastTransactions')}</b>
+      <div class="rows">
+        {card.recent.map((entry) => (
+          <Row title={entry.title} subtitle={`${dayText(content, entry.date)} · ${sample.categories[entry.category].name}`}>
+            <Mib slot="leading" icon={sample.categories[entry.category].icon} color={sample.categories[entry.category].color} small />
+            <Amount slot="trailing" class="ma" minor={entry.amount} currency={currency} locale={locale} dim={false} />
+          </Row>
+        ))}
+      </div>
+      <span class="all">{appText(locale, 'home.allTransactions')}<Icon name="chevR" /></span>
+    </div>
   </div>
 </div>
 
 <style>
   .bk {
-    flex: 1;
+    align-self: flex-start;
     display: inline-flex;
     align-items: center;
     gap: 2px;
+    height: var(--layout-header-button);
     font-weight: var(--font-weight-medium);
     --ico: 18px;
+  }
+  /* One card for the whole account, on the `card` colour (mobile `AccountScreen`). */
+  .acct {
+    display: flex;
+    flex-direction: column;
+    gap: var(--layout-card-gap);
+    background: var(--color-card);
+  }
+  .dh {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .nm {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .nm b {
+    font-size: var(--font-size-headline);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: var(--tracking-tight);
+  }
+  .ed {
+    display: grid;
+    padding: 4px;
+    color: var(--color-text-muted);
+    --ico: 18px;
+  }
+  /* A card's debt reads as a debt: negative, in the accent. */
+  .due {
+    letter-spacing: var(--tracking-tightest);
+    color: var(--color-accent);
+  }
+  /* The cents of a large figure are smaller (mobile `AmountText`, `SMALL_CENTS`). */
+  .due :global(.dec) {
+    font-size: var(--font-size-headline);
+    letter-spacing: 0;
+    color: inherit;
+    opacity: 0.5;
+  }
+  .fv :global(.dec) {
+    font-size: var(--font-size-footnote);
+    letter-spacing: 0;
+    color: inherit;
+    opacity: 0.5;
   }
   .fcs,
   .acts {
@@ -151,7 +208,7 @@ const colour = 'var(--color-accent)';
     flex-direction: column;
     gap: 6px;
     padding: 14px 14px 12px;
-    background: var(--color-surface);
+    background: var(--color-card);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-card);
   }
@@ -177,6 +234,7 @@ const colour = 'var(--color-accent)';
     line-height: 1.1;
   }
   .fl {
+    padding-top: 2px;
     font-size: var(--font-size-figure-note);
     color: var(--color-text-muted);
     font-variant-numeric: tabular-nums;
@@ -196,6 +254,7 @@ const colour = 'var(--color-accent)';
   }
   .cols > div {
     flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     gap: 2px;
@@ -203,8 +262,16 @@ const colour = 'var(--color-accent)';
   .cols b {
     font-weight: var(--font-weight-medium);
   }
+  .cl {
+    font-size: var(--font-size-caption);
+    color: var(--color-text-muted);
+  }
+  .sm {
+    font-weight: var(--font-weight-medium);
+    color: var(--color-text);
+  }
+  /* «Salda carta»: the app's `SecondaryButton`. */
   .gbtn {
-    flex: 1;
     display: grid;
     place-items: center;
     min-height: var(--layout-min-hit-target);
@@ -213,6 +280,10 @@ const colour = 'var(--color-accent)';
     font-size: var(--font-size-headline);
     font-weight: var(--font-weight-medium);
     letter-spacing: var(--tracking-tight);
+  }
+  .pick {
+    margin-top: 6px;
+    font-variant-numeric: tabular-nums;
   }
   .mchart {
     display: block;
@@ -232,5 +303,42 @@ const colour = 'var(--color-accent)';
   .tk.on {
     fill: var(--color-text);
     font-weight: var(--font-weight-medium);
+  }
+  /* «⇄ Trasferisci», «+ Nuova transazione»: the app's `GhostAction`, the second one wider. */
+  .gact {
+    flex: 1 1 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: var(--layout-control-height);
+    padding: 0 10px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-button);
+    font-weight: var(--font-weight-medium);
+    white-space: nowrap;
+    --ico: 16px;
+  }
+  .gact.wide {
+    flex-grow: 1.4;
+  }
+  .gh {
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: var(--tracking-tight);
+  }
+  .rows {
+    margin-top: 4px;
+  }
+  .all {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 10px 0;
+    font-size: var(--font-size-footnote);
+    font-weight: var(--font-weight-medium);
+    --ico: 14px;
+  }
+  .all :global(.ico) {
+    color: var(--color-text-muted);
   }
 </style>

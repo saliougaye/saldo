@@ -1,16 +1,19 @@
 ---
-import { addDays } from '@saldo/core';
-import { formatCycleRange, formatDayMonth, formatWeekday, upperFirst } from '@saldo/i18n';
+import { addDays, recentPayees } from '@saldo/core';
+import { formatDayMonth, formatPeriodRange, formatWeekday, upperFirst } from '@saldo/i18n';
 import type { SiteContent } from '../content/index';
 import { appCount, appText } from '../lib/appText';
 import { moneyText } from '../lib/format';
+import { periodDay } from '../lib/sample';
 import Amount from './Amount.astro';
 import Ibox from './Ibox.astro';
 import Icon from './Icon.astro';
+import Mark from './Mark.astro';
 
 /**
- * The web app's Transactions of redesign v2 (docs/redesign.md 3.2, «Facette»): the facet column with the
- * search, then the summary line and the list by day with the signed net of each day.
+ * The web app's Transactions of redesign v2 (docs/redesign.md 3.2, «Facette»), block for block as apps/web draws
+ * it on a wide screen: the top bar of the shell (`TopBar`), the page head (`PageTitleBar`, `PeriodPill`), the
+ * facet column with the search (`Facets`), and the list box (`Composer`, `SummaryLine`, «Upcoming», the days).
  */
 interface Props {
   content: SiteContent;
@@ -28,15 +31,54 @@ const dayTitle = (date: string) =>
       ? appText(locale, 'txForm.yesterday')
       : upperFirst(formatWeekday(date, locale), locale);
 const entries = sample.days.flatMap((day) => day.entries);
-const counted = entries.filter((entry) => entry.excluded !== true);
 const net = (rows: readonly { amount: number; excluded?: boolean }[]) =>
   rows.filter((entry) => entry.excluded !== true).reduce((total, entry) => total + entry.amount, 0);
-const spent = counted.filter((entry) => entry.amount < 0).reduce((total, entry) => total - entry.amount, 0);
-const income = counted.filter((entry) => entry.amount > 0).reduce((total, entry) => total + entry.amount, 0);
+// The summary line counts the rows on screen, the excluded ones too (`totalsOf` of `@saldo/core`).
+const spent = entries.filter((entry) => entry.amount < 0).reduce((total, entry) => total - entry.amount, 0);
+const income = entries.filter((entry) => entry.amount > 0).reduce((total, entry) => total + entry.amount, 0);
+
+// The top bar (`TopBar`, `navItems`): the four destinations as words, Transactions the current one.
+const nav = [
+  { label: appText(locale, 'tabs.home'), on: false },
+  { label: appText(locale, 'tabs.transactions'), on: true },
+  { label: appText(locale, 'tabs.stats'), on: false },
+  { label: appText(locale, 'tabs.accounts'), on: false },
+];
+const { elapsed, length } = periodDay(sample);
+
+// The summary line (`SummaryLine`): one translated sentence, its amounts in ink and the income in green.
+const SPENT_MARK = '\u0001';
+const INCOME_MARK = '\u0002';
 const summary = appCount(locale, income > 0 ? 'transactions.filteredTotalMixed' : 'transactions.filteredTotal', entries.length, {
-  spent: moneyText(content, spent),
-  income: moneyText(content, income),
-});
+  spent: SPENT_MARK,
+  income: INCOME_MARK,
+})
+  .split(new RegExp(`(${SPENT_MARK}|${INCOME_MARK})`))
+  .map((part) =>
+    part === SPENT_MARK
+      ? { text: moneyText(content, spent), tone: 'ink' }
+      : part === INCOME_MARK
+        ? { text: moneyText(content, income), tone: 'ink pos' }
+        : { text: part, tone: null },
+  );
+
+// A row says «Category · Account» (`listView`). The sample keeps its rows on the default account.
+const account = sample.accounts.spending[sample.newTransaction.accountIndex]?.name ?? '';
+const subtitle = (entry: (typeof entries)[number]) =>
+  account === '' ? cat(entry.category).name : `${cat(entry.category).name} · ${account}`;
+
+// The chips of the closed composer: the app's own rule over the rows on screen (`recentPayees`).
+const recent = recentPayees(
+  entries.map((entry) => ({
+    kind: entry.amount < 0 ? ('expense' as const) : ('income' as const),
+    date: entry.date,
+    description: entry.title,
+    accountId: account,
+    categoryId: entry.category,
+  })),
+  today,
+).map((payee) => ({ name: payee.description, icon: entries.find((entry) => entry.title === payee.description)?.category }));
+
 const kinds = [
   { label: appText(locale, 'transactions.kindAll'), count: entries.length, on: true },
   { label: appText(locale, 'stats.expenses'), count: entries.filter((entry) => entry.amount < 0).length, on: false },
@@ -59,41 +101,74 @@ const label = `${content.screens.web.name}: ${content.screens.web.caption}`;
 <div class="win" role="img" aria-label={label}>
   <div class="win-bar"><span class="dots"><i></i><i></i><i></i></span><span class="url"><span><Icon name="lock" />{content.screens.host}/transactions</span></span><span class="win-pad"></span></div>
   <div class="win-body" aria-hidden="true">
-    <div class="wt-facets">
-      <span class="wt-search"><Icon name="search" />{appText(locale, 'transactions.searchPlaceholder')}</span>
-      <div class="wt-fsec">
-        <span class="wt-ftitle">{appText(locale, 'quickAdd.kind')}</span>
-        {kinds.map((kind) => (
-          <span class:list={['wt-fopt', { on: kind.on }]}><i class="wt-radio"></i>{kind.label}<span class="wt-fcount">{kind.count}</span></span>
-        ))}
-      </div>
-      <div class="wt-fsec">
-        <span class="wt-ftitle">{appText(locale, 'categories.title')}</span>
-        {categories.map((entry) => (
-          <span class="wt-fopt wt-fcat">
-            <Ibox icon={cat(entry.key).icon} color={cat(entry.key).color} />
-            <span class="wt-fname">{cat(entry.key).name}</span>
-            <span class="wt-fcount">{moneyText(content, entry.amount)}</span>
-            <span class="wt-fbar"><i style={`width:${(entry.amount / largest) * 100}%`}></i></span>
-          </span>
-        ))}
-      </div>
+    <div class="wt-top">
+      <span class="wt-brand"><span class="wt-mark"><Mark size={18} /></span>Saldo</span>
+      <span class="wt-nav">{nav.map((item) => <span class:list={['wt-navi', { on: item.on }]}>{item.label}</span>)}</span>
+      <span class="wt-acts">
+        <span class="wt-find"><Icon name="search" />{appText(locale, 'common.search')}<span class="wt-kbd">⌘K</span></span>
+        <span class="wt-new"><Icon name="plus" />{appText(locale, 'web.shell.newTransaction')}</span>
+        <span class="wt-avatar">{sample.initials}</span>
+      </span>
     </div>
-    <div class="wt-main">
-      <div class="wt-head"><b>{appText(locale, 'transactions.title')}</b><span>{formatCycleRange(sample.period, locale, today)}</span></div>
-      <div class="wt-sum">{summary}</div>
-      {sample.days.map((day) => (
-        <div>
-          <div class="wt-day"><b>{dayTitle(day.date)}</b><span>{formatDayMonth(day.date, locale)}</span><span class="wt-net">{moneyText(content, net(day.entries), 'always')}</span></div>
-          {day.entries.map((entry) => (
-            <div class="wt-row">
-              <Ibox icon={cat(entry.category).icon} color={cat(entry.category).color} />
-              <div class="tx">{entry.title}<span>{entry.excluded === true ? `${cat(entry.category).name} · ${appText(locale, 'transactions.excludedMark')}` : cat(entry.category).name}</span></div>
-              <Amount class:list={[{ muted: entry.excluded === true, pos: entry.amount > 0 && entry.excluded !== true }]} minor={entry.amount} currency={currency} locale={locale} sign={entry.amount > 0 ? 'always' : 'negative'} />
-            </div>
-          ))}
+    <div class="wt-page">
+      <div class="wt-head">
+        <b>{appText(locale, 'transactions.title')}</b>
+        <span class="wt-pill"><span class="wt-step"><Icon name="chevL" /></span><span class="wt-period">{formatPeriodRange(sample.period, locale, today)}<Icon name="chevD" /></span><span class="wt-step off"><Icon name="chevR" /></span></span>
+        <span class="wt-meta">{appText(locale, 'home.dayOf', { elapsed, length })}</span>
+      </div>
+      <div class="wt-grid">
+        <div class="wt-facets">
+          <span class="wt-search"><Icon name="search" /><span>{appText(locale, 'transactions.searchPlaceholder')}</span><span class="wt-key">/</span></span>
+          <div class="wt-fsec">
+            <span class="wt-ftitle">{appText(locale, 'quickAdd.kind')}</span>
+            {kinds.map((kind) => (
+              <span class:list={['wt-fopt', { on: kind.on }]}><i class="wt-radio"></i><span class="wt-fname">{kind.label}</span><span class="wt-fcount">{kind.count}</span></span>
+            ))}
+          </div>
+          <div class="wt-fsec">
+            <span class="wt-ftitle">{appText(locale, 'categories.title')}</span>
+            {categories.map((entry) => (
+              <span class="wt-fopt wt-fcat" style={`--c:var(--category-${cat(entry.key).color})`}>
+                <Ibox icon={cat(entry.key).icon} color={cat(entry.key).color} />
+                <span class="wt-fname">{cat(entry.key).name}</span>
+                <span class="wt-fcount">{moneyText(content, entry.amount)}</span>
+                <span class="wt-fbar"><i style={`width:${(entry.amount / largest) * 100}%`}></i></span>
+              </span>
+            ))}
+          </div>
         </div>
-      ))}
+        <div class="wt-main">
+          <div class="wt-add">
+            <span class="wt-plus"><Icon name="plus" /></span>
+            <span class="wt-addlabel">{appText(locale, 'web.composer.bar')}</span>
+            <span class="wt-recent">{recent.map((payee) => (
+              <span class="wt-chip">{payee.icon !== undefined && <Icon name={cat(payee.icon).icon} />}{payee.name}</span>
+            ))}</span>
+            <span class="wt-n">N</span>
+          </div>
+          <div class="wt-sum">{summary.map((part) => (part.tone === null ? part.text : <b class={part.tone}>{part.text}</b>))}</div>
+          <div class="wt-up">
+            <Icon name="chevD" />
+            <b>{appText(locale, 'transactions.upcoming')}</b>
+            <span class="wt-upn">{appCount(locale, 'transactions.upcomingCount', sample.upcoming.count)}</span>
+            <span class="wt-net">{moneyText(content, sample.upcoming.total, 'always')}</span>
+          </div>
+          <div class="wt-feed">
+            {sample.days.map((day) => (
+              <div class="wt-group">
+                <div class="wt-day"><b>{dayTitle(day.date)}</b><span>{formatDayMonth(day.date, locale)}</span><span class="wt-net">{net(day.entries) === 0 ? '' : moneyText(content, net(day.entries), 'always')}</span></div>
+                {day.entries.map((entry) => (
+                  <div class="wt-row">
+                    <Ibox icon={cat(entry.category).icon} color={cat(entry.category).color} />
+                    <div class="tx">{entry.title}<span>{subtitle(entry)}{entry.excluded === true && <span class="wt-excl">{` · ${appText(locale, 'transactions.excludedMark')}`}</span>}</span></div>
+                    <Amount class:list={[{ muted: entry.excluded === true, pos: entry.amount > 0 && entry.excluded !== true }]} minor={entry.amount} currency={currency} locale={locale} sign={entry.amount > 0 ? 'always' : 'negative'} dim={false} />
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </div>

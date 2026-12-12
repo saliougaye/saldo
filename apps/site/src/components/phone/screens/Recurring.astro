@@ -2,8 +2,9 @@
 import type { SiteContent } from '../../../content/index';
 import { appCount, appText } from '../../../lib/appText';
 import { dayText, moneyText } from '../../../lib/format';
-import { monthlyOf, recurringGroups, recurringPerMonth } from '../../../lib/sample';
+import { monthlyOf, recurringAccount, recurringGroups, recurringPerMonth } from '../../../lib/sample';
 import Amount from '../../Amount.astro';
+import Icon from '../../Icon.astro';
 import Bar from '../Bar.astro';
 import Mib from '../Mib.astro';
 import Row from '../Row.astro';
@@ -14,9 +15,10 @@ interface Props {
 }
 
 /**
- * Ricorrenti of redesign v2 (docs/redesign.md 3.6, plan 3.6g G13): the summary of an average month, one card for
- * each cadence with what it costs a month, the next date in each row and the creation hint. The sample has no ended
- * series, so there is no «Finite».
+ * Ricorrenti of redesign v2 (docs/redesign.md 3.6, mobile `app/recurrences.tsx`), as Profilo opens it: «‹ Profile»,
+ * the summary of an average month, one card for each cadence with what it costs a month, and the creation hint. A
+ * row has the next date and the account; a series that is not monthly has its cost for each month under the amount.
+ * The sample has no ended series, so there is no «Finite».
  */
 const { content } = Astro.props;
 const { sample, locale, currency } = content;
@@ -24,38 +26,39 @@ const perMonth = recurringPerMonth(sample);
 const groups = recurringGroups(sample);
 const cadenceText = (cadence: 'monthly' | 'weekly') =>
   appCount(locale, `recurrence.every_${cadence}`, 1);
-const subtitle = (entry: (typeof sample.recurring)[number]) => {
-  const next = appText(locale, 'recurrence.next', { date: dayText(content, entry.next) });
-  if (entry.cadence === 'monthly') return next;
-  const monthly = appText(locale, 'recurrence.perMonth', {
-    amount: moneyText(content, -monthlyOf(entry)),
-  });
-  return `${next} · ${monthly}`;
-};
+type Entry = (typeof sample.recurring)[number];
+const subtitle = (entry: Entry) =>
+  `${appText(locale, 'recurrence.next', { date: dayText(content, entry.next) })} · ${recurringAccount(sample, entry)}`;
+const perMonthText = (entry: Entry) =>
+  appText(locale, 'recurrence.perMonth', { amount: moneyText(content, Math.abs(monthlyOf(entry))) });
 ---
 
 <div class="pc">
-  <TitleHead title={appText(locale, 'recurrence.title')} back />
+  <span class="bkl"><Icon name="chevL" />{appText(locale, 'profile.title')}</span>
+  <TitleHead title={appText(locale, 'recurrence.title')} />
   <div class="mc">
     <div class="mh" style="margin:0"><span class="ml">{appText(locale, 'recurrence.monthlyAverage')}</span><span class="mf">{appCount(locale, 'recurrence.count', sample.recurring.length)}</span></div>
     <div class="avg"><span class="md"><Amount class="ma" minor={perMonth.expenses} currency={currency} locale={locale} /></span><span class="ml">{appText(locale, 'recurrence.fixedExpenses')}</span></div>
-    <div class="avg"><span class="ml pos-text">{moneyText(content, perMonth.income, 'always')}</span><span class="ml">{appText(locale, 'recurrence.fixedIncome')}</span></div>
+    <div class="avg"><b><Amount class="ma pos" minor={perMonth.income} currency={currency} locale={locale} sign="always" /></b><span class="ml">{appText(locale, 'recurrence.fixedIncome')}</span></div>
     <div style="margin-top:12px"><Bar ratio={perMonth.share / 100} /></div>
     <div class="mf" style="margin-top:6px">{appText(locale, 'recurrence.shareOfIncome', { percent: perMonth.share })}</div>
   </div>
   {groups.map((group) => (
     <div class="mc np">
-      <div class="mh" style="padding:12px 0 2px;margin:0">
+      <div class="mh" style="padding:10px 0 2px">
         <span class="ml">{cadenceText(group.cadence)}</span>
         <span class="mf">{appText(locale, 'recurrence.groupMeta', { amount: moneyText(content, -group.expensePerMonth) })}</span>
       </div>
       {group.entries.map((entry) => (
         <Row title={entry.title} subtitle={subtitle(entry)} chevron>
           <Mib slot="leading" icon={sample.categories[entry.category].icon} color={sample.categories[entry.category].color} badge />
-          <Amount slot="trailing" class={entry.amount > 0 ? 'ma pos' : 'ma'} minor={entry.amount} currency={currency} locale={locale} sign="always" />
+          <div slot="trailing" class="ram">
+            <Amount class={entry.amount > 0 ? 'ma pos' : 'ma'} minor={entry.amount} currency={currency} locale={locale} sign="always" />
+            {entry.cadence !== 'monthly' && <span class="mf">{perMonthText(entry)}</span>}
+          </div>
         </Row>
       ))}
-      <div style="height:4px"></div>
+      <div style="height:2px"></div>
     </div>
   ))}
   <div class="mf" style="padding:0 4px">{appText(locale, 'recurrence.createHint')}</div>
