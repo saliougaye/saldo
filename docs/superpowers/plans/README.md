@@ -833,6 +833,27 @@ the code does today: no milestone numbers, no notes for instances older than the
 
 Not checked: Safari, Firefox and a real phone.
 
+### 0.8c — Marketing site: the second layout of the landing page
+
+Plan: `2026-12-12-site-landing-v2.md`. Spec: `specs/2026-12-12-site-landing-v2.html`. It changes spec 0.8a §02, §05,
+§06, §07, D46 and D52.
+
+The landing page keeps its copy and its tokens and gets a new layout. The hero shows one phone with four notes that
+follow the scroll. The features are a column with one fragment that stays in view. The carousel becomes a list that
+plays. The web app and MCP get their own part. Each answer of the questions is on the page.
+
+Acceptance:
+
+- The page shows no horizontal overflow and no console error from 320 to 1440, in both themes.
+- Without JavaScript, all content shows (spec §08).
+- With reduced motion, nothing plays and nothing moves by itself.
+- The budgets of spec 0.8a §07 hold.
+- `pnpm lint`, `pnpm typecheck` and `pnpm test` pass, and the site builds.
+
+**Status:** met on 2026-12-12. HTML of `/` is 25.9 KB gzip, CSS 10.6 KB and the scripts 2.7 KB, all inline. Not
+checked: Safari, Firefox and a real phone. Not in this change: the phone and web screens that are behind the apps, and
+the docs pages.
+
 ### Picked up from `TODO.md` on 2026-10-19 ✅ done
 
 **Plan:** `2026-10-19-profile-period-row.md` · **Spec:** §6.8
