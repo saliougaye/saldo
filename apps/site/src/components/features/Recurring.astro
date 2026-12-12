@@ -5,6 +5,7 @@ import { dayText } from '../../lib/format';
 import Amount from '../Amount.astro';
 import Ibox from '../Ibox.astro';
 
+/** One recurring entry and the three scopes of a change. A press picks a scope (`src/scripts/tabs.ts`). */
 interface Props {
   content: SiteContent;
 }
@@ -20,9 +21,9 @@ const options = [
 ---
 
 {entry && (
-  <div class="mock">
+  <div class="mock" data-tabs>
     <div class="row first"><Ibox icon={sample.categories[entry.category].icon} color={sample.categories[entry.category].color} badge /><div class="txt"><span class="t">{entry.title}</span><span class="s">{appCount(locale, 'recurrence.every_monthly', 1)} · {dayText(content, entry.next)}</span></div><Amount minor={entry.amount} currency={currency} locale={locale} /></div>
     <p class="label scope-title">{appText(locale, 'recurrenceScope.title')}</p>
-    <div class="opts">{options.map((text, index) => <div class:list={['opt', { on: index === 1 }]}><span class="radio"></span><div class="txt"><span class="t">{text}</span></div></div>)}</div>
+    <div class="opts">{options.map((text, index) => <button type="button" class:list={['opt', 'press', { on: index === 1 }]} data-tab={`scope${index}`} aria-pressed={index === 1 ? 'true' : 'false'}><span class="radio"></span><span class="txt"><span class="t">{text}</span></span></button>)}</div>
   </div>
 )}

@@ -1,0 +1,876 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saldo — The landing page, second layout</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ── Tokens: @saldo/ui palettes (light / dark), Geist ─────────────────────── */
+:root {
+  --page: #E9E9E7; --bg: #FFFFFF; --surface: #FAFAF9; --raised: #F1F1EF;
+  --border: rgba(0,0,0,.08); --border-strong: rgba(0,0,0,.18);
+  --text: #171717; --text-muted: #6E6E6E; --text-faint: #9A9A9A;
+  --ok: #2E8A50; --bad: #B5584F;
+  --ok-soft: color-mix(in oklch, var(--ok) 11%, var(--bg));
+  --bad-soft: color-mix(in oklch, var(--bad) 11%, var(--bg));
+  --sans: Geist, "Inter Tight", -apple-system, BlinkMacSystemFont, sans-serif;
+  --mono: "Geist Mono", ui-monospace, Menlo, monospace;
+  --r-card: 14px; --r-sheet: 20px; --r-pill: 999px;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --shadow: 0 0 0 1px var(--border), 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.05);
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #050505; --bg: #0A0A0A; --surface: #121212; --raised: #1A1A1A;
+    --border: rgba(255,255,255,.07); --border-strong: rgba(255,255,255,.14);
+    --text: #EDEDED; --text-muted: #8C8C8C; --text-faint: #5C5C5C;
+    --ok: #5FBF7F; --bad: #D0806A;
+    --shadow: 0 0 0 1px var(--border), 0 8px 24px rgba(0,0,0,.5);
+  }
+}
+
+/* ── Base ─────────────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 24px; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 400 17px/1.6 var(--sans); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+h1, h2, h3, h4 { margin: 0; font-weight: 600; letter-spacing: -0.02em; text-wrap: balance; }
+p, li, figcaption, td { text-wrap: pretty; }
+p { margin: 0 0 14px; }
+a { color: inherit; }
+code { font-family: var(--mono); font-size: .86em; }
+:not(pre) > code { background: var(--raised); padding: 1px 6px; border-radius: 6px; white-space: nowrap; }
+:focus-visible { outline: 2px solid var(--text-muted); outline-offset: 2px; border-radius: 4px; }
+.num { font-variant-numeric: tabular-nums; }
+.skip { position: absolute; left: 12px; top: -60px; background: var(--text); color: var(--bg); padding: 8px 12px; border-radius: 8px; z-index: 10; }
+.skip:focus { top: 12px; }
+
+/* ── Shared components ────────────────────────────────────────────────────── */
+.meta { font: 500 12px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }
+.lead { color: var(--text-muted); font-size: 1.12em; max-width: 64ch; }
+.ch-num { font: 500 13px/1 var(--mono); color: var(--text-faint); letter-spacing: .04em; }
+figure { margin: 0 0 24px; background: var(--surface); border-radius: var(--r-sheet); box-shadow: var(--shadow); padding: 28px; }
+figure svg { width: 100%; height: auto; display: block; overflow: visible; }
+figcaption { font-size: 14px; color: var(--text-muted); margin-top: 16px; }
+figcaption b { color: var(--text); font-weight: 600; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 0 0 24px; }
+.card { background: var(--surface); border-radius: var(--r-card); box-shadow: var(--shadow); padding: 18px 20px; }
+.card h4 { font-size: 16px; margin-bottom: 4px; letter-spacing: -0.01em; }
+.card p { margin: 0; color: var(--text-muted); font-size: 15px; }
+.stat { font-size: 44px; font-weight: 600; letter-spacing: -0.03em; line-height: 1; margin-bottom: 10px; font-variant-numeric: tabular-nums; }
+.callout { background: var(--raised); border-radius: var(--r-card); padding: 16px 18px; margin: 0 0 18px; font-size: 16px; }
+.callout .meta { display: block; margin-bottom: 8px; }
+.callout.caution { background: var(--bad-soft); }
+.callout.caution .meta { color: var(--bad); }
+.callout p:last-child { margin: 0; }
+ol.steps { list-style: none; counter-reset: s; padding: 0; margin: 0 0 18px; }
+ol.steps li { counter-increment: s; position: relative; padding: 9px 0 9px 44px; border-bottom: 1px solid var(--border); }
+ol.steps li:last-child { border-bottom: 0; }
+ol.steps li::before { content: counter(s); position: absolute; left: 0; top: 8px; width: 28px; height: 28px; border-radius: 50%; background: var(--text); color: var(--bg); font: 600 13px/28px var(--sans); text-align: center; font-variant-numeric: tabular-nums; }
+.code { position: relative; margin: 0 0 18px; }
+.code pre { margin: 0; background: var(--raised); color: var(--text); border-radius: var(--r-card); padding: 16px 64px 16px 18px; overflow-x: auto; font: 14px/1.55 var(--mono); }
+.copy { position: absolute; top: 8px; right: 8px; width: 40px; height: 40px; border: 0; border-radius: 10px; background: var(--bg); color: var(--text-muted); box-shadow: 0 0 0 1px var(--border); cursor: pointer; display: grid; place-items: center; transition-property: scale, color; transition-duration: 160ms; transition-timing-function: ease-out; }
+.copy:active { scale: 0.96; }
+@media (hover: hover) and (pointer: fine) { .copy:hover { color: var(--text); } }
+.copy svg { grid-area: 1 / 1; width: 18px; height: 18px; transition-property: opacity, scale, filter; transition-duration: 200ms; transition-timing-function: cubic-bezier(0.2, 0, 0, 1); }
+.copy .i-check { opacity: 0; scale: .25; filter: blur(4px); color: var(--ok); }
+.copy.done .i-copy { opacity: 0; scale: .25; filter: blur(4px); }
+.copy.done .i-check { opacity: 1; scale: 1; filter: blur(0); }
+.tablewrap { overflow-x: auto; margin: 0 0 24px; border-radius: var(--r-card); box-shadow: var(--shadow); background: var(--surface); }
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th, td { text-align: left; padding: 11px 16px; vertical-align: top; border-bottom: 1px solid var(--border); }
+th { font: 500 12px/1.2 var(--mono); letter-spacing: .05em; text-transform: uppercase; color: var(--text-muted); background: var(--raised); }
+tr:last-child td { border-bottom: 0; }
+td:first-child { font-weight: 500; white-space: nowrap; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 12px; }
+.chip { font: 13px/1 var(--mono); padding: 7px 10px; border-radius: 8px; background: var(--raised); color: var(--text); }
+.split2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0 0 24px; }
+.split2 > .card { padding: 22px; }
+.json { margin: 0; font: 13.5px/1.6 var(--mono); white-space: pre; overflow-x: auto; color: var(--text); }
+.json .k { color: var(--text-muted); } .json .s { color: var(--ok); }
+
+/* Screen illustrations (shipped English strings, Saldo tokens) */
+.stage { background: var(--page); border-radius: var(--r-sheet); padding: 36px 20px; display: grid; place-items: center; margin: 0 0 24px; }
+.screen { width: 380px; max-width: 100%; background: var(--bg); border-radius: 28px; box-shadow: var(--shadow), 0 24px 60px rgba(0,0,0,.12); padding: 24px 20px; font-size: 14px; line-height: 1.45; }
+.screen .brandline { font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px; margin-bottom: 18px; }
+.screen .brandline i { width: 22px; height: 22px; border-radius: 7px; background: var(--text); display: inline-block; }
+.screen h5 { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; margin: 0 0 14px; }
+.screen .sub { color: var(--text-muted); font-size: 13px; }
+.screen .lbl { font-weight: 600; margin: 16px 0 6px; display: flex; justify-content: space-between; }
+.screen .lbl span { color: var(--text-faint); font-weight: 400; font-variant-numeric: tabular-nums; }
+.screen .field { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: var(--raised); border-radius: 10px; padding: 9px 10px; font: 12px var(--mono); margin: 8px 0 10px; overflow: hidden; white-space: nowrap; }
+.screen .field span { overflow: hidden; text-overflow: ellipsis; }
+.screen .field b { font: 600 12px var(--sans); }
+.screen .seg { display: flex; gap: 4px; background: var(--raised); padding: 3px; border-radius: 10px; font-size: 12px; margin-bottom: 8px; }
+.screen .seg span { flex: 1; text-align: center; padding: 6px 4px; border-radius: 8px; color: var(--text-muted); }
+.screen .seg span.on { background: var(--bg); color: var(--text); box-shadow: 0 0 0 1px var(--border); }
+.screen .row { display: flex; gap: 12px; align-items: center; padding: 11px 0; border-top: 1px solid var(--border); }
+.screen .row .grow { flex: 1; min-width: 0; }
+.screen .tile { width: 36px; height: 36px; border-radius: 10px; background: var(--raised); display: grid; place-items: center; font-weight: 600; flex: none; }
+.screen .pill { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: var(--r-pill); background: var(--raised); margin: 3px 4px 0 0; }
+.screen .muted { color: var(--text-muted); font-size: 12px; }
+.screen .clientcard { display: flex; gap: 12px; align-items: center; background: var(--surface); box-shadow: 0 0 0 1px var(--border); border-radius: 14px; padding: 12px; }
+.screen .fresh { background: var(--raised); border-radius: 10px; padding: 10px 12px; font-size: 12px; margin: 10px 0 4px; }
+.screen .fresh b { display: block; font-size: 12px; }
+.screen .scope { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid var(--border); }
+.screen .scope .bx { width: 18px; height: 18px; border-radius: 5px; background: var(--text); color: var(--bg); display: grid; place-items: center; font-size: 11px; flex: none; margin-top: 2px; }
+.screen .scope small { display: block; color: var(--text-muted); font-size: 12px; }
+.screen .btn { display: block; text-align: center; border-radius: 12px; padding: 11px; font-weight: 600; margin-top: 8px; background: var(--raised); }
+.screen .btn.p { background: var(--text); color: var(--bg); }
+.stage-cap { font-size: 13px; color: var(--text-muted); margin: 14px 0 0; text-align: center; }
+
+/* SVG vocabulary */
+svg text { font-family: var(--sans); fill: var(--text); }
+svg .tm { fill: var(--text-muted); } svg .tf { fill: var(--text-faint); } svg .ti { fill: var(--bg); }
+svg .tok { fill: var(--ok); } svg .tbad { fill: var(--bad); }
+svg .b { font-weight: 600; } svg .mono { font-family: var(--mono); }
+svg .bx { fill: var(--bg); stroke: var(--border-strong); stroke-width: 1.5; }
+svg .bx-r { fill: var(--raised); }
+svg .bx-ink { fill: var(--text); }
+svg .bx-ok { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 1.5; }
+svg .bx-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 1.5; }
+svg .bx-dash { fill: none; stroke: var(--border-strong); stroke-width: 1.5; stroke-dasharray: 6 5; }
+svg .ln { stroke: var(--text-muted); stroke-width: 2; fill: none; }
+svg .ln-ink { stroke: var(--text); stroke-width: 2.5; fill: none; }
+svg .ln-ok { stroke: var(--ok); stroke-width: 2.5; fill: none; }
+svg .ln-bad { stroke: var(--bad); stroke-width: 2; fill: none; }
+svg .dash { stroke-dasharray: 6 5; }
+svg .lane { stroke: var(--border-strong); stroke-width: 1.5; stroke-dasharray: 3 6; }
+svg .ah { fill: var(--text-muted); } svg .ah-ink { fill: var(--text); } svg .ah-ok { fill: var(--ok); } svg .ah-bad { fill: var(--bad); }
+svg .ico { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Reveal: infrequent, once per figure, explanatory */
+.js .rv { opacity: 0; translate: 0 14px; transition-property: opacity, translate; transition-duration: 600ms; transition-timing-function: var(--ease-out); }
+.js .rv.in { opacity: 1; translate: 0 0; }
+.js .rv.now { transition: none; }
+@media (prefers-reduced-motion: reduce) { .js .rv { translate: none; transition-property: opacity; transition-duration: 200ms; } }
+
+/* ── Header & footer (shared bones) ───────────────────────────────────────── */
+.hero h1 { font-size: clamp(40px, 6vw, 64px); line-height: 1.02; letter-spacing: -0.035em; }
+.hero p { color: var(--text-muted); font-size: clamp(18px, 2vw, 21px); max-width: 52ch; margin: 18px 0 0; }
+.hero .meta { margin-bottom: 22px; display: block; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 28px; font-size: 14px; color: var(--text-muted); }
+.facts b { color: var(--text); font-weight: 500; }
+footer { color: var(--text-faint); font-size: 13px; padding: 48px 24px 120px; text-align: center; }
+
+/* ── Layout: sidebar contents, one reading column ─────────────────────── */
+body { font-size: 16px; }
+.shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); max-width: 1180px; margin: 0 auto; }
+.toc { display: block; position: sticky; top: 0; align-self: start; height: 100dvh; overflow-y: auto; padding: 32px 20px 32px 24px; border-right: 1px solid var(--border); }
+.toc .meta { margin-bottom: 16px; display: block; }
+.toc ol { list-style: none; margin: 0; padding: 0; }
+.toc a { display: flex; gap: 10px; align-items: baseline; padding: 7px 10px; margin: 0 -10px; border-radius: 8px; text-decoration: none; color: var(--text-muted); font-size: 14px; transition-property: background-color, color; transition-duration: 150ms; transition-timing-function: ease; }
+.toc a span { font: 12px var(--mono); color: var(--text-faint); min-width: 18px; }
+@media (hover: hover) and (pointer: fine) { .toc a:hover { color: var(--text); } }
+.toc a[aria-current="location"] { background: var(--raised); color: var(--text); }
+main { padding: 40px 48px 0; min-width: 0; max-width: 900px; }
+.hero { padding: 24px 0 40px; border-bottom: 1px solid var(--border); margin-bottom: 8px; }
+.hero h1 { font-size: clamp(36px, 4.6vw, 52px); }
+.ch { padding: 48px 0 24px; border-bottom: 1px solid var(--border); }
+.ch-head { display: grid; grid-template-columns: 44px 1fr; align-items: baseline; margin-bottom: 18px; }
+.ch-head h2 { font-size: 28px; }
+.ch-head .lead { grid-column: 2; margin-top: 8px; font-size: 17px; }
+.prose, .visual { padding-left: 44px; }
+figure { padding: 22px; }
+@media (max-width: 900px) {
+  .shell { display: block; }
+  .toc { position: sticky; top: 0; z-index: 3; height: auto; padding: 8px 16px; border-right: 0; border-bottom: 1px solid var(--border); background: color-mix(in oklch, var(--bg) 92%, transparent); backdrop-filter: blur(10px); overflow-x: auto; }
+  .toc .meta { display: none; }
+  .toc ol { display: flex; gap: 2px; width: max-content; }
+  .toc a { margin: 0; white-space: nowrap; }
+  main { padding: 24px 16px 0; }
+  .prose, .visual { padding-left: 0; }
+  .ch-head { grid-template-columns: 34px 1fr; }
+  html { scroll-padding-top: 64px; }
+}
+
+@media (max-width: 640px) {
+  figure { padding: 16px; }
+  .split2 { grid-template-columns: 1fr; }
+}
+
+/* This spec: the stage of the hero, the list of screens, the questions */
+.hs { display: grid; grid-template-columns: minmax(0, 1fr) 200px minmax(0, 1fr); gap: 0 14px; align-items: start; width: 100%; max-width: 760px; }
+.hs-col { display: grid; gap: 64px; padding-top: 58px; }
+.hs-col.r { padding-top: 112px; }
+.nt { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; line-height: 1.4; }
+.nt.l { flex-direction: row-reverse; text-align: right; }
+.nt b { display: block; font-weight: 500; }
+.nt span { color: var(--text-muted); font-size: 12px; }
+.nt i { flex: none; position: relative; width: 34px; height: 1px; margin-top: 13px; background: var(--border-strong); }
+.nt i::after { content: ""; position: absolute; top: -3px; width: 7px; height: 7px; border-radius: 50%; background: var(--text); }
+.nt.l i::after { right: -4px; } .nt.r i::after { left: -4px; }
+.nt .ib { flex: none; width: 28px; height: 28px; border-radius: 8px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--border); }
+.hs-ph { background: var(--bg); border-radius: 26px 26px 0 0; box-shadow: var(--shadow); padding: 16px 14px 0; height: 300px; overflow: hidden; font-size: 12px; }
+.hs-ph .sub { color: var(--text-muted); font-size: 11px; }
+.hs-ph .big { font-size: 26px; font-weight: 600; letter-spacing: -0.03em; margin: 2px 0 8px; font-variant-numeric: tabular-nums; }
+.hs-ph .bar { height: 5px; border-radius: 999px; background: var(--raised); margin-bottom: 12px; }
+.hs-ph .bar b { display: block; width: 59%; height: 100%; border-radius: 999px; background: var(--text-faint); }
+.hs-ph .box { border-radius: 10px; box-shadow: 0 0 0 1px var(--border); padding: 8px 10px; margin-bottom: 8px; }
+.hs-ph .rw { display: flex; justify-content: space-between; padding: 6px 2px; font-variant-numeric: tabular-nums; }
+.hs-line { grid-column: 1 / -1; height: 1px; background: var(--border-strong); }
+.tabsx { width: 100%; max-width: 420px; background: var(--bg); border-radius: var(--r-card); box-shadow: var(--shadow); padding: 14px 18px; font-size: 14px; }
+.tabsx div { display: flex; gap: 12px; padding: 7px 0; color: var(--text-muted); }
+.tabsx div.on { color: var(--text); font-weight: 500; }
+.tabsx small { display: block; font-weight: 400; color: var(--text-muted); font-size: 13px; margin-top: 2px; }
+.tabsx .pr { display: block; width: 180px; height: 2px; border-radius: 999px; background: var(--raised); margin-top: 8px; }
+.tabsx .pr b { display: block; width: 62%; height: 100%; background: var(--text); border-radius: 999px; }
+.tabsx .ic { flex: none; width: 18px; height: 18px; border-radius: 5px; box-shadow: inset 0 0 0 1.5px currentColor; margin-top: 2px; opacity: .7; }
+@media (max-width: 640px) {
+  .hs { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .hs-ph { grid-row: 1; width: 200px; justify-self: center; }
+  .hs-line { grid-row: 2; }
+  .hs-col, .hs-col.r { padding-top: 0; gap: 14px; }
+  .nt.l { flex-direction: row; text-align: left; }
+  .nt i { display: none; }
+}
+</style>
+<script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker>
+    <marker id="ah-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-ok" d="M0,0 L10,5 L0,10 z"/></marker>
+    <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0,0 L10,5 L0,10 z"/></marker>
+  </defs>
+</svg>
+
+<div class="shell">
+<nav class="toc" aria-label="Contents">
+  <span class="meta">Contents</span>
+  <ol>
+    <li><a href="#scope"><span>01</span>Scope</a></li>
+    <li><a href="#page"><span>02</span>The page</a></li>
+    <li><a href="#hero"><span>03</span>The hero stage</a></li>
+    <li><a href="#features"><span>04</span>Features</a></li>
+    <li><a href="#screens"><span>05</span>Screens</a></li>
+    <li><a href="#web"><span>06</span>Web and MCP</a></li>
+    <li><a href="#faq"><span>07</span>Questions</a></li>
+    <li><a href="#scripts"><span>08</span>Scripts</a></li>
+    <li><a href="#a11y"><span>09</span>Accessibility</a></li>
+    <li><a href="#budget"><span>10</span>Budget</a></li>
+    <li><a href="#replaces"><span>11</span>What this replaces</a></li>
+    <li><a href="#later"><span>12</span>Not in this change</a></li>
+  </ol>
+</nav>
+
+<main id="content">
+
+<header class="hero">
+  <div>
+    <span class="meta">Saldo · Site · Spec 0.8c</span>
+    <h1>The landing page, second layout</h1>
+    <p>The landing page keeps its words and its tokens. It gets a new layout: one phone with four notes, features that answer, a list of screens that plays, and each answer on the page.</p>
+  </div>
+  <div class="facts">
+    <span><b>Language</b> Simplified Technical English (ASD-STE100)</span>
+    <span><b>Changes</b> spec 0.8a §02, §05, §06, §07, D46, D52</span>
+    <span><b>Date</b> 2026-12-12</span>
+  </div>
+</header>
+
+<!-- 01 ────────────────────────────────────────────────────────────────────── -->
+<section class="ch" id="scope" aria-labelledby="h-scope">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">01</span>
+      <h2 id="h-scope">Scope</h2>
+      <p class="lead">This spec changes the layout and the scripts of the landing page. On these topics it wins over spec 0.8a.</p>
+    </div>
+    <div class="prose">
+      <p>Spec 0.8a is <code>2026-10-18-marketing-site.html</code>. It stays the source for the tokens, the theme, the metadata, the two calls to action, the deploy and the phone screens. This spec replaces its page layout, its carousel and its rule on scripts.</p>
+      <p>The user picked this layout on 2026-12-12, after three rounds of variants. The variants are not in the repository.</p>
+      <div class="tablewrap rv"><table>
+        <thead><tr><th>Topic</th><th>Source</th></tr></thead>
+        <tbody>
+          <tr><td>Order and layout of the parts</td><td>This spec, §02 to §07</td></tr>
+          <tr><td>Scripts, and the page with no script</td><td>This spec, §08</td></tr>
+          <tr><td>Motion and accessibility of the new parts</td><td>This spec, §09</td></tr>
+          <tr><td>Tokens, theme, metadata, calls to action, deploy</td><td>Spec 0.8a, §03 and §08 to §11</td></tr>
+          <tr><td>How the site draws a phone screen</td><td>Spec 0.8a, §04 and §12</td></tr>
+          <tr><td>The docs library</td><td>Spec 0.8b</td></tr>
+        </tbody>
+      </table></div>
+      <div class="callout"><span class="meta">Not changed</span><p>No copy of the first screen, no token, no URL and no app string changes. The site copy stays in <code>apps/site/src/content/en.ts</code>.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 02 ────────────────────────────────────────────────────────────────────── -->
+<section class="ch" id="page" aria-labelledby="h-page">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">02</span>
+      <h2 id="h-page">The page</h2>
+      <p class="lead">The page has ten parts in a fixed order. Each part is one Astro component.</p>
+    </div>
+    <div class="prose">
+      <p>The order follows one question after the other: what Saldo is, what it does, how it looks, how to run it. The web app and MCP get their own part, after self-hosting, because they need the server.</p>
+      <div class="tablewrap rv"><table>
+        <thead><tr><th>Part</th><th>Content</th><th>Component</th></tr></thead>
+        <tbody>
+          <tr><td>Navigation</td><td>The mark, four anchors, Docs, GitHub and the theme toggle.</td><td><code>Nav.astro</code></td></tr>
+          <tr><td>Hero</td><td>«Personal finance that stays on your phone.» The two calls to action. Then the stage (§03).</td><td><code>Hero.astro</code></td></tr>
+          <tr><td>What it is</td><td>Three points: local-first, your server, nothing reported.</td><td><code>WhatItIs.astro</code></td></tr>
+          <tr><td>Features</td><td>Seven features in one column (§04).</td><td><code>Features.astro</code></td></tr>
+          <tr><td>Screens</td><td>Ten phone screens and their list (§05).</td><td><code>Screens.astro</code></td></tr>
+          <tr><td>Self-hosting</td><td>The lede, the guide link and the terminal. Then three steps, each with an icon and a number.</td><td><code>SelfHost.astro</code></td></tr>
+          <tr><td>Web and MCP</td><td>The web app and the MCP sign-in (§06). The anchor is <code>#web</code>.</td><td><code>Server.astro</code></td></tr>
+          <tr><td>Questions</td><td>Six questions (§07).</td><td><code>Faq.astro</code></td></tr>
+          <tr><td>Final call to action</td><td>The two calls to action again.</td><td><code>FinalCta.astro</code></td></tr>
+          <tr><td>Footer</td><td>The mark, the licence line and six links.</td><td><code>Footer.astro</code></td></tr>
+        </tbody>
+      </table></div>
+      <p>A part that is not the hero has more room above and below it: <code>.sec.roomy</code>. Each title has a small icon in its eyebrow. The icons come from <code>@saldo/ui</code>, and the content file names them.</p>
+    </div>
+  </div>
+  <div class="visual">
+    <figure class="rv">
+      <svg viewBox="0 0 1040 400" role="img" aria-labelledby="f1t">
+        <title id="f1t">The ten parts of the page in order, in two columns of five. Navigation, hero, what it is, features, screens, self-hosting, web and MCP, questions, final call to action, footer. The hero, features, screens, web and MCP, and questions are green: their layout is new.</title>
+        <rect class="bx" x="20" y="16" width="490" height="62" rx="12"/>
+        <text x="40" y="53" font-size="15" class="tf mono">01</text>
+        <text x="78" y="44" font-size="17" class="b">Navigation</text>
+        <text x="78" y="65" font-size="14" class="tm">Not changed.</text>
+        <rect class="bx-ok" x="20" y="92" width="490" height="62" rx="12"/>
+        <text x="40" y="129" font-size="15" class="tf mono">02</text>
+        <text x="78" y="120" font-size="17" class="b tok">Hero</text>
+        <text x="78" y="141" font-size="14" class="tm">The copy, then one phone and four notes.</text>
+        <rect class="bx" x="20" y="168" width="490" height="62" rx="12"/>
+        <text x="40" y="205" font-size="15" class="tf mono">03</text>
+        <text x="78" y="196" font-size="17" class="b">What it is</text>
+        <text x="78" y="217" font-size="14" class="tm">Three points, each with an icon.</text>
+        <rect class="bx-ok" x="20" y="244" width="490" height="62" rx="12"/>
+        <text x="40" y="281" font-size="15" class="tf mono">04</text>
+        <text x="78" y="272" font-size="17" class="b tok">Features</text>
+        <text x="78" y="293" font-size="14" class="tm">Seven features. One fragment stays in view.</text>
+        <rect class="bx-ok" x="20" y="320" width="490" height="62" rx="12"/>
+        <text x="40" y="357" font-size="15" class="tf mono">05</text>
+        <text x="78" y="348" font-size="17" class="b tok">Screens</text>
+        <text x="78" y="369" font-size="14" class="tm">One phone, and a list that plays.</text>
+        <rect class="bx" x="530" y="16" width="490" height="62" rx="12"/>
+        <text x="550" y="53" font-size="15" class="tf mono">06</text>
+        <text x="588" y="44" font-size="17" class="b">Self-hosting</text>
+        <text x="588" y="65" font-size="14" class="tm">The commands, then three steps.</text>
+        <rect class="bx-ok" x="530" y="92" width="490" height="62" rx="12"/>
+        <text x="550" y="129" font-size="15" class="tf mono">07</text>
+        <text x="588" y="120" font-size="17" class="b tok">Web and MCP</text>
+        <text x="588" y="141" font-size="14" class="tm">Two tabs and one window. A new part.</text>
+        <rect class="bx-ok" x="530" y="168" width="490" height="62" rx="12"/>
+        <text x="550" y="205" font-size="15" class="tf mono">08</text>
+        <text x="588" y="196" font-size="17" class="b tok">Questions</text>
+        <text x="588" y="217" font-size="14" class="tm">Six questions. Each answer is on the page.</text>
+        <rect class="bx" x="530" y="244" width="490" height="62" rx="12"/>
+        <text x="550" y="281" font-size="15" class="tf mono">09</text>
+        <text x="588" y="272" font-size="17" class="b">Final call to action</text>
+        <text x="588" y="293" font-size="14" class="tm">Not changed.</text>
+        <rect class="bx" x="530" y="320" width="490" height="62" rx="12"/>
+        <text x="550" y="357" font-size="15" class="tf mono">10</text>
+        <text x="588" y="348" font-size="17" class="b">Footer</text>
+        <text x="588" y="369" font-size="14" class="tm">Not changed.</text>
+      </svg>
+      <figcaption><b>Figure 1.</b> The order of the parts. Green is a part with a new layout.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 03 ────────────────────────────────────────────────────────────────────── -->
+<section class="ch" id="hero" aria-labelledby="h-hero">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">03</span>
+      <h2 id="h-hero">The hero stage</h2>
+      <p class="lead">Under the copy, the page shows one phone with the Home screen. Four notes point at four places on the screen.</p>
+    </div>
+    <div class="prose">
+      <p>The line under the stage cuts the phone. The stage has a fixed height of 588 px, and the phone is 300 px wide. Nothing covers the phone, and the phone covers nothing.</p>
+      <p>A note has an icon, a title and one sentence. A thin line goes from the note to the edge of the phone and ends in a dot. Two notes are on the left and two are on the right.</p>
+      <div class="tablewrap rv"><table>
+        <thead><tr><th>Note</th><th>Points at</th><th>Height on the screen</th></tr></thead>
+        <tbody>
+          <tr><td>«Left to spend»</td><td>The large figure</td><td>168 pt</td></tr>
+          <tr><td>«Budgets, with a pace»</td><td>The row of budget cards</td><td>282 pt</td></tr>
+          <tr><td>«The period, day by day»</td><td>The calendar</td><td>400 pt</td></tr>
+          <tr><td>«Transactions»</td><td>The first day of the list</td><td>532 pt</td></tr>
+        </tbody>
+      </table></div>
+      <p>The heights are in the 844 pt of the phone. They are in <code>NOTE_AT</code> in <code>Hero.astro</code>. When the Home screen of the site changes, change these numbers in the same pull request.</p>
+      <h3 style="font-size:19px;margin:22px 0 10px">The notes follow the scroll</h3>
+      <p><code>src/scripts/notes.ts</code> gives each note a number, <code>--q</code>, from 0 to 1. The number grows while the note goes up through the lowest third of the window. The stylesheet does the rest:</p>
+      <ol class="steps">
+        <li>The note comes in from the side and its opacity goes up.</li>
+        <li>The line grows from the note to the phone.</li>
+        <li>The dot moves along the line and stops on the edge of the phone.</li>
+        <li>When the number is 1, a ring leaves the dot each 2.2 seconds. Each note starts its ring 380 ms after the note above it.</li>
+      </ol>
+      <p>The motion uses <code>transform</code>, <code>translate</code> and <code>opacity</code> only. The script reads the position one time for each animation frame.</p>
+      <div class="callout"><span class="meta">Narrow page</span><p>At 960 px and less, the phone is whole and the notes are a list under it: two columns, then one column at 520 px and less. The notes do not move, and there are no lines.</p></div>
+    </div>
+  </div>
+  <div class="visual">
+    <figure class="rv">
+      <div class="stage">
+        <div class="hs">
+          <div class="hs-col">
+            <div class="nt l"><i></i><span class="ib"></span><div><b>Left to spend</b><span>What remains of the income of this period.</span></div></div>
+            <div class="nt l"><i></i><span class="ib"></span><div><b>The period, day by day</b><span>Each day, and what it cost you.</span></div></div>
+          </div>
+          <div class="hs-ph">
+            <b>Sep 1 – Sep 30</b><div class="sub">day 13 of 30</div>
+            <div class="sub" style="margin-top:10px">Left to spend</div>
+            <div class="big">€943.82</div>
+            <div class="bar"><b></b></div>
+            <div class="box"><b>Groceries</b> <span class="sub">€224.40</span></div>
+            <div class="box"><b>Calendar</b> <span class="sub">€31.85 a day</span></div>
+            <div class="rw"><b>Today</b><span>−€2.60</span></div>
+            <div class="rw"><span>Corner Café</span><span>−€2.60</span></div>
+          </div>
+          <div class="hs-col r">
+            <div class="nt r"><i></i><span class="ib"></span><div><b>Budgets, with a pace</b><span>A mark shows where you should be today.</span></div></div>
+            <div class="nt r"><i></i><span class="ib"></span><div><b>Transactions</b><span>Grouped by day, with a total for each day.</span></div></div>
+          </div>
+          <div class="hs-line"></div>
+        </div>
+      </div>
+      <figcaption><b>Figure 2.</b> The stage. The line under it cuts the phone, and each note ends in a dot on the edge of the screen.</figcaption>
+    </figure>
+    <figure class="rv">
+      <svg viewBox="0 0 1040 330" role="img" aria-labelledby="f3t">
+        <title id="f3t">A window in side view. A note enters at the bottom edge with the number q at 0. It goes up through the lowest third of the window, and q grows to 1. Above that band, q stays 1 and the ring of the dot starts.</title>
+        <rect class="bx" x="40" y="20" width="380" height="290" rx="14"/>
+        <text x="60" y="50" font-size="15" class="tf mono">the window</text>
+        <rect class="bx-ok" x="40" y="204" width="380" height="94" rx="0"/>
+        <line class="lane" x1="40" y1="204" x2="420" y2="204"/>
+        <line class="lane" x1="40" y1="298" x2="420" y2="298"/>
+        <text x="60" y="258" font-size="16" class="b tok">q grows from 0 to 1</text>
+        <text x="60" y="140" font-size="16" class="tm">q = 1: the dot is on the phone</text>
+        <line class="ln" x1="460" y1="298" x2="460" y2="212" marker-end="url(#ah)"/>
+        <text x="482" y="262" font-size="15" class="tm">the note goes up</text>
+        <text x="640" y="60" font-size="19" class="b">Start</text>
+        <text x="640" y="86" font-size="16" class="tm">The top of the note is at 96% of the window height.</text>
+        <text x="640" y="140" font-size="19" class="b">Length</text>
+        <text x="640" y="166" font-size="16" class="tm">34% of the window height.</text>
+        <text x="640" y="220" font-size="19" class="b">Curve</text>
+        <text x="640" y="246" font-size="16" class="tm">Ease-out cubic: fast at the start, slow at the end.</text>
+        <text x="640" y="300" font-size="16" class="tm">The note goes back when the page scrolls back.</text>
+      </svg>
+      <figcaption><b>Figure 3.</b> Where <code>--q</code> grows. Above the band the note is in place, and the ring of its dot starts.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 04 ────────────────────────────────────────────────────────────────────── -->
+<section class="ch" id="features" aria-labelledby="h-features">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">04</span>
+      <h2 id="h-features">Features</h2>
+      <p class="lead">The seven features are one column of text. Each feature has a fragment of the app that shows it.</p>
+    </div>
+    <div class="prose">
+      <p>On a wide page the fragments share one place beside the column. That place stays in view while the features go past it. The feature nearest the middle of the window is <b>on</b>: its text is at full strength, and its fragment shows. The other features are at 30% opacity.</p>
+      <p><code>src/scripts/features.ts</code> finds the feature that is on. The place of the fragments is <code>position: sticky</code>, 600 px tall, in the middle of the window. A feature is as tall as that place or taller, so the place stays until the last feature is on.</p>
+      <div class="tablewrap rv"><table>
+        <thead><tr><th>Feature</th><th>Fragment</th><th>It answers</th></tr></thead>
+        <tbody>
+          <tr><td>Budgets that know the pace</td><td>A part of Home with a slider for the day</td><td>Yes: see below</td></tr>
+          <tr><td>A forecast you can check</td><td>The cashflow chart with three periods ahead</td><td>No</td></tr>
+          <tr><td>Goals inside your accounts</td><td>One goal with its bar and its sentence</td><td>No</td></tr>
+          <tr><td>Recurring, done properly</td><td>One entry and the three scopes of a change</td><td>A press picks a scope</td></tr>
+          <tr><td>Periods you choose</td><td>The five kinds of period</td><td>A press shows the dates of a kind</td></tr>
+          <tr><td>Bring your Spendee history</td><td>The column mapping of an import</td><td>No</td></tr>
+          <tr><td>Leave whenever you want</td><td>The three exports</td><td>No</td></tr>
+        </tbody>
+      </table></div>
+      <h3 style="font-size:19px;margin:22px 0 10px">The pace demo</h3>
+      <p>The fragment of «Budgets» has a slider. The slider sets «today» as a day of the period, from day 1 to day 29 of 30. The spending does not change. These values follow the day:</p>
+      <ol class="steps">
+        <li>The tick on each bar moves to the elapsed part of the period.</li>
+        <li>Each daily figure is the amount left, divided by the days left.</li>
+        <li>A budget is «ahead of pace» when its spent part is larger than the elapsed part. Its bar turns dark.</li>
+        <li>The header counts the budgets that are over the pace.</li>
+      </ol>
+      <p>The sentences come from <code>@saldo/i18n</code>. The build writes each sentence that the slider can reach into <code>data-texts</code>, so the script holds no copy. The first time the demo comes into view, the day runs from day 1 to today one time. A touch of the slider stops this.</p>
+      <div class="callout"><span class="meta">Narrow page, or no script</span><p>At 960 px and less, and when the scripts do not run, the layout is one column: a feature, then its fragment. Nothing is sticky and nothing is dim.</p></div>
+    </div>
+  </div>
+  <div class="visual">
+    <figure class="rv">
+      <svg viewBox="0 0 1040 400" role="img" aria-labelledby="f4t">
+        <title id="f4t">Two layouts of the features. On the left, the wide page: a column of three features, the middle one dark and on, and beside it one box that stays in view and holds the fragment of the feature that is on. A dashed line marks the middle of the window. On the right, the narrow page: one column, each feature followed by its fragment.</title>
+        <text x="20" y="28" font-size="15" class="tf mono">wide, with the scripts</text>
+        <rect class="bx" x="20" y="48" width="250" height="92" rx="12"/>
+        <text x="40" y="100" font-size="16" class="tf">Budgets</text>
+        <rect class="bx-ink" x="20" y="156" width="250" height="92" rx="12"/>
+        <text x="40" y="198" font-size="17" class="b ti">A forecast you can check</text>
+        <text x="40" y="222" font-size="14" class="ti">on: nearest the middle</text>
+        <rect class="bx" x="20" y="264" width="250" height="92" rx="12"/>
+        <text x="40" y="316" font-size="16" class="tf">Goals</text>
+        <rect class="bx-ok" x="320" y="92" width="300" height="220" rx="14"/>
+        <text x="344" y="190" font-size="17" class="b tok">The fragment of the</text>
+        <text x="344" y="214" font-size="17" class="b tok">feature that is on</text>
+        <text x="344" y="244" font-size="14" class="tm">sticky, 600 px tall</text>
+        <line class="lane" x1="10" y1="202" x2="640" y2="202"/>
+        <text x="500" y="382" font-size="14" class="tf mono">middle of the window</text>
+        <line class="ln" x1="560" y1="366" x2="560" y2="212" marker-end="url(#ah)"/>
+        <text x="720" y="28" font-size="15" class="tf mono">narrow, or no script</text>
+        <rect class="bx" x="720" y="48" width="300" height="56" rx="12"/>
+        <text x="740" y="82" font-size="16" class="b">Budgets</text>
+        <rect class="bx bx-r" x="720" y="112" width="300" height="72" rx="12"/>
+        <text x="740" y="154" font-size="14" class="tm">its fragment</text>
+        <rect class="bx" x="720" y="212" width="300" height="56" rx="12"/>
+        <text x="740" y="246" font-size="16" class="b">A forecast you can check</text>
+        <rect class="bx bx-r" x="720" y="276" width="300" height="72" rx="12"/>
+        <text x="740" y="318" font-size="14" class="tm">its fragment</text>
+      </svg>
+      <figcaption><b>Figure 4.</b> The two layouts of the features. The narrow layout is the base, and the wide layout needs the scripts.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 05 ────────────────────────────────────────────────────────────────────── -->
+<section class="ch" id="screens" aria-labelledby="h-screens">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">05</span>
+      <h2 id="h-screens">Screens</h2>
+      <p class="lead">One phone shows a screen. A list beside it names the ten screens and plays them, one each 2.5 seconds.</p>
+    </div>
+    <div class="prose">
+      <p>The list replaces the carousel of spec 0.8a §05. The phone is on the left and is 280 px wide. The list is on the right, under the title. An item of the list is a button with an icon and the name of the screen. The item that is on also shows the caption of its screen, and a thin bar under the caption.</p>
+      <p>There are no «previous», «pause» and «next» buttons. The list does their work: a press on an item shows that screen and stops the play.</p>
+      <h3 style="font-size:19px;margin:22px 0 10px">How the list plays</h3>
+      <p>The bar of the item that is on is a CSS animation, <code>tab-time</code>, 2500 ms long. When the animation ends, <code>src/scripts/tabs.ts</code> shows the next screen. So a pause is a paused animation, and the stylesheet owns each pause. The script has no timer.</p>
+      <div class="tablewrap rv"><table>
+        <thead><tr><th>State</th><th>When</th><th>What the visitor sees</th></tr></thead>
+        <tbody>
+          <tr><td>Plays</td><td>The list is in view, and no pause applies</td><td>The bar fills. At its end, the next screen shows.</td></tr>
+          <tr><td>Paused</td><td>Less than 40% of the part is in view; or the pointer is on the list; or the keyboard focus is in the part</td><td>The bar stops where it is.</td></tr>
+          <tr><td>Picked</td><td>The visitor pressed an item</td><td>That screen stays, with no bar. The play starts again after the part leaves the window.</td></tr>
+          <tr><td>Off</td><td>The visitor asked for reduced motion</td><td>No bar, and no play. A press shows a screen.</td></tr>
+        </tbody>
+      </table></div>
+      <p>The row of the web app and MCP leaves this part. It is now the part «Web and MCP» (§06).</p>
+      <div class="callout"><span class="meta">No script</span><p>The ten phones are one row that scrolls sideways, with <code>scroll-snap</code>. All ten captions show in the list.</p></div>
+    </div>
+  </div>
+  <div class="visual">
+    <figure class="rv">
+      <div class="stage">
+        <div class="tabsx">
+          <div><span class="ic"></span><span>Home</span></div>
+          <div><span class="ic"></span><span>Transactions</span></div>
+          <div class="on"><span class="ic"></span><span>Statistics<small>Cashflow for the last periods and three ahead, then where the money went.</small><span class="pr"><b></b></span></span></div>
+          <div><span class="ic"></span><span>Budgets</span></div>
+          <div><span class="ic"></span><span>Goals</span></div>
+        </div>
+      </div>
+      <figcaption><b>Figure 5.</b> Five of the ten items. The item that is on shows its caption and the bar of its time.</figcaption>
+    </figure>
+    <figure class="rv">
+      <svg viewBox="0 0 1040 330" role="img" aria-labelledby="f6t">
+        <title id="f6t">Three states of the list. Plays: the bar fills in 2.5 seconds and its end shows the next screen, in a loop. An arrow goes from plays to paused when the part is out of view, the pointer is on the list or the focus is in the part, and an arrow comes back when none of these applies. An arrow goes from plays or paused to picked when the visitor presses an item. An arrow goes from picked back to plays after the part leaves the window.</title>
+        <rect class="bx-ok" x="40" y="40" width="270" height="100" rx="14"/>
+        <text x="64" y="82" font-size="20" class="b tok">Plays</text>
+        <text x="64" y="110" font-size="15" class="tm">the bar fills in 2.5 s</text>
+        <path class="ln-ok" d="M150 40 C150 0, 250 0, 250 34" marker-end="url(#ah-ok)"/>
+        <text x="330" y="24" font-size="14" class="tm">end of the bar: next screen</text>
+        <rect class="bx" x="720" y="40" width="280" height="100" rx="14"/>
+        <text x="744" y="82" font-size="20" class="b">Paused</text>
+        <text x="744" y="110" font-size="15" class="tm">the bar stops where it is</text>
+        <line class="ln" x1="310" y1="74" x2="712" y2="74" marker-end="url(#ah)"/>
+        <text x="350" y="64" font-size="14" class="tm">out of view · pointer on the list · focus</text>
+        <line class="ln" x1="720" y1="112" x2="318" y2="112" marker-end="url(#ah)"/>
+        <text x="446" y="134" font-size="14" class="tm">none of these</text>
+        <rect class="bx-ink" x="380" y="220" width="280" height="90" rx="14"/>
+        <text x="404" y="260" font-size="20" class="b ti">Picked</text>
+        <text x="404" y="286" font-size="15" class="ti">the screen stays, no bar</text>
+        <line class="ln" x1="220" y1="140" x2="386" y2="226" marker-end="url(#ah)"/>
+        <line class="ln" x1="820" y1="140" x2="654" y2="226" marker-end="url(#ah)"/>
+        <text x="740" y="216" font-size="14" class="tm">a press on an item</text>
+        <path class="ln dash" d="M380 280 C200 280, 110 240, 110 148" marker-end="url(#ah)"/>
+        <text x="40" y="300" font-size="14" class="tm">the part left the window</text>
+      </svg>
+      <figcaption><b>Figure 6.</b> The states of the list. Each pause is a rule of the stylesheet on the animation of the bar.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 06 ────────────────────────────────────────────────────────────────────── -->
+<section class="ch" id="web" aria-labelledby="h-web">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">06</span>
+      <h2 id="h-web">Web and MCP</h2>
+      <p class="lead">A new part shows what the server adds: the web app and the MCP endpoint. Two tabs change one window.</p>
+    </div>
+    <div class="prose">
+      <p>The title is «On the web and in your AI client». The part is after self-hosting, because the two things need the server. The left column has the title, two tabs and the three checks of the server. The right column has the window of the tab that is on.</p>
+      <div class="tablewrap rv"><table>
+        <thead><tr><th>Tab</th><th>Window</th></tr></thead>
+        <tbody>
+          <tr><td>«Web app»</td><td>A browser window with the Transactions page of <code>apps/web</code> (<code>WebTransactions.astro</code>).</td></tr>
+          <tr><td>«MCP»</td><td>A terminal with the command that adds the server, and the consent card of the sign-in.</td></tr>
+        </tbody>
+      </table></div>
+      <p>The tabs use the script of the screens list (§05), with no play: a tab changes only on a press. The three checks move here from the self-hosting part: passkeys, invite-only and MCP. Each one has an icon.</p>
+      <p>The hero no longer shows a web window. <code>WebHome.astro</code> and <code>WebSide.astro</code> leave the site.</p>
+      <div class="callout"><span class="meta">Narrow page, or no script</span><p>At 960 px and less, the column is above the window. When the scripts do not run, the two windows show one under the other, and the two captions show.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 07 ────────────────────────────────────────────────────────────────────── -->
+<section class="ch" id="faq" aria-labelledby="h-faq">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">07</span>
+      <h2 id="h-faq">Questions</h2>
+      <p class="lead">The six questions are a grid of two columns. Each answer is on the page, under its question.</p>
+    </div>
+    <div class="prose">
+      <p>Spec 0.8a had six <code>&lt;details&gt;</code> elements, so a visitor opened each answer. Six short answers do not need this. A visitor reads all of them in one look, and a search in the page finds each word.</p>
+      <p>The markup is one <code>&lt;dl&gt;</code>. Each question is a <code>&lt;dt&gt;</code> with an icon, and each answer is a <code>&lt;dd&gt;</code>. A line divides the rows. At 760 px and less, the grid has one column.</p>
+      <div class="tablewrap rv"><table>
+        <thead><tr><th>Question</th><th>Icon</th></tr></thead>
+        <tbody>
+          <tr><td>«Do I need a server?»</td><td><code>server</code></td></tr>
+          <tr><td>«Can I bring my Spendee history?»</td><td><code>download</code></td></tr>
+          <tr><td>«Is there an App Store or Play Store build?»</td><td><code>store</code></td></tr>
+          <tr><td>«Does it connect to my bank?»</td><td><code>landmark</code></td></tr>
+          <tr><td>«What happens when my server is down?»</td><td><code>wifi</code></td></tr>
+          <tr><td>«What does it send home?»</td><td><code>eyeOff</code></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+</section>
+
+<!-- 08 ────────────────────────────────────────────────────────────────────── -->
+<section class="ch" id="scripts" aria-labelledby="h-scripts">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">08</span>
+      <h2 id="h-scripts">Scripts</h2>
+      <p class="lead">The landing page has one script with five behaviours. The page shows all its content when the script does not run.</p>
+    </div>
+    <div class="prose">
+      <p>The script is <code>src/scripts/landing.ts</code>. It imports the five behaviours, and then it adds the class <code>js</code> to <code>&lt;html&gt;</code>. Astro puts it in the page as one inline module. The theme script and the copy script of spec 0.8a do not change.</p>
+      <div class="tablewrap rv"><table>
+        <thead><tr><th>Behaviour</th><th>File</th><th>What it does</th></tr></thead>
+        <tbody>
+          <tr><td>Reveal</td><td><code>reveal.ts</code></td><td>Adds <code>in</code> to each <code>[data-rv]</code> one time, when it comes into view.</td></tr>
+          <tr><td>Tabs</td><td><code>tabs.ts</code></td><td>The screens list, the web tabs, the kinds of period and the scopes of a recurrence.</td></tr>
+          <tr><td>Features</td><td><code>features.ts</code></td><td>Finds the feature nearest the middle of the window.</td></tr>
+          <tr><td>Notes</td><td><code>notes.ts</code></td><td>Sets <code>--q</code> on each note of the hero.</td></tr>
+          <tr><td>Pace</td><td><code>pace.ts</code></td><td>The slider of the pace demo.</td></tr>
+        </tbody>
+      </table></div>
+      <h3 style="font-size:19px;margin:22px 0 10px">The rule of the <code>js</code> class</h3>
+      <p>Spec 0.8a had no scroll reveal, because content that waits for a script can stay hidden (D46). This spec keeps that guarantee in a different way:</p>
+      <ol class="steps">
+        <li>The base stylesheet shows all the content. It hides nothing.</li>
+        <li>Each rule that hides content, or that needs a script to make sense, starts with <code>.js</code>.</li>
+        <li>The script adds <code>js</code> in its last line, after all the behaviours started.</li>
+      </ol>
+      <p>So when the script does not load, or one behaviour fails when it starts, the class is absent and the page is whole.</p>
+      <div class="tablewrap rv"><table>
+        <thead><tr><th>Part</th><th>With the script</th><th>Without the script</th></tr></thead>
+        <tbody>
+          <tr><td>Parts of a section</td><td>Each one rises one time when it comes into view</td><td>All in place</td></tr>
+          <tr><td>Hero notes</td><td>They follow the scroll</td><td>In place, with their lines</td></tr>
+          <tr><td>Features</td><td>One fragment stays in view</td><td>A feature, then its fragment</td></tr>
+          <tr><td>Pace demo</td><td>The slider moves the day</td><td>Day 13 of 30, as each other screen</td></tr>
+          <tr><td>Kinds of period</td><td>A press shows a kind</td><td>The pay cycle shows</td></tr>
+          <tr><td>Screens</td><td>One phone; the list plays</td><td>A row of ten phones that scrolls; ten captions</td></tr>
+          <tr><td>Web and MCP</td><td>One window for each tab</td><td>Two windows, one under the other</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+  <div class="visual">
+    <figure class="rv">
+      <svg viewBox="0 0 1040 300" role="img" aria-labelledby="f7t">
+        <title id="f7t">The page loads in steps. First the HTML and the stylesheet: all the content shows. Then the script runs its five behaviours. If they all start, the script adds the class js, and the stylesheet turns on the pinned fragment, the single panes and the reveal. If the script does not load or a behaviour fails, the class is absent and all the content stays in view.</title>
+        <rect class="bx" x="20" y="100" width="250" height="100" rx="14"/>
+        <text x="40" y="142" font-size="18" class="b">HTML and CSS</text>
+        <text x="40" y="170" font-size="15" class="tm">All the content shows.</text>
+        <line class="ln" x1="270" y1="150" x2="372" y2="150" marker-end="url(#ah)"/>
+        <rect class="bx" x="380" y="100" width="250" height="100" rx="14"/>
+        <text x="400" y="142" font-size="18" class="b">landing.ts</text>
+        <text x="400" y="170" font-size="15" class="tm">Five behaviours start.</text>
+        <path class="ln-ok" d="M630 130 C690 130, 690 70, 742 70" marker-end="url(#ah-ok)"/>
+        <text x="640" y="56" font-size="14" class="tok">all started</text>
+        <rect class="bx-ok" x="750" y="20" width="270" height="100" rx="14"/>
+        <text x="770" y="60" font-size="18" class="b tok">&lt;html class="js"&gt;</text>
+        <text x="770" y="88" font-size="15" class="tm">The .js rules turn on.</text>
+        <path class="ln-bad" d="M630 170 C690 170, 690 230, 742 230" marker-end="url(#ah-bad)"/>
+        <text x="560" y="262" font-size="14" class="tbad">no load, or an error</text>
+        <rect class="bx-bad" x="750" y="180" width="270" height="100" rx="14"/>
+        <text x="770" y="220" font-size="18" class="b tbad">No class</text>
+        <text x="770" y="248" font-size="15" class="tm">The page stays whole.</text>
+      </svg>
+      <figcaption><b>Figure 7.</b> The <code>js</code> class is the last step of the script, so a failure leaves all the content in view.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 09 ────────────────────────────────────────────────────────────────────── -->
+<section class="ch" id="a11y" aria-labelledby="h-a11y">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">09</span>
+      <h2 id="h-a11y">Accessibility</h2>
+      <p class="lead">The new parts work with a keyboard and a screen reader. They respect the reduced-motion setting.</p>
+    </div>
+    <div class="prose">
+      <div class="tablewrap rv"><table>
+        <thead><tr><th>Topic</th><th>Rule</th></tr></thead>
+        <tbody>
+          <tr><td>Tabs</td><td>Each tab is a <code>&lt;button&gt;</code> with <code>aria-pressed</code>. The screens list has the label «App screens». In a list, ↑ and ↓ move the focus.</td></tr>
+          <tr><td>Hidden panes</td><td>A pane that is not on has <code>visibility: hidden</code>, so a screen reader and the Tab key skip it.</td></tr>
+          <tr><td>Content that moves by itself</td><td>The screens list plays for more than five seconds, so it needs a way to stop (WCAG 2.2.2). The keyboard focus in the part pauses it. A press on an item stops it.</td></tr>
+          <tr><td>Phone screens</td><td>Each phone keeps its label: the name of the screen and its caption (spec 0.8a §06).</td></tr>
+          <tr><td>Pace slider</td><td>A native <code>&lt;input type="range"&gt;</code> with the label «Today, as a day of the period». The arrow keys move it. The thumb has a visible focus ring.</td></tr>
+          <tr><td>Hero notes</td><td>The notes are a list in reading order. The ring of the dot is <code>aria-hidden</code>.</td></tr>
+          <tr><td>Reduced motion</td><td>The notes are in place and have no ring. The list does not play. A reveal is a fade of 200 ms. The slider does not move by itself. The fragment of a feature changes with no fade.</td></tr>
+          <tr><td>Touch</td><td>A hover effect is inside <code>@media (hover: hover) and (pointer: fine)</code>. A tab is 44 px tall or taller.</td></tr>
+          <tr><td>Motion values</td><td>Durations and curves come from the <code>--motion-*</code> tokens. The exceptions are the time of a screen (2500 ms) and the ring (2200 ms, 380 ms stagger).</td></tr>
+        </tbody>
+      </table></div>
+      <p>The rest of spec 0.8a §06 still applies: the contrast, the focus ring, the skip link, reduced transparency and high contrast.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 10 ────────────────────────────────────────────────────────────────────── -->
+<section class="ch" id="budget" aria-labelledby="h-budget">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">10</span>
+      <h2 id="h-budget">Budget</h2>
+      <p class="lead">The limits of spec 0.8a §07 do not change. The new page is inside each one.</p>
+    </div>
+    <div class="prose">
+      <div class="tablewrap rv"><table>
+        <thead><tr><th>Item</th><th>Limit</th><th>Measured on 2026-12-12</th></tr></thead>
+        <tbody>
+          <tr><td>HTML of <code>/</code></td><td>60 KB gzip</td><td>25.9 KB. It includes the inline scripts.</td></tr>
+          <tr><td>CSS</td><td>20 KB gzip</td><td>10.6 KB</td></tr>
+          <tr><td>Scripts</td><td>6 KB gzip</td><td>2.7 KB, all inline. The page loads no script file.</td></tr>
+        </tbody>
+      </table></div>
+      <p>To measure again, run <code>pnpm --filter site build</code> and compress the files of <code>apps/site/dist</code> with gzip.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 11 ────────────────────────────────────────────────────────────────────── -->
+<section class="ch" id="replaces" aria-labelledby="h-replaces">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">11</span>
+      <h2 id="h-replaces">What this replaces</h2>
+      <p class="lead">These rows of spec 0.8a no longer apply to the landing page. Each one has a pointer to this spec.</p>
+    </div>
+    <div class="prose">
+      <div class="tablewrap rv"><table>
+        <thead><tr><th>In spec 0.8a</th><th>It said</th><th>Now</th></tr></thead>
+        <tbody>
+          <tr><td>§02</td><td>Nine parts. The hero shows the web app and a phone.</td><td>Ten parts (§02). The hero shows one phone and four notes (§03).</td></tr>
+          <tr><td>§05</td><td>A carousel of ten cards with buttons and a counter.</td><td>One phone and a list that plays (§05).</td></tr>
+          <tr><td>§06, «Carousel» and «Without JavaScript»</td><td>The carousel is a region with slides. With no script the carousel scrolls.</td><td>The rules of §08 and §09.</td></tr>
+          <tr><td>§07, «Scripts»</td><td>Three scripts: theme, carousel, copy buttons.</td><td>Theme, copy buttons, and <code>landing.ts</code> (§08). The limit of 6 KB stays.</td></tr>
+          <tr><td>D46</td><td>Three small scripts. No scroll reveal.</td><td>A reveal is allowed under the rule of the <code>js</code> class (§08).</td></tr>
+          <tr><td>D52</td><td>No automated tests, and no carousel physics.</td><td>No automated tests: this stays. The carousel leaves.</td></tr>
+        </tbody>
+      </table></div>
+      <p>The site still has no automated tests. The gates are <code>pnpm lint</code>, <code>pnpm typecheck</code>, <code>pnpm test</code> and the site build.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 12 ────────────────────────────────────────────────────────────────────── -->
+<section class="ch" id="later" aria-labelledby="h-later">
+  <div class="ch-text">
+    <div class="ch-head">
+      <span class="ch-num">12</span>
+      <h2 id="h-later">Not in this change</h2>
+      <p class="lead">Two things come after this change. Each one is its own pull request.</p>
+    </div>
+    <div class="prose">
+      <ol class="steps">
+        <li><b>The phone and web screens.</b> Some screens of the site are behind the apps: «New transaction», «Budgets» and «Goals» on the phone, and the Transactions page of the web app. A later change draws them again and corrects their captions and the table of spec 0.8a §04.</li>
+        <li><b>The docs pages.</b> The layout of <code>/docs/</code> does not change here.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+</main>
+</div>
+
+<footer>Saldo · The landing page, second layout · 2026-12-12 · changes spec 0.8a §02, §05, §06, §07, D46, D52</footer>
+
+<div class="sr" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>
+
+<script>
+(function () {
+  var reveals = Array.prototype.slice.call(document.querySelectorAll('.rv'));
+  var sections = Array.prototype.slice.call(document.querySelectorAll('section.ch'));
+  var links = {};
+  document.querySelectorAll('.toc a').forEach(function (a) { links[a.getAttribute('href').slice(1)] = a; });
+
+  function showAll() { reveals.forEach(function (el) { el.classList.add('now', 'in'); }); }
+
+  var ticking = false;
+  function onScroll() {
+    if (ticking) return; ticking = true;
+    requestAnimationFrame(function () {
+      ticking = false;
+      var line = innerHeight * 0.3, current = sections[0].id;
+      sections.forEach(function (s) { if (s.getBoundingClientRect().top <= line) current = s.id; });
+      Object.keys(links).forEach(function (id) {
+        if (id === current) links[id].setAttribute('aria-current', 'location'); else links[id].removeAttribute('aria-current');
+      });
+    });
+  }
+
+  // Reveal each figure once. Those on screen at load appear without motion.
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } });
+    }, { rootMargin: '0px 0px -8% 0px' });
+    reveals.forEach(function (el) {
+      if (el.getBoundingClientRect().top < innerHeight) el.classList.add('now', 'in');
+      else io.observe(el);
+    });
+  } else { showAll(); }
+
+  addEventListener('scroll', onScroll, { passive: true });
+  addEventListener('resize', onScroll);
+
+  var live = document.querySelector('.sr');
+  document.querySelectorAll('.copy').forEach(function (btn) {
+    var t;
+    btn.addEventListener('click', function () {
+      var done = function () {
+        btn.classList.add('done'); btn.setAttribute('aria-label', 'Copied'); live.textContent = 'Copied';
+        clearTimeout(t);
+        t = setTimeout(function () { btn.classList.remove('done'); btn.setAttribute('aria-label', 'Copy command'); live.textContent = ''; }, 1600);
+      };
+      if (navigator.clipboard) navigator.clipboard.writeText(btn.getAttribute('data-copy')).then(done, done); else done();
+    });
+  });
+
+  onScroll();
+})();
+</script>
+</body>
+</html>

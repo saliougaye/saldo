@@ -308,6 +308,7 @@ td:first-child { white-space: normal; }
     <span><b>Design</b> <code>mockups/2026-10-18-marketing-site-product.html</code></span>
     <span><b>Roadmap</b> 0.8</span>
     <span><b>Decisions</b> D41–D52</span>
+    <span><b>Changed by</b> <code>2026-12-12-site-landing-v2.html</code> (0.8c): §02, §05, §06, §07, D46, D52</span>
     <span><b>Date</b> 2026-10-18</span>
   </div>
 </header>
@@ -340,7 +341,7 @@ td:first-child { white-space: normal; }
     <div class="ch-head">
       <span class="ch-num">02</span>
       <h2 id="h-page">The page, section by section</h2>
-      <p class="lead">The page has nine parts in a fixed order. Each part is one Astro component.</p>
+      <p class="lead">The page has nine parts in a fixed order. Each part is one Astro component. Spec 0.8c (<code>2026-12-12-site-landing-v2.html</code>) replaces this layout: read its §02.</p>
     </div>
   </div>
   <div class="visual">
@@ -596,7 +597,7 @@ td:first-child { white-space: normal; }
     <div class="ch-head">
       <span class="ch-num">05</span>
       <h2 id="h-carousel">The carousel</h2>
-      <p class="lead">The browser scrolls the carousel and stops it on a card. A small script adds the buttons, the keys and the progress.</p>
+      <p class="lead">The browser scrolls the carousel and stops it on a card. A small script adds the buttons, the keys and the progress. Spec 0.8c (<code>2026-12-12-site-landing-v2.html</code>) replaces the carousel with a list that plays: read its §05.</p>
     </div>
     <div class="prose">
       <p>The scroller is a native horizontal scroll box with <code>scroll-snap-type: x mandatory</code>. Touch, trackpad and wheel use the scrolling of the browser. The script has no pointer code, so the page always scrolls up and down.</p>
@@ -910,13 +911,13 @@ td:first-child { white-space: normal; }
           <tr><td>D43</td><td>English only at the start. The site copy is in a site-local object for each locale, not in <code>@saldo/i18n</code>. The app strings on the screens come from <code>@saldo/i18n</code>.</td><td>The parity test of <code>@saldo/i18n</code> needs every key in seven catalogs. Marketing copy there would need six translations before launch, and the phone and the web would carry it. The screens must say what the app says, so they read the app catalog.</td></tr>
           <tr><td>D44</td><td>The phone screens are HTML from the tokens, not screenshots.</td><td>They follow the theme, they can change language, and they are small. Screenshots showed Italian demo data in English and stayed light in the dark theme.</td></tr>
           <tr><td>D45</td><td>The public URL comes from <code>SITE_URL</code> at build time. The fallback is <code>VERCEL_PROJECT_PRODUCTION_URL</code>, then <code>http://localhost:4321</code>.</td><td>The domain is not known yet. No code changes when it is.</td></tr>
-          <tr><td>D46</td><td>Client JavaScript is three small scripts: theme, carousel, copy buttons. There is no scroll reveal.</td><td>A static page needs no framework. Content that waits for a script can stay hidden when the script fails.</td></tr>
+          <tr><td>D46</td><td>Client JavaScript is three small scripts: theme, carousel, copy buttons. There is no scroll reveal. <b>Changed 2026-12-12:</b> spec 0.8c §08 allows a reveal and gives the landing page one script, under the rule of the <code>js</code> class.</td><td>A static page needs no framework. Content that waits for a script can stay hidden when the script fails.</td></tr>
           <tr><td>D47</td><td>The theme follows the system. A toggle forces light or dark and stores the choice. An inline script sets it before the first paint.</td><td>No flash, and no server is needed to know the choice.</td></tr>
           <tr><td>D48</td><td>Two new tokens in <code>@saldo/ui</code>: <code>fontSize.siteDisplay</code> (72) and <code>palettes.*.deviceIsland</code> (<code>#000000</code>).</td><td>AGENTS.md forbids font sizes and colours in apps. The marketing headline and the phone status bar need one value each.</td></tr>
           <tr><td>D49</td><td>Biome lints <code>.astro</code> files with <code>html.experimentalFullSupportEnabled</code>. The client scripts are <code>.ts</code> files.</td><td>Without the option, Biome 2.5 reports template variables as unused and skips <code>&lt;script&gt;</code>. With it, the repository lint stays clean. A <code>.ts</code> file gets the full lint even if the option changes. One style rule, <code>noDescendingSpecificity</code>, is off for <code>apps/site/src/styles/**</code> only: the two stylesheets are a flat port of the mockup, and their cascade order is intended.</td></tr>
           <tr><td>D50</td><td>The two calls to action go to the repository and to the self-hosting guide on GitHub. The URLs live in one module.</td><td>The docs library does not exist yet. One module makes the later change one line.</td></tr>
           <tr><td>D51</td><td><code>apps/site</code> uses TypeScript 6 for <code>astro check</code>. The rest of the repository keeps TypeScript 7.</td><td><code>@astrojs/check</code> 0.9.10 accepts TypeScript 5 or 6 only. pnpm installs a separate version for the one package.</td></tr>
-          <tr><td>D52</td><td>The site has no automated tests and no carousel physics. The carousel is a native scroll box with CSS scroll-snap.</td><td>The user decided on 2026-10-19: this is a simple marketing site. The type checker, the build and a look at the page are enough. Mouse drag with momentum is not worth hundreds of lines of script and tests.</td></tr>
+          <tr><td>D52</td><td>The site has no automated tests and no carousel physics. The carousel is a native scroll box with CSS scroll-snap. <b>Changed 2026-12-12:</b> the carousel leaves (spec 0.8c §05). The site still has no automated tests.</td><td>The user decided on 2026-10-19: this is a simple marketing site. The type checker, the build and a look at the page are enough. Mouse drag with momentum is not worth hundreds of lines of script and tests.</td></tr>
         </tbody>
       </table>
     </div>

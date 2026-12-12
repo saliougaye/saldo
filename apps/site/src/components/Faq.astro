@@ -1,7 +1,9 @@
 ---
 import type { SiteContent } from '../content/index';
+import Ibox from './Ibox.astro';
 import Icon from './Icon.astro';
 
+/** Spec 0.8c §07: six questions in two columns. Every answer is on the page; nothing opens. */
 interface Props {
   content: SiteContent;
 }
@@ -10,9 +12,16 @@ const { content } = Astro.props;
 const faq = content.faq;
 ---
 
-<section class="sec bordered" id="faq">
-  <div class="wrap a-faq">
-    <div class="sec-head"><p class="eyebrow">{faq.eyebrow}</p><h2 class="h2">{faq.title}</h2></div>
-    <div class="faq">{faq.items.map((item, index) => <details open={index === 0}><summary>{item.q}<Icon name="chevD" /></summary><p class="ans">{item.a}</p></details>)}</div>
+<section class="sec bordered roomy" id="faq">
+  <div class="wrap">
+    <div class="sec-head" data-rv><p class="eyebrow"><Icon name="bulb" />{faq.eyebrow}</p><h2 class="h2">{faq.title}</h2></div>
+    <dl class="faq">
+      {faq.items.map((item, index) => (
+        <div data-rv style={`--i:${index % 2}`}>
+          <dt><Ibox icon={item.icon} class="lg neutral" /><span class="h3">{item.q}</span></dt>
+          <dd class="p">{item.a}</dd>
+        </div>
+      ))}
+    </dl>
   </div>
 </section>

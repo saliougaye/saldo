@@ -114,10 +114,8 @@ export const en = {
     copyMcp: 'Copy the MCP command',
     copied: 'Copied',
     copyFailed: 'Copy failed. The text is selected.',
-    previous: 'Previous screen',
-    next: 'Next screen',
-    carousel: 'App screens',
-    slide: (n: number, total: number, name: string) => `${n} of ${total}: ${name}`,
+    screensList: 'App screens',
+    paceSlider: 'Today, as a day of the period',
     footerLine: 'MIT licensed · No telemetry',
     footerLabel: 'Footer',
     footer: {
@@ -155,6 +153,21 @@ export const en = {
     ctaRepo: 'View the code on GitHub',
     ctaGuide: 'Read the self-hosting guide',
     facts: ['No telemetry', 'No bank connection', 'Android and iOS, built from source'],
+    /** The four notes beside the Home screen, from the top of the screen to the bottom. */
+    notes: [
+      {
+        icon: 'wallet',
+        title: 'Left to spend',
+        body: 'What remains of the income of this period.',
+      },
+      {
+        icon: 'target',
+        title: 'Budgets, with a pace',
+        body: 'A mark shows where you should be today.',
+      },
+      { icon: 'cal', title: 'The period, day by day', body: 'Each day, and what it cost you.' },
+      { icon: 'list', title: 'Transactions', body: 'Grouped by day, with a total for each day.' },
+    ] satisfies { icon: IconName; title: string; body: string }[],
   },
   what: {
     eyebrow: 'What it is',
@@ -181,6 +194,8 @@ export const en = {
     eyebrow: 'Features',
     title: 'Budgets, goals and a forecast. Built in, not upsold.',
     lede: 'Every feature works on the phone alone. Nothing sits behind a subscription.',
+    paceHint: 'Drag the day. Your spending stays; the pace moves.',
+    customPeriod: 'Any range you pick',
     budgets: {
       title: 'Budgets that know the pace',
       body: 'A tick on each bar marks where today falls in the period. Ahead of it, the bar turns dark, and Saldo says what you can still spend each day.',
@@ -216,61 +231,71 @@ export const en = {
   screens: {
     eyebrow: 'Screens',
     title: 'Every screen, as the app draws it.',
-    lede: 'Sample data for one September. Swipe or use the arrows.',
     shots: [
       {
         key: 'home',
+        icon: 'house',
         name: 'Home',
         caption:
           'What is left to spend this period, what is coming up, and how each budget is doing.',
       },
       {
         key: 'transactions',
+        icon: 'list',
         name: 'Transactions',
         caption: 'The period’s list, with search, filter chips and day totals.',
       },
       {
         key: 'newTransaction',
+        icon: 'plus',
         name: 'New transaction',
         caption:
           'Expense, income or transfer: the amount, the account, the date and the categories you use most.',
       },
       {
         key: 'stats',
+        icon: 'activity',
         name: 'Statistics',
         caption: 'Cashflow for the last periods and three ahead, then where the money went.',
       },
       {
         key: 'budgets',
+        icon: 'target',
         name: 'Budgets',
         caption: 'One card per budget: what you spent, the pace and the days left.',
       },
       {
         key: 'goals',
+        icon: 'piggy',
         name: 'Goals',
         caption: 'Money set aside inside an account, towards a figure and, if you like, a date.',
       },
       {
         key: 'accounts',
+        icon: 'wallet',
         name: 'Accounts',
         caption: 'Net worth, the spendable total, and savings and investments kept apart.',
       },
       {
         key: 'card',
+        icon: 'card',
         name: 'Credit card',
         caption: 'What you owe, the statement so far, and when the next charge comes.',
       },
       {
         key: 'recurring',
+        icon: 'repeat',
         name: 'Recurring',
         caption: 'Rent, salary and subscriptions, and what they cost per month.',
       },
       {
         key: 'recap',
+        icon: 'receipt',
         name: 'Period recap',
         caption: 'When a period ends: the net, the categories and how each budget closed.',
       },
-    ],
+    ] satisfies { key: string; icon: IconName; name: string; caption: string }[],
+    webEyebrow: 'Web and MCP',
     webTitle: 'On the web and in your AI client',
     web: {
       name: 'Web app',
@@ -290,30 +315,39 @@ export const en = {
     title: 'Run the server. Keep the keys.',
     lede: 'The Saldo server is a web app and a Postgres database, in Docker. It adds sync between your devices, a web app for the big screen, and an MCP endpoint for your AI client.',
     checks: [
-      { lead: 'Passkeys, no passwords.', rest: 'The client never receives your passkey.' },
       {
+        icon: 'key',
+        lead: 'Passkeys, no passwords.',
+        rest: 'The client never receives your passkey.',
+      },
+      {
+        icon: 'ticket',
         lead: 'Invite-only.',
         rest: 'After the first account, nobody gets in without a single-use code.',
       },
       {
+        icon: 'plug',
         lead: 'MCP for Claude Code, Cursor and others.',
         rest: 'Read only, or read and write. Revoke it from Profile.',
       },
-    ],
+    ] satisfies { icon: IconName; lead: string; rest: string }[],
     steps: [
       {
+        icon: 'server',
         title: 'Start it with Docker',
         body: 'One compose file runs the server and Postgres. Put Caddy in front for HTTPS.',
       },
       {
+        icon: 'user',
         title: 'Open /setup',
         body: 'The first account becomes the admin. After that, registration needs an invite code.',
       },
       {
+        icon: 'phone',
         title: 'Connect the phone',
         body: 'Choose “With your Saldo server” on the first screen, or later from Profile → Server and sync.',
       },
-    ],
+    ] satisfies { icon: IconName; title: string; body: string }[],
     terminalPath: '~/saldo',
     /** The Docker block of docs/self-hosting.md, line for line. Change both together. */
     commands: [
@@ -335,30 +369,36 @@ export const en = {
     title: 'Questions, before you build it.',
     items: [
       {
+        icon: 'server',
         q: 'Do I need a server?',
         a: 'No. Choose “Only on this phone” on the first screen: no account, nothing to set up. You can connect a server later from Profile, without losing anything.',
       },
       {
+        icon: 'download',
         q: 'Can I bring my Spendee history?',
         a: 'Yes. Export your transactions from Spendee as CSV and import the file. Saldo detects the Spendee format, shows a preview, and skips the rows it already has.',
       },
       {
+        icon: 'store',
         q: 'Is there an App Store or Play Store build?',
         a: 'Not yet. You build the app and sideload it, with the guides for Android and iOS. On iOS with a free Apple ID, the app stops opening after seven days until you install it again.',
       },
       {
+        icon: 'landmark',
         q: 'Does it connect to my bank?',
         a: 'No. You enter transactions, or you import them from a CSV.',
       },
       {
+        icon: 'wifi',
         q: 'What happens when my server is down?',
         a: 'The app keeps working on the phone. It syncs again when the server answers. Edits made offline merge, and the last write wins.',
       },
       {
+        icon: 'eyeOff',
         q: 'What does it send home?',
         a: 'Nothing. There is no telemetry, no analytics and no crash reporting. Your server talks only to your devices.',
       },
-    ],
+    ] satisfies { icon: IconName; q: string; a: string }[],
   },
   final: {
     title: 'Keep your spending history where you can see it.',

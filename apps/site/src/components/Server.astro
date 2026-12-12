@@ -1,0 +1,40 @@
+---
+import type { SiteContent } from '../content/index';
+import Consent from './Consent.astro';
+import Ibox from './Ibox.astro';
+import Icon from './Icon.astro';
+import Terminal from './Terminal.astro';
+import WebTransactions from './WebTransactions.astro';
+
+/**
+ * Spec 0.8c §06: what the server adds, one window at a time: the web app, or the MCP consent
+ * (`src/scripts/tabs.ts`). Without the script the two windows are one under the other.
+ */
+interface Props {
+  content: SiteContent;
+}
+
+const { content } = Astro.props;
+const s = content.screens;
+const h = content.selfHost;
+const ui = content.ui;
+---
+
+<section class="sec bordered roomy" id="web">
+  <div class="wrap">
+    <div class="web" data-tabs data-rv>
+      <div class="web-side">
+        <div class="sec-head"><p class="eyebrow"><Icon name="monitor" />{s.webEyebrow}</p><h2 class="h2">{s.webTitle}</h2></div>
+        <div class="tabs">
+          <button type="button" class="tab on" data-tab="web" aria-pressed="true"><Ibox icon="laptop" class="neutral" /><span class="t">{s.web.name}</span><span class="b"><span>{s.web.caption}</span></span></button>
+          <button type="button" class="tab" data-tab="mcp" aria-pressed="false"><Ibox icon="plug" class="neutral" /><span class="t">{s.mcp.name}</span><span class="b"><span>{s.mcp.caption}</span></span></button>
+        </div>
+        <ul class="checks">{h.checks.map((check) => <li><Icon name={check.icon} /><span><b>{check.lead}</b> {check.rest}</span></li>)}</ul>
+      </div>
+      <div class="panes web-stage">
+        <div class="web-pane on" data-pane="web"><WebTransactions content={content} /></div>
+        <div class="web-pane" data-pane="mcp"><div class="wmcp"><Terminal lines={h.mcpCommands} path={s.mcp.terminalPath} copyLabel={ui.copyMcp} copiedLabel={ui.copied} failedLabel={ui.copyFailed} /><Consent content={content} /></div></div>
+      </div>
+    </div>
+  </div>
+</section>
