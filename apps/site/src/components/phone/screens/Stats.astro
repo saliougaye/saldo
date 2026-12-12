@@ -1,11 +1,22 @@
 ---
-import { gapNoise, getCurrency, sharePercent } from '@saldo/core';
-import { formatMajor, formatMoneyParts, formatMoneyWhole, formatPeriodTick } from '@saldo/i18n';
-import { periodBarsGeometry, roundedTop } from '@saldo/ui';
+import { foldFlowCategories, gapNoise, getCurrency, parseLocalDate, sharePercent } from '@saldo/core';
+import { firstWeekdayFor, formatMajor, formatMoneyParts, formatMoneyWhole, formatPeriodTick, weekdayLabels } from '@saldo/i18n';
+import { donutArcs, heatLevels, layout, periodBarsGeometry, periodWeeks, roundedTop, sankeyLayout } from '@saldo/ui';
 import type { SiteContent } from '../../../content/index';
 import { appCount, appText } from '../../../lib/appText';
 import { dayText, moneyText } from '../../../lib/format';
-import { committedThisPeriod, expensesTotal, incomeTotal, leftToSpend, periodEndEstimate, usualGapToDate, usualSpend } from '../../../lib/sample';
+import {
+  categoryOf,
+  committedThisPeriod,
+  expensesTotal,
+  incomeTotal,
+  leftToSpend,
+  periodEndEstimate,
+  periodFlow,
+  periodSpendDays,
+  usualGapToDate,
+  usualSpend,
+} from '../../../lib/sample';
 import Amount from '../../Amount.astro';
 import Icon from '../../Icon.astro';
 import PeriodHead from '../PeriodHead.astro';
@@ -14,6 +25,8 @@ import PeriodHead from '../PeriodHead.astro';
  * The phone Statistics of redesign v2 (docs/redesign.md 3.3): the four figure cards (mobile `FigureCards`), then
  * «Periodi» with the closed periods, the current one with its estimate, and the forecast (mobile `PeriodsChart`).
  * The chart keeps the 56pt slots of the app, so the last periods are past the right edge of the card.
+ * Then the three charts of the running period, each one closed: «Day by day» (mobile `DailyCard`), «Where the
+ * money goes» (`FlowCard`) and «Where it went» (`WhereCard`).
  */
 interface Props {
   content: SiteContent;
@@ -83,10 +96,120 @@ const legend = [
   ...(usual === null ? [] : [{ mark: 'usual', text: appText(locale, 'stats.usualIs', { amount: whole(usual) }) }]),
   { mark: 'forecast', text: appText(locale, 'period.forecast') },
 ];
+
+/* The width inside a card: the charts of the app measure it, the site knows it (the phone is 390pt wide). */
+const CARD_INNER = 390 - 2 * layout.screenPaddingX - 2 * layout.cardPadding - 2;
+const categoryColour = (id: string) => {
+  const category = categoryOf(sample, id);
+  return category === undefined ? 'var(--color-segment-other)' : `var(--category-${category.color})`;
+};
+const categoryName = (id: string) => categoryOf(sample, id)?.name ?? appText(locale, 'common.missing');
+
+/* «Day by day» (mobile `DailyCard`, `HeatCalendar`): a day is heated by its rank, and underlined by its largest category. */
+const HOT_LEVEL = 3;
+const { today } = sample.period;
+const firstWeekday = firstWeekdayFor(locale);
+const spendDays = periodSpendDays(sample);
+const heat = heatLevels(spendDays.map((day) => day.spent));
+const dayCells = new Map(spendDays.map((day, index) => [day.date, { ...day, level: heat[index] ?? 0 }]));
+const weeks = periodWeeks(sample.period.start, sample.period.end, firstWeekday);
+
+/* «Where the money goes» (mobile `FlowCard`, `SankeyChart`): the sizes of the app, on the layout of `sankeyLayout`. */
+const TOP_CATEGORIES = 5;
+const FLOW_H = 260;
+const FLOW_LEFT = 22;
+const FLOW_RIGHT = 96;
+const NODE_W = 6;
+const NODE_GAP = 6;
+const TWO_LINES = 28;
+const MIN_HIT = 24;
+const RIBBON_OPACITY = 0.3;
+const flow = periodFlow(sample);
+const folded = foldFlowCategories(flow.categories, TOP_CATEGORIES);
+const flowCategories = [
+  ...folded.kept.map((entry) => ({
+    key: entry.categoryId,
+    label: categoryName(entry.categoryId),
+    value: entry.amount,
+    colour: categoryColour(entry.categoryId),
+    fixed: entry.fixed,
+    variable: entry.variable,
+  })),
+  ...(folded.others === null
+    ? []
+    : [
+        {
+          key: 'others',
+          label: appText(locale, 'stats.othersCount', { count: folded.others.count }),
+          value: folded.others.amount,
+          colour: 'var(--color-segment-other)',
+          fixed: folded.others.fixed,
+          variable: folded.others.variable,
+        },
+      ]),
+];
+const flowMiddle = [
+  { key: 'fixed', label: appText(locale, 'stats.fixed'), value: flow.fixed, colour: 'var(--color-text-muted)' },
+  { key: 'variable', label: appText(locale, 'stats.variable'), value: flow.variable, colour: 'var(--color-text-muted)' },
+  { key: 'left', label: appText(locale, 'stats.left'), value: flow.left, colour: 'var(--color-positive)' },
+];
+const flowIncome = {
+  key: 'income',
+  label: appText(locale, flow.fromSavings > 0 ? 'stats.incomePlusSavings' : 'stats.income'),
+  value: flow.income + flow.fromSavings,
+  colour: 'var(--color-text)',
+};
+const sankey = sankeyLayout({
+  nodes: [
+    { id: flowIncome.key, column: 0, value: flowIncome.value },
+    ...flowMiddle.map((node) => ({ id: node.key, column: 1 as const, value: node.value })),
+    ...flowCategories.map((node) => ({ id: node.key, column: 2 as const, value: node.value })),
+  ],
+  links: [
+    ...flowMiddle.map((node) => ({ source: flowIncome.key, target: node.key, value: node.value })),
+    ...flowCategories.flatMap((node) => [
+      { source: 'fixed', target: node.key, value: node.fixed },
+      { source: 'variable', target: node.key, value: node.variable },
+    ]),
+  ],
+  width: CARD_INNER - FLOW_LEFT - FLOW_RIGHT,
+  height: FLOW_H,
+  nodeWidth: NODE_W,
+  nodeGap: NODE_GAP,
+});
+const flowNodeOf = new Map([flowIncome, ...flowMiddle, ...flowCategories].map((node) => [node.key, node]));
+// A ribbon to a category takes its colour. From the income: «Left» is green, the two others are the raised grey.
+const ribbon = (link: { source: string; target: string }) =>
+  link.source !== flowIncome.key
+    ? { fill: flowNodeOf.get(link.target)?.colour ?? 'var(--color-segment-other)', opacity: RIBBON_OPACITY }
+    : link.target === 'left'
+      ? { fill: 'var(--color-positive)', opacity: RIBBON_OPACITY }
+      : { fill: 'var(--color-raised)', opacity: 1 };
+
+/* «Where it went» (mobile `WhereCard`, `DonutChart`): every category, with its gap from the usual. */
+const DONUT = 180;
+const gapOf = new Map<string, { gap: number; asUsual: boolean }>(gap?.rows.map((row) => [row.category, row]));
+const whereItems = flow.categories.map((entry) => {
+  const row = gapOf.get(entry.categoryId);
+  return {
+    key: entry.categoryId,
+    label: categoryName(entry.categoryId),
+    value: entry.amount,
+    colour: categoryColour(entry.categoryId),
+    note:
+      row === undefined
+        ? null
+        : row.asUsual
+          ? { text: appText(locale, 'stats.asUsual'), tone: null }
+          : { text: moneyText(content, row.gap, 'always'), tone: gapTone(row.gap) },
+  };
+});
+const arcs = donutArcs(whereItems, { cx: DONUT / 2, cy: DONUT / 2, outer: 88, inner: 56, gap: 2 });
 ---
 
 <div class="pc">
   <PeriodHead content={content} />
+  <div class="scv"><div class="sc">
   <div class="fc" style="--tone:var(--color-text)">
     <div class="fh"><span class="fi"><Icon name="arrowDL" /></span><span class="ml">{appText(locale, 'stats.spentSoFar')}</span></div>
     <div class="fv"><Amount class="ma" minor={spent} currency={currency} locale={locale} /></div>
@@ -182,6 +305,98 @@ const legend = [
       <div class="mf">{appText(locale, 'stats.incomeTickHint')}</div>
     </div>
   </div>
+  <div class="mc pcard">
+    <div class="ptl"><span class="pt">{appText(locale, 'stats.daily')}</span></div>
+    <div class="hcl">
+      <div class="hlg">
+        <span>{appText(locale, 'home.heatLess')}</span>
+        {[0, 1, 2, 3, 4].map((step) => <i style={`background:var(--color-heatmap-${step})`}></i>)}
+        <span>{appText(locale, 'home.heatMore')}</span>
+      </div>
+      <div class="hgr">
+        {weekdayLabels(locale, firstWeekday).map((label) => <span class="hwd">{label}</span>)}
+        {weeks.flat().map((date) => {
+          const cell = date === null ? undefined : dayCells.get(date);
+          if (date === null || cell === undefined) return <span></span>;
+          const { day } = parseLocalDate(date);
+          const top = cell.byCategory[0];
+          return (
+            <span class:list={['hdy', { fut: cell.future, now: date === today, hot: !cell.future && cell.level >= HOT_LEVEL }]} style={cell.future ? undefined : `--h:var(--color-heatmap-${cell.level})`}>
+              <span class="hdn"><b>{day}</b>{(day === 1 || date === sample.period.start) && <span>{formatPeriodTick(date, 'month', locale)}</span>}</span>
+              {cell.spent > 0 && !cell.future && top !== undefined && <i style={`background:${categoryColour(top.categoryId)}`}></i>}
+            </span>
+          );
+        })}
+      </div>
+      <div class="mf">{appText(locale, 'stats.dayHintTap')}</div>
+    </div>
+  </div>
+  {(flow.income > 0 || flow.spent > 0) && (
+    <div class="mc pcard">
+      <div class="ptl">
+        <span class="pt">{appText(locale, 'stats.flowTitle')}</span>
+        <span class="pas fsh">{appText(locale, 'stats.fixedShare', { pct: sharePercent(flow.fixed, flow.spent) })}</span>
+      </div>
+      <div class="skw" style={`height:${FLOW_H}px`}>
+        <svg width={CARD_INNER} height={FLOW_H} viewBox={`0 0 ${CARD_INNER} ${FLOW_H}`} role="img" aria-label={appText(locale, 'stats.flowTitle')}>
+          <g transform={`translate(${FLOW_LEFT} 0)`}>
+            {sankey.links.map((link) => <path d={link.path} fill={ribbon(link).fill} fill-opacity={ribbon(link).opacity} />)}
+            {sankey.nodes.map((node) => <rect x={node.x} y={node.y} width={node.width} height={node.height} fill={flowNodeOf.get(node.id)?.colour} />)}
+          </g>
+        </svg>
+        {sankey.nodes.map((node) => {
+          const entry = flowNodeOf.get(node.id);
+          if (entry === undefined) return null;
+          const centre = node.y + node.height / 2;
+          const amount = chartMoney(entry.value);
+          // «Income» runs up the left edge: a box as long as the chart, turned a quarter.
+          if (node.column === 0) {
+            return <span class="skl in" style={`left:${(FLOW_LEFT - FLOW_H) / 2 - 2}px;top:${centre - FLOW_LEFT / 2}px;width:${FLOW_H}px;height:${FLOW_LEFT}px`}><span class="mu">{entry.label}</span><b>{amount}</b></span>;
+          }
+          if (node.column === 1) {
+            return <span class="skl mid" style={`right:${CARD_INNER - (FLOW_LEFT + node.x) + 6}px;top:${centre - TWO_LINES / 2}px;height:${TWO_LINES}px`}><b>{entry.label}</b><span class="mu">{amount}</span></span>;
+          }
+          const hit = Math.max(node.height, MIN_HIT);
+          return (
+            <span class="skl cat" style={`left:${FLOW_LEFT + node.x}px;top:${centre - hit / 2}px;width:${NODE_W + FLOW_RIGHT}px;height:${hit}px;padding-left:${NODE_W + 6}px`}>
+              <span>{entry.label}</span>
+              {node.height >= TWO_LINES && <span class="mu">{amount}</span>}
+            </span>
+          );
+        })}
+      </div>
+    </div>
+  )}
+  {whereItems.length > 0 && (
+    <div class="mc pcard">
+      <div class="ptl">
+        <span class="pt">{appText(locale, 'stats.whereTitle')}</span>
+        <span class="pas ml">{appText(locale, 'stats.tapToFilter')}</span>
+      </div>
+      <div class="dnw">
+        <div class="dnc" style={`width:${DONUT}px;height:${DONUT}px`}>
+          <svg width={DONUT} height={DONUT} viewBox={`0 0 ${DONUT} ${DONUT}`} role="img" aria-label={appText(locale, 'stats.whereTitle')}>
+            {arcs.map((arc) => <path d={arc.path} fill-rule="evenodd" fill={whereItems.find((item) => item.key === arc.key)?.colour} />)}
+          </svg>
+          <div class="dnl"><b>{chartMoney(flow.spent)}</b><span>{appText(locale, 'stats.expenses')}</span></div>
+        </div>
+        <div>
+          {whereItems.map((item) => (
+            <div class="dnr">
+              <i style={`background:${item.colour}`}></i>
+              <span class="dnn">
+                <span>{item.label}</span>
+                {item.note !== null && <span class:list={['dno', item.note.tone]}>{item.note.text}</span>}
+              </span>
+              <span class="dnp">{sharePercent(item.value, flow.spent)}%</span>
+              <span class="dna">{chartMoney(item.value)}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  )}
+  </div></div>
 </div>
 
 <style>
@@ -435,6 +650,196 @@ const legend = [
   }
   .tk.on {
     fill: var(--color-text);
+    font-weight: var(--font-weight-medium);
+  }
+  /* The aside of a chart card at the end of the title row (mobile `ChartCard`). */
+  .pas {
+    margin-left: auto;
+  }
+  .fsh {
+    font-size: var(--font-size-footnote);
+    font-weight: var(--font-weight-semibold);
+    font-variant-numeric: tabular-nums;
+  }
+  /* «Day by day» (mobile `HeatCalendar`): 40pt cells, 5pt apart. */
+  .hcl {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .hlg {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: var(--font-size-caption);
+    color: var(--color-text-faint);
+  }
+  .hlg i {
+    width: 14px;
+    height: 14px;
+    border-radius: var(--radius-chart-mark);
+  }
+  .hgr {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 5px;
+  }
+  .hwd {
+    text-align: center;
+    font-size: var(--font-size-caption);
+    color: var(--color-text-faint);
+  }
+  .hdy {
+    position: relative;
+    height: 40px;
+    padding: 5px 6px 0;
+    border-radius: var(--radius-input);
+    overflow: hidden;
+    background: var(--h, transparent);
+    font-size: var(--font-size-footnote);
+    font-variant-numeric: tabular-nums;
+  }
+  /* «1 Sep»: the month goes under the number when the line has no room for it. */
+  .hdn {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 3px;
+  }
+  .hdn b {
+    font-weight: var(--font-weight-regular);
+  }
+  .hdy i {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 3px;
+  }
+  .hdy.fut {
+    border: 1px solid var(--color-border);
+    color: var(--color-text-faint);
+  }
+  .hdy.now {
+    border: 1px solid var(--color-text);
+  }
+  .now b {
+    font-weight: var(--font-weight-medium);
+  }
+  .hdy.hot {
+    color: var(--color-on-accent);
+  }
+  /* «Where the money goes» (mobile `SankeyChart`): the labels sit over the plot, at the centre of their node. */
+  .skw {
+    position: relative;
+  }
+  .skw svg {
+    display: block;
+  }
+  .skw rect {
+    rx: var(--radius-chart-mark);
+  }
+  .skl {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    font-size: var(--font-size-caption);
+    line-height: 1.25;
+    white-space: nowrap;
+  }
+  .skl b {
+    font-weight: var(--font-weight-medium);
+  }
+  .skl .mu {
+    color: var(--color-text-muted);
+  }
+  .skl b,
+  .skl .mu {
+    font-variant-numeric: tabular-nums;
+  }
+  .skl.in {
+    flex-direction: row;
+    align-items: center;
+    gap: 5px;
+    transform: rotate(-90deg);
+  }
+  .skl.mid {
+    align-items: flex-end;
+  }
+  .cat span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* «Where it went» (mobile `DonutChart`): the donut, and the list that is its legend. */
+  .dnw {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .dnc {
+    position: relative;
+    align-self: center;
+  }
+  .dnc svg {
+    display: block;
+  }
+  .dnl {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: var(--font-size-caption);
+    color: var(--color-text-muted);
+  }
+  .dnl b {
+    font-size: var(--font-size-amount-key);
+    font-weight: var(--font-weight-medium);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text);
+  }
+  .dnr {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: var(--layout-min-hit-target);
+    font-size: var(--font-size-footnote);
+    font-variant-numeric: tabular-nums;
+  }
+  .dnr i {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: var(--radius-chart-mark);
+  }
+  .dnn {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .dnn span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .dno {
+    font-size: var(--font-size-caption);
+    color: var(--color-text-muted);
+  }
+  .dno.o {
+    color: var(--color-accent);
+  }
+  .dno.p {
+    color: var(--color-positive);
+  }
+  .dnp {
+    color: var(--color-text-muted);
+  }
+  .dna {
+    min-width: 64px;
+    text-align: right;
     font-weight: var(--font-weight-medium);
   }
 </style>

@@ -91,6 +91,36 @@
 .pc > * {
   flex-shrink: 0;
 }
+/*
+ * A screen that is taller than the phone (spec 0.8c §05). `.scv` is the window under the header and
+ * `.sc` is the content. In the list of screens the content goes up while the screen is on: the
+ * rule is in `global.css`, with the rules of the list. `100cqh - 100%` is the height of the window
+ * minus the height of the content, so the last card ends at the tab bar.
+ */
+.scv {
+  flex: 1;
+  min-height: 0;
+  margin-inline: -16px;
+  padding-inline: 16px;
+  overflow: hidden;
+  container-type: size;
+}
+.sc {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 16px;
+}
+@keyframes screen-scroll {
+  0%,
+  12% {
+    translate: 0 0;
+  }
+  88%,
+  100% {
+    translate: 0 calc(100cqh - 100%);
+  }
+}
 .mc {
   background: var(--color-surface);
   border: 1px solid var(--color-border);

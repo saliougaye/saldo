@@ -258,7 +258,7 @@ export const en = {
         icon: 'activity',
         name: 'Statistics',
         caption:
-          'What you spent against your usual, where the period will end, and how much of it is fixed.',
+          'What you spent against your usual and where the period will end. Then the charts: the periods, each day, and where the money went.',
       },
       {
         key: 'budgets',
@@ -484,6 +484,20 @@ export const en = {
           { title: 'Pizza Napoli', category: 'restaurants', amount: -1585, date: '2026-09-10' },
         ],
       },
+    ]),
+    /**
+     * The expenses of the days before `days` that no other list holds, in signed cents (Statistics, «Day by day»).
+     * With `days`, `card.recent` and the monthly recurring entries that already ran, they add up to `spent`:
+     * `periodLedger` in `src/lib/sample.ts` stops the build when they do not.
+     */
+    earlier: list<{ date: LocalDate; category: CategoryKey; amount: number }>([
+      { date: '2026-09-02', category: 'groceries', amount: -6210 },
+      { date: '2026-09-02', category: 'transport', amount: -4500 },
+      { date: '2026-09-05', category: 'groceries', amount: -5630 },
+      { date: '2026-09-05', category: 'restaurants', amount: -1635 },
+      { date: '2026-09-05', category: 'leisure', amount: -350 },
+      { date: '2026-09-08', category: 'transport', amount: -6320 },
+      { date: '2026-09-09', category: 'groceries', amount: -4580 },
     ]),
     newTransaction: {
       amount: 420,

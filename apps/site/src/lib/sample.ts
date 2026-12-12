@@ -1,12 +1,21 @@
 import {
   type AccountType,
+  addMonths,
   budgetProgress,
   cycleLength,
+  daysInMonth,
   diffDays,
   elapsedDays,
   type FirstWeekday,
+  type LedgerTx,
   type LocalDate,
+  type MoneyFlow,
+  makeLocalDate,
   median,
+  moneyFlow,
+  type PeriodDay,
+  parseLocalDate,
+  periodDays,
   projectEndOfCycle,
   RECAP_TOP_CATEGORIES,
 } from '@saldo/core';
@@ -19,6 +28,8 @@ import type { SiteContent } from '../content/index';
  * (spec 0.8a §12). The over-pace rule is `@saldo/core`'s own `budgetProgress`.
  */
 type Sample = SiteContent['sample'];
+
+type SampleCategory = Sample['categories'][CategoryKey];
 
 const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0);
 
@@ -195,14 +206,107 @@ export function recapFigures(sample: Sample) {
  * «… a day» leaves them out, as `discretionaryPerDay` does in the app. Statistics shows them as «Fixed costs».
  */
 export function committedThisPeriod(sample: Sample): number {
-  return sum(
-    sample.recurring
-      .filter(
-        (entry) =>
-          entry.cadence === 'monthly' && entry.amount < 0 && entry.next > sample.period.end,
-      )
-      .map((entry) => -entry.amount),
+  return sum(ranThisPeriod(sample).map((entry) => -entry.amount));
+}
+
+function ranThisPeriod(sample: Sample): Sample['recurring'] {
+  return sample.recurring.filter(
+    (entry) => entry.cadence === 'monthly' && entry.amount < 0 && entry.next > sample.period.end,
   );
+}
+
+/** The day a monthly entry ran: one month before its next date. */
+function monthBefore(date: LocalDate): LocalDate {
+  const { year, month, day } = parseLocalDate(date);
+  const before = addMonths({ year, month }, -1);
+  return makeLocalDate(
+    before.year,
+    before.month,
+    Math.min(day, daysInMonth(before.year, before.month)),
+  );
+}
+
+const categoryRefs = (sample: Sample) =>
+  Object.keys(sample.categories).map((id) => ({ id, parentId: null }));
+
+function flowOf(sample: Sample, ledger: readonly LedgerTx[]): MoneyFlow {
+  const { period } = sample;
+  return moneyFlow({
+    txs: ledger,
+    range: period,
+    today: period.today,
+    categories: categoryRefs(sample),
+  });
+}
+
+/**
+ * The rows of the period, as the `@saldo/core` rules of Statistics read them: the income, then the expenses of
+ * `days`, `card.recent` and `earlier`. An expense with the title of a recurring entry that ran is that entry, so
+ * it is fixed (`recurrenceId`). An entry that ran and that no list shows is a row on its day. The expenses must
+ * add up to `spent` for each category, and the fixed ones to `committedThisPeriod`. If they do not, the build
+ * fails, so no two screens disagree.
+ */
+export function periodLedger(sample: Sample): LedgerTx[] {
+  const ran = ranThisPeriod(sample);
+  const fixedTitles = new Set(ran.map((entry) => entry.title));
+  const listed = [...sample.days.flatMap((day) => day.entries), ...sample.card.recent].filter(
+    (entry) => entry.amount < 0,
+  );
+  const listedTitles = new Set(listed.map((entry) => entry.title));
+  const rows: {
+    title: string;
+    category: CategoryKey;
+    amount: number;
+    date: LocalDate;
+    excluded?: boolean;
+  }[] = [
+    ...sample.income,
+    ...listed,
+    ...sample.earlier.map((entry) => ({ ...entry, title: '' })),
+    ...ran
+      .filter((entry) => !listedTitles.has(entry.title))
+      .map((entry) => ({ ...entry, date: monthBefore(entry.next) })),
+  ];
+  const ledger = rows.map(
+    (row, index): LedgerTx => ({
+      id: `sample-${index}`,
+      kind: row.amount < 0 ? 'expense' : 'income',
+      amount: Math.abs(row.amount),
+      date: row.date,
+      accountId: 'sample',
+      toAccountId: null,
+      categoryId: row.category,
+      tagIds: [],
+      excludeFromTotals: row.excluded === true,
+      recurrenceId: row.amount < 0 && fixedTitles.has(row.title) ? row.title : null,
+      description: row.title,
+    }),
+  );
+  const spent: Partial<Record<string, number>> = sample.spent;
+  const { categories, fixed } = flowOf(sample, ledger);
+  const differs =
+    fixed !== committedThisPeriod(sample) ||
+    categories.length !== Object.keys(spent).length ||
+    categories.some((entry) => spent[entry.categoryId] !== entry.amount);
+  if (differs) throw new Error('The rows of the sample period do not add up to "spent".');
+  return ledger;
+}
+
+/** Statistics' «Where the money goes» and «Where it went»: `moneyFlow` of `@saldo/core` over the period's rows. */
+export function periodFlow(sample: Sample): MoneyFlow {
+  return flowOf(sample, periodLedger(sample));
+}
+
+/** Statistics' «Day by day»: `periodDays` of `@saldo/core`, one entry for each day of the period. */
+export function periodSpendDays(sample: Sample): PeriodDay[] {
+  const { period } = sample;
+  return periodDays(periodLedger(sample), period, period.today, categoryRefs(sample));
+}
+
+/** The sample category of an id that `@saldo/core` returns. Undefined for an id that is not a category. */
+export function categoryOf(sample: Sample, id: string): SampleCategory | undefined {
+  const categories: Partial<Record<string, SampleCategory>> = sample.categories;
+  return categories[id];
 }
 
 /** Home's calendar head: the spend of each elapsed day, without the fixed expenses. */
@@ -267,6 +371,8 @@ interface UsualGap {
   gap: number;
   /** «Mostly …»: up to two categories on the side of the gap, the largest first. */
   explains: { category: CategoryKey; gap: number }[];
+  /** Every category of `spent`, the largest gap first. `asUsual`: the gap is under the noise. */
+  rows: { category: CategoryKey; gap: number; asUsual: boolean }[];
 }
 
 /**
@@ -275,21 +381,19 @@ interface UsualGap {
  * `gapNoise`: a smaller gap explains nothing.
  */
 export function usualGapToDate(sample: Sample, noise: number): UsualGap {
-  const changes = Object.entries(sample.spentChange) as [keyof Sample['spentChange'], number][];
-  const rows = changes
-    .map(([category, percent]) => {
-      const spent = sample.spent[category];
-      return { category, gap: spent - Math.round(spent / (1 + percent / 100)) };
+  const changes: Partial<Record<CategoryKey, number>> = sample.spentChange;
+  const rows = (Object.entries(sample.spent) as [CategoryKey, number][])
+    .map(([category, spent]) => {
+      const gap = spent - Math.round(spent / (1 + (changes[category] ?? 0) / 100));
+      return { category, gap, asUsual: Math.abs(gap) < noise };
     })
     .sort((a, b) => Math.abs(b.gap) - Math.abs(a.gap));
   const gap = sum(rows.map((row) => row.gap));
   const explains =
     Math.abs(gap) < noise
       ? []
-      : rows
-          .filter((row) => Math.abs(row.gap) >= noise && Math.sign(row.gap) === Math.sign(gap))
-          .slice(0, 2);
-  return { gap, explains };
+      : rows.filter((row) => !row.asUsual && Math.sign(row.gap) === Math.sign(gap)).slice(0, 2);
+  return { gap, explains, rows };
 }
 
 interface PeriodEnd {

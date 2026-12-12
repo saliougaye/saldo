@@ -855,8 +855,8 @@ checked: Safari, Firefox and a real phone. Not in this change: the docs pages.
 
 **Screens, 2026-12-12.** A second pull request draws the ten phone screens and the web Transactions page again from
 the app source, because some were behind the apps. «New transaction» is the add sheet with the keypad. «Budgets» and
-«Goals» are one list card each. The captions and the table of spec 0.8a §04 follow. HTML of `/` is now 27.1 KB gzip
-and CSS 13.1 KB.
+«Goals» are one list card each. The captions and the table of spec 0.8a §04 follow. HTML of `/` is now 29.5 KB gzip
+and CSS 13.8 KB.
 
 ### Picked up from `TODO.md` on 2026-10-19 ✅ done
 

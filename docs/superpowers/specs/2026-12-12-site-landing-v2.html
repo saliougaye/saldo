@@ -556,6 +556,10 @@ figure { padding: 22px; }
           <tr><td>Off</td><td>The visitor asked for reduced motion</td><td>No bar, and no play. A press shows a screen.</td></tr>
         </tbody>
       </table></div>
+      <h3 style="font-size:19px;margin:22px 0 10px">A screen that is taller than the phone</h3>
+      <p>«Statistics» has seven cards, and the phone shows three of them. So its content goes up while the screen is on, and it stops when the last card is at the tab bar. The screen has <code>data-long</code> on its item and on its pane. It gets 12 seconds in place of 2.5, and the bar of its item fills in the same time.</p>
+      <p>The content is <code>.sc</code> inside the window <code>.scv</code> (<code>phone.css</code>). The animation is <code>screen-scroll</code>. Each pause of the bar is also a pause of the content. On a picked screen the content goes up and down, because the screen stays. With reduced motion, or with no script, the screen shows its top.</p>
+      <p>To make a second screen scroll, put its cards in <code>.scv</code> and <code>.sc</code>, and add its key to <code>LONG</code> in <code>Screens.astro</code>.</p>
       <p>The row of the web app and MCP leaves this part. It is now the part «Web and MCP» (§06).</p>
       <div class="callout"><span class="meta">No script</span><p>The ten phones are one row that scrolls sideways, with <code>scroll-snap</code>. All ten captions show in the list.</p></div>
     </div>
@@ -739,9 +743,9 @@ figure { padding: 22px; }
           <tr><td>Phone screens</td><td>Each phone keeps its label: the name of the screen and its caption (spec 0.8a §06).</td></tr>
           <tr><td>Pace slider</td><td>A native <code>&lt;input type="range"&gt;</code> with the label «Today, as a day of the period». The arrow keys move it. The thumb has a visible focus ring.</td></tr>
           <tr><td>Hero notes</td><td>The notes are a list in reading order. The ring of the dot is <code>aria-hidden</code>.</td></tr>
-          <tr><td>Reduced motion</td><td>The notes are in place and have no ring. The list does not play. A reveal is a fade of 200 ms. The slider does not move by itself. The fragment of a feature changes with no fade.</td></tr>
+          <tr><td>Reduced motion</td><td>The notes are in place and have no ring. The list does not play, and a tall screen shows its top. A reveal is a fade of 200 ms. The slider does not move by itself. The fragment of a feature changes with no fade.</td></tr>
           <tr><td>Touch</td><td>A hover effect is inside <code>@media (hover: hover) and (pointer: fine)</code>. A tab is 44 px tall or taller.</td></tr>
-          <tr><td>Motion values</td><td>Durations and curves come from the <code>--motion-*</code> tokens. The exceptions are the time of a screen (2500 ms) and the ring (2200 ms, 380 ms stagger).</td></tr>
+          <tr><td>Motion values</td><td>Durations and curves come from the <code>--motion-*</code> tokens. The exceptions are the time of a screen (2500 ms, or 12000 ms for a tall screen) and the ring (2200 ms, 380 ms stagger).</td></tr>
         </tbody>
       </table></div>
       <p>The rest of spec 0.8a §06 still applies: the contrast, the focus ring, the skip link, reduced transparency and high contrast.</p>
@@ -761,8 +765,8 @@ figure { padding: 22px; }
       <div class="tablewrap rv"><table>
         <thead><tr><th>Item</th><th>Limit</th><th>Measured on 2026-12-12</th></tr></thead>
         <tbody>
-          <tr><td>HTML of <code>/</code></td><td>60 KB gzip</td><td>27.1 KB, with the screens of the second pull request. It includes the inline scripts.</td></tr>
-          <tr><td>CSS</td><td>20 KB gzip</td><td>13.1 KB</td></tr>
+          <tr><td>HTML of <code>/</code></td><td>60 KB gzip</td><td>29.5 KB, with the screens of the second pull request. It includes the inline scripts.</td></tr>
+          <tr><td>CSS</td><td>20 KB gzip</td><td>13.8 KB</td></tr>
           <tr><td>Scripts</td><td>6 KB gzip</td><td>2.7 KB, all inline. The page loads no script file.</td></tr>
         </tbody>
       </table></div>

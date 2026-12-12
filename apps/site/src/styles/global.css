@@ -1896,6 +1896,26 @@ html:not(.js) .shot {
 [data-auto]:has(:focus-visible) .tab.on .prog i {
   animation-play-state: paused;
 }
+/*
+ * A screen that is taller than the phone has `data-long` on its tab and on its pane. It gets more
+ * time, and its content goes up in that time (`screen-scroll` in `phone.css`). The pauses of the bar
+ * are also the pauses of the content.
+ */
+.shots [data-long] {
+  --tab-time: 12000ms;
+}
+.js .shot.on .sc {
+  animation: screen-scroll var(--tab-time) ease-in-out forwards;
+}
+[data-auto].idle .shot.on .sc,
+[data-auto]:has(:focus-visible) .shot.on .sc {
+  animation-play-state: paused;
+}
+/* a picked screen stays, so its content goes up and down */
+.js [data-auto].picked .shot.on .sc {
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
 /* the visitor picked a tab: it stays, and the bar goes */
 [data-auto].picked .prog {
   visibility: hidden;
@@ -1904,7 +1924,8 @@ html:not(.js) .shot {
   animation: none;
 }
 @media (hover: hover) and (pointer: fine) {
-  [data-auto]:has([data-auto-hold]:hover) .tab.on .prog i {
+  [data-auto]:has([data-auto-hold]:hover) .tab.on .prog i,
+  [data-auto]:has([data-auto-hold]:hover) .shot.on .sc {
     animation-play-state: paused;
   }
   .tab:hover:not(.on) {
@@ -1914,6 +1935,9 @@ html:not(.js) .shot {
 @media (prefers-reduced-motion: reduce) {
   .js .prog {
     display: none;
+  }
+  .js .shot.on .sc {
+    animation: none;
   }
   .js .tab .b {
     transition: none;

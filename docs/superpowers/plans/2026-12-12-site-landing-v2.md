@@ -67,10 +67,13 @@ and `pnpm --filter site build`, then a look at the page.
 - [x] `PeriodHead.astro`: the eye button and the joined arrows. `Home.astro`, `Transactions.astro` and `Stats.astro`
   follow the app. New `AddBar.astro`.
 - [x] `Accounts.astro`, `Card.astro`, `Recurring.astro` and `Recap.astro` follow the app.
+- [x] `Stats.astro`: the three cards under «Periods» («Day by day», «Where the money goes», «Where it went»). The
+  content goes up while the screen is on (`data-long`, `.scv`, `.sc`, 12 seconds). The user asked for the charts on
+  2026-12-12.
 - [x] `WebTransactions.astro`: the top bar, the page head, the composer and the account in each subtitle.
 - [x] New captions in `content/en.ts` and in the table of spec 0.8a §04. Row 3 points at `transaction/add.tsx`.
 - [x] `NOTE_AT` in `Hero.astro`: 162, 286, 394 and 516.
-- [x] `pnpm lint`, `pnpm typecheck` and `pnpm --filter site build`: HTML 27.1 KB gzip, CSS 13.1 KB.
+- [x] `pnpm lint`, `pnpm typecheck` and `pnpm --filter site build`: HTML 29.5 KB gzip, CSS 13.8 KB.
 
 ## Not in this plan
 
