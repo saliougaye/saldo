@@ -558,7 +558,7 @@ figure { padding: 22px; }
       </table></div>
       <h3 style="font-size:19px;margin:22px 0 10px">A screen that is taller than the phone</h3>
       <p>«Statistics» has seven cards, and the phone shows three of them. So its content goes up while the screen is on, and it stops when the last card is at the tab bar. The screen has <code>data-long</code> on its item and on its pane. It gets 12 seconds in place of 2.5, and the bar of its item fills in the same time.</p>
-      <p>The content is <code>.sc</code> inside the window <code>.scv</code> (<code>phone.css</code>). The animation is <code>screen-scroll</code>. Each pause of the bar is also a pause of the content. On a picked screen the content goes up and down, because the screen stays. With reduced motion, or with no script, the screen shows its top.</p>
+      <p>The content is <code>.sc</code> inside the window <code>.scv</code> (<code>phone.css</code>). The animation is <code>screen-scroll</code>. The content starts to move 0.4 seconds after the screen shows, at full speed, and it slows down only at the end. Each pause of the bar is also a pause of the content. On a picked screen the content goes up and down, because the screen stays. With reduced motion, or with no script, the screen shows its top.</p>
       <p>To make a second screen scroll, put its cards in <code>.scv</code> and <code>.sc</code>, and add its key to <code>LONG</code> in <code>Screens.astro</code>.</p>
       <p>The row of the web app and MCP leaves this part. It is now the part «Web and MCP» (§06).</p>
       <div class="callout"><span class="meta">No script</span><p>The ten phones are one row that scrolls sideways, with <code>scroll-snap</code>. All ten captions show in the list.</p></div>

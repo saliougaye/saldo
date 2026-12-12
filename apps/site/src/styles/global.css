@@ -1905,7 +1905,9 @@ html:not(.js) .shot {
   --tab-time: 12000ms;
 }
 .js .shot.on .sc {
-  animation: screen-scroll var(--tab-time) ease-in-out forwards;
+  /* The curve starts at full speed, so the content moves as soon as the screen shows, and it slows
+   * down only at the end. */
+  animation: screen-scroll var(--tab-time) cubic-bezier(0.3, 0.3, 0.4, 1) forwards;
 }
 [data-auto].idle .shot.on .sc,
 [data-auto]:has(:focus-visible) .shot.on .sc {

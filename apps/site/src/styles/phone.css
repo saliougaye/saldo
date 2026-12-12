@@ -113,10 +113,10 @@
 }
 @keyframes screen-scroll {
   0%,
-  12% {
+  3% {
     translate: 0 0;
   }
-  88%,
+  92%,
   100% {
     translate: 0 calc(100cqh - 100%);
   }
