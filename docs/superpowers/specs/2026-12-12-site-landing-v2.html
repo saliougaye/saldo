@@ -394,10 +394,10 @@ figure { padding: 22px; }
       <div class="tablewrap rv"><table>
         <thead><tr><th>Note</th><th>Points at</th><th>Height on the screen</th></tr></thead>
         <tbody>
-          <tr><td>«Left to spend»</td><td>The large figure</td><td>168 pt</td></tr>
-          <tr><td>«Budgets, with a pace»</td><td>The row of budget cards</td><td>282 pt</td></tr>
-          <tr><td>«The period, day by day»</td><td>The calendar</td><td>400 pt</td></tr>
-          <tr><td>«Transactions»</td><td>The first day of the list</td><td>532 pt</td></tr>
+          <tr><td>«Left to spend»</td><td>The large figure</td><td>162 pt</td></tr>
+          <tr><td>«Budgets, with a pace»</td><td>The row of budget cards</td><td>286 pt</td></tr>
+          <tr><td>«The period, day by day»</td><td>The calendar</td><td>394 pt</td></tr>
+          <tr><td>«Transactions»</td><td>The first day group of the list</td><td>516 pt</td></tr>
         </tbody>
       </table></div>
       <p>The heights are in the 844 pt of the phone. They are in <code>NOTE_AT</code> in <code>Hero.astro</code>. When the Home screen of the site changes, change these numbers in the same pull request.</p>
@@ -761,8 +761,8 @@ figure { padding: 22px; }
       <div class="tablewrap rv"><table>
         <thead><tr><th>Item</th><th>Limit</th><th>Measured on 2026-12-12</th></tr></thead>
         <tbody>
-          <tr><td>HTML of <code>/</code></td><td>60 KB gzip</td><td>25.9 KB. It includes the inline scripts.</td></tr>
-          <tr><td>CSS</td><td>20 KB gzip</td><td>10.6 KB</td></tr>
+          <tr><td>HTML of <code>/</code></td><td>60 KB gzip</td><td>27.1 KB, with the screens of the second pull request. It includes the inline scripts.</td></tr>
+          <tr><td>CSS</td><td>20 KB gzip</td><td>13.1 KB</td></tr>
           <tr><td>Scripts</td><td>6 KB gzip</td><td>2.7 KB, all inline. The page loads no script file.</td></tr>
         </tbody>
       </table></div>
@@ -802,11 +802,11 @@ figure { padding: 22px; }
     <div class="ch-head">
       <span class="ch-num">12</span>
       <h2 id="h-later">Not in this change</h2>
-      <p class="lead">Two things come after this change. Each one is its own pull request.</p>
+      <p class="lead">Two things are not part of this layout. Each one is its own pull request.</p>
     </div>
     <div class="prose">
       <ol class="steps">
-        <li><b>The phone and web screens.</b> Some screens of the site are behind the apps: «New transaction», «Budgets» and «Goals» on the phone, and the Transactions page of the web app. A later change draws them again and corrects their captions and the table of spec 0.8a §04.</li>
+        <li><b>The phone and web screens.</b> Some screens of the site were behind the apps. The next pull request, on 2026-12-12, draws the ten phone screens and the web Transactions page again from the app source. It also corrects their captions and the table of spec 0.8a §04, and it sets the four heights of §03.</li>
         <li><b>The docs pages.</b> The layout of <code>/docs/</code> does not change here.</li>
       </ol>
     </div>

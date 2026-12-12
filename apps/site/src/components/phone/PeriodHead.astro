@@ -5,13 +5,19 @@ import { appText } from '../../lib/appText';
 import { periodDay } from '../../lib/sample';
 import Icon from '../Icon.astro';
 
-/** The period header of Home, Transactions and Statistics. */
+/**
+ * The period header of Home, Transactions and Statistics (mobile `PeriodHeader`): the avatar on Home, the period
+ * with its day, the eye that hides the amounts, and ‹ › as one control. The sample period is the current one, so
+ * › is off: the app does not go past the period that holds today.
+ */
 interface Props {
   content: SiteContent;
   avatar?: boolean;
+  /** Off on Transactions, where nothing hides. */
+  eye?: boolean;
 }
 
-const { content, avatar = false } = Astro.props;
+const { content, avatar = false, eye = true } = Astro.props;
 const { sample, locale } = content;
 const { elapsed, length } = periodDay(sample);
 const title = formatCycleRange(sample.period, locale, sample.period.today);
@@ -20,6 +26,6 @@ const title = formatCycleRange(sample.period, locale, sample.period.today);
 <div class="phd">
   {avatar && <span class="av">{sample.initials}</span>}
   <div class="pt"><b>{title}<Icon name="chevUD" /></b><span>{appText(locale, 'period.dayOf', { elapsed, length })}</span></div>
-  <span class="rb"><Icon name="chevL" /></span>
-  <span class="rb"><Icon name="chevR" /></span>
+  {eye && <span class="phd-eye"><Icon name="eye" /></span>}
+  <span class="phd-nav"><i><Icon name="chevL" /></i><i class="off"><Icon name="chevR" /></i></span>
 </div>

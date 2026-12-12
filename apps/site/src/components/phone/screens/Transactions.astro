@@ -3,16 +3,18 @@ import { addDays } from '@saldo/core';
 import { formatDayMonth, formatWeekday, upperFirst } from '@saldo/i18n';
 import type { SiteContent } from '../../../content/index';
 import { appCount, appText } from '../../../lib/appText';
-import { moneyText } from '../../../lib/format';
+import { dayText, moneyText } from '../../../lib/format';
+import { recurringPerMonth } from '../../../lib/sample';
 import Amount from '../../Amount.astro';
 import Icon from '../../Icon.astro';
+import AddBar from '../AddBar.astro';
 import Mib from '../Mib.astro';
 import PeriodHead from '../PeriodHead.astro';
 import Row from '../Row.astro';
 
 /**
  * The phone Transactions of redesign v2 (docs/redesign.md 3.2): the search and «Filtri», the summary line, the
- * «In arrivo» fold, and the list by day with the signed net of each day.
+ * «Ricorrenti» row, the «In arrivo» fold, the list by day with the signed net of each day, and the add bar.
  */
 interface Props {
   content: SiteContent;
@@ -29,22 +31,22 @@ const dayTitle = (date: string) =>
     : date === yesterday
       ? appText(locale, 'txForm.yesterday')
       : upperFirst(formatWeekday(date, locale), locale);
-const counted = sample.days.flatMap((day) => day.entries).filter((entry) => entry.excluded !== true);
-const net = (entries: readonly { amount: number; excluded?: boolean }[]) =>
-  entries.filter((entry) => entry.excluded !== true).reduce((total, entry) => total + entry.amount, 0);
-const spent = counted.filter((entry) => entry.amount < 0).reduce((total, entry) => total - entry.amount, 0);
-const income = counted.filter((entry) => entry.amount > 0).reduce((total, entry) => total + entry.amount, 0);
-const count = sample.days.reduce((total, day) => total + day.entries.length, 0);
+const entries = sample.days.flatMap((day) => day.entries);
+const net = (rows: readonly { amount: number; excluded?: boolean }[]) =>
+  rows.filter((entry) => entry.excluded !== true).reduce((total, entry) => total + entry.amount, 0);
+// The summary line counts the rows on screen, the excluded ones too (`totalsOf` of `@saldo/core`).
+const spent = entries.filter((entry) => entry.amount < 0).reduce((total, entry) => total - entry.amount, 0);
+const income = entries.filter((entry) => entry.amount > 0).reduce((total, entry) => total + entry.amount, 0);
 const spentText = moneyText(content, spent);
 const incomeText = moneyText(content, income);
-const summary = appCount(locale, income > 0 ? 'transactions.filteredTotalMixed' : 'transactions.filteredTotal', count, {
+const summary = appCount(locale, income > 0 ? 'transactions.filteredTotalMixed' : 'transactions.filteredTotal', entries.length, {
   spent: spentText,
   income: incomeText,
 });
 // The amounts of the summary line in ink, the income in green (mockup `.sumline`), as in the app.
 const marks = [
-  { value: spentText, tone: 'strong' },
-  ...(income > 0 ? [{ value: incomeText, tone: 'strong pos-text' }] : []),
+  { value: spentText, tone: 'amt-ink' },
+  ...(income > 0 ? [{ value: incomeText, tone: 'amt-ink pos-text' }] : []),
 ];
 const summaryParts: { text: string; tone?: string }[] = [];
 let rest = summary;
@@ -55,34 +57,55 @@ for (const mark of marks) {
   rest = rest.slice(at + mark.value.length);
 }
 summaryParts.push({ text: rest });
+// «Ricorrenti» (mobile `RecurrencesCard`): how many series run, the soonest one, and what they cost a month.
+const soonest = [...sample.recurring].sort((a, b) => a.next.localeCompare(b.next))[0];
 ---
 
-<div class="pc">
-  <PeriodHead content={content} />
-  <div style="display:flex;gap:8px">
-    <div class="inp" style="flex:1;gap:8px"><Icon name="search" />{appText(locale, 'transactions.searchPlaceholder')}</div>
-    <span class="chp" style="height:42px;color:var(--color-text)">{appText(locale, 'transactions.filters')}</span>
-  </div>
-  <div class="ml">{summaryParts.map((part) => (part.tone === undefined ? part.text : <b class={part.tone}>{part.text}</b>))}</div>
-  <div class="mc np">
-    <Row title={appText(locale, 'transactions.upcoming')} subtitle={appCount(locale, 'transactions.upcomingCount', sample.upcoming.count)}>
-      <Mib slot="leading" icon="clock" />
-      <Amount slot="trailing" class="ma mut" minor={sample.upcoming.total} currency={currency} locale={locale} dim={false} />
-    </Row>
-  </div>
-  {sample.days.map((day) => (
-    <div class="dg">
-      <div class="dgh">
-        <b>{dayTitle(day.date)}</b>
-        <span class="ml">{formatDayMonth(day.date, locale)}</span>
-        <span class="tt">{moneyText(content, net(day.entries), 'always')}</span>
-      </div>
-      {day.entries.map((entry) => (
-        <Row title={entry.title} subtitle={entry.excluded === true ? `${cat(entry.category).name} · ${appText(locale, 'transactions.excludedMark')}` : cat(entry.category).name}>
-          <Mib slot="leading" icon={cat(entry.category).icon} color={cat(entry.category).color} />
-          <Amount slot="trailing" class={entry.excluded === true ? 'ma mut' : entry.amount > 0 ? 'ma pos' : 'ma'} minor={entry.amount} currency={currency} locale={locale} sign={entry.amount > 0 ? 'always' : 'negative'} />
-        </Row>
-      ))}
+<div class="pc add">
+  <div class="tx-head">
+    <PeriodHead content={content} eye={false} />
+    <div class="tx-search">
+      <div class="tx-field"><Icon name="search" />{appText(locale, 'transactions.searchPlaceholder')}</div>
+      <span class="tx-filters">{appText(locale, 'transactions.filters')}</span>
     </div>
-  ))}
+    <div class="tx-sum">{summaryParts.map((part) => (part.tone === undefined ? part.text : <b class={part.tone}>{part.text}</b>))}</div>
+  </div>
+  {soonest !== undefined && (
+    <div class="mc tx-fold">
+      <Mib icon="repeat" small />
+      <div class="tx">
+        <span class="tt">{appText(locale, 'recurrence.title')}</span>
+        <span class="st">{appCount(locale, 'recurrence.cardSubtitle', sample.recurring.length, { name: soonest.title, date: dayText(content, soonest.next) })}</span>
+      </div>
+      <span class="am sm">{appText(locale, 'recurrence.perMonth', { amount: moneyText(content, recurringPerMonth(sample).expenses) })}</span>
+      <Icon name="chevR" class="ch" />
+    </div>
+  )}
+  <div class="dgs">
+    <div class="mc tx-fold up">
+      <Mib icon="clock" small />
+      <div class="tx">
+        <span class="tt">{appText(locale, 'transactions.upcoming')}</span>
+        <span class="st">{appCount(locale, 'transactions.upcomingCount', sample.upcoming.count)}</span>
+      </div>
+      <span class="am">{moneyText(content, sample.upcoming.total)}</span>
+      <Icon name="chevD" class="ch" />
+    </div>
+    {sample.days.map((day) => (
+      <div class="dg">
+        <div class="dgh">
+          <b>{dayTitle(day.date)}</b>
+          <span class="ml">{formatDayMonth(day.date, locale)}</span>
+          <span class="tt">{moneyText(content, net(day.entries), 'always')}</span>
+        </div>
+        {day.entries.map((entry) => (
+          <Row title={entry.title} subtitle={entry.excluded === true ? `${cat(entry.category).name} · ${appText(locale, 'transactions.excludedMark')}` : cat(entry.category).name}>
+            <Mib slot="leading" icon={cat(entry.category).icon} color={cat(entry.category).color} />
+            <Amount slot="trailing" class={entry.excluded === true ? 'ma mut' : 'ma'} minor={entry.amount} currency={currency} locale={locale} sign={entry.amount > 0 ? 'always' : 'negative'} dim={false} />
+          </Row>
+        ))}
+      </div>
+    ))}
+  </div>
+  <AddBar content={content} />
 </div>

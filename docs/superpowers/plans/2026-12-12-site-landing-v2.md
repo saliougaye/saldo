@@ -60,8 +60,18 @@ and `pnpm --filter site build`, then a look at the page.
 - [x] Look at the page at 320, 390, 768, 1024 and 1440, in both themes, with no JavaScript and with reduced motion.
 - [ ] Look at the page in Safari, in Firefox and on a real phone.
 
+## Task 6: the screens follow the apps again (second pull request)
+
+- [x] `NewTransaction.astro`: the add sheet with the keypad (`apps/mobile/app/transaction/add.tsx`).
+- [x] `Budgets.astro` and `Goals.astro`: one list card each (`BudgetRow`, `GoalRow` with the ring). New `Ring.astro`.
+- [x] `PeriodHead.astro`: the eye button and the joined arrows. `Home.astro`, `Transactions.astro` and `Stats.astro`
+  follow the app. New `AddBar.astro`.
+- [x] `Accounts.astro`, `Card.astro`, `Recurring.astro` and `Recap.astro` follow the app.
+- [x] `WebTransactions.astro`: the top bar, the page head, the composer and the account in each subtitle.
+- [x] New captions in `content/en.ts` and in the table of spec 0.8a §04. Row 3 points at `transaction/add.tsx`.
+- [x] `NOTE_AT` in `Hero.astro`: 162, 286, 394 and 516.
+- [x] `pnpm lint`, `pnpm typecheck` and `pnpm --filter site build`: HTML 27.1 KB gzip, CSS 13.1 KB.
+
 ## Not in this plan
 
-- The phone and web screens that are behind the apps: «New transaction», «Budgets», «Goals» and the web Transactions
-  page. A later pull request draws them again and corrects their captions and the table of spec 0.8a §04.
 - The docs pages.

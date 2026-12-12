@@ -261,52 +261,91 @@
   top: -3px;
   bottom: -3px;
   width: 1px;
-  background: var(--color-text-muted);
+  background: var(--color-text-faint);
 }
 .mbar.th b {
   top: -4px;
   bottom: -4px;
 }
 /* screen headers */
+/* The period header (mobile `PeriodHeader`): 34pt controls, the period over its day, ‹ › as one control. */
 .phd {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 44px;
+  gap: 8px;
+  padding-bottom: 4px;
 }
 .phd .av {
-  width: 34px;
-  height: 34px;
+  width: var(--layout-header-button);
+  height: var(--layout-header-button);
   border-radius: var(--radius-pill);
   display: grid;
   place-items: center;
-  font-size: var(--font-size-footnote);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-medium);
   color: var(--color-text-muted);
-  box-shadow: inset 0 0 0 1px var(--color-border-strong);
+  background: var(--color-raised);
+  border: 1px solid var(--color-border);
   flex: none;
 }
 .phd .pt {
   flex: 1;
   min-width: 0;
+  line-height: 1.25;
 }
 .phd .pt b {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: var(--font-size-headline);
-  font-weight: var(--font-weight-semibold);
+  gap: 5px;
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-medium);
   letter-spacing: var(--tracking-tight);
+  white-space: nowrap;
 }
 .phd .pt b {
   --ico: 14px;
 }
 .phd .pt b .ico {
-  color: var(--color-text-muted);
+  color: var(--color-text-faint);
 }
 .phd .pt span {
-  font-size: var(--font-size-footnote);
+  display: block;
+  font-size: var(--font-size-caption);
   color: var(--color-text-muted);
   font-variant-numeric: tabular-nums;
+}
+.phd-eye,
+.phd-nav {
+  flex: none;
+  height: var(--layout-header-button);
+  border-radius: var(--radius-chip-small);
+  border: 1px solid var(--color-border);
+  background: var(--color-raised);
+  color: var(--color-text-muted);
+}
+.phd-eye,
+.phd-nav {
+  --ico: 16px;
+}
+.phd-eye {
+  width: var(--layout-header-button);
+  display: grid;
+  place-items: center;
+}
+.phd-nav {
+  display: flex;
+  overflow: hidden;
+}
+.phd-nav i {
+  width: 36px;
+  display: grid;
+  place-items: center;
+}
+.phd-nav i + i {
+  border-left: 1px solid var(--color-border);
+}
+.phd-nav i.off {
+  opacity: 0.4;
 }
 .rb {
   width: 34px;
@@ -397,11 +436,6 @@
   color: var(--color-text);
 }
 /* chips, segmented, inputs */
-.chips {
-  display: flex;
-  gap: 8px;
-  overflow: hidden;
-}
 .chp {
   flex: none;
   display: inline-flex;
@@ -422,25 +456,6 @@
   background: var(--color-accent);
   color: var(--color-on-accent);
 }
-.seg2 {
-  display: flex;
-  padding: 3px;
-  border-radius: var(--radius-input);
-  background: var(--color-raised);
-}
-.seg2 span {
-  flex: 1;
-  display: grid;
-  place-items: center;
-  height: 36px;
-  border-radius: calc(var(--radius-input) - 3px);
-  font-size: var(--font-size-body);
-  color: var(--color-text-muted);
-}
-.seg2 span.on {
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-}
 .inp {
   display: flex;
   align-items: center;
@@ -454,55 +469,220 @@
 .inp.v {
   color: var(--color-text);
 }
-.cgrid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 12px 10px;
-  margin-top: 12px;
+/* The add sheet of redesign v2 (docs/redesign.md 2.3): «Cancel» and the kind switch, the amount, «Where» and its
+   payees, the categories in a row, the account and date chips, the keypad (mobile `app/transaction/add.tsx`) */
+.qa-top {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 16px 0;
 }
-.cgrid span {
+.qa-grab {
+  align-self: center;
+  width: var(--layout-sheet-handle-width);
+  height: var(--layout-sheet-handle-height);
+  border-radius: var(--radius-chart-mark);
+  background: var(--color-track);
+}
+.qa-head {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+}
+.qa-cancel {
+  color: var(--color-text-muted);
+}
+.qseg {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  border-radius: var(--radius-input);
+  background: var(--color-raised);
+}
+.qseg span {
+  display: grid;
+  place-items: center;
+  min-height: 30px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-chip-small);
+  font-size: var(--font-size-footnote);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-muted);
+}
+.qseg span.on {
+  border-color: var(--color-border);
+  background: var(--color-card);
+  color: var(--color-text);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--color-shadow) 8%, transparent);
+}
+.qa-body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 10px;
+  padding: 0 16px;
+}
+.qa-body > * {
+  flex-shrink: 0;
+}
+.qa-amt {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 0 6px;
+  line-height: 1.2;
+  color: var(--color-text-faint);
+}
+.qa-amt .sg {
+  font-size: var(--font-size-amount-lg);
+}
+.qa-amt .cur {
+  font-size: var(--font-size-amount-key);
+  font-weight: var(--font-weight-semibold);
+}
+.qa-amt .n {
+  font-size: var(--font-size-hero);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+}
+.qa-where {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.qa-where .inp {
+  height: var(--layout-min-hit-target);
+}
+/* A row that scrolls sideways in the app: it runs to the edges of the sheet, and the phone clips it. */
+.qrow {
+  display: flex;
+  gap: 6px;
+  margin: 0 -16px;
+  padding: 0 16px;
+  overflow: hidden;
+}
+.qrow.cats {
+  gap: 4px;
+}
+.qchip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--layout-chip-height);
+  padding: 0 11px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-footnote);
+  white-space: nowrap;
+}
+.qchip {
+  --ico: 14px;
+}
+.qchip i {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--c);
+}
+.qchip .cv {
+  --ico: 12px;
+  color: var(--color-text-muted);
+}
+.qcat {
+  flex: none;
+  width: 64px;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  font-size: var(--font-size-footnote);
+  font-size: var(--font-size-caption);
   color: var(--color-text-muted);
 }
-.cgrid i {
-  width: 100%;
-  height: 50px;
-  border-radius: var(--radius-button);
+.qcat i {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-pill);
   display: grid;
   place-items: center;
-  background: var(--color-raised);
-  box-shadow: inset 0 0 0 1px var(--color-border);
-  color: var(--color-text-muted);
-}
-.cgrid i {
-  --ico: 20px;
-}
-.cgrid span.on i {
-  background: color-mix(in srgb, var(--c) 16%, transparent);
-  box-shadow: inset 0 0 0 1.5px var(--c);
+  background: color-mix(in srgb, var(--c) 18%, transparent);
   color: var(--c);
 }
-.cgrid span.on {
+.qcat i {
+  --ico: 16px;
+}
+/* One line. The app ends a name wider than its cell with «…»; here the name shows in full, centred on the cell. */
+.qcat b {
+  font-weight: var(--font-weight-regular);
+  white-space: nowrap;
+}
+.qcat.on {
   color: var(--color-text);
 }
-.cgrid span.ot i {
-  background: transparent;
-  box-shadow: none;
-  border: 1.5px dashed var(--color-border-strong);
+.qcat.on i {
+  box-shadow: inset 0 0 0 2px var(--c);
 }
-.pbtn2 {
+.qcat.on b {
+  font-weight: var(--font-weight-medium);
+}
+.qa-picks {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+/* Saldo's keypad (mobile `AmountKeypad`). 34px: the bottom inset of the phone, under the keys. */
+.kpad {
+  flex: none;
+  display: flex;
+  gap: var(--layout-keypad-gap);
+  padding: var(--layout-keypad-padding-y) var(--layout-keypad-padding-x)
+    calc(34px + var(--layout-keypad-padding-y));
+  border-top: 1px solid var(--color-border);
+  background: var(--color-bg);
+}
+.kpad .keys {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--layout-keypad-gap);
+}
+.kpad .side {
+  width: var(--layout-keypad-save-width);
+  display: flex;
+  flex-direction: column;
+  gap: var(--layout-keypad-gap);
+}
+.kkey {
   display: grid;
   place-items: center;
-  height: 52px;
+  height: var(--layout-keypad-key-height);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+  background: var(--color-raised);
+  font-size: var(--font-size-amount-key);
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+.kkey {
+  --ico: 22px;
+}
+.kact {
+  flex: 1;
+  display: grid;
+  place-items: center;
   border-radius: var(--radius-button);
-  background: var(--color-accent);
+  background: var(--color-text);
   color: var(--color-on-accent);
   font-size: var(--font-size-headline);
   font-weight: var(--font-weight-medium);
+  letter-spacing: var(--tracking-tight);
 }
 .sheet {
   flex: 1;
@@ -571,19 +751,11 @@
 .cf-l.now {
   fill: var(--color-text);
 }
-.big .muted {
-  color: var(--color-text-muted);
-}
 .sheet-title {
   flex: 1;
   font-size: var(--font-size-title);
   font-weight: var(--font-weight-semibold);
   letter-spacing: var(--tracking-tighter);
-}
-.sheet-foot {
-  flex: none;
-  padding: 10px 16px 30px;
-  background: var(--color-bg);
 }
 .strong {
   font-weight: var(--font-weight-medium);
@@ -599,51 +771,133 @@
   flex: 1;
   min-width: 0;
 }
-.brow-m {
+/* Budget and Obiettivi of redesign v2 (mobile `app/budgets.tsx`, `app/goals.tsx`): «‹ Profile», the title, one list card */
+.bkl {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: var(--layout-header-button);
+  font-weight: var(--font-weight-medium);
+}
+.bkl {
+  --ico: 18px;
+}
+.bkl + .ttl {
+  min-height: 0;
+}
+/* The card's head (mobile `GroupHead` with a `HeadLink`): the title, and a text action at the end. */
+.lhd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.lhd b {
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--tracking-tight);
+}
+.lhd .lk {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--font-size-footnote);
+  color: var(--color-text-muted);
+}
+.lhd .lk {
+  --ico: 14px;
+}
+.lst {
+  margin-top: 6px;
+}
+/* A row with a target (mobile `BudgetRow`, `GoalRow`). `bd`: the bar under the text. `gl`: the ring, the state at the end. */
+.trow {
   display: flex;
   align-items: center;
   gap: 12px;
+  padding: 10px 0;
 }
-.brow-m .end {
-  text-align: right;
+.trow.gl {
+  min-height: 62px;
+  padding: 8px 0;
 }
-.goal-m {
-  position: relative;
-}
-.goal-h {
+.trow .tx {
+  flex: 1;
+  min-width: 0;
   display: flex;
-  align-items: center;
-  gap: 10px;
+  flex-direction: column;
 }
-.ends {
-  position: relative;
-  height: 16px;
-  margin-top: 6px;
+.trow.bd .tx {
+  gap: 2px;
 }
-.ends span {
-  position: absolute;
-  left: 0;
+.trow .tt,
+.trow.bd .st,
+.trow .sx {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.ends .today {
-  width: 64px;
-  margin-left: -32px;
-  text-align: center;
+.trow .st,
+.trow .sx {
+  font-size: var(--font-size-footnote);
   color: var(--color-text-muted);
 }
-.ends .last {
-  left: auto;
-  right: 0;
+.trow .sx {
+  flex: none;
+  max-width: 40%;
 }
-.sentence {
-  margin-top: 12px;
-  line-height: 1.4;
-  font-size: var(--font-size-body);
-}
-.sentence b {
+.trow .st b,
+.trow .sx.attention {
   font-weight: var(--font-weight-medium);
+  color: var(--color-accent);
 }
-.ml.body {
-  font-size: var(--font-size-body);
+.trow .sx.done {
+  font-weight: var(--font-weight-medium);
+  color: var(--color-positive);
+}
+.trow .mbar {
+  margin-top: 6px;
+}
+/* On pace, the bar has the category's colour; over the pace or the limit, `Bar` paints the accent. */
+.trow .mbar i:not(.o) {
+  background: var(--c);
+}
+.trow .ch {
+  color: var(--color-text-faint);
+}
+.trow .ch {
+  --ico: 16px;
+}
+/* The phone's TargetRing: the track, the arc, the pace tick, and the icon in the item's colour. */
+.mring {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--c);
+}
+.mring .rg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.mring .rg circle {
+  fill: none;
+  stroke: var(--color-track);
+}
+.mring .rg .f {
+  stroke: var(--color-bar-grey);
+  stroke-linecap: round;
+}
+.mring.attention .rg .f {
+  stroke: var(--color-accent);
+}
+.mring.done .rg .f {
+  stroke: var(--color-positive);
+}
+.mring .rg line {
+  stroke: var(--color-text-faint);
 }
 .note {
   margin-top: 4px;
@@ -654,11 +908,24 @@
   padding: 2px 0 12px;
   font-size: var(--font-size-caption);
 }
+/* Ricorrenti (mobile `app/recurrences.tsx`): the two figures of the summary, and a row's amount with its cost
+   for each month under it */
 .avg {
   display: flex;
   align-items: baseline;
-  gap: 10px;
+  gap: 8px;
   margin-top: 4px;
+}
+.mh + .avg {
+  margin-top: 8px;
+}
+.avg b {
+  font-weight: var(--font-weight-semibold);
+}
+.ram {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
 }
 .cf-title {
   font-size: var(--font-size-body);
@@ -666,9 +933,39 @@
 .excl {
   margin-top: 8px;
 }
+/* The period recap (mobile `PeriodRecapSheet`): a sheet with the corners of the app's sheets, the net and its
+   comparisons, the categories and the budgets with a bar each, «Other», and the ink button in the foot */
+.sheet.recap-sheet {
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  box-shadow: 0 -1px 0 var(--color-border-strong);
+}
+.pc.recap {
+  gap: 0;
+  padding-top: 18px;
+}
+.recap .sheet-title {
+  flex: none;
+  margin-top: 4px;
+}
+.recap .mc {
+  margin-top: 18px;
+}
+.recap .net {
+  margin-top: 6px;
+  font-size: var(--font-size-display);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--tracking-tighter);
+  line-height: 1.2;
+}
+/* The cents of the net are smaller (mobile `AmountText`, `SMALL_CENTS`). */
+.recap .net .dec {
+  font-size: var(--font-size-headline);
+  letter-spacing: 0;
+}
 .recap .small {
   margin-top: 8px;
   font-size: var(--font-size-caption);
+  font-variant-numeric: tabular-nums;
 }
 .recap .figs {
   display: flex;
@@ -679,28 +976,73 @@
 .recap .figs > div {
   flex: 1;
 }
+.recap .figs .v {
+  margin-top: 3px;
+}
+.recap .figs .d {
+  margin-top: 3px;
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
 .recap-h {
-  margin-top: 24px;
+  margin-top: 28px;
   font-weight: var(--font-weight-medium);
   letter-spacing: var(--tracking-tight);
 }
 .recap-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin-top: 12px;
+  gap: 14px;
+  margin-top: 14px;
 }
-.recap .cat {
+.recap .cat,
+.recap .bud {
   display: flex;
   align-items: center;
   gap: 8px;
   font-size: var(--font-size-footnote);
 }
-.recap .fn {
-  font-size: var(--font-size-footnote);
+.recap .bud {
+  align-items: baseline;
 }
-.recap .indent {
-  margin: 2px 0 0 34px;
+.recap .nm {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.recap .cd {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+}
+/* «+21% vs usual»: only on the category that grew most. */
+.recap .tag {
+  flex: none;
+  padding: 2px 7px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-raised);
+  font-size: var(--font-size-caption);
+  font-variant-numeric: tabular-nums;
+}
+.recap .rest,
+.recap .of {
+  color: var(--color-text-faint);
+  font-variant-numeric: tabular-nums;
+}
+.recap .rest .ma .dec,
+.recap .attn .ma .dec {
+  color: inherit;
+  opacity: 0.5;
+}
+.recap .bud .attn {
+  color: var(--color-accent);
+}
+.recap .mbar {
+  margin-top: 8px;
 }
 .recap .status {
   margin-top: 6px;
@@ -710,9 +1052,46 @@
   color: var(--color-accent);
   font-weight: var(--font-weight-medium);
 }
+.recap .oth {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 12px 0;
+  font-size: var(--font-size-footnote);
+}
+.recap .exp {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.recap-foot {
+  flex: none;
+  padding: 12px 16px 50px;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-bg);
+}
+/* «Start the new month»: the app's `PrimaryButton`, in ink. */
+.recap-foot .go {
+  display: grid;
+  place-items: center;
+  min-height: var(--layout-min-hit-target);
+  border-radius: var(--radius-button);
+  background: var(--color-text);
+  color: var(--color-on-accent);
+  font-size: var(--font-size-headline);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--tracking-tight);
+}
 /* Home of redesign v2 (docs/redesign.md 3.1): summary, budget chips, the calendar's week, days */
 .hsum {
   padding: 6px 0 4px;
+}
+/* The cents of the hero figure at half its size (mobile `AmountText`, `SMALL_CENTS`). */
+.hsum .big .ma .dec {
+  font-size: var(--font-size-amount-key);
+  letter-spacing: 0;
+  color: inherit;
+  opacity: 0.5;
 }
 .hcap {
   display: flex;
@@ -721,6 +1100,12 @@
   font-size: var(--font-size-figure-note);
   color: var(--color-text-muted);
   font-variant-numeric: tabular-nums;
+}
+.hcap .o {
+  color: var(--color-accent);
+}
+.hcap .p {
+  color: var(--color-positive);
 }
 .bchs {
   display: flex;
@@ -753,7 +1138,8 @@
   --ico: 13px;
 }
 .bch .tp .ico {
-  color: var(--c);
+  flex: none;
+  color: var(--color-text-muted);
 }
 .bch .v {
   font-size: var(--font-size-control);
@@ -861,7 +1247,9 @@
 .hcell.hot .a {
   color: var(--color-on-accent);
 }
+/* The list by day of Home and Transactions (mobile `DaySection`): the groups sit in one `.dgs`, 8pt apart. */
 .dg {
+  margin-top: 8px;
   padding: 0 8px;
 }
 .dgh {
@@ -878,4 +1266,157 @@
   font-size: var(--font-size-footnote);
   font-weight: var(--font-weight-medium);
   font-variant-numeric: tabular-nums;
+}
+/* The add bar over the list of Home and Transactions (mobile `AddBar`), 16pt above the tab bar. */
+.pc.add {
+  position: relative;
+}
+.addbar {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: var(--layout-fab-lift);
+  height: 52px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  border-radius: var(--radius-dialog);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-card);
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--color-shadow) 25%, transparent);
+}
+.ab-plus {
+  flex: none;
+  width: 54px;
+  display: grid;
+  place-items: center;
+}
+.ab-plus {
+  --ico: 20px;
+}
+.ab-label {
+  flex: none;
+  padding-right: 10px;
+  color: var(--color-text-faint);
+  white-space: nowrap;
+}
+.ab-chips {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0 8px 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  height: 28px;
+  overflow: hidden;
+}
+.ab-chips span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 104px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-raised);
+  font-size: var(--font-size-figure-note);
+  white-space: nowrap;
+}
+.ab-chips span {
+  --ico: 13px;
+}
+.ab-chips .ico {
+  flex: none;
+  color: var(--color-text-muted);
+}
+/* Transactions of redesign v2 (docs/redesign.md 3.2): the pinned head, the search, «Filters», the fold rows */
+.tx-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--layout-card-gap);
+  padding-bottom: 6px;
+}
+.tx-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tx-field,
+.tx-filters {
+  display: flex;
+  align-items: center;
+  height: var(--layout-min-hit-target);
+  border-radius: var(--radius-button);
+  border: 1px solid var(--color-border);
+  background: var(--color-card);
+}
+.tx-field {
+  flex: 1;
+  min-width: 0;
+  gap: 8px;
+  padding: 0 6px 0 12px;
+  color: var(--color-text-faint);
+}
+.tx-field {
+  --ico: 15px;
+}
+.tx-filters {
+  flex: none;
+  padding: 0 12px;
+  font-size: var(--font-size-control);
+}
+.tx-sum {
+  font-size: var(--font-size-footnote);
+  color: var(--color-text-muted);
+}
+.tx-sum .amt-ink {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+.tx-sum .amt-ink.pos-text {
+  color: var(--color-positive);
+}
+/* «Recurring» and «Upcoming» (mobile `RecurrencesCard`, `UpcomingRow`): one row in a card. */
+.tx-fold {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.tx-fold.up {
+  background: var(--color-card);
+}
+.tx-fold .tx {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.tx-fold .tt {
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--tracking-tight);
+}
+.tx-fold .st {
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tx-fold .am {
+  flex: none;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tx-fold .am.sm {
+  font-size: var(--font-size-footnote);
+}
+.tx-fold .ch {
+  flex: none;
+  color: var(--color-text-faint);
+}
+.tx-fold .ch {
+  --ico: 16px;
 }

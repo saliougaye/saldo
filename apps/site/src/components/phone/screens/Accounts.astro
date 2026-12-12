@@ -1,18 +1,20 @@
 ---
 import { ACCOUNT_TREND_MONTHS, getCurrency, monthEndDates } from '@saldo/core';
-import { formatMajor, formatMoneyParts, formatPeriodTick } from '@saldo/i18n';
+import { formatMajor, formatMoneyParts, formatMonthLong, formatPeriodTick } from '@saldo/i18n';
 import { balanceLineGeometry } from '@saldo/ui';
 import type { SiteContent } from '../../../content/index';
 import { appCount, appText } from '../../../lib/appText';
-import { dayText } from '../../../lib/format';
-import { netWorth, netWorthHistory, spendableTotal } from '../../../lib/sample';
+import { dayText, moneyText } from '../../../lib/format';
+import { accountType, netWorth, netWorthHistory, spendableTotal } from '../../../lib/sample';
 import Amount from '../../Amount.astro';
 import Icon from '../../Icon.astro';
 import Mib from '../Mib.astro';
 
 /**
- * Conti of redesign v2 on the phone (docs/redesign.md 3.4): the worth card with the 8-month line, then the groups
- * as cards. The sample has no archived account, so the «Archivio» row is left out.
+ * Conti of redesign v2 on the phone (docs/redesign.md 3.4, mobile `app/(tabs)/accounts.tsx`): the worth card with
+ * the 8-month line (mobile `WorthCard`), then the groups as cards (mobile `AccountRow`). «Obiettivi» comes after
+ * the groups, below the edge of the phone. The sample has no archived account, so there is no «Archivio» row.
+ * The sample has no net of the period for each account, so a row has no «{amount} this period» under its balance.
  */
 interface Props {
   content: SiteContent;
@@ -23,8 +25,8 @@ const { sample, locale, currency } = content;
 const card = sample.card;
 const cardRow = sample.accounts.spending[card.accountIndex];
 
-/* The worth line: the same geometry as the app (`balanceLineGeometry`), 326 wide like the card's inner width. */
-const width = 326;
+/* The worth line: the same geometry as the app (`balanceLineGeometry`), 324 wide like the card's inner width. */
+const width = 324;
 const height = 130;
 const points = netWorthHistory(sample);
 const months = monthEndDates(sample.period.today, ACCOUNT_TREND_MONTHS);
@@ -42,6 +44,10 @@ const { symbol, symbolPosition } = formatMoneyParts(0, currency, locale, 'never'
 const sign = signed.slice(0, signed.length - digits.length);
 const changeText = symbolPosition === 'prefix' ? `${sign}${symbol}${digits}` : `${sign}${digits} ${symbol}`;
 const [before = '', after = ''] = appCount(locale, 'accounts.netWorthChange', points.length - 1, { amount: '\u0000' }).split('\u0000');
+const changeTone = change < 0 ? 'ovr' : change > 0 ? 'pos' : undefined;
+// «End of September · €21,560.73»: the app writes the month it reads above the line, the last one before a tap.
+const lastMonth = months[months.length - 1];
+const monthEnd = lastMonth === undefined ? '' : appText(locale, 'accounts.monthEnd', { month: formatMonthLong(lastMonth, locale) });
 
 const groups = [
   { title: appText(locale, 'accounts.spending'), meta: appCount(locale, 'accounts.count', sample.accounts.spending.length), accounts: sample.accounts.spending },
@@ -58,8 +64,9 @@ const groups = [
   <div class="mc">
     <div class="ml">{appText(locale, 'accounts.netWorth')}</div>
     <div class="big"><Amount class="ma" minor={netWorth(sample)} currency={currency} locale={locale} /></div>
-    <div class="ml">{before}<span class:list={['chg', change < 0 ? 'ovr' : 'pos']}>{changeText}</span>{after}</div>
-    <svg class="mchart" style="margin-top:14px" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={appCount(locale, 'accounts.trendLabel', points.length)}>
+    <div class="ml">{before}<span class:list={['chg', changeTone]}>{changeText}</span>{after}</div>
+    <div class="ml pick">{monthEnd} · {moneyText(content, netWorth(sample))}</div>
+    <svg class="mchart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={appCount(locale, 'accounts.trendLabel', points.length)}>
       {geometry.ticks.map((tick) => (
         <>
           <line x1={geometry.plot.left} x2={geometry.plot.right} y1={tick.y} y2={tick.y} stroke="var(--color-border)" stroke-dasharray="2 3" />
@@ -74,37 +81,39 @@ const groups = [
         return (
           <>
             {month !== undefined && <text class:list={['tk', { on: last }]} x={point.x} y={height - 6} text-anchor="middle">{formatPeriodTick(month, 'month', locale)}</text>}
-            <circle cx={point.x} cy={point.y} r={last ? 3.5 : 2.5} fill={last ? 'var(--color-text)' : 'var(--color-surface)'} stroke="var(--color-text)" stroke-width="1.5" />
+            <circle cx={point.x} cy={point.y} r={last ? 3.5 : 2.5} fill={last ? 'var(--color-text)' : 'var(--color-card)'} stroke="var(--color-text)" stroke-width="1.5" />
           </>
         );
       })}
     </svg>
-    <div class="div" style="margin-top:14px;padding-top:12px">
-      <div class="mh" style="margin:0"><span class="ml body">{appText(locale, 'accounts.spendable')}</span><span class="strong"><Amount class="ma" minor={spendableTotal(sample)} currency={currency} locale={locale} /></span></div>
-      <div class="mf note">{appText(locale, 'accounts.spendableNote')}</div>
+    <div class="div spd">
+      <div class="mh"><span class="ml">{appText(locale, 'accounts.spendable')}</span><span class="strong"><Amount class="ma" minor={spendableTotal(sample)} currency={currency} locale={locale} /></span></div>
+      <div class="mf">{appText(locale, 'accounts.spendableNote')}</div>
     </div>
   </div>
   {groups.map((group) => (
     <div class="mc grp">
       <div class="gh"><b>{group.title}</b><span class="ml">{group.meta}</span></div>
+      <div class="rows">
       {group.accounts.map((account) => {
         const owes = account === cardRow && account.balance < 0;
         const subtitle =
           account === cardRow
             ? appText(locale, 'accounts.chargedOn', { date: dayText(content, card.chargeDate), account: card.payFrom })
-            : account.subtitle;
+            : appText(locale, `accountTypes.${accountType(sample, account)}`);
         return (
           <div class="arow">
             <Mib icon={account.icon} color={account.color} />
             <div class="tx"><span class="tt">{account.name}</span><span class="st">{subtitle}</span></div>
             <div class="am">
-              <span class:list={{ ovr: account.balance < 0 }}><Amount class="ma" minor={account.balance} currency={currency} locale={locale} /></span>
+              <span class:list={{ ovr: account.balance < 0 }}><Amount class="ma" minor={account.balance} currency={currency} locale={locale} dim={false} /></span>
               {owes && <span class="z">{appText(locale, 'accounts.toRepay')}</span>}
             </div>
             <Icon name="chevR" class="ch" />
           </div>
         );
       })}
+      </div>
     </div>
   ))}
 </div>
@@ -139,10 +148,32 @@ const groups = [
   .am .ovr {
     color: var(--color-accent);
   }
+  /* The cents of a hero figure, at half its size (mobile `AmountText`, `SMALL_CENTS`). */
+  .big :global(.dec) {
+    font-size: var(--font-size-amount-key);
+    letter-spacing: 0;
+    color: inherit;
+    opacity: 0.5;
+  }
+  .pick {
+    margin-top: 14px;
+    font-variant-numeric: tabular-nums;
+  }
   .mchart {
     display: block;
     width: 100%;
     height: auto;
+    margin-top: 6px;
+  }
+  .spd {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: 14px;
+    padding-top: 12px;
+  }
+  .spd .mh {
+    margin: 0;
   }
   .ax,
   .tk {
@@ -168,6 +199,9 @@ const groups = [
   .gh b {
     font-weight: var(--font-weight-semibold);
     letter-spacing: var(--tracking-tight);
+  }
+  .rows {
+    margin-top: 4px;
   }
   .arow {
     display: flex;
@@ -203,7 +237,7 @@ const groups = [
     font-weight: var(--font-weight-regular);
     color: var(--color-text-muted);
   }
-  .arow .ch {
+  .arow :global(.ch) {
     color: var(--color-text-faint);
     --ico: 16px;
   }

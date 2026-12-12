@@ -237,32 +237,35 @@ export const en = {
         icon: 'house',
         name: 'Home',
         caption:
-          'What is left to spend this period, what is coming up, and how each budget is doing.',
+          'What is left to spend this period, each budget against its pace, the week on a calendar and the list by day.',
       },
       {
         key: 'transactions',
         icon: 'list',
         name: 'Transactions',
-        caption: 'The period’s list, with search, filter chips and day totals.',
+        caption:
+          'The period’s list by day, with search, filters, and what is recurring or still to come.',
       },
       {
         key: 'newTransaction',
         icon: 'plus',
         name: 'New transaction',
         caption:
-          'Expense, income or transfer: the amount, the account, the date and the categories you use most.',
+          'Type the amount, say where and pick a category. The sheet remembers the places you pay most.',
       },
       {
         key: 'stats',
         icon: 'activity',
         name: 'Statistics',
-        caption: 'Cashflow for the last periods and three ahead, then where the money went.',
+        caption:
+          'What you spent against your usual, where the period will end, and how much of it is fixed.',
       },
       {
         key: 'budgets',
         icon: 'target',
         name: 'Budgets',
-        caption: 'One card per budget: what you spent, the pace and the days left.',
+        caption:
+          'Each budget in one list: what you spent of the limit, and whether you are on pace.',
       },
       {
         key: 'goals',
@@ -292,7 +295,8 @@ export const en = {
         key: 'recap',
         icon: 'receipt',
         name: 'Period recap',
-        caption: 'When a period ends: the net, the categories and how each budget closed.',
+        caption:
+          'When a period ends: the net, how it compares with a usual month, and where the money went.',
       },
     ] satisfies { key: string; icon: IconName; name: string; caption: string }[],
     webEyebrow: 'Web and MCP',
@@ -300,7 +304,7 @@ export const en = {
     web: {
       name: 'Web app',
       caption:
-        'The same data in a browser on your own server: the list by day, with the filters beside it.',
+        'The same data in a browser on your own server: add a transaction in place, and read the list by day with the filters beside it.',
     },
     mcp: {
       terminalPath: 'terminal',
