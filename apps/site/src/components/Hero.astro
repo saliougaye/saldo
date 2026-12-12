@@ -1,19 +1,20 @@
 ---
 import type { SiteContent } from '../content/index';
 import Ctas from './Ctas.astro';
+import Ibox from './Ibox.astro';
 import Icon from './Icon.astro';
 import Screen from './phone/Screen.astro';
-import WebHome from './WebHome.astro';
 
+/** Spec 0.8c §03: the copy of the first screen, then one phone with four notes that point at it. */
 interface Props {
   content: SiteContent;
 }
 
 const { content } = Astro.props;
 const hero = content.hero;
-const shot = (key: string) => content.screens.shots.find((item) => item.key === key);
-const home = shot('home');
-const budgets = shot('budgets');
+const home = content.screens.shots.find((item) => item.key === 'home');
+/** Where each note points on the Home screen, in the 844 pt of the phone. Change it with `Home.astro`. */
+const NOTE_AT = [168, 282, 400, 532];
 ---
 
 <section class="a-hero">
@@ -27,9 +28,16 @@ const budgets = shot('budgets');
   </div>
   <div class="wrap a-stagewrap enter" style="--i:5">
     <div class="a-stage">
-      <WebHome content={content} />
-      {home && <Screen content={content} shot="home" label={`${home.name}: ${home.caption}`} class="a-phone" />}
-      {budgets && <Screen content={content} shot="budgets" label={`${budgets.name}: ${budgets.caption}`} class="a-phone p2" />}
+      {home && <Screen content={content} shot="home" label={`${home.name}: ${home.caption}`} />}
+      <ul class="a-notes">
+        {hero.notes.map((note, index) => (
+          <li class={index % 2 === 0 ? 'l' : 'r'} style={`--at:${NOTE_AT[index] ?? 0};--n:${index}`} data-note>
+            <Ibox icon={note.icon} class="neutral" />
+            <span class="a-note"><b>{note.title}</b><span>{note.body}</span></span>
+            <i class="a-ping" aria-hidden="true"></i>
+          </li>
+        ))}
+      </ul>
     </div>
   </div>
 </section>

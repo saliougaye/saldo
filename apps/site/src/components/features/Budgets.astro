@@ -1,33 +1,65 @@
 ---
+import { formatCycleRange } from '@saldo/i18n';
 import type { SiteContent } from '../../content/index';
 import { appCount, appText } from '../../lib/appText';
-import { moneyText } from '../../lib/format';
-import { budgetStates, periodDay } from '../../lib/sample';
+import { dayText, moneyText } from '../../lib/format';
+import { budgetStates, expensesTotal, incomeTotal, leftToSpend, periodDay } from '../../lib/sample';
 import Amount from '../Amount.astro';
 import Ibox from '../Ibox.astro';
 import Track from '../Track.astro';
 
+/**
+ * Spec 0.8c §04: the pace, as a fragment of Home that answers. The slider moves «today»; the spending
+ * stays, and the ticks, the daily figures and the verdicts follow (`src/scripts/pace.ts`). Without
+ * the script it shows day 13, as every other screen does.
+ */
 interface Props {
   content: SiteContent;
 }
 
 const { content } = Astro.props;
 const { sample, locale, currency } = content;
-const { pace, daysLeft } = periodDay(sample);
+const { pace, elapsed, length, daysLeft } = periodDay(sample);
+const budgets = budgetStates(sample).slice(0, 3);
+const left = leftToSpend(sample);
+const range = (count: number) => Array.from({ length: count }, (_, index) => index);
+
+/* The strings that the script swaps, from the app catalog, for every value that the slider can reach. */
+const texts = {
+  dayOf: range(length + 1).map((day) => appText(locale, 'period.dayOf', { elapsed: day, length })),
+  daysLeft: range(length + 1).map((days) => appCount(locale, 'budgets.daysLeft', days)),
+  overPace: range(budgets.length + 1).map((count) => appCount(locale, 'home.overPace', count)),
+  perDay: appText(locale, 'home.perDay', { amount: '{{amount}}' }),
+};
 ---
 
-<div class="mock">
-  {budgetStates(sample).slice(0, 3).map((budget) => {
-    const category = sample.categories[budget.category];
-    return (
-      <div class="brow">
-        <div class="brow-top">
-          <Ibox icon={category.icon} color={category.color} />
-          <div class="brow-name"><span class="t">{category.name}</span><span class="s">{appCount(locale, 'budgets.daysLeft', daysLeft)}</span></div>
-          <div class="brow-amt"><span class="t"><Amount minor={budget.spent} currency={currency} locale={locale} /></span><span class="s">{appText(locale, 'budgets.ofLimit', { amount: moneyText(content, budget.limit) })}</span></div>
+<div class="pd card" data-pace data-length={length} data-today={elapsed} data-left={left} data-currency={currency} data-locale={locale} data-texts={JSON.stringify(texts)}>
+  <div class="pd-head">
+    <div><div class="pd-ttl">{formatCycleRange(sample.period, locale, sample.period.today)}</div><div class="pd-sub" data-pace-out="dayOf">{texts.dayOf[elapsed]}</div></div>
+    <span class="pd-left" data-pace-out="daysLeft">{texts.daysLeft[daysLeft]}</span>
+  </div>
+  <label class="pd-slider"><span class="vh">{content.ui.paceSlider}</span><input type="range" min="1" max={length - 1} step="1" value={elapsed} style={`--v:${((elapsed - 1) / (length - 2)).toFixed(4)}`} /></label>
+  <div class="pd-ends"><span>{dayText(content, sample.period.start)}</span><span>{dayText(content, sample.period.end)}</span></div>
+  <div class="hero-fig">
+    <span class="label">{appText(locale, 'home.remaining')}</span>
+    <div class="pd-big"><Amount minor={left} currency={currency} locale={locale} /><span class="pd-per" data-pace-out="perDay">{appText(locale, 'home.perDay', { amount: moneyText(content, Math.round(left / daysLeft)) })}</span></div>
+    <Track ratio={expensesTotal(sample) / incomeTotal(sample)} pace={pace} thick />
+    <div class="ie"><span>{appText(locale, 'home.income')} <Amount minor={incomeTotal(sample)} currency={currency} locale={locale} /></span><span>{appText(locale, 'home.expenses')} <Amount minor={expensesTotal(sample)} currency={currency} locale={locale} /></span></div>
+  </div>
+  <div class="mini-sec">
+    <div class="hd"><span class="t">{appText(locale, 'home.budget')}</span><span class:list={['s', { attn: budgets.some((budget) => budget.overPace) }]} data-pace-out="overPace">{texts.overPace[budgets.filter((budget) => budget.overPace).length]}</span></div>
+    {budgets.map((budget) => {
+      const category = sample.categories[budget.category];
+      return (
+        <div class:list={['brow', { ahead: budget.overPace }]} data-pace-row data-ratio={budget.ratio.toFixed(4)} data-left={budget.limit - budget.spent}>
+          <div class="brow-top">
+            <Ibox icon={category.icon} color={category.color} />
+            <div class="brow-name"><span class="t">{category.name}</span><span class="s"><span data-pace-note>{appText(locale, 'home.perDay', { amount: moneyText(content, Math.round((budget.limit - budget.spent) / daysLeft)) })}</span><span class="pd-flag"> · {appText(locale, 'targets.overPaceMeta')}</span></span></div>
+            <div class="brow-amt"><span class="t"><Amount minor={budget.spent} currency={currency} locale={locale} /></span><span class="s">{appText(locale, 'budgets.ofLimit', { amount: moneyText(content, budget.limit) })}</span></div>
+          </div>
+          <Track ratio={budget.ratio} pace={pace} over={budget.overPace} />
         </div>
-        <Track ratio={budget.ratio} pace={pace} over={budget.overPace} />
-      </div>
-    );
-  })}
+      );
+    })}
+  </div>
 </div>

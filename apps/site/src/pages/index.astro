@@ -7,6 +7,7 @@ import Hero from '../components/Hero.astro';
 import Nav from '../components/Nav.astro';
 import Screens from '../components/Screens.astro';
 import SelfHost from '../components/SelfHost.astro';
+import Server from '../components/Server.astro';
 import WhatItIs from '../components/WhatItIs.astro';
 import { LOCALES } from '../content/index';
 import Base from '../layouts/Base.astro';
@@ -22,8 +23,13 @@ const content = LOCALES.en;
     <Features content={content} />
     <Screens content={content} />
     <SelfHost content={content} />
+    <Server content={content} />
     <Faq content={content} />
     <FinalCta content={content} />
   </main>
   <Footer content={content} />
 </Base>
+
+<script>
+  import '../scripts/landing';
+</script>
