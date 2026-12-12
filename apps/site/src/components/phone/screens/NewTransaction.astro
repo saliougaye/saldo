@@ -1,10 +1,16 @@
 ---
+import { recentPayees } from '@saldo/core';
 import { formatMoneyParts } from '@saldo/i18n';
 import type { SiteContent } from '../../../content/index';
 import { appText } from '../../../lib/appText';
-import { dayText } from '../../../lib/format';
 import Icon from '../../Icon.astro';
 
+/**
+ * The add sheet of redesign v2 (docs/redesign.md 2.3), as `apps/mobile/app/transaction/add.tsx` draws it: «Cancel»
+ * and the kind switch, the amount, «Where» with the payees it remembers, the categories in a row, the account and
+ * date chips, and Saldo's keypad with its tall «Add» key. The state is the one after a recent payee and an amount:
+ * nothing is missing, so the key is in full ink.
+ */
 interface Props {
   content: SiteContent;
 }
@@ -13,35 +19,81 @@ const { content } = Astro.props;
 const { sample, locale, currency } = content;
 const form = sample.newTransaction;
 const amount = formatMoneyParts(form.amount, currency, locale);
-const accounts = sample.accounts.spending.map((account) => account.name);
+// The field shows the buffer as it is typed, in one colour (mobile `AmountInput`).
+const digits = amount.fraction === '' ? amount.integer : `${amount.integer}${amount.decimalSeparator}${amount.fraction}`;
+const account = sample.accounts.spending[form.accountIndex];
+const categoryById = new Map(Object.entries(sample.categories));
+// The recent payees are `@saldo/core`'s own ranking, over the transactions that the Transactions screen lists.
+const recent = recentPayees(
+  sample.days.flatMap((day) =>
+    day.entries.map((entry) => ({
+      kind: entry.amount > 0 ? ('income' as const) : ('expense' as const),
+      date: entry.date,
+      description: entry.title,
+      accountId: 'sample',
+      categoryId: entry.category,
+    })),
+  ),
+  sample.period.today,
+  6,
+);
+const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', amount.decimalSeparator, '0', '00'];
 ---
 
 <div class="sheet">
-  <div class="grab"></div>
-  <div class="pc" style="padding-top:12px">
-    <div class="phd"><span class="rb"><Icon name="x" /></span><b class="sheet-title">{appText(locale, 'txForm.newTitle')}</b></div>
-    <div class="seg2"><span class="on">{appText(locale, 'kinds.expense')}</span><span>{appText(locale, 'kinds.income')}</span><span>{appText(locale, 'kinds.transfer')}</span></div>
-    <div class="mc">
-      <div class="ml">{appText(locale, 'txForm.amount')}</div>
-      <div class="big" style="margin-top:6px"><span class="muted">{amount.symbol}</span> {amount.integer}<span class="muted">{amount.decimalSeparator}{amount.fraction}</span></div>
-    </div>
-    <div class="mc">
-      <div class="ml" style="margin-bottom:10px">{appText(locale, 'txForm.account')}</div>
-      <div class="chips">{accounts.map((name, index) => <span class:list={['chp', { on: index === form.accountIndex }]}>{name}</span>)}</div>
-      <div class="ml" style="margin:16px 0 10px">{appText(locale, 'txForm.date')}</div>
-      <div class="chips"><span class="chp on">{appText(locale, 'txForm.today')}</span><span class="chp">{appText(locale, 'txForm.yesterday')}</span><span class="chp"><Icon name="cal" />{dayText(content, sample.period.today)}<Icon name="chevD" /></span></div>
-    </div>
-    <div class="mc">
-      <div class="mh" style="margin:0"><span class="ml">{appText(locale, 'txForm.category')}</span><span class="mf">{appText(locale, 'txForm.categoryMostUsed')}</span></div>
-      <div class="cgrid">
-        {form.mostUsed.map((key) => {
-          const category = sample.categories[key];
-          return <span class:list={{ on: key === form.category }} style={`--c:var(--category-${category.color});--t:var(--category-${category.color}-tint)`}><i><Icon name={category.icon} /></i>{category.name}</span>;
-        })}
-        <span class="ot"><i><Icon name="grip" /></i>{appText(locale, 'txForm.otherCategory')}</span>
+  <div class="qa-top">
+    <div class="qa-grab"></div>
+    <div class="qa-head">
+      <span class="qa-cancel">{appText(locale, 'common.cancel')}</span>
+      <div class="qseg">
+        <span class="on">{appText(locale, 'quickAdd.expense')}</span>
+        <span>{appText(locale, 'quickAdd.income')}</span>
+        <span>{appText(locale, 'quickAdd.transfer')}</span>
       </div>
     </div>
-    <div class="mc"><div class="ml" style="margin-bottom:10px">{appText(locale, 'txForm.description')}</div><div class="inp v">{form.where}</div></div>
   </div>
-  <div class="sheet-foot"><span class="pbtn2">{appText(locale, 'txForm.create')}</span></div>
+  <div class="qa-body">
+    <div class="qa-amt">
+      <span class="sg">−</span>
+      {amount.symbolPosition === 'prefix' && <span class="cur">{amount.symbol}</span>}
+      <span class="n">{digits}</span>
+      {amount.symbolPosition === 'suffix' && <span class="cur">{amount.symbol}</span>}
+    </div>
+    <div class="qa-where">
+      <div class="inp v">{form.where}</div>
+      <div class="qrow">
+        {recent.map((payee) => {
+          const category = payee.categoryId === null ? undefined : categoryById.get(payee.categoryId);
+          return (
+            <span class="qchip">
+              {category !== undefined && <i style={`--c:var(--category-${category.color})`} />}
+              {payee.description}
+            </span>
+          );
+        })}
+      </div>
+    </div>
+    <div class="qrow cats">
+      {form.mostUsed.map((key) => {
+        const category = sample.categories[key];
+        return (
+          <span class:list={['qcat', { on: key === form.category }]} style={`--c:var(--category-${category.color})`}>
+            <i><Icon name={category.icon} /></i>
+            <b>{category.name}</b>
+          </span>
+        );
+      })}
+    </div>
+    <div class="qa-picks">
+      <span class="qchip"><Icon name="card" />{account?.name ?? appText(locale, 'txForm.account')}<Icon name="chevD" class="cv" /></span>
+      <span class="qchip"><Icon name="cal" />{appText(locale, 'txForm.today')}<Icon name="chevD" class="cv" /></span>
+    </div>
+  </div>
+  <div class="kpad">
+    <div class="keys">{keys.map((key) => <span class="kkey">{key}</span>)}</div>
+    <div class="side">
+      <span class="kkey"><Icon name="del" /></span>
+      <span class="kact">{appText(locale, 'quickAdd.add')}</span>
+    </div>
+  </div>
 </div>

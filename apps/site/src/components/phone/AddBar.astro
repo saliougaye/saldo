@@ -1,0 +1,40 @@
+---
+import { recentPayees } from '@saldo/core';
+import type { SiteContent } from '../../content/index';
+import { appText } from '../../lib/appText';
+import Icon from '../Icon.astro';
+
+/**
+ * The add bar that floats over the list of Home and Transactions (mobile `AddBar`): «+», the prompt, and the two
+ * most recent payees as chips. The chips come from `recentPayees` of `@saldo/core`, the rule of the app, and show
+ * the first word of the payee. Put it in a `.pc.add`.
+ */
+interface Props {
+  content: SiteContent;
+}
+
+const { content } = Astro.props;
+const { sample, locale } = content;
+const entries = sample.days.flatMap((day) => day.entries);
+const chips = recentPayees(
+  entries.map((entry) => ({
+    kind: entry.amount > 0 ? ('income' as const) : ('expense' as const),
+    date: entry.date,
+    description: entry.title,
+    accountId: '',
+    categoryId: entry.category,
+  })),
+  sample.period.today,
+  2,
+).flatMap((payee) => {
+  const entry = entries.find((candidate) => candidate.title === payee.description);
+  if (entry === undefined) return [];
+  return [{ icon: sample.categories[entry.category].icon, word: payee.description.split(' ')[0] ?? payee.description }];
+});
+---
+
+<div class="addbar">
+  <span class="ab-plus"><Icon name="plus" /></span>
+  <span class="ab-label">{appText(locale, 'quickAdd.bar')}</span>
+  <span class="ab-chips">{chips.map((chip) => <span><Icon name={chip.icon} />{chip.word}</span>)}</span>
+</div>

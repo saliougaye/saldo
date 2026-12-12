@@ -6,13 +6,16 @@ interface Props {
   over?: boolean;
   done?: boolean;
   thick?: boolean;
+  /** The fill while on pace, as a category colour index: Home's budget chips (mobile `fillColor`). */
+  color?: number | null;
 }
 
-const { ratio, pace = null, over = false, done = false, thick = false } = Astro.props;
+const { ratio, pace = null, over = false, done = false, thick = false, color = null } = Astro.props;
 const width = `width:${Math.min(100, ratio * 100).toFixed(1)}%`;
+const fill = color === null || over || done ? '' : `;background:var(--category-${color})`;
 ---
 
 <div class:list={['mbar', { th: thick }]}>
-  <i class:list={{ o: over && !done, d: done }} style={width}></i>
+  <i class:list={{ o: over && !done, d: done }} style={`${width}${fill}`}></i>
   {pace !== null && <b style={`left:${(pace * 100).toFixed(1)}%`}></b>}
 </div>

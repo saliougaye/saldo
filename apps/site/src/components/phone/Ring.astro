@@ -1,0 +1,36 @@
+---
+import { type IconName, ringGeometry } from '@saldo/ui';
+import Icon from '../Icon.astro';
+
+/**
+ * The phone's TargetRing (mobile `TargetRing`): progress, the pace tick and the icon in one mark. The geometry is
+ * `ringGeometry` of `@saldo/ui`, the same that the app draws.
+ */
+interface Props {
+  /** 0..1, clamped by the geometry. */
+  ratio: number;
+  /** Where the pace tick sits; null for none. */
+  pace?: number | null;
+  /** `attention`: behind or expired. `done`: reached. */
+  tone?: 'attention' | 'done' | 'plain';
+  icon: IconName;
+  /** The category colour index of the icon. */
+  color: number;
+  size?: number;
+}
+
+const { ratio, pace = null, tone = 'plain', icon, color, size = 40 } = Astro.props;
+const ring = ringGeometry(size, ratio, pace);
+const style = `width:${size}px;height:${size}px;--c:var(--category-${color});--ico:${ring.icon}px`;
+---
+
+<span class:list={['mring', tone]} style={style}>
+  <svg class="rg" viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
+    <g transform={`rotate(-90 ${ring.centre} ${ring.centre})`}>
+      <circle cx={ring.centre} cy={ring.centre} r={ring.radius} stroke-width={ring.stroke}></circle>
+      {ring.dash > 0 && <circle class="f" cx={ring.centre} cy={ring.centre} r={ring.radius} stroke-width={ring.stroke} stroke-dasharray={`${ring.dash} ${ring.circumference}`}></circle>}
+      {ring.tick !== null && <line x1={ring.tick.x1} y1={ring.tick.y1} x2={ring.tick.x2} y2={ring.tick.y2} stroke-width="1.25"></line>}
+    </g>
+  </svg>
+  <Icon name={icon} />
+</span>

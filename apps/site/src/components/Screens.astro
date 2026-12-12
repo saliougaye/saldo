@@ -13,6 +13,8 @@ interface Props {
 
 const { content } = Astro.props;
 const s = content.screens;
+/** The screens that are taller than the phone. Each one gets more time, and its content goes up (`.sc`). */
+const LONG = new Set(['stats']);
 ---
 
 <section class="sec bordered roomy" id="screens">
@@ -20,7 +22,7 @@ const s = content.screens;
     <div class="shots idle" data-tabs data-auto data-rv>
       <div class="ground shots-phone">
         <div class="panes">
-          {s.shots.map((shot, index) => <div class:list={['shot', { on: index === 0 }]} data-pane={shot.key}><Screen content={content} shot={shot.key} label={`${shot.name}: ${shot.caption}`} /></div>)}
+          {s.shots.map((shot, index) => <div class:list={['shot', { on: index === 0 }]} data-pane={shot.key} data-long={LONG.has(shot.key) ? '' : undefined}><Screen content={content} shot={shot.key} label={`${shot.name}: ${shot.caption}`} /></div>)}
         </div>
       </div>
       <div class="shots-side">
@@ -28,7 +30,7 @@ const s = content.screens;
         <ul class="tabs sm" aria-label={content.ui.screensList} data-auto-hold>
           {s.shots.map((shot, index) => (
             <li>
-              <button type="button" class:list={['tab', { on: index === 0 }]} data-tab={shot.key} aria-pressed={index === 0 ? 'true' : 'false'}>
+              <button type="button" class:list={['tab', { on: index === 0 }]} data-tab={shot.key} data-long={LONG.has(shot.key) ? '' : undefined} aria-pressed={index === 0 ? 'true' : 'false'}>
                 <span class="tab-ico"><Icon name={shot.icon} /></span>
                 <span class="t">{shot.name}</span>
                 <span class="b"><span>{shot.caption}<span class="prog" aria-hidden="true"><i></i></span></span></span>

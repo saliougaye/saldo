@@ -237,32 +237,35 @@ export const en = {
         icon: 'house',
         name: 'Home',
         caption:
-          'What is left to spend this period, what is coming up, and how each budget is doing.',
+          'What is left to spend this period, each budget against its pace, the week on a calendar and the list by day.',
       },
       {
         key: 'transactions',
         icon: 'list',
         name: 'Transactions',
-        caption: 'The period’s list, with search, filter chips and day totals.',
+        caption:
+          'The period’s list by day, with search, filters, and what is recurring or still to come.',
       },
       {
         key: 'newTransaction',
         icon: 'plus',
         name: 'New transaction',
         caption:
-          'Expense, income or transfer: the amount, the account, the date and the categories you use most.',
+          'Type the amount, say where and pick a category. The sheet remembers the places you pay most.',
       },
       {
         key: 'stats',
         icon: 'activity',
         name: 'Statistics',
-        caption: 'Cashflow for the last periods and three ahead, then where the money went.',
+        caption:
+          'What you spent against your usual and where the period will end. Then the charts: the periods, each day, and where the money went.',
       },
       {
         key: 'budgets',
         icon: 'target',
         name: 'Budgets',
-        caption: 'One card per budget: what you spent, the pace and the days left.',
+        caption:
+          'Each budget in one list: what you spent of the limit, and whether you are on pace.',
       },
       {
         key: 'goals',
@@ -292,7 +295,8 @@ export const en = {
         key: 'recap',
         icon: 'receipt',
         name: 'Period recap',
-        caption: 'When a period ends: the net, the categories and how each budget closed.',
+        caption:
+          'When a period ends: the net, how it compares with a usual month, and where the money went.',
       },
     ] satisfies { key: string; icon: IconName; name: string; caption: string }[],
     webEyebrow: 'Web and MCP',
@@ -300,7 +304,7 @@ export const en = {
     web: {
       name: 'Web app',
       caption:
-        'The same data in a browser on your own server: the list by day, with the filters beside it.',
+        'The same data in a browser on your own server: add a transaction in place, and read the list by day with the filters beside it.',
     },
     mcp: {
       terminalPath: 'terminal',
@@ -480,6 +484,20 @@ export const en = {
           { title: 'Pizza Napoli', category: 'restaurants', amount: -1585, date: '2026-09-10' },
         ],
       },
+    ]),
+    /**
+     * The expenses of the days before `days` that no other list holds, in signed cents (Statistics, «Day by day»).
+     * With `days`, `card.recent` and the monthly recurring entries that already ran, they add up to `spent`:
+     * `periodLedger` in `src/lib/sample.ts` stops the build when they do not.
+     */
+    earlier: list<{ date: LocalDate; category: CategoryKey; amount: number }>([
+      { date: '2026-09-02', category: 'groceries', amount: -6210 },
+      { date: '2026-09-02', category: 'transport', amount: -4500 },
+      { date: '2026-09-05', category: 'groceries', amount: -5630 },
+      { date: '2026-09-05', category: 'restaurants', amount: -1635 },
+      { date: '2026-09-05', category: 'leisure', amount: -350 },
+      { date: '2026-09-08', category: 'transport', amount: -6320 },
+      { date: '2026-09-09', category: 'groceries', amount: -4580 },
     ]),
     newTransaction: {
       amount: 420,

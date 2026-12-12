@@ -1,52 +1,100 @@
 ---
+import { goalPace, goalProgress, goalTone, type LedgerTx } from '@saldo/core';
+import { catalogs, type GoalTextDeps, goalMeta, goalStatus, makeTranslator } from '@saldo/i18n';
 import type { SiteContent } from '../../../content/index';
 import { appText } from '../../../lib/appText';
-import { dayText, moneyText } from '../../../lib/format';
+import { moneyText } from '../../../lib/format';
 import { goalState } from '../../../lib/sample';
-import Amount from '../../Amount.astro';
-import Bar from '../Bar.astro';
-import Mib from '../Mib.astro';
+import Icon from '../../Icon.astro';
+import Ring from '../Ring.astro';
 import TitleHead from '../TitleHead.astro';
 
+/**
+ * Profilo → Obiettivi of redesign v2 on the phone (mobile `app/goals.tsx`): «‹ Profile», the title, and one card
+ * with a row for each open goal (mobile `GoalRow`), then the note that leads to Conti. The sample has no closed
+ * goal, so there is no «Closed goals» card.
+ */
 interface Props {
   content: SiteContent;
 }
 
 const { content } = Astro.props;
-const { sample, locale, currency } = content;
+const { sample, locale } = content;
 const today = sample.period.today;
-const goals = sample.goals.map((goal) => {
-  const state = goalState(goal, today);
-  const reached = goal.reached ?? undefined;
-  const meta = reached !== undefined
-    ? appText(locale, 'goals.reachedOnMeta', { date: dayText(content, reached) })
-    : goal.deadline === null ? '' : appText(locale, 'goals.by', { date: dayText(content, goal.deadline) });
-  const action = reached !== undefined
-    ? appText(locale, 'goals.reachedSentence', { amount: moneyText(content, goal.saved) })
-    : appText(locale, 'goals.perPeriod_month', { amount: moneyText(content, goal.perMonth) });
-  const status = reached !== undefined
-    ? appText(locale, 'goals.reachedState')
-    : state.gap < 0
-      ? appText(locale, 'goals.stateBehind', { amount: moneyText(content, -state.gap) })
-      : appText(locale, 'goals.stateAhead', { amount: moneyText(content, state.gap) });
-  return { goal, state, reached, meta, action, status };
+// The strings of a goal are `@saldo/i18n`'s own (`goalStatus`, `goalMeta`), as on the phone and on the web.
+const deps: GoalTextDeps = {
+  t: makeTranslator(catalogs[locale]),
+  locale,
+  money: (minor) => moneyText(content, minor),
+  today,
+  periodKind: 'month',
+};
+const goals = sample.goals.map((goal, index) => {
+  const id = `goal-${index}`;
+  // One deposit of what the sample says is set aside: on the day the goal was reached, else today.
+  const deposit: LedgerTx = {
+    id: `${id}-deposit`,
+    kind: 'income',
+    amount: goal.saved,
+    date: goal.reached ?? today,
+    accountId: id,
+    toAccountId: null,
+    categoryId: null,
+    tagIds: [],
+    excludeFromTotals: false,
+    recurrenceId: null,
+    description: '',
+  };
+  const figures = goalState(goal, today);
+  const progress = {
+    // The state is the rule of `@saldo/core`: «behind» starts one period's share under the pace.
+    ...goalProgress(
+      { id, openingBalance: 0, goalTarget: goal.target, goalDeadline: goal.deadline, goalStartDate: goal.start },
+      [deposit],
+      today,
+      { kind: 'month', startDay: 1 },
+    ),
+    // The pace and the gap are those of `goalState`: one figure for a goal on every part of the site (spec 0.8a §12).
+    pace: figures.pace,
+    gap: figures.pace === null ? null : figures.gap,
+  };
+  const subject = {
+    account: { name: goal.name, goalDeadline: goal.deadline, goalStartDate: goal.start },
+    progress,
+  };
+  const savedOf = appText(locale, 'goals.savedOf', {
+    saved: moneyText(content, progress.saved),
+    target: moneyText(content, progress.target),
+  });
+  return {
+    goal,
+    ratio: progress.ratio,
+    pace: goalPace(progress),
+    tone: goalTone(progress),
+    meta: `${savedOf} · ${goalMeta(subject, deps)}`,
+    status: goalStatus(subject, deps),
+  };
 });
 ---
 
 <div class="pc">
-  <TitleHead title={appText(locale, 'goals.title')} back add />
-  {goals.map(({ goal, state, reached, meta, action, status }) => (
-    <div class:list={['goal-m', { reached: reached !== undefined }]}>
-      <div class="mc">
-        <div class="goal-h"><Mib icon={goal.icon} color={goal.color} /><span class="grow">{goal.name}</span><span class="ml">{meta}</span></div>
-        <div class="lg" style="margin-top:12px"><Amount class="ma" minor={goal.saved} currency={currency} locale={locale} /></div>
-        <div class="ml">{appText(locale, 'targets.ofLimit', { amount: moneyText(content, goal.target), percent: appText(locale, 'targets.percent', { value: Math.round(state.ratio * 100) }) })}</div>
-        <div style="margin-top:14px"><Bar ratio={state.ratio} pace={state.pace} thick over={state.pace !== null && state.ratio < state.pace} done={reached !== undefined} /></div>
-        {state.pace !== null && goal.deadline !== null && (
-          <div class="ends mf"><span>{dayText(content, goal.start)}</span><span class="today" style={`left:${state.pace * 100}%`}>{appText(locale, 'targets.today')}</span><span class="last">{dayText(content, goal.deadline)}</span></div>
-        )}
-        <p class="sentence"><Fragment set:html={action} /> <span class="muted-text">{status}</span></p>
-      </div>
+  <span class="bkl"><Icon name="chevL" />{appText(locale, 'profile.title')}</span>
+  <TitleHead title={appText(locale, 'goals.title')} />
+  <div class="mc">
+    <div class="lhd">
+      <b>{appText(locale, 'goals.title')}</b>
+      <span class="lk">{appText(locale, 'goals.openInAccounts')}<Icon name="chevR" /></span>
     </div>
-  ))}
+    <div class="lst">
+      {goals.map(({ goal, ratio, pace, tone, meta, status }) => (
+        <div class="trow gl">
+          <Ring ratio={ratio} pace={pace} tone={tone} icon={goal.icon} color={goal.color} />
+          <div class="tx"><span class="tt">{goal.name}</span><span class="st">{meta}</span></div>
+          <span class:list={['sx', tone]}>{status}</span>
+          <Icon name="chevR" class="ch" />
+        </div>
+      ))}
+    </div>
+    <div class="mf note" style="margin-top:8px">{appText(locale, 'goals.alsoInAccounts')}</div>
+  </div>
 </div>
